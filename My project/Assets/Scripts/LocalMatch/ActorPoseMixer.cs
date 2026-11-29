@@ -7,7 +7,7 @@ namespace PickleVerse.LocalMatch
     public sealed class ActorPoseMixer
     {
         readonly Transform[] bones, legs;
-        readonly Transform spine;
+        readonly Transform hips, spine;
         readonly Vector3[] fromPositions, legPositions, legFromPositions;
         readonly Quaternion[] fromRotations, legRotations, legFromRotations;
         float elapsed, duration, legElapsed, legDuration;
@@ -15,7 +15,7 @@ namespace PickleVerse.LocalMatch
         public ActorPoseMixer(Transform[] hierarchy)
         {
             bones = Array.FindAll(hierarchy, t => t.name.StartsWith("mixamorig:", StringComparison.Ordinal));
-            var hips = Array.Find(bones, t => t.name == "mixamorig:Hips");
+            hips = Array.Find(bones, t => t.name == "mixamorig:Hips");
             var left = Array.Find(bones, t => t.name == "mixamorig:LeftUpLeg");
             var right = Array.Find(bones, t => t.name == "mixamorig:RightUpLeg");
             spine = Array.Find(bones, t => t.name == "mixamorig:Spine");
@@ -66,6 +66,11 @@ namespace PickleVerse.LocalMatch
             }
             if (legElapsed >= legDuration)
                 legBlending = false;
+        }
+        public void TurnGait(Vector3 up, float yaw)
+        {
+            if (hips && yaw != 0f)
+                hips.rotation = Quaternion.AngleAxis(yaw, up) * hips.rotation;
         }
         public void ApplyLegs(float weight)
         {

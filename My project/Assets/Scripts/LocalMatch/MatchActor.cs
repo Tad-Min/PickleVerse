@@ -9,6 +9,7 @@ namespace PickleVerse.LocalMatch
     public struct ClipEntry { public string name; public AnimationClip clip; public float contactPhase; public Vector3 contactOffset; }
     public sealed class MatchActor : MonoBehaviour
     {
+        const string RunForwardClip = "PKV_Run_Forward";
         public int playerId;
         public int end = -1;
         public Transform visual, paddleFace, leftFoot, rightFoot;
@@ -94,7 +95,7 @@ namespace PickleVerse.LocalMatch
         ActorPoseMixer poseMixer;
         Vector2 movementIntent;
         string locomotionName = "PKV_Idle_Ready";
-        float locomotionPhase, legWeight;
+        float locomotionPhase, legWeight, runYaw;
         readonly MovementFoley foley = new MovementFoley();
         public bool InKitchen => Court.InKitchen(Feet(true)) || Court.InKitchen(Feet(false));
         public CourtPoint Feet(bool left)
@@ -176,7 +177,7 @@ namespace PickleVerse.LocalMatch
             balanceTime = 0;
             movementIntent = Vector2.zero;
             MovementRun = false;
-            legWeight = locomotionPhase = 0;
+            legWeight = locomotionPhase = runYaw = 0;
             locomotionName = "PKV_Idle_Ready";
             foley.Reset();
             if (paddle)
@@ -390,6 +391,12 @@ namespace PickleVerse.LocalMatch
             if (Swinging && nextLocomotion != locomotionName)
                 poseMixer?.BeginLegs(.10f);
             locomotionName = nextLocomotion;
+            // The forward run cycle also covers diagonal input. Steer the sampled rig
+            // using actual motion in actor space, keeping the gameplay root court-facing.
+            float forward = Vector3.Dot(gait, transform.forward);
+            runYaw = locomotionName == RunForwardClip && forward > 0f
+                ? Mathf.Atan2(Vector3.Dot(gait, transform.right), forward) * Mathf.Rad2Deg
+                : 0f;
             bool moving = canMove && locomotionName != "PKV_Idle_Ready";
             legWeight = Mathf.MoveTowards(legWeight, moving ? 1 : 0, dt / .06f);
             if (moving && Has(locomotionName))
@@ -426,7 +433,7 @@ namespace PickleVerse.LocalMatch
         }
         string MovementClip(Vector3 direction, bool run) => direction.magnitude < .15f ? "PKV_Idle_Ready" :
             Mathf.Abs(direction.x) > Mathf.Abs(direction.z) * 1.15f ? (Vector3.Dot(direction, transform.right) < 0 ? "PKV_Shuffle_Left" : "PKV_Shuffle_Right") :
-            direction.z * -end < -.1f ? "PKV_Backpedal" : run ? "PKV_Run_Forward" : "PKV_Walk_Forward";
+            direction.z * -end < -.1f ? "PKV_Backpedal" : run ? RunForwardClip : "PKV_Walk_Forward";
         bool IsReaction() => clipName == "PKV_Fault_Reaction" || clipName == "PKV_Dance_Win";
         bool Has(string key) => animationPlayer && animationPlayer[key] != null;
         void Play(string key)
@@ -473,11 +480,14 @@ namespace PickleVerse.LocalMatch
             {
                 var gait = animationPlayer[locomotionName];
                 gait.clip.SampleAnimation(visual.gameObject, locomotionPhase * gait.length);
+                poseMixer.TurnGait(transform.up, runYaw);
                 poseMixer.CaptureLegs(dt);
             }
             state.clip.SampleAnimation(visual.gameObject, state.time);
             if (movingStrike)
                 poseMixer.ApplyLegs(legWeight);
+            else if (!Swinging && clipName == RunForwardClip)
+                poseMixer?.TurnGait(transform.up, runYaw);
             poseMixer?.Blend(dt);
             if (Swinging && Intent.kind == ShotKind.Smash)
                 OverheadPose(phase);

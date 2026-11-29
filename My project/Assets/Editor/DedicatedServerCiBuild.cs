@@ -74,8 +74,6 @@ namespace PickleVerse.EditorTools
                 EditorUserBuildSettings.standaloneBuildSubtarget = StandaloneBuildSubtarget.Server;
                 PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Server, ScriptingImplementation.Mono2x);
                 PlayerSettings.bundleVersion = "server-" + commit.Substring(0, 12);
-                // A cached Editor Library must not retain a destroyed Play Mode pipeline.
-                UnityEditor.Rendering.CoreBuildData.instance.Dispose();
                 foreach (var plugin in uiPlugins)
                     plugin.SetIncludeInBuildDelegate(_ => false);
 

@@ -8,6 +8,7 @@ namespace PickleVerse.Tests
     {
         MatchActor actor;
         AnimationClip clip;
+        Transform hips;
 
         [SetUp]
         public void SetUp()
@@ -15,13 +16,20 @@ namespace PickleVerse.Tests
             actor = new GameObject("MatchActor").AddComponent<MatchActor>();
             actor.visual = new GameObject("Rig").transform;
             actor.visual.SetParent(actor.transform, false);
+            hips = new GameObject("mixamorig:Hips").transform;
+            hips.SetParent(actor.visual, false);
             actor.paddleFace = new GameObject("PaddleFace").transform;
             actor.paddleFace.SetParent(actor.visual, false);
             clip = new AnimationClip { legacy = true };
             clip.SetCurve("PaddleFace", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0, 0, 1, 1));
+            clip.SetCurve(hips.name, typeof(Transform), "localRotation.x", AnimationCurve.Constant(0, 1, 0));
+            clip.SetCurve(hips.name, typeof(Transform), "localRotation.y", AnimationCurve.Constant(0, 1, 0));
+            clip.SetCurve(hips.name, typeof(Transform), "localRotation.z", AnimationCurve.Constant(0, 1, 0));
+            clip.SetCurve(hips.name, typeof(Transform), "localRotation.w", AnimationCurve.Constant(0, 1, 1));
             actor.clips = new[]
             {
                 new ClipEntry { name = "PKV_Idle_Ready", clip = clip },
+                new ClipEntry { name = "PKV_Run_Forward", clip = clip },
                 new ClipEntry { name = "PKV_Serve_FH_Underhand", clip = clip, contactPhase = .55f },
                 new ClipEntry { name = "PKV_Groundstroke_FH", clip = clip, contactPhase = .55f },
                 new ClipEntry { name = "PKV_Groundstroke_BH", clip = clip, contactPhase = .55f }
@@ -34,6 +42,33 @@ namespace PickleVerse.Tests
         {
             Object.DestroyImmediate(actor.gameObject);
             Object.DestroyImmediate(clip);
+        }
+
+        [TestCase(-1, -1)]
+        [TestCase(-1, 1)]
+        [TestCase(1, -1)]
+        [TestCase(1, 1)]
+        public void DiagonalSprintTurnsTheRigTowardsActualMotion(int end, int side)
+        {
+            var position = new Vector3(0, 0, end * 5);
+            var movement = new Vector2(side, 1).normalized * -end;
+            const float dt = 1f / 60f;
+
+            actor.ResetAt(position, end);
+            var rootRotation = actor.transform.rotation;
+            for (int i = 0; i < 12; i++)
+                actor.Step(movement, true, dt);
+            Assert.That(actor.LocomotionClip, Is.EqualTo("PKV_Run_Forward"));
+            Assert.That(Vector3.SignedAngle(actor.transform.forward, hips.forward, Vector3.up), Is.EqualTo(side * 45f).Within(.1f));
+            Assert.That(actor.transform.rotation, Is.EqualTo(rootRotation));
+
+            actor.ResetAt(position, end);
+            var velocity = new Vector3(movement.x, 0, movement.y) * actor.runSpeed;
+            for (int i = 0; i < 12; i++)
+                actor.RenderNetworkPose(velocity, true, dt);
+            Assert.That(Vector3.SignedAngle(actor.transform.forward, hips.forward, Vector3.up), Is.EqualTo(side * 45f).Within(.1f));
+            Assert.That(actor.transform.position, Is.EqualTo(position));
+            Assert.That(actor.transform.rotation, Is.EqualTo(rootRotation));
         }
 
         [TestCase(ShotKind.Serve)]
