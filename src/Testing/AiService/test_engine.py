@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import pytest
 from app.engine import analyze
-from app.models import AnalyzeRequest
+from app.models import AnalyzeRequest, Drill
 from app.tier import TierPredictor, features
 
 FIXTURE = Path(__file__).resolve().parents[3] / "contracts/hybrid-ai/session-v1.json"
@@ -73,7 +73,6 @@ def test_duplicate_shots_rejected():
 
 def test_tier_suggests_appropriate_drill_but_active_lesson_keeps_priority():
     r = request([])
-    from app.models import Drill
     r.drills.append(Drill(id="smash", title="Smash", skill="Smash", tier=2))
     predictor = lambda _: dict(status="ready", tier="advanced", confidence=.9, opportunities=20)
     assert analyze(r, predictor)["recommendations"][0]["id"] == "smash"
@@ -81,10 +80,35 @@ def test_tier_suggests_appropriate_drill_but_active_lesson_keeps_priority():
     assert analyze(r, predictor)["recommendations"][0]["id"] == "serve"
 
 
+def test_drill_ranker_only_reorders_unlocked_same_technique_without_overriding_tier():
+    r = request([dict(shotId=str(i), sequence=i, kind="Volley", technique="Volley", recovered=False)
+                 for i in range(5)])
+    r.drills += [Drill(id="volley", title="Volley", skill="Volley"),
+                 Drill(id="volley-recovery", title="Volley recovery", skill="Volley", tier=2,
+                       prerequisites=["volley"]),
+                 Drill(id="locked", title="Locked", skill="Volley", prerequisites=["footwork"])]
+    assert [row["id"] for row in analyze(r)["recommendations"]] == ["volley"]
+    r.completedLessons = ["volley"]
+
+    def rank(technique, code, errors, opportunities, candidates):
+        assert (technique, code, errors, opportunities) == ("Volley", "Movement", 5, 5)
+        assert [drill.id for drill in candidates] == ["volley", "volley-recovery"]
+        return candidates[::-1]
+
+    result = analyze(r, drill_ranker=rank)
+    assert [row["id"] for row in result["recommendations"]] == ["volley-recovery", "volley"]
+    beginner = lambda _: dict(status="ready", tier="beginner", confidence=.9, opportunities=20)
+    assert analyze(r, beginner, rank)["recommendations"][0]["id"] == "volley"
+
+
 def test_model_disabled_and_missing_artifact_are_safe():
+    from app.minilm import MiniLmDrillRanker
     r = request([])
     assert TierPredictor(None, False).predict(r)["status"] == "model_disabled"
     assert TierPredictor("missing.joblib", True).predict(r)["status"] == "model_unavailable"
+    ranker = MiniLmDrillRanker("missing-minilm-path", True)
+    assert ranker.status == "unavailable"
+    assert analyze(r, drill_ranker=ranker.rank) == analyze(r)
 
 
 def test_clean_session_gets_measured_summary_without_inventing_a_fault():

@@ -62,7 +62,7 @@ def observations(s: Shot, threshold: float | None):
         yield "DinkTooHigh", s.netClearance > threshold, f"{trajectory}.netClearance={s.netClearance:.3f}m"
 
 
-def analyze(request: AnalyzeRequest, tier_predictor=None):
+def analyze(request: AnalyzeRequest, tier_predictor=None, drill_ranker=None):
     findings, rows = [], {}
     games = {}
     seen = set()
@@ -96,7 +96,7 @@ def analyze(request: AnalyzeRequest, tier_predictor=None):
     completed = set(request.completedLessons)
     available = [drill for drill in request.drills if set(drill.prerequisites) <= completed]
     tier = tier_predictor(request) if tier_predictor else dict(status="model_disabled", opportunities=0)
-    recommendations = recommend_drills(available, ranked, tier, request.fallbackLesson, request.resumeActive)
+    recommendations = recommend_drills(available, ranked, tier, request.fallbackLesson, request.resumeActive, drill_ranker)
     return dict(sessionId=request.sessionId, ruleVersion=request.ruleVersion,
                 summary=session_summary(request.shots, metrics, findings), findings=findings,
                 metrics=metrics, recommendations=recommendations, tier=tier,
@@ -132,14 +132,22 @@ def rank_errors(current_metrics, history):
     return sorted(eligible, key=priority)
 
 
-def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_active):
+def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_active, drill_ranker=None):
     target_tier = {"beginner": 0, "intermediate": 1, "advanced": 2}.get(tier.get("tier")) if tier.get("status") == "ready" else None
     if target_tier is not None:
         available.sort(key=lambda d: abs(d.tier - target_tier))
     recommendations, selected = [], set()
     for (technique, code), counts in ranked_errors:
-        for drill in available:
-            if drill.skill != technique or drill.id in selected:
+        candidates = [drill for drill in available if drill.skill == technique and drill.id not in selected]
+        if drill_ranker is not None and len(candidates) >= 2:
+            ranked = drill_ranker(technique, code, counts.errors, counts.opportunities, candidates)
+            if ranked is not None:
+                candidates = ranked
+                drill_ranker = None
+                if target_tier is not None:
+                    candidates.sort(key=lambda d: abs(d.tier - target_tier))
+        for drill in candidates:
+            if drill.id in selected:
                 continue
             selected.add(drill.id)
             recommendations.append(dict(id=drill.id, title=drill.title,

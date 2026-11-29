@@ -1,13 +1,16 @@
 import hmac
 import os
 from fastapi import Depends, FastAPI, Header, HTTPException
+from .calibration import CoachingCalibration
 from .engine import analyze
+from .minilm import MiniLmDrillRanker
 from .models import AnalyzeRequest
 from .tier import TierPredictor
-from .calibration import CoachingCalibration
 
 app = FastAPI(title="PickleVerse Hybrid AI", docs_url=None, redoc_url=None)
 predictor = TierPredictor(os.getenv("AI_MODEL_PATH"), os.getenv("AI_ENABLE_MODEL", "false").lower() == "true")
+drill_ranker = MiniLmDrillRanker(os.getenv("AI_DRILL_RANKER_PATH", "/app/minilm"),
+                                os.getenv("AI_ENABLE_DRILL_RANKER", "false").lower() == "true")
 calibration = CoachingCalibration(os.getenv("AI_COACHING_CALIBRATION_PATH"), os.getenv("AI_COACHING_CALIBRATION_SHA256"))
 
 
@@ -26,12 +29,13 @@ def health():
 def ready():
     if len(os.getenv("AI_SERVICE_KEY", "")) < 32:
         raise HTTPException(503, "Service key is not configured")
-    return {"status": "ready", "ruleVersion": "rules-v1", "model": predictor.status, "coachingCalibration": calibration.status}
+    return {"status": "ready", "ruleVersion": "rules-v1", "model": predictor.status,
+            "drillRanker": drill_ranker.status, "coachingCalibration": calibration.status}
 
 
 @app.post("/v1/analyze-session", dependencies=[Depends(authorize)])
 def analyze_session(request: AnalyzeRequest):
     try:
-        return analyze(calibration.bind(request), predictor.predict)
+        return analyze(calibration.bind(request), predictor.predict, drill_ranker.rank)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error

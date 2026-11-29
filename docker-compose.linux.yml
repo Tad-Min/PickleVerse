@@ -79,9 +79,11 @@ services:
   ai-service:
     image: ${PKV_AI_IMAGE:?Set PKV_AI_IMAGE in .env}
     restart: unless-stopped
+    cpus: ${PKV_AI_CPUS:-1}
     environment:
       AI_SERVICE_KEY: ${AI_SERVICE_KEY:?Set AI_SERVICE_KEY in the host .env}
       AI_ENABLE_MODEL: "true"
+      AI_ENABLE_DRILL_RANKER: ${AI_ENABLE_DRILL_RANKER:-true}
       AI_MODEL_PATH: /models/tier.joblib
       AI_COACHING_CALIBRATION_PATH: /models/coaching.json
       AI_COACHING_CALIBRATION_SHA256: ${AI_COACHING_CALIBRATION_SHA256:-}
