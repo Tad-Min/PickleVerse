@@ -43,6 +43,7 @@ namespace PickleVerse.FrontEnd
         int fetchGeneration;
         float searchAt = -1;
         UnityEngine.UI.Button blockedButton;
+        UnityEngine.UI.Button[] navigationButtons;
         bool blockedView;
         float DeviceDpi => GetComponent<HomeMenuShell>()?.Dpi ?? Screen.dpi;
 
@@ -57,10 +58,13 @@ namespace PickleVerse.FrontEnd
 #if !UNITY_SERVER
             var social = gameObject.AddComponent<SocialLobbyMenu>();
             social.Bind(this);
-            var feed = Button("SocialFeed", window, "BẢNG TIN", new Vector2(.53f,.77f), new Vector2(.71f,.845f), Card, Mint, 16);
+            var feed = Button("SocialFeed", window, "BẢNG TIN", Vector2.zero, Vector2.one, Card, White, 16);
             feed.onClick.AddListener(() => social.OpenFeed());
-            var inbox = Button("SocialInbox", window, "TIN NHẮN", new Vector2(.725f,.77f), new Vector2(.91f,.845f), Card, Mint, 16);
+            var inbox = Button("SocialInbox", window, "TIN NHẮN", Vector2.zero, Vector2.one, Card, White, 16);
             inbox.onClick.AddListener(() => social.OpenInbox());
+            navigationButtons = new[] { friendsTab, leaderboardTab, feed, inbox };
+#else
+            navigationButtons = new[] { friendsTab, leaderboardTab };
 #endif
             blockedButton = Button("BlockedPlayers", window, "ĐÃ CHẶN", new Vector2(.76f, .51f), new Vector2(.98f, .58f), Card, White, 12);
             blockedButton.onClick.AddListener(() =>

@@ -29,6 +29,7 @@ namespace PickleVerse.FrontEnd
                 subtitle.characterSpacing = 1;
             }
             LobbyPanelStyle.Text(title, 30, ScreenUiTheme.Text);
+            leaderboardTab.GetComponentInChildren<TMP_Text>(true).text = "XẾP HẠNG";
             LobbyPanelStyle.Text(selfName, 21, ScreenUiTheme.Text);
             LobbyPanelStyle.Text(selfId, 10, ScreenUiTheme.Muted);
             LobbyPanelStyle.Text(selfElo, 15, ScreenUiTheme.Gold, true);
@@ -65,8 +66,15 @@ namespace PickleVerse.FrontEnd
             if (sub)
                 Box(sub, 25, 63, width - 46, 22);
             Box((RectTransform)closeButton.transform, width - 68, 20, 44, 44);
-            Box((RectTransform)friendsTab.transform, 22, 99, (width - 52) * .5f, 44);
-            Box((RectTransform)leaderboardTab.transform, width * .5f + 4, 99, (width - 52) * .5f, 44);
+            var tabs = navigationButtons ?? new[] { friendsTab, leaderboardTab };
+            const float tabInset = 22, tabGap = 8;
+            float tabWidth = (width - 2 * tabInset - (tabs.Length - 1) * tabGap) / tabs.Length;
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                var tab = tabs[i];
+                Box((RectTransform)tab.transform, tabInset + i * (tabWidth + tabGap), 99, tabWidth, 44);
+                LobbyPanelStyle.Text(tab.GetComponentInChildren<TMP_Text>(true), 16, ScreenUiTheme.Text);
+            }
             Box((RectTransform)selfName.transform.parent, 22, 157, width - 44, 80);
             Box((RectTransform)search.transform, 22, 251, (width - 44) * .36f, 48);
             Box((RectTransform)listButton.transform, 28 + (width - 44) * .36f, 251, (width - 70) * .21f, 48);
@@ -75,8 +83,6 @@ namespace PickleVerse.FrontEnd
             Box((RectTransform)myPositionButton.transform, 30 + (width - 44) * .52f, 251, (width - 60) * .48f, 48);
             var listText = listButton.GetComponentInChildren<TMP_Text>();
             listText.text = "ĐÃ KẾT BẠN";
-            foreach (var b in new[] { friendsTab, leaderboardTab })
-                LobbyPanelStyle.Text(b.GetComponentInChildren<TMP_Text>(), 16, ScreenUiTheme.Text);
             foreach (var b in new[] { listButton, directoryButton, myPositionButton })
                 LobbyPanelStyle.Text(b.GetComponentInChildren<TMP_Text>(), 12, b == myPositionButton ? ScreenUiTheme.Ink : ScreenUiTheme.Text);
             LobbyPanelStyle.Text(search.textComponent, 16, ScreenUiTheme.Text);

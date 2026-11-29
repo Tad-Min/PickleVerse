@@ -40,10 +40,7 @@ namespace PickleVerse.LocalMatch
             random = new System.Random(seed);
             reaction = cooldown = simulationTime = 0;
             stroke = -1;
-#if UNITY_SERVER
-            // The Linux Dedicated Player loses child nodes when Unity Behavior clones the asset.
-            agent = null;
-#else
+#if UNITY_EDITOR && !UNITY_SERVER
             if (!graph)
                 graph = Array.Find(Resources.LoadAll<BehaviorGraph>("BhTree/Bot Behavior"), g => g != null);
             if (!graph)
@@ -52,6 +49,9 @@ namespace PickleVerse.LocalMatch
             agent.enabled = false;
             agent.Graph = graph;
             agent.Init();
+#else
+            // A cloned Unity Behavior graph can contain null child nodes in Player builds.
+            agent = null;
 #endif
         }
         public void Step(float dt, out Vector2 move, out bool run)
@@ -71,11 +71,11 @@ namespace PickleVerse.LocalMatch
             if (agent)
                 StepGraph();
             else
-                StepHeadless();
+                StepDecisions();
             move = Move;
             run = Run;
         }
-        void StepHeadless()
+        void StepDecisions()
         {
             // Match the priority in the Bot Behavior selector, using the same actions.
             if (Wait() || Serve() || Shot(ShotKind.Smash) || Shot(ShotKind.Reset) ||
