@@ -12,6 +12,7 @@ using PickleVerse.Settings;
 
 public static class MusicInputValidation
 {
+    /// <summary>Run the Editor checks for music input and save the result.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");var results=new List<object>();

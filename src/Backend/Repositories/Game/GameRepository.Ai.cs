@@ -7,7 +7,9 @@ namespace Repositories.Game;
 
 public sealed partial class GameRepository
 {
+    /// <summary>Contains the mode and end time of a completed session used to validate telemetry.</summary>
     public sealed record CompletedSession(string mode, DateTime ended);
+    /// <summary>Find the owner of a completed practice session.</summary>
     public Task<CompletedSession?> CompletedSessionOwner(Guid player, Guid session, string type) => type == "match"
         ? db.Gamematches.Where(m => m.Matchid == session && m.Status == MatchStatus.Finished && m.Gamematchplayers.Any(p => p.Playerid == player && p.Finalizedat != null)
             && db.Playerprofiles.Any(p => p.Userid == player && (p.LearningResetAt == null || m.Endedat > p.LearningResetAt)))
@@ -15,12 +17,17 @@ public sealed partial class GameRepository
         : db.TrainingSessionRecords.Where(s => s.AttemptId == session && s.PlayerId == player && s.Completed
             && db.Playerprofiles.Any(p => p.Userid == player && p.LearningEpoch == s.ProgressEpoch))
             .Select(s => new CompletedSession("training", s.UpdatedAt)).SingleOrDefaultAsync();
+    /// <summary>Find the telemetry session with the requested identity.</summary>
     public Task<AiTelemetrySession?> TelemetrySession(Guid player, Guid session, string type) => db.AiTelemetrySessions.AsNoTracking()
         .SingleOrDefaultAsync(s => s.PlayerId == player && s.SessionId == session && s.SessionType == type);
+    /// <summary>Find the telemetry batch associated with the supplied identifying data.</summary>
     public Task<AiTelemetrySession?> TelemetryBatch(Guid batch) => db.AiTelemetrySessions.AsNoTracking().SingleOrDefaultAsync(s => s.BatchId == batch);
+    /// <summary>Read the stored coaching analysis for the requested session.</summary>
     public Task<AiCoachingSession?> SessionCoaching(Guid player, Guid session, string type) => db.AiCoachingSessions.AsNoTracking()
         .SingleOrDefaultAsync(s => s.PlayerId == player && s.SessionId == session && s.SessionType == type);
+    /// <summary>Contains the player's saved analysis or pending job state for a match.</summary>
     public sealed record MatchAnalysis(Guid PlayerId, string? Result, string? State);
+    /// <summary>Read technique analyses indexed for the specified match.</summary>
     public Task<List<MatchAnalysis>> MatchAnalyses(Guid match) =>
         (from session in db.AiTelemetrySessions.AsNoTracking()
          where session.SessionId == match && session.SessionType == "match"
@@ -29,26 +36,37 @@ public sealed partial class GameRepository
          join report in db.AiCoachingSessions on session.BatchId equals report.BatchId into reports
          from report in reports.DefaultIfEmpty()
          select new MatchAnalysis(session.PlayerId, report == null ? null : report.Result, job == null ? null : job.State)).ToListAsync();
+    /// <summary>Check whether the player owns the requested coaching session.</summary>
     public Task<bool> OwnsCoachingSession(Guid player, Guid session, string type) => type == "match"
         ? db.Gamematchplayers.AnyAsync(p => p.Playerid == player && p.Matchid == session)
         : db.TrainingSessionRecords.AnyAsync(s => s.PlayerId == player && s.AttemptId == session);
+    /// <summary>Read the current analysis job state for the session.</summary>
     public Task<string?> SessionAnalysisState(Guid player, Guid session, string type) =>
         (from telemetry in db.AiTelemetrySessions join job in db.AiAnalysisJobs on telemetry.BatchId equals job.BatchId
          where telemetry.PlayerId == player && telemetry.SessionId == session && telemetry.SessionType == type select job.State).SingleOrDefaultAsync();
+    /// <summary>Create the parent record for incoming telemetry parts.</summary>
     public async Task CreateTelemetry(AiTelemetrySession session)
     { db.AiTelemetrySessions.Add(session); await db.SaveChangesAsync(); }
+    /// <summary>Read the stored payload fingerprint used to check retried telemetry.</summary>
     public Task<string?> TelemetryFingerprint(Guid batch, int part) => db.AiTelemetryParts.Where(p => p.BatchId == batch && p.PartIndex == part)
         .Select(p => p.Fingerprint).SingleOrDefaultAsync();
+    /// <summary>Track the received telemetry part for persistence.</summary>
     public Task AddTelemetryPart(Guid batch, int part, string fingerprint, string shots) => db.Database.ExecuteSqlInterpolatedAsync($"""
         INSERT INTO aitelemetryparts(batchid,partindex,fingerprint,shots) VALUES({batch},{part},{fingerprint},{shots}::jsonb) ON CONFLICT DO NOTHING
         """);
+    /// <summary>Count the telemetry parts already stored for the batch.</summary>
     public Task<int> TelemetryPartCount(Guid batch) => db.AiTelemetryParts.CountAsync(p => p.BatchId == batch);
+    /// <summary>Read the shot telemetry from stored parts.</summary>
     public Task<List<string>> TelemetryShots(Guid batch) => db.AiTelemetryParts.Where(p => p.BatchId == batch).OrderBy(p => p.PartIndex).Select(p => p.Shots).ToListAsync();
+    /// <summary>Create a pending analysis job for eligible telemetry.</summary>
     public Task QueueAnalysis(Guid batch) => db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO aianalysisjobs(batchid) VALUES({batch}) ON CONFLICT DO NOTHING");
+    /// <summary>Read the stored coaching profile for a player.</summary>
     public Task<AiCoachingProfile?> CoachingProfile(Guid player, DateTime cutoff) => db.AiCoachingProfiles.AsNoTracking()
         .SingleOrDefaultAsync(p => p.PlayerId == player && p.UpdatedAt >= cutoff);
+    /// <summary>Read the progress of the player's latest analysis job.</summary>
     public Task<string?> LatestAnalysisState(Guid player) => (from job in db.AiAnalysisJobs join session in db.AiTelemetrySessions on job.BatchId equals session.BatchId
         where session.PlayerId == player orderby session.CreatedAt descending select job.State).FirstOrDefaultAsync();
+    /// <summary>Read shot evidence captured during introductory practice.</summary>
     public Task<List<string>> OnboardingShots(Guid player, string mode, DateTime cutoff)
     {
         if (mode != "training") return Task.FromResult(new List<string>());
@@ -66,10 +84,12 @@ public sealed partial class GameRepository
                 orderby session.CreatedAt, session.BatchId, part.PartIndex
                 select part.Shots).ToListAsync();
     }
+    /// <summary>Read the player's previous coaching analyses for use as context.</summary>
     public async Task<List<List<TechniqueMetric>>> CoachingHistory(Guid player, DateTime cutoff) =>
         (await db.AiCoachingSessions.Where(s => s.PlayerId == player && s.CreatedAt >= cutoff).OrderByDescending(s => s.CreatedAt)
             .Take(9).Select(s => s.Result).ToListAsync()).Select(s => GameJson.Read<CoachingAnalysis>(s).metrics).ToList();
 
+    /// <summary>Remove telemetry records that are eligible for retention cleanup.</summary>
     public async Task CleanupTelemetry(DateTime cutoff)
     {
         var expired = db.AiTelemetrySessions.Where(s => s.CreatedAt < cutoff).Select(s => s.BatchId);
@@ -85,7 +105,9 @@ public sealed partial class GameRepository
         { var analysis = GameJson.Read<CoachingAnalysis>(profile.Result); analysis.findings = []; profile.Result = HybridJson.Write(analysis); }
         await db.SaveChangesAsync();
     }
+    /// <summary>Contains a claimed analysis job ID, its saved HTTP payload, and its attempt count.</summary>
     public sealed record AnalysisLease(Guid id, string? request, int attempts);
+    /// <summary>Claim an eligible analysis job for a worker to process.</summary>
     public async Task<AnalysisLease?> ClaimAnalysis(Guid token)
     {
         var now = DateTime.UtcNow;
@@ -101,8 +123,10 @@ public sealed partial class GameRepository
             RETURNING batchid,request::text,attempts
             """, r => new AnalysisLease(r.GetGuid(0), r.IsDBNull(1) ? null : r.GetString(1), r.GetInt32(2)), PostgresCommands.P("token", token));
     }
+    /// <summary>Persist the AI request so retries can reuse the same payload.</summary>
     public Task SaveAnalysisRequest(Guid batch, Guid token, string request) => db.AiAnalysisJobs.Where(j => j.BatchId == batch && j.LeaseToken == token)
         .ExecuteUpdateAsync(s => s.SetProperty(j => j.Request, request));
+    /// <summary>Reschedule or terminate an analysis job after a failed attempt.</summary>
     public Task RetryAnalysis(Guid batch, Guid token, int attempts, string diagnostic)
     {
         var available = DateTime.UtcNow.AddSeconds(Math.Min(300, 1 << attempts));
@@ -111,6 +135,7 @@ public sealed partial class GameRepository
                 .SetProperty(j => j.AvailableAt, available).SetProperty(j => j.LeaseUntil, (DateTime?)null)
                 .SetProperty(j => j.LeaseToken, (Guid?)null).SetProperty(j => j.UpdatedAt, DateTime.UtcNow));
     }
+    /// <summary>Persist the completed analysis and update the associated job and coaching records.</summary>
     public async Task<bool> CompleteAnalysis(Guid batch, Guid token, CoachingAnalysis result, CancellationToken cancellationToken)
     {
         await using var tx = await BeginTransactionAsync(cancellationToken: cancellationToken);

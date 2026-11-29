@@ -16,6 +16,7 @@ namespace PickleVerse.Multiplayer
     public sealed class RankedFallbackSmokeRunner : MonoBehaviour
     {
         public static Dictionary<string, object> Report { get; private set; }
+        /// <summary>Start the ranked fallback smoke runner.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -25,6 +26,7 @@ namespace PickleVerse.Multiplayer
                 return;
             StartCheck(args[i + 1], args[i + 2], Array.IndexOf(args, "-pkvSmokeLose") < 0);
         }
+        /// <summary>Start the check.</summary>
         public static void StartCheck(string fixturePath, string reportPath, bool win = true)
         {
             if (!Application.isEditor && !Debug.isDebugBuild)
@@ -33,14 +35,17 @@ namespace PickleVerse.Multiplayer
             DontDestroyOnLoad(go);
             _ = go.AddComponent<RankedFallbackSmokeRunner>().Run(fixturePath, reportPath, win);
         }
+        /// <summary>Run the fixture path.</summary>
         async Task Run(string fixturePath, string reportPath, bool win)
         {
             Report = new Dictionary<string, object> { { "passed", false }, { "controlledScoring", true }, { "platform", Application.isEditor ? "Editor" : "Windows" } };
+            // Write the ranked fallback smoke runner and write the result to disk.
             void Write()
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath, JsonConvert.SerializeObject(Report, Formatting.Indented));
             }
+            // Stage the ranked fallback smoke runner.
             void Stage(string name)
             {
                 Report["stage"] = name;

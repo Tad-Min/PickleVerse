@@ -17,7 +17,9 @@ public static class ShopSceneSetup
     const string ScenePath="Assets/Scenes/Shop.unity", Content="Assets/ShopContent";
     static TMP_FontAsset font;
     static readonly Color Ink=new Color(.018f,.032f,.055f),Panel=new Color(.045f,.077f,.105f),Muted=new Color(.56f,.66f,.70f),Gold=new Color(.85f,.72f,.43f),Mint=new Color(.43f,.86f,.77f),Lime=new Color(.78f,.96f,.46f);
+    /// <summary>Refresh the displayed state for shop scene setup.</summary>
     static void Folder(string path){Directory.CreateDirectory(path);AssetDatabase.Refresh();}
+    /// <summary>Build the shop scene.</summary>
     public static object Build()
     {
         if(Application.isPlaying)throw new InvalidOperationException("Stop Play first.");
@@ -83,15 +85,19 @@ public static class ShopSceneSetup
         }
         EditorSceneManager.OpenScene(ScenePath);return new{scene=ScenePath,items=catalog.paddles.Length};
     }
+    /// <summary>Return the coin for shop scene setup.</summary>
     static Sprite Coin(string path)
     {
         var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.alphaIsTransparency=true;importer.mipmapEnabled=false;importer.maxTextureSize=512;importer.textureCompression=TextureImporterCompression.CompressedHQ;importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
+    /// <summary>Return the sheen for shop scene setup.</summary>
     static Material Sheen(string name,Color tint)
     {var material=new Material(Shader.Find("PickleVerse/UI/Coin Sheen")){name=name};material.SetColor("_SweepColor",new Color(1,.96f,.80f,.40f));material.SetFloat("_Period",1);return SaveMaterial(material,name+".mat");}
+    /// <summary>Save the material.</summary>
     static Material SaveMaterial(Material value,string name)
     {string path=Content+"/Materials/"+name;var existing=AssetDatabase.LoadAssetAtPath<Material>(path);if(existing){EditorUtility.CopySerialized(value,existing);UnityEngine.Object.DestroyImmediate(value);EditorUtility.SetDirty(existing);AssetDatabase.SaveAssetIfDirty(existing);return existing;}AssetDatabase.CreateAsset(value,path);return value;}
+    /// <summary>Create the paddle for shop scene setup.</summary>
     static GameObject Paddle(string name,bool gemstone)
     {
         var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Paddle/"+name+".glb");if(!source)throw new FileNotFoundException(name);
@@ -107,6 +113,7 @@ public static class ShopSceneSetup
         }
         var prefab=PrefabUtility.SaveAsPrefabAsset(root,Content+"/Prefabs/"+(gemstone?"Gemstone":"THOT")+".prefab");UnityEngine.Object.DestroyImmediate(root);return prefab;
     }
+    /// <summary>Create the studio.</summary>
     static void CreateStudio(PaddlePreview preview,PaddleOffer[] offers,UnityEngine.UI.RawImage image)
     {
         var stage=new GameObject("Preview Studio");stage.transform.position=new Vector3(1000,0,0);
@@ -127,9 +134,12 @@ public static class ShopSceneSetup
         }
         preview.models[0].SetActive(true);preview.models[1].SetActive(false);
     }
+    /// <summary>Resolve its Unity component references for shop scene setup.</summary>
     static void Light(Transform parent,string name,Vector3 position,Color color,float power,LightType type)
     {var light=new GameObject(name,typeof(Light)).GetComponent<Light>();light.transform.SetParent(parent,false);light.transform.localPosition=position;light.transform.LookAt(parent);light.type=type;light.intensity=power;light.color=color;light.range=12;light.cullingMask=1<<30;light.shadows=LightShadows.None;}
+    /// <summary>Assign the specified layer to the shop object and all of its descendants.</summary>
     static void Layer(GameObject root,int layer){foreach(var t in root.GetComponentsInChildren<Transform>(true))t.gameObject.layer=layer;}
+    /// <summary>Resolve its Unity component references for shop scene setup.</summary>
     static void Card(ShopScreen ui,ShopCatalog catalog,int index,Vector2 min,Vector2 max)
     {
         var offer=catalog.paddles[index];var border=Block("Card"+index,ui.safeArea,min,max,index==0?Gold:new Color(.14f,.22f,.28f),true);ui.cardBorders[index]=border.GetComponent<UnityEngine.UI.Image>();
@@ -143,6 +153,7 @@ public static class ShopSceneSetup
         ui.cardOwnership[index]=Text("Action",body,"XEM 3D  →",new Vector2(.42f,.06f),new Vector2(.97f,.20f),14,Color.white,true);
         var icon=Rect("Currency",body,new Vector2(.81f,.49f),new Vector2(.94f,.71f)).gameObject.AddComponent<UnityEngine.UI.Image>();icon.sprite=offer.gemstone?catalog.eliteIcon:catalog.tokenpadIcon;icon.preserveAspect=true;icon.raycastTarget=false;
     }
+    /// <summary>Attach the required component for shop scene setup.</summary>
     static void Confirmation(ShopScreen ui)
     {
         var overlay=Block("Purchase Confirmation",ui.safeArea,Vector2.zero,Vector2.one,new Color(0,0,0,.78f),true);ui.confirmation=overlay.gameObject;
@@ -155,6 +166,7 @@ public static class ShopSceneSetup
         ui.confirmBuy=Button("Confirm",panel,"XÁC NHẬN MUA",new Vector2(.48f,.09f),new Vector2(.94f,.23f),Lime,Ink,ui.ConfirmPurchase);overlay.gameObject.SetActive(false);
         ui.cancelBuy.navigation=new UnityEngine.UI.Navigation{mode=UnityEngine.UI.Navigation.Mode.Explicit,selectOnRight=ui.confirmBuy};ui.confirmBuy.navigation=new UnityEngine.UI.Navigation{mode=UnityEngine.UI.Navigation.Mode.Explicit,selectOnLeft=ui.cancelBuy};
     }
+    /// <summary>Attach the required component for shop scene setup.</summary>
     static void Wallet(Transform parent,ShopCatalog catalog,Vector2 min,Vector2 max)
     {
         var root=Rect("Wallet",parent,min,max);var bar=root.gameObject.AddComponent<WalletBar>();
@@ -166,6 +178,7 @@ public static class ShopSceneSetup
             var icon=Rect("CoinIcon",panel,new Vector2(.77f,.10f),new Vector2(.97f,.90f)).gameObject.AddComponent<UnityEngine.UI.Image>();icon.sprite=i==0?catalog.tokenpadIcon:catalog.eliteIcon;icon.material=i==0?catalog.tokenpadSheen:catalog.eliteSheen;icon.preserveAspect=true;icon.raycastTarget=false;
         }
     }
+    /// <summary>Wire the menu.</summary>
     static void WireMenu(ShopCatalog catalog)
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity");var lobby=UnityEngine.Object.FindAnyObjectByType<PickleVerse.FrontEnd.HomeLobbyPresentation>();
@@ -177,12 +190,16 @@ public static class ShopSceneSetup
         if(lobby.timeLabel){var clock=lobby.timeLabel.rectTransform;clock.anchorMin=new Vector2(.83f,.21f);clock.anchorMax=new Vector2(.96f,.245f);clock.offsetMin=clock.offsetMax=Vector2.zero;lobby.timeLabel.fontSize=12;lobby.timeLabel.color=Mint;}
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
     }
+    /// <summary>Create the button for shop scene setup.</summary>
     static UnityEngine.UI.Button Button(string name,Transform parent,string value,Vector2 min,Vector2 max,Color background,Color foreground,UnityAction action)
     {var rect=Block(name,parent,min,max,background,true);var button=rect.gameObject.AddComponent<UnityEngine.UI.Button>();button.targetGraphic=rect.GetComponent<UnityEngine.UI.Image>();Text("Label",rect,value,new Vector2(.035f,0),new Vector2(.965f,1),16,foreground,true,TextAlignmentOptions.Center);if(action!=null)UnityEventTools.AddPersistentListener(button.onClick,action);return button;}
+    /// <summary>Create the text label for shop scene setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,Vector2 min,Vector2 max,float size,Color color,bool bold=false,TextAlignmentOptions alignment=TextAlignmentOptions.Left)
     {var rect=Rect(name,parent,min,max);var text=rect.gameObject.AddComponent<TextMeshProUGUI>();text.font=font;text.text=value;text.fontSize=size;text.color=color;text.alignment=alignment;text.raycastTarget=false;text.textWrappingMode=TextWrappingModes.Normal;if(bold)text.fontStyle=FontStyles.Bold;return text;}
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,Vector2 min,Vector2 max,Color color,bool hit=false)
     {var rect=Rect(name,parent,min,max);var image=rect.gameObject.AddComponent<UnityEngine.UI.Image>();image.color=color;image.raycastTarget=hit;return rect;}
+    /// <summary>Create the layout RectTransform for shop scene setup.</summary>
     static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
     {var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.gameObject.layer=5;rect.SetParent(parent,false);rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;return rect;}
 }

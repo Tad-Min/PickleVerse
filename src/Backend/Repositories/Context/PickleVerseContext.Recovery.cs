@@ -6,6 +6,7 @@ namespace Repositories.Context;
 public partial class PickleVerseContext
 {
     public DbSet<Passwordresetchallenge> Passwordresetchallenges { get; set; }
+    /// <summary>Map password reset challenges and their database constraints.</summary>
     static void ConfigureRecovery(ModelBuilder model)
     {
         model.Entity<User>().Property(u => u.Authversion).HasColumnName("authversion").HasDefaultValue(0);

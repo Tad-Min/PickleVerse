@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 
 public static class ShotFeelFinish
 {
+    /// <summary>Run the shot feel finish.</summary>
     public static object Run()
     {
         if(!Application.isPlaying||SceneManager.GetActiveScene().name!="Menu")throw new Exception("Play Menu without a match first");

@@ -20,12 +20,21 @@ namespace PickleVerse.Settings
         double deadline;
         bool requested;
 
+        /// <summary>
+        /// Initialize the cinematic artwork when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake() { image = GetComponent<RawImage>(); }
+        /// <summary>
+        /// Activate the cinematic artwork when Unity enables the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void OnEnable()
         {
             if (!image) image = GetComponent<RawImage>();
             if (playOnEnable && Application.isPlaying) Play(clip, poster);
         }
+        /// <summary>Play the movie.</summary>
         public void Play(VideoClip movie, Texture2D firstFrame)
         {
             Stop();
@@ -56,7 +65,9 @@ namespace PickleVerse.Settings
             deadline = Time.realtimeSinceStartupAsDouble + 8;
             player.Prepare();
         }
+        /// <summary>Start the configured playback for cinematic artwork.</summary>
         void Prepared(VideoPlayer source) { if (isActiveAndEnabled) source.Play(); }
+        /// <summary>Process first frame and update the texture.</summary>
         void FirstFrame(VideoPlayer source, long frame)
         {
             if (!isActiveAndEnabled || !source.texture) return;
@@ -66,6 +77,7 @@ namespace PickleVerse.Settings
             source.sendFrameReadyEvents = false;
             Fit();
         }
+        /// <summary>Stop the active operation for cinematic artwork.</summary>
         void Error(VideoPlayer source, string message)
         {
             Failed = true;
@@ -78,6 +90,7 @@ namespace PickleVerse.Settings
             Fit();
             Debug.LogWarning("Cinematic artwork could not play; keeping its poster. " + message, this);
         }
+        /// <summary>Stop the cinematic artwork and stop the active operation.</summary>
         public void Stop()
         {
             requested = false;
@@ -90,12 +103,14 @@ namespace PickleVerse.Settings
             }
             if (image) image.texture = poster;
         }
+        /// <summary>Update the cinematic artwork once per rendered frame.</summary>
         void Update()
         {
             if (width != Screen.width || height != Screen.height) Fit();
             if (requested && player && !IsReady && !Failed && Time.realtimeSinceStartupAsDouble > deadline)
                 Error(player, "Video preparation timed out.");
         }
+        /// <summary>Fit the cinematic artwork and resolve its Unity component references.</summary>
         void Fit()
         {
             width = Screen.width; height = Screen.height;
@@ -115,7 +130,9 @@ namespace PickleVerse.Settings
                     : new Rect((1 - target / source) * .5f, 0, target / source, 1);
             }
         }
+        /// <summary>Deactivate the cinematic artwork when Unity disables the component and stop the active operation.</summary>
         void OnDisable() { Stop(); }
+        /// <summary>Clean up the cinematic artwork when Unity destroys the component and update the prepare completed.</summary>
         void OnDestroy()
         {
             if (!player) return;

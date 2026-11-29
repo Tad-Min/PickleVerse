@@ -13,6 +13,7 @@ namespace PickleVerse.LocalMatch.Editor
     public static class AnimationDurationTools
     {
         const string ReportFolder = "../UnityWork/AnimationDuration";
+        /// <summary>Return the targets for animation duration tools.</summary>
         public static Dictionary<string, float> Targets()
         {
             var documentation = File.ReadAllText("../Doc/PickleVerse_Project_Documentation.md");
@@ -30,11 +31,14 @@ namespace PickleVerse.LocalMatch.Editor
                 throw new InvalidDataException("Expected all 20 duration rows.");
             return result;
         }
+        /// <summary>Compute the duration for the supplied fallback.</summary>
         public static float DurationFor(string name, float fallback)
         {
             return Targets().TryGetValue(name, out float duration) ? duration : fallback;
         }
+        /// <summary>Calculate the key from the supplied state.</summary>
         static string Key(string path) => "PKV_" + Path.GetFileNameWithoutExtension(path).Replace("PKV_", "");
+        /// <summary>Calculate the paths from the supplied state.</summary>
         static string[] Paths() => AssetDatabase.FindAssets("t:AnimationClip",
             new[] { "Assets/Animation/Characters", "Assets/LocalMatchContent/Clips" })
             .Select(AssetDatabase.GUIDToAssetPath).Where(p => p.EndsWith(".anim")).OrderBy(p => p).ToArray();
@@ -50,9 +54,11 @@ namespace PickleVerse.LocalMatch.Editor
         [Serializable]
         public class Report { public bool passed; public Row[] clips; public string[] skipped; }
 
+        /// <summary>Apply the menu.</summary>
         [MenuItem("PickleVerse/Animations/Apply documented durations")]
         public static void ApplyMenu() => Apply();
 
+        /// <summary>Apply the animation duration tools and load the asset at path.</summary>
         public static string Apply()
         {
             if (EditorApplication.isPlaying)
@@ -171,6 +177,7 @@ namespace PickleVerse.LocalMatch.Editor
             return "Retimed " + rows.Count + " clips; all duration, curve shape and GUID checks passed.";
         }
 
+        /// <summary>Restore the female jump.</summary>
         public static string RestoreFemaleJump()
         {
             const string canonical = "Assets/Animation/Characters/Female/Jump.anim";
@@ -188,6 +195,7 @@ namespace PickleVerse.LocalMatch.Editor
             return "Recovered Female/Jump.anim; length=" + clip.length;
         }
 
+        /// <summary>Verify the saved.</summary>
         public static string VerifySaved()
         {
             var targets = Targets();
@@ -210,6 +218,7 @@ namespace PickleVerse.LocalMatch.Editor
 
         // SetEditorCurves creates redundant quaternion/Euler editor caches. Original
         // clips did not store them; retain the runtime curves without multiplying asset size.
+        /// <summary>Return the compact editor caches for animation duration tools.</summary>
         public static string CompactEditorCaches()
         {
             var targets = Targets();

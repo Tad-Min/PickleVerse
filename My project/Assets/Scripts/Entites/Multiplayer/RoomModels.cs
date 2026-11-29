@@ -43,12 +43,15 @@ namespace PickleVerse.Multiplayer
         // Optional JSON field: older match payloads remain daytime. The host captures this once.
         public bool night;
         public CourtVenue venue;
+        /// <summary>Create a copy of the room configuration for the selected environment.</summary>
         public MatchRoster WithEnvironment(bool selectedNight, CourtVenue? selectedVenue = null) => new MatchRoster
         { matchId = matchId, region = region, mode = mode, custom = custom, members = members, night = selectedNight, venue = selectedVenue ?? venue };
         public int Count => members.Count;
         public int HumanCount => members.FindAll(p => !p.bot).Count;
         public bool RankedBot => !custom && mode == PlayMode.Singles && members.Exists(p => p.bot);
+        /// <summary>Find the member with the exact supplied roster ID.</summary>
         public RoomMember Find(string id) => members.Find(p => p.id == id);
+        /// <summary>Validate member IDs and team sizes for the roster's selected mode.</summary>
         public bool IsValid()
         {
             var ids = new HashSet<string>();

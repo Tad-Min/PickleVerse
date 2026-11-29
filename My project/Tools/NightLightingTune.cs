@@ -10,6 +10,7 @@ using PickleVerse.LocalMatch;
 public static class NightLightingTune
 {
     const string Folder="../UnityWork/NightLighting";
+    /// <summary>Capture the night lighting tune and save the result.</summary>
     public static object Capture(string name="BotMatch",bool overview=false)
     {
         Directory.CreateDirectory(Folder);
@@ -23,6 +24,7 @@ public static class NightLightingTune
         try{camera.targetTexture=target;camera.Render();RenderTexture.active=target;img.ReadPixels(new Rect(0,0,1280,720),0,0);img.Apply();var path=Folder+"/"+name+(overview?"-overview":"-court")+".png";File.WriteAllBytes(path,img.EncodeToPNG());return path;}
         finally{camera.targetTexture=previous;RenderTexture.active=active;UnityEngine.Object.DestroyImmediate(img);RenderTexture.ReleaseTemporary(target);}
     }
+    /// <summary>Apply the night lighting tune and resolve its Unity component references.</summary>
     public static object Apply()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play first");
@@ -40,6 +42,7 @@ public static class NightLightingTune
         EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity");
         return new{roofIntensity=80,poleIntensity=45,standIntensity=8,standSources=stands,whiteLights=true};
     }
+    /// <summary>Inspect the night lighting tune and write the result to disk.</summary>
     public static object Survey()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play before survey");Directory.CreateDirectory(Folder);var rows=new List<object>();

@@ -23,6 +23,7 @@ namespace PickleVerse.Multiplayer
         int reliableSequence;
         public bool IsDedicated => dedicatedData != null;
 
+        /// <summary>Return the dedicated court scene for Photon session.</summary>
         static NetworkSceneInfo DedicatedCourtScene()
         {
             var scenes = new NetworkSceneInfo();
@@ -30,6 +31,7 @@ namespace PickleVerse.Multiplayer
             return scenes;
         }
 
+        /// <summary>Start the dedicated.</summary>
         public async Task StartDedicatedAsync(string session, string region, MatchRoster roster, ushort port, Func<byte[], bool> admission)
         {
             PrepareDedicated(roster);
@@ -42,6 +44,7 @@ namespace PickleVerse.Multiplayer
             if (!result.Ok) throw new InvalidOperationException("Không khởi động được máy chủ Fusion: " + result.ShutdownReason);
             sessionName = session; sessionRegion = region;
         }
+        /// <summary>Join the dedicated.</summary>
         public async Task JoinDedicatedAsync(string session, string region, string player, string token, int authVersion, MatchRoster roster, CancellationToken cancellation = default)
         {
             PrepareDedicated(roster); Runner.ProvideInput = true;
@@ -55,6 +58,7 @@ namespace PickleVerse.Multiplayer
             if (!result.Ok) throw new InvalidOperationException("Không kết nối được máy chủ thi đấu. Vui lòng thử lại.");
             sessionName = session; sessionRegion = region;
         }
+        /// <summary>Prepare the dedicated.</summary>
         public void PrepareDedicated(MatchRoster roster)
         {
             dedicatedData = new PhotonRoomData { phase = "loading", matchId = roster.matchId, mode = roster.mode,
@@ -69,8 +73,10 @@ namespace PickleVerse.Multiplayer
                 catch (JsonException) { }
             };
         }
+        /// <summary>Return the dedicated message source for Photon session.</summary>
         public static PlayerRef DedicatedMessageSource(bool server, PlayerRef callbackPlayer)
             => server ? callbackPlayer : PlayerRef.None;
+        /// <summary>Send the dedicated.</summary>
         void SendDedicated(PlayerRef destination, PhotonMessage message)
         {
             byte[] bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(message));
@@ -80,7 +86,9 @@ namespace PickleVerse.Multiplayer
             if (Runner.IsServer) Runner.SendReliableDataToPlayer(destination, key, bytes);
             else Runner.SendReliableDataToServer(key, bytes);
         }
+        /// <summary>Mark the dedicated playing.</summary>
         public void MarkDedicatedPlaying() { if (dedicatedData != null) dedicatedData.phase = "playing"; }
+        /// <summary>Build the Photon configuration for the requested session settings.</summary>
         public static NetworkProjectConfig ConfigForSession(bool dedicated)
         {
             var config = NetworkProjectConfig.Deserialize(NetworkProjectConfig.Serialize(NetworkProjectConfig.Global));

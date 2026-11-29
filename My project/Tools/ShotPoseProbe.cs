@@ -7,6 +7,7 @@ using PickleVerse.LocalMatch;
 
 public static class ShotPoseProbe
 {
+    /// <summary>Run the shot pose and save the result.</summary>
     public static object Run()
     {
         var rows=new List<object>();

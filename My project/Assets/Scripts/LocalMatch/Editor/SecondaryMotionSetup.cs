@@ -19,6 +19,7 @@ namespace PickleVerse.LocalMatch.Editor
         class Paint { public int vertex, boneA, boneB; public float blend, amount; }
         const string AssetFolder = "Assets/CharacterMotion";
         const string ResourcesFolder = "Assets/Resources/CharacterMotion";
+        /// <summary>Build the secondary motion setup and refresh the displayed state.</summary>
         public static string Build()
         {
             if (EditorApplication.isPlaying)
@@ -75,6 +76,7 @@ namespace PickleVerse.LocalMatch.Editor
                         continue;
                     var w = weights[paint.vertex];
                     var values = new Dictionary<int, float>();
+                    // Add the secondary motion setup.
                     void Add(int index, float value)
                     {
                         if (value > 0)
@@ -200,6 +202,7 @@ namespace PickleVerse.LocalMatch.Editor
             File.WriteAllText("../UnityWork/SecondaryMotion/rig-report.json", report);
             return report;
         }
+        /// <summary>Build the fringe.</summary>
         static void BuildFringe(CharacterMotionProfile profile, SkinnedMeshRenderer skin, Mesh original)
         {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(AssetFolder + "/FemaleFringe.glb");
@@ -244,11 +247,13 @@ namespace PickleVerse.LocalMatch.Editor
             profile.foreheadMaterial = material;
             AssetDatabase.SaveAssetIfDirty(material);
         }
+        /// <summary>Apply the menu.</summary>
         [MenuItem("PickleVerse/Add hair and skirt physics")]
         public static void ApplyMenu()
         {
             Apply();
         }
+        /// <summary>Apply the secondary motion setup and save the scene.</summary>
         public static string Apply()
         {
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();

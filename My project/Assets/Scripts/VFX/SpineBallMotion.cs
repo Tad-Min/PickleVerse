@@ -69,6 +69,7 @@ namespace PickleVerse.VFX
             return amplitude * open * Mathf.Sin(2 * Mathf.PI * travelled / wavelength);
         }
 
+        /// <summary>Restart the contact.</summary>
         public override void Restart(Vector3 contact)
         {
             count = 0;
@@ -78,10 +79,13 @@ namespace PickleVerse.VFX
                 Push(transform.position);
         }
 
+        /// <summary>Set the shown flag.</summary>
         public override void SetShown(bool value) => shown = value;
 
+        /// <summary>Activate the spine ball motion when Unity enables the component.</summary>
         void OnEnable() => Show(false);
 
+        /// <summary>Deactivate the spine ball motion when Unity disables the component and update the count.</summary>
         void OnDisable()
         {
             fade = 0;
@@ -89,6 +93,7 @@ namespace PickleVerse.VFX
             Show(false);
         }
 
+        /// <summary>Send the p.</summary>
         void Push(Vector3 p)
         {
             if (count == 0)
@@ -134,8 +139,10 @@ namespace PickleVerse.VFX
             return p;
         }
 
+        /// <summary>Update the spine ball motion after the frame's regular updates.</summary>
         void LateUpdate() => Advance(transform.position, Time.deltaTime, Camera.main);
 
+        /// <summary>Advance the spine ball motion state.</summary>
         internal void Advance(Vector3 ball, float dt, Camera camera)
         {
             fade = Mathf.MoveTowards(fade, shown ? 1 : 0, dt / (shown ? appear : dissolve));
@@ -210,6 +217,7 @@ namespace PickleVerse.VFX
             hasAxis = true;
         }
 
+        /// <summary>Show the on.</summary>
         void Show(bool on)
         {
             foreach (var r in renderers)

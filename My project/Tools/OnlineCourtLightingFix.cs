@@ -12,6 +12,7 @@ using PickleVerse.LocalMatch;
 public static class OnlineCourtLightingFix
 {
  const string Folder="../UnityWork/OnlineCourtLighting20261016";
+ /// <summary>Apply the online court lighting fix and save the scene.</summary>
  public static object Apply()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");Directory.CreateDirectory(Folder);string original=SceneManager.GetActiveScene().path;
@@ -26,6 +27,7 @@ public static class OnlineCourtLightingFix
   }
   finally{EditorSceneManager.OpenScene(original);}
  }
+ /// <summary>Capture the online court lighting fix and save the result.</summary>
  public static object Capture(string name="before",bool night=true)
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");Directory.CreateDirectory(Folder);string original=SceneManager.GetActiveScene().path;
@@ -40,6 +42,7 @@ public static class OnlineCourtLightingFix
   }
   finally{EditorSceneManager.OpenScene(original);}
  }
+ /// <summary>Calculate the audit from the supplied state.</summary>
  public static object Audit()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");if(SceneManager.GetActiveScene().isDirty)throw new Exception("Current scene has unsaved edits");Directory.CreateDirectory(Folder);string original=SceneManager.GetActiveScene().path;var rows=new List<object>();

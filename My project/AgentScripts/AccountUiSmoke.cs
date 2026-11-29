@@ -17,6 +17,7 @@ using PickleVerse.Services.Api;
 public static class AccountUiSmoke
 {
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    /// <summary>Show the page.</summary>
     public static string Show(string page)
     {
         var screen = UnityEngine.Object.FindAnyObjectByType<AccountScreen>();
@@ -33,6 +34,7 @@ public static class AccountUiSmoke
         Debug.Log("[AccountUiSmoke] Authentication page: " + page);
         return page;
     }
+    /// <summary>Obtain the menu through ensure.</summary>
     public static async Task<string> Menu()
     {
         var account = AccountRuntime.Ensure().Account;
@@ -45,6 +47,7 @@ public static class AccountUiSmoke
         Debug.Log("[AccountUiSmoke] Menu fixture loaded; no HTTP requests used.");
         return "Menu fixture ready";
     }
+    /// <summary>Return the rename and copy for account UI smoke.</summary>
     public static string RenameAndCopy()
     {
         var menu = UnityEngine.Object.FindAnyObjectByType<PlayerProgressionMenu>();
@@ -60,6 +63,7 @@ public static class AccountUiSmoke
         Debug.Log("[AccountUiSmoke] Exact ID copied; rename prefilled current name.");
         return "Copy and rename prefill passed";
     }
+    /// <summary>Cancel the rename.</summary>
     public static string CancelRename()
     {
         var menu = UnityEngine.Object.FindAnyObjectByType<PlayerProgressionMenu>();
@@ -70,6 +74,7 @@ public static class AccountUiSmoke
         Debug.Log("[AccountUiSmoke] Cancel closed dialog without API call.");
         return "Cancel passed";
     }
+    /// <summary>Return the blocked for account UI smoke.</summary>
     public static string Blocked()
     {
         var menu = UnityEngine.Object.FindAnyObjectByType<PlayerProgressionMenu>(); menu.Close();
@@ -82,6 +87,7 @@ public static class AccountUiSmoke
     {
         public const string Id = "11111111111141118111111111111111";
         public static int ProfileWrites;
+        /// <summary>Send the method.</summary>
         public Task<ApiHttpResponse> SendAsync(string method, string path, string json, string token, CancellationToken cancellation)
         {
             object data;

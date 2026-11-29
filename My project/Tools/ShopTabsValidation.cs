@@ -10,10 +10,13 @@ using UnityEngine.SceneManagement;
 
 public static class ShopTabsValidation
 {
-    sealed class Memory : IEconomyStorage{string data=JsonUtility.ToJson(new PlayerEconomyState{tokenpad=1000,elite=1000});public string Read()=>data;public void Write(string json){data=json;}}
+    sealed class Memory : IEconomyStorage{string data=JsonUtility.ToJson(new PlayerEconomyState{tokenpad=1000,elite=1000});/* Read the memory. */ public string Read()=>data;/* Write the JSON. */ public void Write(string json){data=json;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the shop tabs.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Wait for the shop tabs validation.</summary>
     static async Task Wait(){await Task.Delay(180);Canvas.ForceUpdateCanvases();}
+    /// <summary>Run the Editor checks for shop tabs.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();

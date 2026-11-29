@@ -12,6 +12,7 @@ namespace PickleVerse.EditorTools
 {
     public static class DedicatedServerCiBuild
     {
+        /// <summary>Build the Linux.</summary>
         [CliCommand("global", "pickleverse_build_server", "Build a commit-bound Linux Dedicated Server")]
         public static string BuildLinux([CliArg("commit", "Full source commit", Required = true)] string commit)
         {
@@ -21,9 +22,11 @@ namespace PickleVerse.EditorTools
         }
 
         // Invoked by the CI Editor with -executeMethod.
+        /// <summary>Build the from ci.</summary>
         public static void BuildFromCi()
         {
             var arguments = Environment.GetCommandLineArgs();
+            // Return the required for dedicated server ci build.
             string Required(string name)
             {
                 var index = Array.IndexOf(arguments, name);
@@ -38,12 +41,14 @@ namespace PickleVerse.EditorTools
             BuildLinux(commit, Path.GetDirectoryName(destination));
         }
 
+        /// <summary>Validate the commit.</summary>
         static void ValidateCommit(string commit)
         {
             if (!Regex.IsMatch(commit ?? "", "^[0-9a-f]{40}$"))
                 throw new BuildFailedException("A full source commit is required.");
         }
 
+        /// <summary>Build the Linux.</summary>
         static string BuildLinux(string commit, string outputDirectory)
         {
             if (EditorApplication.isPlaying || EditorApplication.isCompiling || BuildPipeline.isBuildingPlayer)

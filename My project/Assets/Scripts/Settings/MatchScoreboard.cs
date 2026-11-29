@@ -17,12 +17,14 @@ namespace PickleVerse.Settings
         bool bounced;
         public int Serving => serving;
         public CourtClockMode ClockMode => clockMode;
+        /// <summary>Set the teams.</summary>
         public void SetTeams(string first, string second, string description)
         {
             Set(firstName, first);
             Set(secondName, second);
             Set(context, description);
         }
+        /// <summary>Set the scores.</summary>
         public void SetScores(int a, int b, int gamesA, int gamesB, int number, int server)
         {
             firstPoints.SetValue(a);
@@ -41,6 +43,7 @@ namespace PickleVerse.Settings
                 secondServing.SetActive(server == 1);
             }
         }
+        /// <summary>Set the clock.</summary>
         public void SetClock(CourtClockMode mode, float seconds = 0, bool hasBounced = false, string detail = "")
         {
             bool changed = mode != clockMode || hasBounced != bounced;
@@ -71,6 +74,7 @@ namespace PickleVerse.Settings
                 clockFill.fillAmount = 0;
             }
         }
+        /// <summary>Set the label.</summary>
         static void Set(TMP_Text label, string value)
         {
             if (label && label.text != value)

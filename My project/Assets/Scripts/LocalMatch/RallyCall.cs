@@ -12,6 +12,7 @@ namespace PickleVerse.LocalMatch
 
         public enum Serve { Point, SideOut, SecondServer }
 
+        /// <summary>Compute the for the supplied own fault.</summary>
         public static (string title, string detail, AnnouncementTone tone) For(bool ownFault, Serve serve, string reason, string rival, bool team = false)
         {
             string you = team ? "Đội bạn" : "Bạn", YOU = team ? "ĐỘI BẠN" : "BẠN";

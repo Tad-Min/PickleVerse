@@ -28,6 +28,7 @@ namespace PickleVerse.Multiplayer
         object stagingRequest;
         double serverReadyUntil, nextReadyPoll;
         bool declineRequested, partyConfirmed;
+        /// <summary>Fetch the current ready-check state and apply it to the active match selection.</summary>
         async Task<MatchTicket> ReadReadyAsync(bool accept)
         {
             var request = stagingRequest;
@@ -50,6 +51,7 @@ namespace PickleVerse.Multiplayer
         readonly Dictionary<string, Task> resultWrites = new Dictionary<string, Task>();
         bool heartbeatBusy;
         double nextHeartbeat;
+        /// <summary>Schedule the next backend heartbeat for the current online match.</summary>
         void TickOnlineHeartbeat()
         {
             var runtime = ProgressionRuntime.Instance;
@@ -65,11 +67,13 @@ namespace PickleVerse.Multiplayer
             nextHeartbeat = Time.realtimeSinceStartupAsDouble + runtime.Snapshot.catalog.onlineMatch.heartbeatSeconds;
             _ = HeartbeatAsync(session, matchId);
         }
+        /// <summary>Send the backend heartbeat and handle returned match state for the still-current session.</summary>
         async Task HeartbeatAsync(PhotonSession session, string matchId)
         {
             int generation = operation;
             var account = AccountRuntime.Ensure().Account;
             int accountSession = account.SessionVersion;
+            // Check whether the multiplayer app matches the current condition.
             bool IsCurrent() => this && !quitting && !closing && !reconnecting && Match == session &&
                 operation == generation && account.SessionVersion == accountSession;
             try
@@ -96,6 +100,7 @@ namespace PickleVerse.Multiplayer
                 heartbeatBusy = false;
             }
         }
+        /// <summary>Build the backend request for the selected online match and roster.</summary>
         object OnlineRequest() => new
         {
             SearchId = rankedSearchId,
@@ -103,6 +108,7 @@ namespace PickleVerse.Multiplayer
             Session = Match.Id,
             HostPlayerId = Match.Runner.GetPlayerUserId(Match.Lobby.Object.StateAuthority)
         };
+        /// <summary>Start the online match.</summary>
         async Task StartOnlineMatchAsync()
         {
             var request = stagingRequest;
@@ -115,6 +121,7 @@ namespace PickleVerse.Multiplayer
             onlineAuthorityMode = ticket.authorityMode;
             Roster = canonicalRoster;
         }
+        /// <summary>Apply the online result.</summary>
         async Task ApplyOnlineResultAsync(NetworkMatch match, string json)
         {
             var results = JsonConvert.DeserializeObject<List<OnlineMatchResult>>(json);
@@ -134,6 +141,7 @@ namespace PickleVerse.Multiplayer
                 ShowResult(own.id, match.Finished ? match.Status.ToString() : "Trận đã kết thúc.", own.outcome, match);
             await task;
         }
+        /// <summary>Save the online result.</summary>
         async Task SaveOnlineResultAsync(MatchResult result)
         {
             try
@@ -157,6 +165,7 @@ namespace PickleVerse.Multiplayer
                 throw;
             }
         }
+        /// <summary>Apply the authoritative match outcome to the local player's progression view.</summary>
         internal void ApplyOnlineProgressionResults(NetworkMatch match, string json)
         {
             if (!string.IsNullOrEmpty(json) && Match?.Runner == match.Runner)
@@ -166,6 +175,7 @@ namespace PickleVerse.Multiplayer
         internal MultiplayerResultScreen ResultScreen { get; private set; }
         MultiplayerCinematic outcome;
 
+        /// <summary>Capture the court pose used to present the match outcome.</summary>
         MultiplayerCinematic CaptureOutcomeCourt(NetworkMatch match)
         {
             var court = MultiplayerCourtUI.Instance;
@@ -173,6 +183,7 @@ namespace PickleVerse.Multiplayer
                 court.cinematic && court.cinematic.TryCaptureOutcome(match, this) ? court.cinematic : null;
         }
 
+        /// <summary>Show the result.</summary>
         internal void ShowResult(string matchId, string text, MatchOutcome result, NetworkMatch match = null,
             MultiplayerCinematic retainedCourt = null)
         {
@@ -193,6 +204,7 @@ namespace PickleVerse.Multiplayer
 #endif
         }
 
+        /// <summary>Close the outcome.</summary>
         internal void CloseOutcome()
         {
             if (outcome)
@@ -200,6 +212,7 @@ namespace PickleVerse.Multiplayer
             outcome = null;
         }
 
+        /// <summary>Preserve the finished result while the multiplayer session is being closed.</summary>
         async Task KeepFinishedResultAsync()
         {
             // Fusion can remove the court as soon as the worker has stored the result.
@@ -214,13 +227,16 @@ namespace PickleVerse.Multiplayer
             await LeaveMatchAsync();
         }
 
+        /// <summary>Find a previously stored result for the supplied match ID.</summary>
         static MatchResult SavedMatchResult(string matchId) => ProgressionRuntime.Exists
             ? ProgressionRuntime.Instance.Player.history.Find(result => result.id == matchId) : null;
 
+        /// <summary>Reload a match result after the local player disconnects from its session.</summary>
         async Task RefreshDisconnectedResultAsync(string matchId, MultiplayerResultScreen screen = null)
         {
             var account = AccountRuntime.Ensure().Account;
             int version = account.SessionVersion;
+            // Check whether the multiplayer app matches the current condition.
             bool IsCurrent() => this && account.IsSignedIn && account.SessionVersion == version &&
                 (ReferenceEquals(screen, null) || screen && ResultScreen == screen);
             var runtime = ProgressionRuntime.Instance;
@@ -243,6 +259,7 @@ namespace PickleVerse.Multiplayer
             if (IsCurrent() && screen && SavedMatchResult(matchId) == null)
                 screen.ShowSyncFailure();
         }
+        /// <summary>Report a voluntary departure to the backend for an active online match.</summary>
         async Task ForfeitOnlineMatchAsync()
         {
             if (Match?.IsDedicated == true) return; // RequestLeave goes to the authoritative simulation.

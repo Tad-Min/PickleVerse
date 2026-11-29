@@ -8,6 +8,7 @@ using PickleVerse.Multiplayer;
 
 public static class MultiplayerPresentationSetup
 {
+    /// <summary>Set up multiplayer presentation in the Unity project.</summary>
     public static object Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play first");
@@ -19,6 +20,7 @@ public static class MultiplayerPresentationSetup
         var stadium=roots.SelectMany(r=>r.GetComponentsInChildren<StadiumEnvironment>(true)).Single();
         var ui=roots.SelectMany(r=>r.GetComponentsInChildren<MultiplayerCourtUI>(true)).Single(x=>x.gameObject.activeInHierarchy);
         var cinematic=ui.GetComponent<MultiplayerCinematic>();if(!cinematic)cinematic=ui.gameObject.AddComponent<MultiplayerCinematic>();ui.cinematic=cinematic;
+        // Calculate the clip from the supplied state.
         AnimationClip Clip(string sex,string file)=>AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/LocalMatchContent/Clips/"+sex+"/"+file+".anim");
         cinematic.femaleWalk=Clip("female","Entrance_Walk");cinematic.maleWalk=Clip("male","Entrance_Walk");
         cinematic.femaleWin=Clip("female","PKV_Dance_Win");cinematic.maleSuperSaiyan=Clip("male","PKV_Dance_SuperSaiyan");cinematic.maleClap=Clip("male","PKV_Dance_Clap");

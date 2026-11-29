@@ -7,12 +7,14 @@ namespace PickleVerse.Multiplayer
     public sealed partial class NetworkMatch
     {
         ReplayRecorder replay;
+        /// <summary>Present the matching local actor effect when replaying a recorded game event.</summary>
         void ReplayEventEffect(string kind, string detail)
         {
             if (kind == "Miss" && !IsServer)
                 NetworkPlayer.All.FirstOrDefault(p => p.Identity.ToString() == detail)?.Actor?.MissContact();
             replay?.Event(kind, detail);
         }
+        /// <summary>Resolve the replay and initialize it when needed.</summary>
         void EnsureReplay()
         {
             if (!IsServer || replay || !Started || Finished || Roster == null)

@@ -62,6 +62,7 @@ namespace PickleVerse.Multiplayer
         int shownSecond = -1, shownMode = -1, shownState = -1, seatKey;
 
         // ------------------------------------------------------------------------------------------ data
+        /// <summary>Read the app.</summary>
         public static bool Read(MultiplayerApp app, ReadyCheckSnapshot s, List<ReadyCheckSeat> pool)
         {
             if (!app || !app.ReadyCheckActive || app.Roster == null)
@@ -122,12 +123,14 @@ namespace PickleVerse.Multiplayer
         /// <summary>Seconds shown to the player: the confirmation window only, never the intro grace.</summary>
         public static float VisibleSeconds(float remaining, float confirmation) => Mathf.Clamp(remaining, 0, Mathf.Max(0, confirmation));
 
+        /// <summary>Return the timer text for match ready overlay.</summary>
         public static string TimerText(float seconds, bool accepted)
         {
             int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
             return accepted ? $"CHỜ MỌI NGƯỜI XÁC NHẬN · {s:00} GIÂY" : $"TỰ HỦY SAU {s:00} GIÂY";
         }
 
+        /// <summary>Return the initial for match ready overlay.</summary>
         public static string Initial(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return "?";
@@ -136,6 +139,7 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------------------------------ lifecycle
+        /// <summary>Update the match ready overlay once per rendered frame and refresh the displayed state.</summary>
         void Update()
         {
             bool show = PreviewSource != null ? PreviewSource(snapshot) : Read(MultiplayerApp.Instance, snapshot, pool);
@@ -153,6 +157,7 @@ namespace PickleVerse.Multiplayer
             Refresh(t);
         }
 
+        /// <summary>Show the match ready overlay and update object visibility.</summary>
         void Show()
         {
             visible = true;
@@ -172,6 +177,7 @@ namespace PickleVerse.Multiplayer
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         }
 
+        /// <summary>Hide the match ready overlay and release its Unity objects.</summary>
         void Hide()
         {
             visible = false;
@@ -182,6 +188,7 @@ namespace PickleVerse.Multiplayer
             ClearAvatars();
         }
 
+        /// <summary>Clean up the match ready overlay when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (stage) Destroy(stage.gameObject);
@@ -189,6 +196,7 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------------------------------ per frame
+        /// <summary>Refresh the match ready overlay state and update object visibility.</summary>
         void Refresh(float t)
         {
             var s = snapshot;
@@ -273,6 +281,7 @@ namespace PickleVerse.Multiplayer
                 a.Tick(t, appear, Find(s, a.id));
         }
 
+        /// <summary>Find the ready check seat.</summary>
         static ReadyCheckSeat Find(ReadyCheckSnapshot s, string id)
         {
             foreach (var seat in s.seats) if (seat.id == id) return seat;
@@ -293,6 +302,7 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------------------------------ avatars
+        /// <summary>Rebuild the avatars.</summary>
         void RebuildAvatars(ReadyCheckSnapshot s)
         {
             ClearAvatars();
@@ -302,6 +312,7 @@ namespace PickleVerse.Multiplayer
             Place(right, 1, doubles, s.localId);
         }
 
+        /// <summary>Place the seats.</summary>
         void Place(List<ReadyCheckSeat> seats, int side, bool doubles, string localId)
         {
             float d = doubles ? 176 : 250;
@@ -313,6 +324,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Clear the avatars.</summary>
         void ClearAvatars()
         {
             foreach (var a in avatars) a.Dispose();
@@ -334,6 +346,7 @@ namespace PickleVerse.Multiplayer
             float readyAt = -1;
             bool shownReady;
 
+            /// <summary>Create the avatar view from the supplied parent, font, seat.</summary>
             public AvatarView(RectTransform parent, TMP_FontAsset font, ReadyCheckSeat seat, bool local, float d, Vector2 position, int side)
             {
                 id = seat.id;
@@ -376,6 +389,7 @@ namespace PickleVerse.Multiplayer
                 fader.alpha = 0;
             }
 
+            /// <summary>Advance the avatar view state.</summary>
             public void Tick(float t, float appearAt, ReadyCheckSeat seat)
             {
                 bool ready = seat != null && seat.ready;
@@ -430,6 +444,7 @@ namespace PickleVerse.Multiplayer
                     root.localScale = Vector3.one;
             }
 
+            /// <summary>Release the resources owned by the avatar view.</summary>
             public void Dispose()
             {
                 if (wavesMaterial) Destroy(wavesMaterial);
@@ -438,6 +453,7 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------------------------------ build
+        /// <summary>Build the match ready overlay and attach the required component.</summary>
         void Build()
         {
             var theme = ScreenUiTheme.Current;
@@ -504,6 +520,7 @@ namespace PickleVerse.Multiplayer
             root.gameObject.SetActive(false);
         }
 
+        /// <summary>Create the button.</summary>
         Button MakeButton(string name, RectTransform parent, string label, bool primary, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction onClick)
         {
             var image = MatchPresentationUi.Image(name, parent, new Vector2(.5f, .5f), new Vector2(.5f, .5f), primary ? Gold : new Color(.09f, .16f, .23f), true);
@@ -517,6 +534,7 @@ namespace PickleVerse.Multiplayer
             return b;
         }
 
+        /// <summary>Create the box for match ready overlay.</summary>
         static RectTransform Box(string name, Transform parent, Vector2 position, Vector2 size)
         {
             var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -527,6 +545,7 @@ namespace PickleVerse.Multiplayer
             return r;
         }
 
+        /// <summary>Create the img for match ready overlay.</summary>
         static Image Img(string name, RectTransform parent, Sprite sprite, Vector2 size, Color color)
         {
             var i = Box(name, parent, Vector2.zero, size).gameObject.AddComponent<Image>();
@@ -536,6 +555,7 @@ namespace PickleVerse.Multiplayer
             return i;
         }
 
+        /// <summary>Create the text label for match ready overlay.</summary>
         static TMP_Text Text(string name, RectTransform parent, TMP_FontAsset font, string value, float size, Color color, Vector2 position, Vector2 box, Vector2? anchor = null)
         {
             var r = Box(name, parent, position, box);
@@ -562,6 +582,7 @@ namespace PickleVerse.Multiplayer
         public static Sprite Ring => ring ? ring : (ring = Make("Ring", (r, px) => Mathf.Clamp01((1 - r) / px) * Mathf.Clamp01((r - .9f) / px)));
         public static Sprite Halo => halo ? halo : (halo = Make("Halo", (r, px) => Mathf.Pow(Mathf.Clamp01(1 - r), 2.2f)));
 
+        /// <summary>Create the alpha.</summary>
         static Sprite Make(string name, Func<float, float, float> alpha)
         {
             const int size = 256;

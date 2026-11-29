@@ -10,7 +10,9 @@ using PickleVerse.Shop;
 
 public static class ShopFullScreenSetup
 {
+    /// <summary>Place the transform.</summary>
     static void Place(Transform t,Vector2 min,Vector2 max){var r=(RectTransform)t;r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;}
+    /// <summary>Apply the shop full screen setup and save the scene.</summary>
     public static object Apply()
     {
         if(Application.isPlaying)throw new InvalidOperationException("Stop Play first.");

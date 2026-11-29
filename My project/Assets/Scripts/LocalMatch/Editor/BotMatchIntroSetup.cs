@@ -11,6 +11,7 @@ namespace PickleVerse.LocalMatch.Editor
 {
     public static class BotMatchIntroSetup
     {
+        /// <summary>Configure the match.</summary>
         public static void Configure(BotMatch match)
         {
             var intro = match.GetComponent<BotMatchIntro>();
@@ -70,6 +71,7 @@ namespace PickleVerse.LocalMatch.Editor
             EditorUtility.SetDirty(intro);
             EditorUtility.SetDirty(match);
         }
+        /// <summary>Return the clip for bot match intro setup.</summary>
         static AnimationClip Clip(string gender)
         {
             string output = "Assets/LocalMatchContent/Clips/" + gender + "/Entrance_Walk.anim";
@@ -86,6 +88,7 @@ namespace PickleVerse.LocalMatch.Editor
             AssetDatabase.SaveAssetIfDirty(clip);
             return clip;
         }
+        /// <summary>Create the text label for bot match intro setup.</summary>
         static TMP_Text Text(string name, Transform parent, TMP_FontAsset font, float size)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -97,6 +100,7 @@ namespace PickleVerse.LocalMatch.Editor
             text.raycastTarget = false;
             return text;
         }
+        /// <summary>Resolve its Unity component references for bot match intro setup.</summary>
         static void Bar(string name, Transform parent, bool top)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -111,6 +115,7 @@ namespace PickleVerse.LocalMatch.Editor
             image.color = new Color(0, 0, 0, .9f);
             image.raycastTarget = false;
         }
+        /// <summary>Apply the bot match intro setup and save the scene.</summary>
         [MenuItem("PickleVerse/Add opening cinematic to BotMatch")]
         public static void Apply()
         {

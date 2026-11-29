@@ -12,6 +12,7 @@ namespace PickleVerse.Audio
         public Button button;
         Color accent;
         public int Index { get; private set; }
+        /// <summary>Bind the track.</summary>
         public void Bind(MusicTrack track, int index, Action select)
         {
             Index = index;
@@ -28,6 +29,7 @@ namespace PickleVerse.Audio
                 duration.text = (seconds / 60) + ":" + (seconds % 60).ToString("00");
             }
         }
+        /// <summary>Select the selected.</summary>
         public void Select(bool selected, bool playing)
         {
             background.color = selected ? Color.white : new Color(.63f, .72f, .86f);

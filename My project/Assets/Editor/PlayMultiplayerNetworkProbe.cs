@@ -10,7 +10,9 @@ using PickleVerse.Multiplayer;
 public static class PlayMultiplayerNetworkProbe
 {
     public static string Result="idle";
+    /// <summary>Start the play multiplayer network probe after Unity has initialized the scene.</summary>
     public static void Start(){ Result="running"; Run(); }
+    /// <summary>Run the play multiplayer network probe and serialize the result to JSON.</summary>
     static async void Run()
     {
         Keyboard keyboard=null; var oldBackground=InputSystem.settings.backgroundBehavior;
@@ -56,5 +58,6 @@ public static class PlayMultiplayerNetworkProbe
         catch(Exception e){Result="FAIL "+e;Debug.LogException(e);}
         finally { EditorApplication.update-=Pump; if(keyboard!=null)InputSystem.RemoveDevice(keyboard);InputSystem.settings.backgroundBehavior=oldBackground; }
     }
+    /// <summary>Request an Editor player-loop update while the network probe is running.</summary>
     static void Pump(){EditorApplication.QueuePlayerLoopUpdate();}
 }

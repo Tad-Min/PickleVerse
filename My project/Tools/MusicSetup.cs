@@ -19,6 +19,7 @@ public static class MusicSetup
         "JVNA - Taking It Slow Future Bass NCS - Copyright Free Music.mp3",
         "Rameses B - Keep You Phonk NCS - Copyright Free Music.mp3"};
     static readonly string[] discs={"Đĩa Nhạc Apollo on the sun.png","Đĩa Nhạc Vũ Trụ Stars in the Sky.png","Đĩa Nhạc Taking It Slow Future Bass NCS.png","Đĩa Nhạc Keep you.png"};
+    /// <summary>Set up music in the Unity project and save the result.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first.");
@@ -52,11 +53,13 @@ public static class MusicSetup
         var after=audio.Select(file=>ReadClip("Assets/Audio/Sound/"+file)).ToArray();File.WriteAllText("../UnityWork/Music/import-after.json",Newtonsoft.Json.JsonConvert.SerializeObject(after,Newtonsoft.Json.Formatting.Indented));
         return new{tracks=after,prefab=AssetDatabase.GetAssetPath(prefab),musicResource=libraryPath};
     }
+    /// <summary>Read the clip.</summary>
     static object ReadClip(string path)
     {
         var c=AssetDatabase.LoadAssetAtPath<AudioClip>(path);var i=(AudioImporter)AssetImporter.GetAtPath(path);var settings=i.defaultSampleSettings;
         return new{path,c.length,c.channels,c.frequency,load=settings.loadType.ToString(),compression=settings.compressionFormat.ToString(),settings.quality,preload=settings.preloadAudioData,background=i.loadInBackground};
     }
+    /// <summary>Build the UI.</summary>
     static GameObject BuildUI(MusicTrack first)
     {
         var root=Rect("Music UI",null,Vector2.zero,Vector2.one);var canvas=root.gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=500;root.gameObject.AddComponent<GraphicRaycaster>();
@@ -105,6 +108,7 @@ public static class MusicSetup
         panel.gameObject.SetActive(false);
         var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/Audio/MusicUI/Music Player.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab;
     }
+    /// <summary>Track the row.</summary>
     static MusicTrackRow TrackRow()
     {
         var root=Block("Music Track",null,Vector2.zero,Vector2.one,Panel,true);var element=root.gameObject.AddComponent<LayoutElement>();element.preferredHeight=94;element.minHeight=94;
@@ -116,6 +120,7 @@ public static class MusicSetup
         row.state=Text("State",root,"PHÁT →",new Vector2(.29f,.085f),new Vector2(.96f,.32f),10,Mint,true);
         var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/Audio/MusicUI/Music Track.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab.GetComponent<MusicTrackRow>();
     }
+    /// <summary>Return the progress for music setup.</summary>
     static Slider Progress(Transform parent)
     {
         var root=Block("Progress",parent,new Vector2(.35f,.088f),new Vector2(.70f,.14f),Color.clear,true);var slider=root.gameObject.AddComponent<Slider>();
@@ -124,6 +129,7 @@ public static class MusicSetup
         var area=Rect("Handle Area",root,new Vector2(0,.5f),new Vector2(1,.5f));
         var handle=Block("Handle",area,new Vector2(0,0),new Vector2(0,1),Color.white,true);handle.sizeDelta=new Vector2(12,12);handle.GetComponent<Image>().sprite=circle;slider.handleRect=handle;slider.targetGraphic=handle.GetComponent<Image>();slider.minValue=0;slider.maxValue=1;return slider;
     }
+    /// <summary>Update the settings note.</summary>
     static void UpdateSettingsNote()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/UI/Settings.unity",OpenSceneMode.Additive);
@@ -131,12 +137,16 @@ public static class MusicSetup
         note.text="Nhạc nền phát ở các màn giao diện và tự dừng khi vào trận. Hiệu ứng trận đấu có âm lượng riêng.";
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);EditorSceneManager.CloseScene(scene,true);
     }
+    /// <summary>Create the button for music setup.</summary>
     static Button Button(string name,Transform parent,string label,Vector2 min,Vector2 max,Color bg,Color fg,int size=16)
     {var r=Block(name,parent,min,max,bg,true);var b=r.gameObject.AddComponent<Button>();b.targetGraphic=r.GetComponent<Image>();Text("Label",r,label,new Vector2(.04f,0),new Vector2(.96f,1),size,fg,true,TextAlignmentOptions.Center);return b;}
+    /// <summary>Create the text label for music setup.</summary>
     static TMP_Text Text(string name,Transform parent,string label,Vector2 min,Vector2 max,int size,Color color,bool bold=false,TextAlignmentOptions align=TextAlignmentOptions.Left)
     {var r=Rect(name,parent,min,max);var t=r.gameObject.AddComponent<TextMeshProUGUI>();t.font=font;t.text=label;t.fontSize=size;t.color=color;t.alignment=align;t.raycastTarget=false;if(bold)t.fontStyle=FontStyles.Bold;return t;}
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,Vector2 min,Vector2 max,Color color,bool raycast=false)
     {var r=Rect(name,parent,min,max);var image=r.gameObject.AddComponent<Image>();image.color=color;image.raycastTarget=raycast;return r;}
+    /// <summary>Create the layout RectTransform for music setup.</summary>
     static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
     {var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.gameObject.layer=5;if(parent)r.SetParent(parent,false);r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;}
 }

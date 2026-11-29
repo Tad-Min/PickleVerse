@@ -18,6 +18,7 @@ namespace PickleVerse.LocalMatch.Editor
         static readonly string[] Models = { "PlayBoy", "T1-girl", "Wibu", "YellowHairGirl" };
         static readonly string[] AnimationNames = { "dân-chơi", "nữ-T1", "nam-đeo-kính", "nữ-tóc-vàng" };
 
+        /// <summary>Import the optimized models.</summary>
         public static void ImportOptimizedModels(string exportFolder)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play first.");
@@ -30,6 +31,7 @@ namespace PickleVerse.LocalMatch.Editor
             }
         }
 
+        /// <summary>Install the audience installer.</summary>
         [MenuItem("PickleVerse/Audience/Install seated match audience")]
         public static void Install()
         {
@@ -67,6 +69,7 @@ namespace PickleVerse.LocalMatch.Editor
             Debug.Log("Seated audiences installed in BotMatch and MultiplayerCourt, including both venue choices.");
         }
 
+        /// <summary>Build the spectator.</summary>
         static GameObject BuildSpectator(int index)
         {
             string path = Folder + "/Models/" + Models[index] + "_Crowd.glb";
@@ -110,12 +113,14 @@ namespace PickleVerse.LocalMatch.Editor
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
 
+        /// <summary>Return the clip for audience installer.</summary>
         static AnimationClip Clip(int index, string action)
         {
             string path = "Assets/Animation/Characters/Audience/" + AnimationNames[index] + "__" + action + ".anim";
             return AssetDatabase.LoadAssetAtPath<AnimationClip>(path) ?? throw new InvalidOperationException("Missing supplied audience clip: " + path);
         }
 
+        /// <summary>Return the crowd material for audience installer.</summary>
         static Material CrowdMaterial(int index, Material source)
         {
             Directory.CreateDirectory(Folder + "/Materials");
@@ -137,6 +142,7 @@ namespace PickleVerse.LocalMatch.Editor
             return material;
         }
 
+        /// <summary>Return the seat surfaces for audience installer.</summary>
         public static List<Vector3> SeatSurfaces(GameObject stadium)
         {
             var seats = new List<Vector3>();
@@ -163,6 +169,7 @@ namespace PickleVerse.LocalMatch.Editor
             return seats.OrderBy(p => p.x).ThenBy(p => p.y).ThenBy(p => p.z).ToList();
         }
 
+        /// <summary>Build the audience.</summary>
         static void BuildAudience(string venue, GameObject[] prefabs)
         {
             var stadium = PrefabUtility.LoadPrefabContents("Assets/Resources/Courts/" + venue + ".prefab");
@@ -205,6 +212,7 @@ namespace PickleVerse.LocalMatch.Editor
             finally { PrefabUtility.UnloadPrefabContents(stadium); UnityEngine.Object.DestroyImmediate(crowd); }
         }
 
+        /// <summary>Build the outdoor stands.</summary>
         static void BuildOutdoorStands(Transform parent)
         {
             var source = PrefabUtility.LoadPrefabContents("Assets/Resources/Courts/Professional.prefab");
@@ -219,6 +227,7 @@ namespace PickleVerse.LocalMatch.Editor
                 var used = new Dictionary<int, int>();
                 var positions = new List<Vector3>(); var directions = new List<Vector3>(); var texcoords = new List<Vector2>();
                 var groups = new List<int[]>(); var materials = new List<Material>();
+                // Return the vertex for audience installer.
                 int Vertex(int old)
                 {
                     if (used.TryGetValue(old, out int index)) return index;
@@ -226,6 +235,7 @@ namespace PickleVerse.LocalMatch.Editor
                     positions.Add(vertices[old]); directions.Add(normals[old]); texcoords.Add(uv.Length > old ? uv[old] : Vector2.zero);
                     return index;
                 }
+                // Check the in stand condition for the vector3.
                 bool InStand(Vector3 v) => Mathf.Abs(v.x) > 6.1f && Mathf.Abs(v.z) < 9.6f;
                 for (int sub = 0; sub < original.subMeshCount; sub++)
                 {

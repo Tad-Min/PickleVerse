@@ -8,16 +8,20 @@ public sealed partial class GameRepository
 {
     static readonly Guid[] SystemBots = RankedBotAccounts.Ids.Select(Guid.Parse).ToArray();
     IQueryable<User> HumanPlayers => db.Users.AsNoTracking().Where(u=>u.Role.Rolename=="Player" && !SystemBots.Contains(u.Userid));
+    /// <summary>Record an account sign-in timestamp for activity reporting.</summary>
     public Task RecordLogin(Guid player, DateTime at) => db.Database.ExecuteSqlInterpolatedAsync($"""
         INSERT INTO playerlogindays(playerid,day,firstat,lastat) VALUES({player},{DateOnly.FromDateTime(at.AddHours(7))},{at},{at})
         ON CONFLICT(playerid,day) DO UPDATE SET firstat=LEAST(playerlogindays.firstat,EXCLUDED.firstat),lastat=GREATEST(playerlogindays.lastat,EXCLUDED.lastat)
         """);
+    /// <summary>Read activity records grouped by day for the player.</summary>
     public Task<Dictionary<DateOnly,long>> ActivityDays(Guid player,DateOnly since) => db.PlayerActivityDays.AsNoTracking()
         .Where(x=>x.PlayerId==player && x.Day>=since).ToDictionaryAsync(x=>x.Day,x=>x.Seconds);
+    /// <summary>Persist the activity attributed to the player for the specified reporting day.</summary>
     public Task SaveActivityDay(Guid player,DateOnly day,long seconds) => db.Database.ExecuteSqlInterpolatedAsync($"""
         INSERT INTO playeractivitydays(playerid,day,seconds) VALUES({player},{day},{seconds})
         ON CONFLICT(playerid,day) DO UPDATE SET seconds=GREATEST(playeractivitydays.seconds,EXCLUDED.seconds)
         """);
+    /// <summary>Read the aggregate metrics for the administration dashboard.</summary>
     public async Task<AdminAnalyticsResponse> AnalyticsSummary(DateTime? from,DateTime? through,DateOnly today)
     {
         var ids=HumanPlayers.Select(u=>u.Userid);
@@ -35,9 +39,11 @@ public sealed partial class GameRepository
             TotalMatchesPlayed=await matches.CountAsync(),TotalPlayTimeSeconds=seconds,
             TotalReportsPending=await db.Reportplayerinmatches.CountAsync(r=>r.Status==ReportStatus.Pending || r.Status==ReportStatus.Checking) };
     }
+    /// <summary>Count active players for each day in the requested date range.</summary>
     public async Task<List<DailyActivePlayers>> DailyActive(DateOnly from,DateOnly to) => await db.PlayerLoginDays
         .Where(a=>a.Day>=from && a.Day<=to && HumanPlayers.Any(u=>u.Userid==a.PlayerId)).GroupBy(a=>a.Day)
         .Select(g=>new DailyActivePlayers{Day=g.Key,Players=g.Count()}).OrderBy(x=>x.Day).ToListAsync();
+    /// <summary>Calculate returning-player counts for the requested login cohorts.</summary>
     public async Task<List<RetentionCohort>> Retention(DateOnly from,DateOnly to,DateOnly today)
     {
         var activity=db.PlayerLoginDays.Where(a=>HumanPlayers.Any(u=>u.Userid==a.PlayerId));
@@ -55,6 +61,7 @@ public sealed partial class GameRepository
         }
         return cohorts;
     }
+    /// <summary>Rank lessons by recorded usage in the reporting window.</summary>
     public async Task<List<PopularLesson>> PopularLessons(DateTime from,DateTime through)
     {
         var data=await db.TrainingSessionRecords.AsNoTracking().Where(s=>s.CreatedAt>=from && s.CreatedAt<through && HumanPlayers.Any(u=>u.Userid==s.PlayerId))
@@ -65,6 +72,7 @@ public sealed partial class GameRepository
             Starts=x.Starts,Finished=x.Finished,Passed=x.Passed,Players=x.Players,CompletionRate=x.Starts==0?0:(double)x.Passed/x.Starts})
             .OrderByDescending(x=>x.Starts).ThenBy(x=>x.Code).ToList();
     }
+    /// <summary>Aggregate technique errors by technique and error type.</summary>
     public async Task<List<AiTechniqueErrorHeatmapDto>> ErrorHeatmap(DateTime? from,DateTime? through)
     {
         var rows=await db.Playertechniqueserrors.AsNoTracking().Where(e=>(from==null || e.Createdat>=from) && (through==null || e.Createdat<through)
@@ -75,6 +83,7 @@ public sealed partial class GameRepository
             TotalErrorsCount=rows.Where(r=>r.Techniqueid==t.Techniqueid).Sum(r=>r.Count),
             ErrorBreakdown=rows.Where(r=>r.Techniqueid==t.Techniqueid).Select(r=>new ErrorTypeBreakdownDto{ErrorType=r.Errortype,Count=r.Count}).ToList()}).ToList();
     }
+    /// <summary>Summarize recorded searches and matchmaking outcomes over the requested period.</summary>
     public async Task<QueueHealth> QueueMetrics(DateTime from,DateTime through)
     {
         var query=db.MatchmakingSearches.Where(s=>s.StartedAt>=from && s.StartedAt<through && HumanPlayers.Any(u=>u.Userid==s.PlayerId));

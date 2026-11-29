@@ -12,11 +12,13 @@ namespace PickleVerse.Settings
         public static readonly Color Ink = new Color32(20, 30, 47, 255), Text = new Color32(241, 245, 255, 255), Muted = new Color32(164, 181, 207, 255), Mint = new Color32(143, 233, 216, 255), Gold = new Color32(232, 205, 158, 255);
         static ScreenUiTheme cached;
         public static ScreenUiTheme Current => cached ? cached : (cached = Resources.Load<ScreenUiTheme>("ScreenUiTheme"));
+        /// <summary>Reset the cache.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache()
         {
             cached = null;
         }
+        /// <summary>Process button style and resolve its Unity component references.</summary>
         public static void ButtonStyle(Button button, bool primary = false)
         {
             var theme = Current;
@@ -46,6 +48,7 @@ namespace PickleVerse.Settings
             if (!button.GetComponent<UiInteractionVfx>())
                 button.gameObject.AddComponent<UiInteractionVfx>();
         }
+        /// <summary>Resolve its Unity component references for screen UI theme.</summary>
         public static void Selection(Button button, bool active)
         {
             if (!button)

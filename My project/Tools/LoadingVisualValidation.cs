@@ -11,10 +11,14 @@ using Newtonsoft.Json;
 public static class LoadingVisualValidation
 {
     static Task running;const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.Instance|BindingFlags.FlattenHierarchy;
+    /// <summary>Start the loading visual validation.</summary>
     public static object Start(){if(!Application.isPlaying)throw new Exception("Play required");running=SafeRun();return "Loading responsive checks started";}
+    /// <summary>Process safe run and write the result to disk.</summary>
     static async Task SafeRun(){try{await Run();}catch(Exception e){File.WriteAllText("../UnityWork/Loading20261019/responsive.json",JsonConvert.SerializeObject(new{passed=false,error=e.ToString()}));Debug.LogException(e);}}
+    /// <summary>Check the inside condition for the r.</summary>
     static bool Inside(RectTransform r)
     {var corners=new Vector3[4];r.GetWorldCorners(corners);return corners.All(p=>p.x>=-1&&p.y>=-1&&p.x<=Screen.width+1&&p.y<=Screen.height+1);}
+    /// <summary>Run the Editor checks for loading visual.</summary>
     static async Task Run()
     {
         var results=new List<object>();var assembly=typeof(Editor).Assembly;var type=assembly.GetType("UnityEditor.GameView");var view=EditorWindow.GetWindow(type);view.Show();view.Focus();

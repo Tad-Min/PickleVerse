@@ -9,8 +9,11 @@ using UnityEngine;
 public sealed class NetworkCoachingTests
 {
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    /// <summary>Set a private fixture field through reflection.</summary>
     static void Field(NetworkMatch match, string name, object value) => typeof(NetworkMatch).GetField(name, Private).SetValue(match,value);
+    /// <summary>Invoke a private match method on the test fixture through reflection.</summary>
     static void Call(NetworkMatch match, string name, params object[] args) => typeof(NetworkMatch).GetMethod(name, Private).Invoke(match,args);
+    /// <summary>Verify that authoritative delivery deduplicates and cannot cross account or session.</summary>
     [Test] public void AuthoritativeDeliveryDeduplicatesAndCannotCrossAccountOrSession()
     {
         var root = new GameObject("NetworkCoachingTest") {hideFlags=HideFlags.HideAndDontSave};
@@ -19,6 +22,7 @@ public sealed class NetworkCoachingTests
             var match = root.AddComponent<NetworkMatch>();
             var session = new CoachingSession {sessionId="match-a",playerId="player-a"};
             Field(match,"coachingSession",session);
+            // Return the packet for network coaching test fixture.
             string Packet(string owner,string id) => JsonConvert.SerializeObject(new {sessionId=id,playerId=owner,
                 shot=new ShotTelemetry {shotId="stable-shot",sequence=3,kind="Dink",technique="Dink",netClearance=.1f}});
             Call(match,"ReceiveCoachingShot",Packet("player-b","match-a"));
@@ -34,6 +38,7 @@ public sealed class NetworkCoachingTests
         }
         finally {Object.DestroyImmediate(root);}
     }
+    /// <summary>Verify that landing and clearance use authoritative flight and only first bounce.</summary>
     [Test] public void LandingAndClearanceUseAuthoritativeFlightAndOnlyFirstBounce()
     {
         var root = new GameObject("NetworkCoachingTest") {hideFlags=HideFlags.HideAndDontSave};
@@ -56,6 +61,7 @@ public sealed class NetworkCoachingTests
         }
         finally {Object.DestroyImmediate(root);}
     }
+    /// <summary>Verify behavior for full telemetry record fits existing Photon message limit in the network coaching.</summary>
     [Test] public void FullTelemetryRecordFitsExistingPhotonMessageLimit()
     {
         var vector=new[]{float.MaxValue,-float.MaxValue,123.45678f};

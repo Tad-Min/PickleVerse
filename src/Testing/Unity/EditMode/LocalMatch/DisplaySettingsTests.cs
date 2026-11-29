@@ -6,6 +6,7 @@ namespace PickleVerse.LocalMatch.Tests
 {
     public sealed class DisplaySettingsTests
     {
+        /// <summary>Verify that defaults keep borderless startup and automatic window size.</summary>
         [Test] public void DefaultsKeepBorderlessStartupAndAutomaticWindowSize()
         {
             var data = SettingsData.Defaults();
@@ -13,6 +14,7 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.AreEqual(0, data.windowWidth);
             Assert.AreEqual(0, data.windowHeight);
         }
+        /// <summary>Verify behavior for preferences saved before disPlay Modes stay borderless in the display settings.</summary>
         [Test] public void PreferencesSavedBeforeDisplayModesStayBorderless()
         {
             var old = SettingsData.Defaults();
@@ -22,6 +24,7 @@ namespace PickleVerse.LocalMatch.Tests
             loaded.Validate();
             Assert.AreEqual(DisplayMode.Borderless, loaded.Display);
         }
+        /// <summary>Verify behavior for validate repairs unknown modes and impossible window sizes in the display settings.</summary>
         [Test] public void ValidateRepairsUnknownModesAndImpossibleWindowSizes()
         {
             var data = SettingsData.Defaults();
@@ -40,15 +43,18 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.AreEqual(DisplayMode.Windowed, data.Display);
             Assert.AreEqual(new Vector2Int(1600, 900), new Vector2Int(data.windowWidth, data.windowHeight));
         }
+        /// <summary>Verify behavior for full hd monitor offers the three largest Windows that fit in the display settings.</summary>
         [Test] public void FullHdMonitorOffersTheThreeLargestWindowsThatFit()
         {
             CollectionAssert.AreEqual(new[] { new Vector2Int(1280, 720), new Vector2Int(1366, 768), new Vector2Int(1600, 900) }, WindowSizes.Choices(1920, 1080));
             CollectionAssert.AreEqual(new[] { new Vector2Int(1366, 768), new Vector2Int(1600, 900), new Vector2Int(1920, 1080) }, WindowSizes.Choices(2560, 1440));
         }
+        /// <summary>Verify behavior for small monitor still gets the smallest window in the display settings.</summary>
         [Test] public void SmallMonitorStillGetsTheSmallestWindow()
         {
             CollectionAssert.AreEqual(new[] { new Vector2Int(960, 540) }, WindowSizes.Choices(1024, 600));
         }
+        /// <summary>Verify that resolve keeps a fitting size and otherwise uses the largest choice.</summary>
         [Test] public void ResolveKeepsAFittingSizeAndOtherwiseUsesTheLargestChoice()
         {
             Assert.AreEqual(new Vector2Int(1280, 720), WindowSizes.Resolve(1280, 720, 1920, 1080));
@@ -56,6 +62,7 @@ namespace PickleVerse.LocalMatch.Tests
             // A 1440p window saved on another monitor does not fit a 1080p screen.
             Assert.AreEqual(new Vector2Int(1600, 900), WindowSizes.Resolve(2560, 1440, 1920, 1080));
         }
+        /// <summary>Verify that title bar is removed only from the top of the safe area.</summary>
         [Test] public void TitleBarIsRemovedOnlyFromTheTopOfTheSafeArea()
         {
             Assert.AreEqual(new Rect(0, 0, 1600, 866), DesktopWindow.Inset(new Rect(0, 0, 1600, 900), 900, 34));

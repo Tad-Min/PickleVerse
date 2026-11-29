@@ -25,6 +25,7 @@ namespace PickleVerse.Multiplayer
         static readonly Vector3 SpinAxis = new Vector3(.35f, .25f, 1f).normalized;
         const float Theta = 42 * Mathf.Deg2Rad, CrossAt = .62f;
 
+        /// <summary>Create the match found choreography with its initial state.</summary>
         static MatchFoundChoreography()
         {
             act = new float[EndFrame + 3];
@@ -41,9 +42,11 @@ namespace PickleVerse.Multiplayer
         }
 
         public static float LockSeconds => (LockFrame - 1) / (float)Fps;
+        /// <summary>Compute the frame for the supplied match found choreography.</summary>
         public static float FrameAt(float seconds) => 1 + seconds * Fps;
 
         // ------------------------------------------------------------------ time: bullet time on the second hit
+        /// <summary>Return the speed for match found choreography.</summary>
         static float Speed(float x)
         {
             if (x < SlowLo - Ramp || x > SlowHi + Ramp) return 1;
@@ -62,6 +65,7 @@ namespace PickleVerse.Multiplayer
             return Mathf.Lerp(act[i], act[i + 1], frame - i);
         }
 
+        /// <summary>Return the real frame for match found choreography.</summary>
         public static float RealFrame(float action)
         {
             for (int f = 1; f < act.Length - 1; f++)
@@ -70,10 +74,13 @@ namespace PickleVerse.Multiplayer
             return EndFrame;
         }
 
+        /// <summary>Return the smooth for match found choreography.</summary>
         public static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
+        /// <summary>Return the smoother for match found choreography.</summary>
         public static float Smoother(float t) { t = Mathf.Clamp01(t); return t * t * t * (t * (t * 6 - 15) + 10); }
 
         // ------------------------------------------------------------------ ball
+        /// <summary>Return the arc for match found choreography.</summary>
         static Vector3 Arc(Vector3 a, Vector3 b, float apex, float t)
         {
             var p = Vector3.Lerp(a, b, t);
@@ -81,6 +88,7 @@ namespace PickleVerse.Multiplayer
             return p;
         }
 
+        /// <summary>Return the ball position for match found choreography.</summary>
         public static Vector3 BallPosition(float a, out float radius)
         {
             radius = RallyRadius;
@@ -106,6 +114,7 @@ namespace PickleVerse.Multiplayer
             return BallRest + new Vector3(0, 0, .035f * Mathf.Sin(hold * .11f) * Smooth(hold / 12));
         }
 
+        /// <summary>Return the ball rotation for match found choreography.</summary>
         public static Quaternion BallRotation(float a)
         {
             if (a <= Lock)
@@ -119,9 +128,10 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------ paddles (side -1 = left, +1 = right)
-        struct SwingKey { public float t, yaw, pitch, fwd, up; public SwingKey(float t, float yaw, float pitch, float fwd, float up) { this.t = t; this.yaw = yaw; this.pitch = pitch; this.fwd = fwd; this.up = up; } }
+        struct SwingKey { public float t, yaw, pitch, fwd, up; /* Create the swing key from the supplied yaw, pitch, fwd. */ public SwingKey(float t, float yaw, float pitch, float fwd, float up) { this.t = t; this.yaw = yaw; this.pitch = pitch; this.fwd = fwd; this.up = up; } }
         static readonly SwingKey[] Keys = { new SwingKey(-12, 0, 0, 0, 0), new SwingKey(-4, 40, -6, -.42f, -.16f), new SwingKey(0, 0, 8, 0, 0), new SwingKey(6, -38, 22, .48f, .30f), new SwingKey(18, 0, 0, 0, 0) };
 
+        /// <summary>Interpolate swing pose parameters around the specified contact time.</summary>
         static void Swing(float a, float hit, bool lob, ref float yaw, ref float pitch, ref float fwd, ref float up)
         {
             float dt = a - hit;
@@ -142,6 +152,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Find the configured contact beat for the selected choreography clip.</summary>
         static Vector3 ContactOf(float hit) => hit == H1 ? Contact1 : hit == H2 ? Contact2 : Contact3;
 
         /// <summary>Paddle pose in Blender space: position of the grip and the rotation of the paddle model.</summary>
@@ -185,6 +196,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Calculate an actor's position and facing on the crossing path.</summary>
         public static void CrossPose(int side, out Vector3 position, out Quaternion rotation)
         {
             var u = new Vector3(-side * Mathf.Sin(Theta), 0, Mathf.Cos(Theta));
@@ -195,8 +207,10 @@ namespace PickleVerse.Multiplayer
         // ------------------------------------------------------------------ camera (real frames: keeps moving through bullet time)
         public struct Shot { public float frame; public Vector3 cam, target; public float lens; }
 
+        /// <summary>Calculate the shots from the supplied state.</summary>
         public static Shot[] Shots(float heroDistance = 7.6f)
         {
+            // Return the s for match found choreography.
             Shot S(float f, float cx, float cy, float cz, float tx, float ty, float tz, float lens) =>
                 new Shot { frame = f, cam = new Vector3(cx, cy, cz), target = new Vector3(tx, ty, tz), lens = lens };
             return new[]
@@ -215,6 +229,7 @@ namespace PickleVerse.Multiplayer
             };
         }
 
+        /// <summary>Sample the animated camera pose, target, and lens at the supplied frame.</summary>
         public static void CameraAt(Shot[] shots, float frame, out Vector3 cam, out Vector3 target, out float lens)
         {
             cam = Hermite(shots, frame, s => s.cam);
@@ -228,12 +243,14 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Return the hermite for match found choreography.</summary>
         static Vector3 Hermite(Shot[] keys, float f, Func<Shot, Vector3> get)
         {
             if (f <= keys[0].frame) return get(keys[0]);
             if (f >= keys[keys.Length - 1].frame) return get(keys[keys.Length - 1]);
             int i = 0;
             while (i < keys.Length - 2 && keys[i + 1].frame <= f) i++;
+            // Return the tan for match found choreography.
             Vector3 Tan(int j)
             {
                 int j0 = Mathf.Max(0, j - 1), j1 = Mathf.Min(keys.Length - 1, j + 1);
@@ -252,6 +269,7 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------ keyed effect curves (real frames)
+        /// <summary>Return the curve for match found choreography.</summary>
         public static float Curve(float frame, params float[] keys)
         {
             if (frame <= keys[0]) return keys[1];
@@ -261,10 +279,15 @@ namespace PickleVerse.Multiplayer
             return keys[keys.Length - 1];
         }
 
+        /// <summary>Calculate the paddle aura from the supplied state.</summary>
         public static float PaddleAura(float f) => Curve(f, 1, .35f, LockFrame - 12, .45f, LockFrame, 1f, LockFrame + 24, .7f, EndFrame, .75f);
+        /// <summary>Calculate the plume intensity from the supplied state.</summary>
         public static float PlumeIntensity(float f) => Curve(f, LockFrame - 2, 0, LockFrame + 2, 1.6f, LockFrame + 22, 1f, EndFrame, 1.05f);
+        /// <summary>Calculate the plume scale from the supplied state.</summary>
         public static float PlumeScale(float f) => Curve(f, LockFrame - 1, .45f, LockFrame + 10, 1.06f, LockFrame + 24, 1f);
+        /// <summary>Return the hero key for match found choreography.</summary>
         public static float HeroKey(float f) => Curve(f, LockFrame - 16, 0, LockFrame - 2, 1);
+        /// <summary>Flash the f.</summary>
         public static float Flash(float f) => Curve(f, LockFrame - 1, 0, LockFrame, .55f, LockFrame + 2, .38f, LockFrame + 10, 0);
 
         // ------------------------------------------------------------------ space conversion and helpers
@@ -274,12 +297,14 @@ namespace PickleVerse.Multiplayer
         /// </summary>
         public static Vector3 ToUnity(Vector3 b) => new Vector3(-b.x, b.z, -b.y);
 
+        /// <summary>Convert the supplied match found choreography to Unity.</summary>
         public static Quaternion ToUnity(Quaternion b)
         {
             // R_u = M R_b M^T with the reflection M above; equal to a rotation about (-M) * axis.
             return new Quaternion(b.x, -b.z, b.y, b.w);
         }
 
+        /// <summary>Return the axis angle for match found choreography.</summary>
         public static Quaternion AxisAngle(Vector3 axis, float radians)
         {
             axis = axis.normalized;
@@ -296,6 +321,7 @@ namespace PickleVerse.Multiplayer
             return FromColumns(x, n, u);
         }
 
+        /// <summary>Create the quaternion from columns.</summary>
         static Quaternion FromColumns(Vector3 c0, Vector3 c1, Vector3 c2)
         {
             float m00 = c0.x, m10 = c0.y, m20 = c0.z, m01 = c1.x, m11 = c1.y, m21 = c1.z, m02 = c2.x, m12 = c2.y, m22 = c2.z;

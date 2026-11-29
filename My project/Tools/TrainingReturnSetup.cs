@@ -8,6 +8,7 @@ using UnityEngine;
 
 public static class TrainingReturnSetup
 {
+    /// <summary>Set up training return in the Unity project.</summary>
     public static object Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play before authoring Menu.");

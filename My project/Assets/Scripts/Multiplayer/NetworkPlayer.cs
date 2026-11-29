@@ -19,6 +19,7 @@ namespace PickleVerse.Multiplayer
         public ushort motionEpoch;
         public Vector2 movement;
         public NetworkBool running;
+        /// <summary>Compare this player frame with the supplied value for equality.</summary>
         public bool Equals(PlayerFrame other) => position == other.position && velocity == other.velocity &&
             sequence == other.sequence && motionEpoch == other.motionEpoch && movement == other.movement && (bool)running == (bool)other.running;
     }
@@ -89,6 +90,7 @@ namespace PickleVerse.Multiplayer
         RoomMember initialMember;
         int initialIndex;
 
+        /// <summary>Store the identity and roster metadata used to initialize the network player.</summary>
         public void Initialize(RoomMember member, int index, Vector3 position)
         {
             initialMember = member;
@@ -96,6 +98,7 @@ namespace PickleVerse.Multiplayer
             transform.position = position;
         }
 
+        /// <summary>Register the network actor, reset input playback, and build visuals for its current roster data.</summary>
         public override void Spawned()
         {
             if (IsServer && initialMember != null)
@@ -118,11 +121,16 @@ namespace PickleVerse.Multiplayer
 
             ApplyPaddleSkin();
         }
+        /// <summary>Remove the actor from the registry and clear its queued pose events.</summary>
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             All.Remove(this);
             poseEvents.Clear();
         }
+        /// <summary>
+        /// Reconcile rendered network state and update the player's court end, paddle, input ownership, and
+        /// animated pose.
+        /// </summary>
         public override void Render()
         {
             if (!renderedFrame.Equals(Frame))
@@ -150,6 +158,7 @@ namespace PickleVerse.Multiplayer
             }
             RenderClientPose();
         }
+        /// <summary>Apply the paddle skin.</summary>
         void ApplyPaddleSkin()
         {
 #if !UNITY_SERVER
@@ -158,6 +167,7 @@ namespace PickleVerse.Multiplayer
 #endif
         }
 
+        /// <summary>Build the visual.</summary>
         void BuildVisual()
         {
             var settings = MultiplayerApp.Instance.Settings;
@@ -184,12 +194,14 @@ namespace PickleVerse.Multiplayer
             Actor.RefreshPose();
 
         }
+        /// <summary>Check whether the current state allows move.</summary>
         bool CanMove()
         {
             var match = NetworkMatch.Instance;
             return match && match.Started && !match.Paused && !match.Finished &&
                 !match.BetweenGames && !match.BetweenPoints && Connected;
         }
+        /// <summary>Read local movement and shot controls when the actor is eligible for input.</summary>
         void Update()
         {
             if (!IsSpawned || !Actor || !MultiplayerApp.Instance)
@@ -228,6 +240,7 @@ namespace PickleVerse.Multiplayer
         public bool TouchShotsEnabled => IsSpawned && IsLocalHuman && Actor && !Actor.Swinging && CanMove() && !InputBlocked();
         public bool TouchServing => IsSpawned && NetworkMatch.Instance && NetworkMatch.Instance.IsSpawned && NetworkMatch.Instance.WaitingServe &&
             NetworkMatch.Instance.ServerTeam == Team && NetworkMatch.Instance.ServerIndex == Index;
+        /// <summary>Commit the touch shot.</summary>
         public void CommitTouchShot(int mask)
         {
             if (!TouchShotsEnabled)
@@ -237,6 +250,7 @@ namespace PickleVerse.Multiplayer
             TickShot(mask, false, TouchServing);
             TickShot(mask & 24, false, TouchServing);
         }
+        /// <summary>Track the local shot selection and commit eligible releases while respecting the swing lock.</summary>
         void TickShot(int mask, bool cancel, bool serve)
         {
             if (shotInput.Tick(mask, cancel, serve, out var local, blocked: Actor.Swinging))
@@ -264,15 +278,19 @@ namespace PickleVerse.Multiplayer
                     ui.ShowAnnouncement("TỔ HỢP KHÔNG HỢP LỆ", inputFeedback, 1.25f, AnnouncementTone.Fault);
             }
         }
+        /// <summary>Check whether the current state allows read keyboard.</summary>
         static bool CanReadKeyboard() => Application.isFocused ||
             InputSystem.settings.backgroundBehavior == InputSettings.BackgroundBehavior.IgnoreFocus;
+        /// <summary>Check the input blocked condition for the network player.</summary>
         static bool InputBlocked() => SettingsOverlay.IsOpen || SettingsOverlay.Loading || MultiplayerCourtUI.Instance && MultiplayerCourtUI.Instance.InputBlocked;
+        /// <summary>Check the local run condition for the network player.</summary>
         static bool LocalRun()
         {
             var keyboard = Keyboard.current;
             return !InputBlocked() && (MultiplayerCourtUI.Instance && MultiplayerCourtUI.Instance.TouchRun || keyboard != null && CanReadKeyboard() &&
                 (GameControls.Held(GameAction.Run) || keyboard.spaceKey.isPressed && !Array.Exists(GameSettings.Current.keys, k => k == (int)Key.Space)));
         }
+        /// <summary>Return the local axes for network player.</summary>
         static Vector2 LocalAxes()
         {
             var keyboard = Keyboard.current;
@@ -285,6 +303,7 @@ namespace PickleVerse.Multiplayer
                 (GameControls.Held(GameAction.Right) ? 1 : 0) - (GameControls.Held(GameAction.Left) ? 1 : 0),
                 (GameControls.Held(GameAction.Forward) ? 1 : 0) - (GameControls.Held(GameAction.Backward) ? 1 : 0)), 1);
         }
+        /// <summary>Capture the local player's movement and shot commands for the network input path.</summary>
         internal void CollectLocalInput(float deltaTime)
         {
             if (!IsSpawned || !IsLocalHuman || !Actor)
@@ -308,12 +327,14 @@ namespace PickleVerse.Multiplayer
             NetworkQualityDiagnostics.RecordInput(move.sequence, Frame.sequence, predicted.Count);
             PhotonSession.Find(Runner)?.Channel?.Input(move.sequence, move.axes, move.run);
         }
+        /// <summary>Build the input payload used by the Dedicated simulation.</summary>
         public DedicatedInput CaptureDedicatedInput()
         {
             CollectLocalInput(Runner.DeltaTime);
             return new DedicatedInput { Movement = CanMove() && !InputBlocked() ? LocalAxes() : Vector2.zero,
                 Running = CanMove() && !InputBlocked() && LocalRun(), Sequence = sequence };
         }
+        /// <summary>Predict the position.</summary>
         void Predict(ref Vector3 position, ref Vector3 velocity, Move move)
         {
             // Match the authority's 120 Hz movement integration, rather than one large render/network step.
@@ -326,6 +347,7 @@ namespace PickleVerse.Multiplayer
                 remaining -= step;
             }
         }
+        /// <summary>Move the from.</summary>
         void MoveFrom(uint seq, Vector2 axes, bool run)
         {
             if (float.IsNaN(axes.x) || float.IsNaN(axes.y) || float.IsInfinity(axes.x) || float.IsInfinity(axes.y) || seq <= lastReceived)
@@ -341,6 +363,7 @@ namespace PickleVerse.Multiplayer
             serverAxes = CanMove() ? Vector2.ClampMagnitude(axes, 1) : Vector2.zero;
             serverRun = CanMove() && run;
         }
+        /// <summary>Simulate the can move.</summary>
         public void Simulate(float dt, bool canMove)
         {
             if (!IsServer || !Actor)
@@ -389,6 +412,7 @@ namespace PickleVerse.Multiplayer
                 running = moving && serverRun
             };
         }
+        /// <summary>Set the automated input.</summary>
         public void SetAutomatedInput(Vector2 worldMovement, bool run)
         {
             if (!IsServer)
@@ -396,6 +420,7 @@ namespace PickleVerse.Multiplayer
             serverAxes = Vector2.ClampMagnitude(worldMovement, 1) * -CourtEnd;
             serverRun = run;
         }
+        /// <summary>Process shot from and update the server axes.</summary>
         void ShotFrom(int kind, bool attack, bool crossCourt, Vector2 axes, bool run, string requestId, int epoch)
         {
             if (epoch != Frame.motionEpoch || !receivedShots.Add(requestId)) return;
@@ -412,6 +437,7 @@ namespace PickleVerse.Multiplayer
             if (NetworkMatch.Instance?.TrySwing(this, new ShotIntent { kind = (ShotKind)kind, attack = attack, crossCourt = crossCourt }, requestId) != true)
                 RejectShotClientRpc(requestId, epoch);
         }
+        /// <summary>Adjust local prediction to the authoritative network state.</summary>
         void Reconcile(PlayerFrame old, PlayerFrame frame)
         {
             if (!IsOwner || IsServer || !Actor)
@@ -435,6 +461,7 @@ namespace PickleVerse.Multiplayer
             transform.position = position;
             predictedVelocity = velocity;
         }
+        /// <summary>Apply the new court end to the network actor and its local presentation.</summary>
         void EndChanged(int old, int end)
         {
             transform.rotation = Quaternion.Euler(0, end < 0 ? 0 : 180, 0);
@@ -444,6 +471,7 @@ namespace PickleVerse.Multiplayer
                 Actor.transform.localRotation = Quaternion.identity;
             }
         }
+        /// <summary>Reset the actor.</summary>
         void ResetActor(Vector3 position, int end)
         {
             poseEvents.Clear();
@@ -456,6 +484,7 @@ namespace PickleVerse.Multiplayer
             Actor.transform.localPosition = Vector3.zero;
             Actor.transform.localRotation = Quaternion.identity;
         }
+        /// <summary>Teleport the position.</summary>
         public void Teleport(Vector3 position)
         {
             if (!IsServer)
@@ -469,6 +498,7 @@ namespace PickleVerse.Multiplayer
             Frame = new PlayerFrame { position = position, sequence = lastReceived, motionEpoch = unchecked((ushort)(Frame.motionEpoch + 1)) };
             TeleportClientRpc(position, lastReceived, end);
         }
+        /// <summary>Teleport the effect.</summary>
         void TeleportEffect(Vector3 position, uint acknowledged, int end)
         {
             if (IsServer)
@@ -478,6 +508,7 @@ namespace PickleVerse.Multiplayer
             ResetActor(position, end);
             Actor.RefreshPose();
         }
+        /// <summary>Start the swing animation and store the active shot parameters.</summary>
         public bool BeginSwing(ShotIntent intent, Vector3 predictedBall, float contactDelay = -1, string requestId = "")
         {
             if (!IsServer || !Actor || !Actor.Swing(BotMatchGameplayService.ToLocal(intent), predictedBall, contactDelay))
@@ -487,6 +518,7 @@ namespace PickleVerse.Multiplayer
             SwingClientRpc((int)intent.kind, intent.attack, intent.crossCourt, predictedBall, Actor.ContactDelay, Runner.SimulationTime, requestId, Frame.motionEpoch);
             return true;
         }
+        /// <summary>Set the active shot keys.</summary>
         void SetActiveShotKeys()
         {
             var shot = Actor.Intent;
@@ -495,6 +527,7 @@ namespace PickleVerse.Multiplayer
             else activeShotMask = (shot.kind == PickleVerse.LocalMatch.ShotKind.Drop ? 3 : shot.kind == PickleVerse.LocalMatch.ShotKind.Smash ? 5 : shot.kind == PickleVerse.LocalMatch.ShotKind.Reset ? 6 : shot.kind == PickleVerse.LocalMatch.ShotKind.Dink ? 2 : shot.kind == PickleVerse.LocalMatch.ShotKind.Volley ? 4 : 1) | (shot.power ? 8 : 0) | (shot.cross ? 16 : 0);
             pendingShotMask = 0;
         }
+        /// <summary>Close the current paddle contact window after the swing resolves.</summary>
         public void ConsumeContact(bool volley, Vector3? position = null, bool successful = true, Vector3 velocity = default)
         {
             if (!IsServer || !Actor)
@@ -503,6 +536,7 @@ namespace PickleVerse.Multiplayer
             Actor.ConsumeContact(volley, contact, successful);
             ContactClientRpc(volley, contact, successful, velocity, Runner.SimulationTime, (byte)Actor.LastContactGrade, authoritativeShotId, Frame.motionEpoch);
         }
+        /// <summary>Split the step.</summary>
         public void SplitStep()
         {
             if (!IsServer || !Actor)
@@ -510,6 +544,7 @@ namespace PickleVerse.Multiplayer
             Actor.SplitStep();
             SplitStepClientRpc();
         }
+        /// <summary>Play the authoritative player reaction locally and replicate it to the clients.</summary>
         public void React(bool won, bool matchOver = false)
         {
             if (!IsServer || !Actor)
@@ -517,11 +552,13 @@ namespace PickleVerse.Multiplayer
             Actor.Reaction(won, matchOver);
             ReactClientRpc(won, matchOver);
         }
+        /// <summary>Handle application focus changes for the network player and update the shot input.</summary>
         void OnApplicationFocus(bool focused)
         {
             if (!focused)
                 shotInput = new LocalShotInput();
         }
+        /// <summary>Clear pending input when ownership, focus, or gameplay state changes.</summary>
         public void ResetInput()
         {
             visualCorrection = Vector3.zero;

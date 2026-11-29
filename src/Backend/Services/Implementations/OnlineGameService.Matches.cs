@@ -7,6 +7,7 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    /// <summary>Open a bot match and return the player's pending match state.</summary>
     public Task<GameSnapshot> StartBot(Guid id, MatchStartRequest request) => Execute(id, request.RequestId, "bot-start", request, async s =>
     {
         if (request.Kind != MatchKind.BotPractice)
@@ -57,6 +58,7 @@ public sealed partial class OnlineGameService
         await _unitOfWork.SaveChangesAsync();
         s.Player.pendingMatch = match;
     });
+    /// <summary>Record a bot match result and apply eligible progression and rewards.</summary>
     public Task<GameSnapshot> FinishBot(Guid id, MatchFinishRequest request) => Execute(id, request.RequestId, "bot-complete", request, async s =>
     {
         var input = request.Result;
@@ -104,8 +106,10 @@ public sealed partial class OnlineGameService
         result.reason = input.localForfeit ? "Chủ động rời trận." : input.outcome == MatchOutcome.Interrupted ? "Trận gián đoạn." : "";
         await RecordMatch(s, id, result);
     });
+    /// <summary>Hash the outcome, statistics, and scores used to identify a repeated bot match result.</summary>
     static string BotResultFingerprint(MatchResult result) => Hash(GameJson.Payload(new
         { result.outcome, result.localForfeit, result.validReturns, result.validServes, result.scores }));
+    /// <summary>Apply a completed match to player progression and persist its scores and rating effects.</summary>
     async Task RecordMatch(Session s, Guid id, MatchResult result)
     {
         if (!s.Engine.Apply(s.Player, result))
@@ -131,6 +135,7 @@ public sealed partial class OnlineGameService
         await RecordRating(id, result);
         await replays.PublishAvailable(Guid.Parse(result.id));
     }
+    /// <summary>Record the player's rating change for an eligible match.</summary>
     async Task RecordRating(Guid player, MatchResult result)
     {
         if (!result.Ranked || result.outcome == MatchOutcome.Interrupted)

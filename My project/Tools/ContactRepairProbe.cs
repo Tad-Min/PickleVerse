@@ -17,8 +17,11 @@ public static class ContactRepairProbe
     const string Folder="../UnityWork/ContactRepair20261019";
     static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     static Task running;
+    /// <summary>Save the contact repair probe state and write the result to disk.</summary>
     static void Save(string name,object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Start the contact repair probe.</summary>
     public static object Start(){running=Run();return "Started";}
+    /// <summary>Run the contact repair.</summary>
     static async Task Run()
     {
         var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="ContactProbe"+Guid.NewGuid().ToString("N").Substring(0,10);

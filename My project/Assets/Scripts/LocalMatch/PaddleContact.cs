@@ -23,6 +23,7 @@ namespace PickleVerse.LocalMatch
         public static readonly Vector3 FrontCenter = new Vector3(0, .95f, .64f);
         public static readonly Vector3 FrontHalfSize = new Vector3(.68f, .70f, .53f);
 
+        /// <summary>Calculate the grade from the supplied state.</summary>
         public static HitGrade Grade(float distance, float timingError) =>
             distance <= PaddleRadius && Mathf.Abs(timingError) <= PerfectWindow ? HitGrade.Perfect : HitGrade.Good;
 
@@ -30,6 +31,7 @@ namespace PickleVerse.LocalMatch
         // a small swept paddle sphere, and a bounded box in front of the moving body.
         // Clip BOTH space and time before measuring; a fast crossing must not be
         // accepted at a different instant from its swing's contact window.
+        /// <summary>Attempt to evaluate the ball before and report whether it succeeds.</summary>
         public static bool TryEvaluate(Vector3 ballBefore, Vector3 ballNow, Vector3 faceBefore, Vector3 faceNow,
             Vector3 bodyBefore, Vector3 bodyNow, Quaternion facing, float timeBefore, float timeNow,
             float contactDelay, float assist, bool overhead, out PaddleHit hit, bool serving = false)
@@ -64,8 +66,10 @@ namespace PickleVerse.LocalMatch
             return Measure(ballBefore, ballNow, faceBefore, faceNow, bodyBefore, bodyNow, timeBefore, timeNow,
                 contactDelay, t, Mathf.Min(Mathf.Max(0, assist), FrontAssist), out hit);
         }
+        /// <summary>Calculate the closest in range from the supplied state.</summary>
         static float ClosestInRange(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float lo, float hi) =>
             Mathf.Clamp(ClosestTime(a, b, c, d), lo, hi);
+        /// <summary>Measure the vector3.</summary>
         static bool Measure(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 bodyBefore, Vector3 bodyNow,
             float before, float now, float delay, float t, float radius, out PaddleHit hit)
         {
@@ -78,6 +82,7 @@ namespace PickleVerse.LocalMatch
             hit = new PaddleHit { point = point, distance = distance, timingError = error, grade = Grade(distance, error) };
             return true;
         }
+        /// <summary>Check the clip condition for the min.</summary>
         static bool Clip(float a, float b, float min, float max, ref float lo, ref float hi)
         {
             float delta = b - a;
@@ -97,18 +102,21 @@ namespace PickleVerse.LocalMatch
 
         // Sweep both objects in relative space, rather than testing a stationary paddle
         // against just the final ball position. This also works at low presentation FPS.
+        /// <summary>Return the distance for paddle contact.</summary>
         public static float Distance(Vector3 ballBefore, Vector3 ballNow, Vector3 faceBefore, Vector3 faceNow)
         {
             Vector3 a = ballBefore - faceBefore, d = ballNow - faceNow - a;
             float t = ClosestTime(ballBefore, ballNow, faceBefore, faceNow);
             return (a + d * t).magnitude;
         }
+        /// <summary>Return the closest time for paddle contact.</summary>
         public static float ClosestTime(Vector3 ballBefore, Vector3 ballNow, Vector3 faceBefore, Vector3 faceNow)
         {
             Vector3 a = ballBefore - faceBefore, d = ballNow - faceNow - a;
             return Mathf.Clamp01(-Vector3.Dot(a, d) / Mathf.Max(.000001f, d.sqrMagnitude));
         }
 
+        /// <summary>Calculate the paddle contact anticipation used when predicting a shot.</summary>
         public static float Anticipation(MatchActor actor, ShotIntent shot, Vector3 ball, Vector3 velocity, out Vector3 predicted)
         {
             predicted = ball;
@@ -141,6 +149,7 @@ namespace PickleVerse.LocalMatch
             predicted = ball + velocity * shot.ContactDelay + Vector3.down * (.5f * BallFlight.Gravity * shot.ContactDelay * shot.ContactDelay);
             return shot.ContactDelay;
         }
+        /// <summary>Predict the movement.</summary>
         public static Vector3 PredictMovement(MatchActor actor, float time)
         {
             Vector3 position = actor.transform.position, velocity = actor.Velocity, start = position;

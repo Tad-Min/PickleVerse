@@ -12,6 +12,7 @@ namespace PickleVerse.FrontEnd
         const string Name = "Quit Game";
         static readonly Vector2 Size = new Vector2(190, 46);
 
+        /// <summary>Attach the view.</summary>
         public static void Attach(AccountPanelView view)
         {
             if (!GameExit.Supported || !view || !view.safeArea || view.safeArea.Find(Name))

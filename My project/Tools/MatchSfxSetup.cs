@@ -7,6 +7,7 @@ using UnityEngine;
 
 public static class MatchSfxSetup
 {
+    /// <summary>Set up match SFX in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new InvalidOperationException("Stop Play before setting up imported audio.");

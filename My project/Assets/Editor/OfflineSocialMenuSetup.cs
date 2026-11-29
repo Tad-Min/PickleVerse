@@ -9,6 +9,7 @@ namespace PickleVerse.EditorTools
 {
     public static class OfflineSocialMenuSetup
     {
+        /// <summary>Configure the offline social menu.</summary>
         [MenuItem("PickleVerse/Social/Configure Offline Menu")]
         public static void Configure()
         {

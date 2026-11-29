@@ -6,6 +6,7 @@ namespace PickleVerse.Multiplayer.UI
     /// <summary>Pure UI policy shared by the view and tests.</summary>
     public static class RoomViewModel
     {
+        /// <summary>Check whether the state allows start custom.</summary>
         public static bool CanStartCustom(IMultiplayerState state)
         {
             var members = state.Members();
@@ -14,6 +15,7 @@ namespace PickleVerse.Multiplayer.UI
                 members.Count(m => m.team == 0) >= 1 && members.Count(m => m.team == 1) >= 1 &&
                 members.Count(m => m.team == 0) <= (int)state.Mode && members.Count(m => m.team == 1) <= (int)state.Mode;
         }
+        /// <summary>Play the label.</summary>
         public static string PlayLabel(IMultiplayerState state)
         {
             if (state.Searching)

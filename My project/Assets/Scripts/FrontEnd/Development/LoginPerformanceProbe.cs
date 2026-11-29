@@ -44,6 +44,7 @@ namespace PickleVerse.FrontEnd
         LoadingScreenView loading;
         long firstVideoFrame = -1;
         bool videoAdvanced;
+        /// <summary>Start the login performance probe and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -53,6 +54,7 @@ namespace PickleVerse.FrontEnd
             var probe=new GameObject("Login Performance Probe").AddComponent<LoginPerformanceProbe>();
             probe.destination=args[at+1]; probe.Begin(); DontDestroyOnLoad(probe.gameObject);
         }
+        /// <summary>Begin the login performance probe and resolve its child components.</summary>
         void Begin()
         {
             Application.runInBackground=true; Application.targetFrameRate=-1; QualitySettings.vSyncCount=0;
@@ -73,6 +75,7 @@ namespace PickleVerse.FrontEnd
             report=new Report{environment="Windows development player, uncapped, synchronized offscreen GPU render at 1080p, 2 seconds warm-up per phase, 600 frames per phase (Login, UI-hidden baseline, Loading); includes 1-pixel GPU readback, excludes window presentation",gpu=SystemInfo.graphicsDeviceName+" / "+SystemInfo.graphicsDeviceType,resolution=target.width+"x"+target.height,frameTimingEnabled=FrameTimingManager.IsFeatureEnabled()};
             warmUntil=Time.realtimeSinceStartupAsDouble+2;
         }
+        /// <summary>Update the login performance probe once per rendered frame and resolve its Unity component references.</summary>
         void Update()
         {
             Canvas.ForceUpdateCanvases();
@@ -128,6 +131,7 @@ namespace PickleVerse.FrontEnd
             Directory.CreateDirectory(Path.GetDirectoryName(destination)); File.WriteAllText(destination,JsonUtility.ToJson(report,true));
             enabled=false; mainRecorder.Dispose(); gcRecorder.Dispose(); drawRecorder.Dispose(); Application.Quit();
         }
+        /// <summary>Process next phase and update the GPU count.</summary>
         void NextPhase()
         {
             phase++; index=gpuCount=0; warmUntil=Time.realtimeSinceStartupAsDouble+2;

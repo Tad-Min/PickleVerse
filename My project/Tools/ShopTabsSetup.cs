@@ -14,6 +14,7 @@ public static class ShopTabsSetup
 {
     static TMP_FontAsset font;
     static readonly Color Panel=new Color(.045f,.077f,.105f),Muted=new Color(.56f,.66f,.70f),Gold=new Color(.85f,.72f,.43f),Mint=new Color(.43f,.86f,.77f);
+    /// <summary>Calculate the upgrade from the supplied state.</summary>
     public static object Upgrade()
     {
         if(Application.isPlaying)throw new InvalidOperationException("Stop Play first.");
@@ -79,6 +80,7 @@ public static class ShopTabsSetup
         EditorUtility.SetDirty(ui);EditorUtility.SetDirty(browser);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
         return new{scene=scene.path,tabs=2,detailReused=true};
     }
+    /// <summary>Return the card prefab for shop tabs setup.</summary>
     static ShopProductCard CardPrefab()
     {
         var root=Block("Product Tile",null,Vector2.zero,Vector2.one,Panel,true);root.sizeDelta=new Vector2(270,250);var card=root.gameObject.AddComponent<ShopProductCard>();card.button=root.gameObject.AddComponent<Button>();card.button.targetGraphic=root.GetComponent<Image>();
@@ -90,17 +92,23 @@ public static class ShopTabsSetup
         card.action=Text("Action",root,"XEM CHI TIẾT  →",new Vector2(.055f,.025f),new Vector2(.96f,.145f),12,Mint,true);
         var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/ShopContent/Prefabs/ProductTile.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab.GetComponent<ShopProductCard>();
     }
+    /// <summary>Return the search for shop tabs setup.</summary>
     static TMP_InputField Search(Transform parent,Vector2 min,Vector2 max)
     {
         var root=Block("Search",parent,min,max,Panel,true);var input=root.gameObject.AddComponent<TMP_InputField>();var viewport=Rect("TextArea",root,new Vector2(.04f,.08f),new Vector2(.96f,.92f));viewport.gameObject.AddComponent<RectMask2D>();
         var text=Text("Text",viewport,"",Vector2.zero,Vector2.one,17,Color.white);var hint=Text("Placeholder",viewport,"Tìm tên vật phẩm…",Vector2.zero,Vector2.one,16,Muted);
         input.textViewport=viewport;input.textComponent=text;input.placeholder=hint;input.fontAsset=font;input.lineType=TMP_InputField.LineType.SingleLine;input.characterLimit=64;return input;
     }
+    /// <summary>Create the button for shop tabs setup.</summary>
     static Button Button(string name,Transform parent,string label,Vector2 min,Vector2 max,Color color,Color foreground,UnityAction action)
     {var root=Block(name,parent,min,max,color,true);var button=root.gameObject.AddComponent<Button>();button.targetGraphic=root.GetComponent<Image>();Text("Label",root,label,new Vector2(.035f,0),new Vector2(.965f,1),17,foreground,true,TextAlignmentOptions.Center);UnityEventTools.AddPersistentListener(button.onClick,action);return button;}
+    /// <summary>Create the text label for shop tabs setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,Vector2 min,Vector2 max,float size,Color color,bool bold=false,TextAlignmentOptions align=TextAlignmentOptions.Left)
     {var r=Rect(name,parent,min,max);var t=r.gameObject.AddComponent<TextMeshProUGUI>();t.font=font;t.text=value;t.fontSize=size;t.color=color;t.alignment=align;t.raycastTarget=false;if(bold)t.fontStyle=FontStyles.Bold;return t;}
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,Vector2 min,Vector2 max,Color color,bool raycast=false){var r=Rect(name,parent,min,max);var image=r.gameObject.AddComponent<Image>();image.color=color;image.raycastTarget=raycast;return r;}
+    /// <summary>Create the layout RectTransform for shop tabs setup.</summary>
     static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max){var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.gameObject.layer=5;if(parent)r.SetParent(parent,false);r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;}
+    /// <summary>Place the transform.</summary>
     static void Place(Transform t,Vector2 min,Vector2 max){var r=(RectTransform)t;r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;}
 }

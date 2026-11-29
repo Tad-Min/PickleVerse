@@ -16,11 +16,17 @@ using Newtonsoft.Json;
 public static class LoadingFlowValidation
 {
     const string Folder="../UnityWork/Loading20261019";static Task running;static readonly List<object> checks=new List<object>();
+    /// <summary>Save the loading flow validation state and write the result to disk.</summary>
     static void Save(object result)=>File.WriteAllText(Folder+"/local-flow.json",JsonConvert.SerializeObject(result,Formatting.Indented));
+    /// <summary>Check the loading flow.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Wait for the predicate.</summary>
     static async Task Wait(Func<bool> predicate,int ms=30000){double until=Time.realtimeSinceStartupAsDouble+ms/1000.0;while(!predicate()&&Time.realtimeSinceStartupAsDouble<until)await Task.Delay(8);if(!predicate())throw new Exception("Wait timed out");}
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene){var op=SceneManager.LoadSceneAsync(scene);await Wait(()=>op.isDone);await Task.Delay(250);}
+    /// <summary>Start the loading flow validation.</summary>
     public static object Start(){if(!Application.isPlaying)throw new Exception("Play required");checks.Clear();running=Run();return "Loading flow checks started";}
+    /// <summary>Write the result to disk for loading flow validation.</summary>
     static async Task Watch(string destination)
     {
         bool visible=false,zero=false,full=false;float previous=0;int samples=0,blockedFrames=0;var steps=new List<object>();
@@ -42,7 +48,9 @@ public static class LoadingFlowValidation
         await Task.Delay(300);Check(destination+" removes loading canvas",!SceneLoading.View&&UnityEngine.Object.FindObjectsByType<LoadingScreenView>().Length==0);
         File.WriteAllText(Folder+"/flow-"+destination+".json",JsonConvert.SerializeObject(new{samples,blockedFrames,steps},Formatting.Indented));
     }
+    /// <summary>Open mode selection from the lobby and wait for the transition to complete.</summary>
     static async Task ModesFromLobby(){await Load("Menu");LobbyNavigation.OpenModes();await Wait(()=>SceneManager.GetActiveScene().name=="ModeSelection"&&!LobbyNavigation.IsBusy);await Task.Delay(100);}
+    /// <summary>Run the Editor checks for loading flow and save the result.</summary>
     static async Task Run()
     {
         Directory.CreateDirectory(Folder);Save(new{status="running"});var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="LoadingQA"+Guid.NewGuid().ToString("N").Substring(0,8);

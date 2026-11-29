@@ -13,6 +13,7 @@ namespace PickleVerse.Editor
         [Serializable] public sealed class Report
         {public bool completed,passed,rosterReplicated,waitsForBoth,loadsAfterBoth;public string error,stage,firstMessage,secondMessage,firstIdentity,secondIdentity,diagnostic;}
         public static Report Result {get;private set;}
+        /// <summary>Run the Photon ready check.</summary>
         public static async Task RunAsync()
         {
             if(!Application.isPlaying)throw new InvalidOperationException("Enter Play mode first.");

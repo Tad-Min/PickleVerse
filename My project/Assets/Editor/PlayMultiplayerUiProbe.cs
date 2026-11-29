@@ -9,8 +9,11 @@ using PlayMode = PickleVerse.Multiplayer.PlayMode;
 public static class PlayMultiplayerUiProbe
 {
     public static string Result = "idle";
+    /// <summary>Start the play multiplayer UI probe after Unity has initialized the scene.</summary>
     public static void Start() { Result="running"; Run(); }
+    /// <summary>Run the play multiplayer UI probe and serialize the result to JSON.</summary>
     static async void Run() { try { Result=Newtonsoft.Json.JsonConvert.SerializeObject(await Basic()); } catch(Exception e){ Result="FAIL "+e; Debug.LogException(e); } }
+    /// <summary>Obtain the basic through find any object by type.</summary>
     public static async Task<object> Basic()
     {
         var p=UnityEngine.Object.FindAnyObjectByType<PlayMultiplayerPresenter>();

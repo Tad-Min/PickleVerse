@@ -13,6 +13,7 @@ using UnityEngine.SceneManagement;
 public static class TrainingSceneSetup
 {
     static readonly Color Mint=new Color(.35f,1,.83f),Gold=new Color(1,.83f,.35f);
+    /// <summary>Set up training scene in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first.");
@@ -57,10 +58,14 @@ public static class TrainingSceneSetup
         var result=new{scene=scene.path,arena=arena.GetComponentsInChildren<Renderer>(true).Length,lights=lighting.floodlights.Length,cameraCount=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Count(),missing=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Transform>(true)).Sum(t=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject))};
         ConfigureEntryPoints();EditorSceneManager.OpenScene("Assets/Scenes/Training.unity");return result;
     }
+    /// <summary>Clone the original.</summary>
     static GameObject Clone(GameObject original,Scene scene,string name){var clone=UnityEngine.Object.Instantiate(original);clone.name=name;SceneManager.MoveGameObjectToScene(clone,scene);return clone;}
+    /// <summary>Return the line for training scene setup.</summary>
     static LineRenderer Line(string name,Transform parent,Material material,Color color,float width)
     {var root=new GameObject(name);root.transform.SetParent(parent,false);var line=root.AddComponent<LineRenderer>();line.sharedMaterial=material;line.startColor=line.endColor=color;line.widthMultiplier=width;line.useWorldSpace=true;line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;return line;}
+    /// <summary>Update the position count for training scene setup.</summary>
     static void Rectangle(LineRenderer line,float from,float to){float w=PickleVerse.Rules.Court.HalfWidth;line.positionCount=5;line.SetPositions(new[]{new Vector3(-w,.031f,from),new Vector3(w,.031f,from),new Vector3(w,.031f,to),new Vector3(-w,.031f,to),new Vector3(-w,.031f,from)});}
+    /// <summary>Configure the entry points.</summary>
     public static object ConfigureEntryPoints()
     {
         var mode=EditorSceneManager.OpenScene("Assets/Scenes/UI/ModeSelection.unity");Backup(mode);
@@ -72,5 +77,6 @@ public static class TrainingSceneSetup
         var progress=UnityEngine.Object.FindAnyObjectByType<PlayerProgressionMenu>();if(!progress)throw new Exception("Existing player progression UI not found.");progress.ConfigureTrainingUI();EditorUtility.SetDirty(progress);EditorSceneManager.MarkSceneDirty(home);EditorSceneManager.SaveScene(home);
         return new{trainingButton=true,progressionLinked=true};
     }
+    /// <summary>Save the scene for training scene setup.</summary>
     static void Backup(Scene scene){string path="../UnityWork/Training/"+scene.name+".before.unity";if(!File.Exists(path))EditorSceneManager.SaveScene(scene,path,true);}
 }

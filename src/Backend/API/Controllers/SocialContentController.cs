@@ -10,42 +10,54 @@ using Services.Interfaces;
 
 namespace API.Controllers;
 
+/// <summary>Exposes the social feed, media, comments, and direct messages.</summary>
 [ApiController, Authorize]
 [Route("api/Game/social")]
 public sealed class SocialContentController(ISocialContentService content, ISocialDirectService direct,
     ISocialMediaService media, ISocialSessionService sessions, IAuthService auth) : ControllerBase
 {
-    Guid Player => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    Guid Player => User.GetPlayerId();
 
+    /// <summary>Return the signed-in player's visible post feed before the optional cursor.</summary>
     [HttpGet("posts")]
     public Task<SocialPage<SocialPostItem>> Feed(long? before) => content.Feed(Player, before);
+    /// <summary>Publish a new social post on behalf of the signed-in player.</summary>
     [HttpPost("posts")]
     public Task<SocialPostItem> Create(SocialPostInput input) => content.Save(Player, null, input);
+    /// <summary>Apply the player's edits to the specified social post.</summary>
     [HttpPut("posts/{post:long}")]
     public Task<SocialPostItem> Edit(long post, SocialPostInput input) => content.Save(Player, post, input);
+    /// <summary>Delete the specified social post and acknowledge the change.</summary>
     [HttpDelete("posts/{post:long}")]
     public async Task<ApiResponse> Delete(long post)
     {
         await content.Delete(Player, post);
         return ApiResponse.SuccessResponse();
     }
+    /// <summary>Set or clear the player's like on the specified post.</summary>
     [HttpPut("posts/{post:long}/like")]
     public Task<SocialPostItem> Like(long post, SocialLikeInput input) => content.Like(Player, post, input.Liked);
+    /// <summary>Return a page of the specified post's comments before the optional cursor.</summary>
     [HttpGet("posts/{post:long}/comments")]
     public Task<SocialPage<SocialCommentItem>> Comments(long post, long? before) => content.Comments(Player, post, before);
+    /// <summary>Add the player's comment to the specified visible post.</summary>
     [HttpPost("posts/{post:long}/comments")]
     public Task<SocialCommentItem> Comment(long post, SocialText input) => content.Comment(Player, post, input.Body);
+    /// <summary>Remove a comment after checking the caller's authority over it.</summary>
     [HttpDelete("posts/{post:long}/comments/{comment:long}")]
     public async Task<ApiResponse> DeleteComment(long post, long comment)
     {
         await content.DeleteComment(Player, post, comment);
         return ApiResponse.SuccessResponse();
     }
+    /// <summary>Return the manifest of the replay attached to a visible social post.</summary>
     [HttpGet("posts/{post:long}/replay")]
     public Task<ReplayMetadata> Replay(long post) => content.Replay(Player, post);
+    /// <summary>Return an indexed chunk of the replay attached to a visible social post.</summary>
     [HttpGet("posts/{post:long}/replay/chunks/{index:int}")]
     public Task<ReplayChunkUpload> Chunk(long post, int index) => content.ReplayChunk(Player, post, index);
 
+    /// <summary>Accept an MP4 upload and pass its body to the social media service for validation and storage.</summary>
     [HttpPost("video"), RequestSizeLimit(SocialMediaService.MaxVideoBytes)]
     public Task<SocialMediaReceipt> Upload(CancellationToken cancellation)
     {
@@ -54,6 +66,7 @@ public sealed class SocialContentController(ISocialContentService content, ISoci
         return media.Upload(Player, Request.Body, Request.ContentLength ?? 0, cancellation);
     }
 
+    /// <summary>Issue a short-lived playback grant for the given post and authenticated session.</summary>
     [HttpPost("posts/{post:long}/video-playback")]
     public async Task<SocialPlayback> Playback(long post)
     {
@@ -63,6 +76,7 @@ public sealed class SocialContentController(ISocialContentService content, ISoci
         return new($"api/Game/social/posts/{post}/video?playback={token}");
     }
 
+    /// <summary>Stream the authorized post video or return its headers, honoring a valid byte range.</summary>
     [AllowAnonymous, AcceptVerbs("GET", "HEAD", Route = "posts/{post:long}/video")]
     public async Task Video(long post, string? playback, CancellationToken cancellation)
     {
@@ -111,18 +125,23 @@ public sealed class SocialContentController(ISocialContentService content, ISoci
         }
     }
 
+    /// <summary>Return a page of the signed-in player's direct conversations.</summary>
     [HttpGet("conversations")]
     public Task<IReadOnlyList<SocialConversationItem>> Inbox(int offset = 0) => direct.Inbox(Player, offset);
+    /// <summary>Look up the player's direct conversation with the requested account.</summary>
     [HttpGet("conversation")]
     public async Task<SocialConversationLookup> Conversation(Guid player) => new(await direct.Conversation(Player, player));
+    /// <summary>Return a page of messages in the conversation before the optional cursor.</summary>
     [HttpGet("conversations/{conversation:guid}/messages")]
     public Task<SocialPage<SocialMessageItem>> Messages(Guid conversation, long? before) => direct.History(Player, conversation, before);
+    /// <summary>Advance the player's read position in the specified conversation.</summary>
     [HttpPut("conversations/{conversation:guid}/read")]
     public async Task<ApiResponse> Read(Guid conversation, SocialReadInput input)
     {
         await direct.MarkRead(Player, conversation, input.Through);
         return ApiResponse.SuccessResponse();
     }
+    /// <summary>Send a message on behalf of the signed-in player.</summary>
     [HttpPost("messages")]
     public Task<SocialMessageItem> Send(SocialMessageInput input) => direct.Send(Player, input);
 }

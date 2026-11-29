@@ -13,12 +13,16 @@ namespace PickleVerse.Multiplayer
             public readonly string Player;
             public readonly int AuthVersion;
             public readonly ulong Peer;
+            /// <summary>Create the connection from the supplied player, auth version, peer.</summary>
             public Connection(string player, int authVersion, ulong peer)
             { Player = player; AuthVersion = authVersion; Peer = peer; }
         }
         readonly Dictionary<string, Connection> players = new Dictionary<string, Connection>();
+        /// <summary>Find the connection.</summary>
         public Connection Find(string player) => players.TryGetValue(player, out var value) ? value : null;
+        /// <summary>Return the snapshot for dedicated player sessions.</summary>
         public Connection[] Snapshot() => players.Values.ToArray();
+        /// <summary>Create the heartbeat.</summary>
         public object CreateHeartbeat(string leaseId, object live) => new
         {
             LeaseId = leaseId,
@@ -30,6 +34,7 @@ namespace PickleVerse.Multiplayer
                 AuthVersion = p.AuthVersion
             }).ToArray()
         };
+        /// <summary>Attempt to resolve the admit and report whether it succeeds.</summary>
         public bool TryAdmit(string player, int authVersion, ulong peer, out Connection previous)
         {
             previous = Find(player);
@@ -37,11 +42,13 @@ namespace PickleVerse.Multiplayer
             players[player] = new Connection(player, authVersion, peer);
             return true;
         }
+        /// <summary>Remove the peer.</summary>
         public void RemovePeer(ulong peer)
         {
             var current = players.Values.FirstOrDefault(p => p.Peer == peer);
             if (current != null) players.Remove(current.Player);
         }
+        /// <summary>Return the take expired for dedicated player sessions.</summary>
         public Connection TakeExpired(string player, int authVersion)
         {
             var current = Find(player);
@@ -49,6 +56,7 @@ namespace PickleVerse.Multiplayer
             players.Remove(player);
             return current;
         }
+        /// <summary>Clear the dedicated player sessions state.</summary>
         public void Clear() => players.Clear();
     }
 }

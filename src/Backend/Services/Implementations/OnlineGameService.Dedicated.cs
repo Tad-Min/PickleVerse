@@ -5,6 +5,7 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    /// <summary>Validate the roster and score reports from the assigned worker and finalize the Dedicated match.</summary>
     public async Task CompleteDedicated(Guid match, List<DedicatedPlayerResult> input, int? replayChunkCount = null)
     {
         if (input == null || input.Count == 0 || input.Any(x => x == null)) throw Bad("Kết quả máy chủ không hợp lệ.");
@@ -56,6 +57,7 @@ public sealed partial class OnlineGameService
             return true;
         });
     }
+    /// <summary>Validate the submitted game scores and put the sides into canonical team order.</summary>
     static IReadOnlyList<GameScore> CanonicalScores(MatchResult result, int team)
     {
         if (result.scores == null || result.scores.Count > 3 || result.scores.Where((game, index) =>
@@ -66,6 +68,7 @@ public sealed partial class OnlineGameService
         return team == 0 ? result.scores : result.scores.Select(game =>
             new GameScore(game.opponent, game.own, game.completed, game.teamAStartSide)).ToArray();
     }
+    /// <summary>End an active Dedicated match when its assigned worker can no longer finish it.</summary>
     public async Task InterruptDedicated(Guid match)
     {
         var record = await _unitOfWork.Game.Match(m => m.Matchid == match && m.Authoritymode == MatchAuthorityMode.Dedicated

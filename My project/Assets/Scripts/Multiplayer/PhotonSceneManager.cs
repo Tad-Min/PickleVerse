@@ -15,6 +15,7 @@ namespace PickleVerse.Multiplayer
         bool preparingCourt;
         public override bool IsBusy => preparingCourt || Runner && base.IsBusy;
 
+        /// <summary>Handle the scene loaded callback and update the preparing court.</summary>
         protected override IEnumerator OnSceneLoaded(SceneRef sceneRef, Scene scene, NetworkLoadSceneParameters sceneParams)
         {
             var expectedRunner = Runner;
@@ -40,9 +41,11 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Check whether the room scene name matches the front end scene condition.</summary>
         public static bool IsFrontEndScene(string name, string roomSceneName) => !string.IsNullOrEmpty(name) &&
             (name == "Menu" || name == "ModeSelection" || name == "PlayMultiplayer" || name == roomSceneName);
 
+        /// <summary>Prepare the court scene.</summary>
         public static IEnumerator PrepareCourtScene(Scene court, string roomSceneName, Func<bool> isCurrent)
         {
             if (!court.IsValid() || !court.isLoaded || isCurrent == null || !isCurrent())
@@ -66,6 +69,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Read the scene ref.</summary>
         public override SceneRef GetSceneRef(string sceneNameOrPath)
         {
             if (string.IsNullOrEmpty(sceneNameOrPath))

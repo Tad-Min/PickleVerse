@@ -11,22 +11,30 @@ namespace PickleVerse.Settings
         UiPulseGraphic pulse;
         Selectable control;
         float started = -10, duration;
+        /// <summary>
+        /// Initialize the UI interaction VFX when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             control = GetComponent<Selectable>();
         }
+        /// <summary>Handle the pointer entering the control.</summary>
         public void OnPointerEnter(PointerEventData data)
         {
             Trigger(.32f);
         }
+        /// <summary>Handle a pointer press.</summary>
         public void OnPointerDown(PointerEventData data)
         {
             Trigger(.42f);
         }
+        /// <summary>Handle the submit callback for UI interaction VFX.</summary>
         public void OnSubmit(BaseEventData data)
         {
             Trigger(.42f);
         }
+        /// <summary>Attach the required component for UI interaction VFX.</summary>
         void Trigger(float seconds)
         {
             if (control && !control.IsInteractable())
@@ -50,6 +58,7 @@ namespace PickleVerse.Settings
             pulse.enabled = true;
             pulse.Progress = 0;
         }
+        /// <summary>Update the UI interaction VFX once per rendered frame and update the progress.</summary>
         void Update()
         {
             if (!pulse || !pulse.enabled)
@@ -59,6 +68,7 @@ namespace PickleVerse.Settings
                 pulse.enabled = false;
             else pulse.Progress = t;
         }
+        /// <summary>Deactivate the UI interaction VFX when Unity disables the component.</summary>
         void OnDisable()
         {
             if (pulse)

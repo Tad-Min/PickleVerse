@@ -14,22 +14,27 @@ public sealed class TrainingReturnFrameProbe:MonoBehaviour
 {
     public bool recording;
     public readonly List<float> frames=new List<float>();
+    /// <summary>Update the training return frame probe once per rendered frame.</summary>
     void Update(){if(recording)frames.Add(Time.unscaledDeltaTime*1000);}
 }
 public static class TrainingReturnBenchmark
 {
+    /// <summary>Calculate the summary from the supplied state.</summary>
     static object Summary(List<float> values)
     {
         var s=values.OrderBy(x=>x).ToArray();return new{frames=s.Length,meanMs=values.Average(),medianMs=s[s.Length/2],p95Ms=s[(int)((s.Length-1)*.95)],maxMs=s.Last(),meanFps=1000/values.Average(),below60=values.Count(v=>v>1000f/60)};
     }
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string name)
     {
         float limit=Time.realtimeSinceStartup+20;
         while(SceneManager.GetActiveScene().name!=name||UnityEngine.Object.FindAnyObjectByType<PickleVerse.Shop.LobbyNavigation>()?.Busy==true)
         {if(Time.realtimeSinceStartup>limit)throw new Exception("Navigation timeout "+name);await Task.Delay(30);}
     }
+    /// <summary>Capture the training return.</summary>
     static async Task<object> Capture(TrainingReturnFrameProbe probe,int wait=2000)
     {probe.frames.Clear();probe.recording=true;await Task.Delay(wait);probe.recording=false;return Summary(probe.frames);}
+    /// <summary>Obtain the lighting through get active scene.</summary>
     public static async Task<object> Lighting()
     {
         if(!Application.isPlaying||SceneManager.GetActiveScene().name!="Menu")throw new Exception("Play Menu first.");
@@ -50,6 +55,7 @@ public static class TrainingReturnBenchmark
         }
         finally{home.animateAtmosphere=animate;home.EvaluateCycle(home.CycleElapsed);UnityEngine.Object.Destroy(probe.gameObject);}
     }
+    /// <summary>Calculate the shadows from the supplied state.</summary>
     public static async Task<object> Shadows()
     {
         var home=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();bool animate=home.animateAtmosphere;
@@ -67,6 +73,7 @@ public static class TrainingReturnBenchmark
         }
         finally{for(int i=0;i<4;i++)home.floodlights[i].shadows=shadows[i];home.animateAtmosphere=animate;home.EvaluateCycle(home.CycleElapsed);UnityEngine.Object.Destroy(probe.gameObject);}
     }
+    /// <summary>Calculate the shadow quality from the supplied state.</summary>
     public static async Task<object> ShadowQuality()
     {
         var home=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();bool animate=home.animateAtmosphere;
@@ -80,6 +87,7 @@ public static class TrainingReturnBenchmark
         }
         finally{for(int i=0;i<lights.Length;i++)lights[i].softShadowQuality=quality[i];home.animateAtmosphere=animate;home.EvaluateCycle(home.CycleElapsed);UnityEngine.Object.Destroy(probe.gameObject);}
     }
+    /// <summary>Obtain the presentation sync through find any object by type.</summary>
     public static async Task<object> PresentationSync()
     {
         var home=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();bool animate=home.animateAtmosphere;
@@ -87,6 +95,7 @@ public static class TrainingReturnBenchmark
         try{home.animateAtmosphere=false;home.ApplyAtmosphere(1);QualitySettings.vSyncCount=0;await Task.Delay(800);return new{vsync=0,stats=await Capture(probe,4000)};}
         finally{QualitySettings.vSyncCount=sync;home.animateAtmosphere=animate;home.EvaluateCycle(home.CycleElapsed);UnityEngine.Object.Destroy(probe.gameObject);}
     }
+    /// <summary>Calculate the shadow resolution from the supplied state.</summary>
     public static async Task<object> ShadowResolution()
     {
         var home=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();bool animate=home.animateAtmosphere;
@@ -103,6 +112,7 @@ public static class TrainingReturnBenchmark
         }
         finally{for(int i=0;i<lights.Length;i++){lights[i].additionalLightsShadowResolutionTier=tiers[i];home.floodlights[i].shadowCustomResolution=sizes[i];home.floodlights[i].shadows=shadowModes[i];lights[i].softShadowQuality=qualities[i];}home.animateAtmosphere=animate;home.EvaluateCycle(home.CycleElapsed);UnityEngine.Object.Destroy(probe.gameObject);}
     }
+    /// <summary>Render the scale.</summary>
     public static async Task<object> RenderScale()
     {
         var home=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();bool animate=home.animateAtmosphere;
@@ -116,6 +126,7 @@ public static class TrainingReturnBenchmark
         }
         finally{pipeline.renderScale=scale;home.animateAtmosphere=animate;home.EvaluateCycle(home.CycleElapsed);UnityEngine.Object.Destroy(probe.gameObject);}
     }
+    /// <summary>Run the training return.</summary>
     public static async Task<object> Run(string stage="before")
     {
         if(!Application.isPlaying||SceneManager.GetActiveScene().name!="Menu")throw new Exception("Play Menu first.");

@@ -19,19 +19,28 @@ public sealed class MatchHudFrameProbe:MonoBehaviour
     public bool recording;public int focused;
     public readonly List<float> frames=new List<float>(4096),gc=new List<float>(4096);
     public ProfilerRecorder allocations;
+    /// <summary>Update the match HUD frame probe once per rendered frame.</summary>
     void Update(){if(!recording)return;if(Application.isFocused)focused++;frames.Add(Time.unscaledDeltaTime*1000);gc.Add(allocations.LastValue);}
+    /// <summary>Clear the match HUD frame probe state.</summary>
     public void Clear(){focused=0;frames.Clear();gc.Clear();}
 }
 public static class MatchHudBenchmark
 {
     const string Folder="../UnityWork/MatchHud20261020";
     static Task task;static readonly BindingFlags Hidden=BindingFlags.NonPublic|BindingFlags.Instance;
+    /// <summary>Save the match HUD benchmark state.</summary>
     static void Save(string name,object data){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(data,Formatting.Indented));}
+    /// <summary>Return the before for match HUD benchmark.</summary>
     public static object Before(){task=Run(false);return "Baseline started";}
+    /// <summary>Return the after for match HUD benchmark.</summary>
     public static object After(){task=Run(true);return "Comparison started";}
+    /// <summary>Select the many for match HUD benchmark.</summary>
     static void Loaded(Scene scene,LoadSceneMode mode){foreach(var b in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<CourtBootstrap>(true)))b.enabled=false;}
+    /// <summary>Load the match HUD benchmark and load the target scene asynchronously.</summary>
     static async Task Load(string name){var op=SceneManager.LoadSceneAsync(name);while(!op.isDone)await Task.Delay(25);await Task.Delay(200);}
+    /// <summary>Wait for the predicate.</summary>
     static async Task Wait(Func<bool> predicate){var until=DateTime.UtcNow.AddSeconds(40);while(!predicate()){if(DateTime.UtcNow>until)throw new Exception("Court not ready");await Task.Delay(50);}}
+    /// <summary>Return the micro for match HUD benchmark.</summary>
     static object Micro(MonoBehaviour target)
     {
         var update=target.GetType().GetMethod("Update",Hidden);for(int i=0;i<30;i++)update.Invoke(target,null);
@@ -39,6 +48,7 @@ public static class MatchHudBenchmark
         long allocated=GC.GetAllocatedBytesForCurrentThread()-memory;
         return new{microseconds=timer.Elapsed.TotalMilliseconds*1000/1200,bytes=allocated/1200.0,allocationCounterAvailable=allocated>0};
     }
+    /// <summary>Measure the match HUD.</summary>
     static async Task<object> Measure(MatchHudFrameProbe probe,string stage,MonoBehaviour controller)
     {
         var game=UnityEditor.EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView"));game.Show();game.Focus();
@@ -46,8 +56,10 @@ public static class MatchHudBenchmark
         var micro=Micro(controller);
         return new{stage,frames=frames.Length,probe.focused,width=Screen.width,height=Screen.height,fps=1000/frames.Average(),p95=frames[(int)((frames.Length-1)*.95)],max=frames.Last(),gcBytes=probe.gc.Average(),controller=micro};
     }
+    /// <summary>Shut down the network runner for match HUD benchmark.</summary>
     static async Task Shutdown(MultiplayerApp app)
     {if(!app)return;typeof(MultiplayerApp).GetField("intentionalShutdown",Hidden).SetValue(app,true);app.Network.Shutdown();await Task.Delay(200);UnityEngine.Object.Destroy(app.Network.gameObject);UnityEngine.Object.Destroy(app.gameObject);await Task.Delay(100);}
+    /// <summary>Run the match HUD and save the result.</summary>
     static async Task Run(bool after)
     {
         string file=after?"performance-after":"performance-before";Save(file,new{status="running"});

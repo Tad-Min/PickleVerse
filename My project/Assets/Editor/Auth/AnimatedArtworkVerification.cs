@@ -26,11 +26,13 @@ namespace PickleVerse.EditorTools
         static int renderFrame;
         static double previous;
         public static string Stage { get; private set; }
+        /// <summary>Check the condition.</summary>
         static void Check(bool condition, string message)
         {
             if (!condition) throw new Exception("FAILED: " + message);
             checks.Add(message);
         }
+        /// <summary>Update the render frame for animated artwork verification.</summary>
         static void Rendered(ScriptableRenderContext context, Camera[] cameras)
         {
             if (!measuring || renderFrame == Time.frameCount || !cameras.Any(c => c.cameraType == CameraType.Game)) return;
@@ -39,11 +41,13 @@ namespace PickleVerse.EditorTools
             if (previous > 0 && samples.Count < 12000) samples.Add((now - previous) * 1000);
             previous = now;
         }
+        /// <summary>Log the stack.</summary>
         static void Log(string text, string stack, LogType type)
         {
             if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert ||
                 (type == LogType.Warning && text.Contains("Cinematic artwork"))) errors.Add(text);
         }
+        /// <summary>Wait for the condition.</summary>
         static async Task Wait(Func<bool> condition, int milliseconds = 20000)
         {
             double until = EditorApplication.timeSinceStartup + milliseconds / 1000d;
@@ -53,6 +57,7 @@ namespace PickleVerse.EditorTools
                 await Task.Delay(15);
             }
         }
+        /// <summary>Calculate the stats from the supplied state.</summary>
         static object Stats()
         {
             var sorted = samples.OrderBy(n => n).ToArray();
@@ -60,6 +65,7 @@ namespace PickleVerse.EditorTools
                 p95Ms = sorted[(int)(sorted.Length * .95)], p99Ms = sorted[(int)(sorted.Length * .99)],
                 maxMs = sorted.Last(), over20ms = sorted.Count(n => n > 20), over33ms = sorted.Count(n => n > 33.34) };
         }
+        /// <summary>Measure the extra.</summary>
         static async Task Measure(string name, Func<bool> extra = null)
         {
             Stage = name; samples.Clear(); previous = 0; renderFrame = -1; measuring = true;
@@ -68,11 +74,13 @@ namespace PickleVerse.EditorTools
             phases.Add(new { name, stats = Stats() });
             Check(samples.OrderBy(n => n).ElementAt((int)(samples.Count * .95)) < 16.67, name + ": p95 below a 60 FPS budget");
         }
+        /// <summary>Begin the animated artwork verification.</summary>
         public static object Begin()
         {
             if (!Application.isPlaying || running) throw new InvalidOperationException("Enter Play; run one probe at a time.");
             Run(); return new { started = true, report = Path.Combine(Output, "playback.json") };
         }
+        /// <summary>Run the animated artwork verification and resolve its Unity component references.</summary>
         static async void Run()
         {
             running = true; checks.Clear(); phases.Clear(); errors.Clear();
@@ -163,6 +171,7 @@ namespace PickleVerse.EditorTools
                 Application.targetFrameRate = fps; QualitySettings.vSyncCount = vsync; Application.runInBackground = background; Time.timeScale = scale;
             }
         }
+        /// <summary>Check the active players.</summary>
         static void CheckActivePlayers()
         {
             if (Object.FindObjectsByType<VideoPlayer>(FindObjectsSortMode.None).Count(p => p.isPlaying) > 2)

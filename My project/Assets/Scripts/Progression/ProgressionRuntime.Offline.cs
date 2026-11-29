@@ -38,6 +38,7 @@ namespace PickleVerse.Progression
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { return false; }
             }
         }
+        /// <summary>Return the last offline owner for progression runtime.</summary>
         string LastOfflineOwner()
         {
             foreach(var suffix in new[]{"",".bak"})
@@ -48,6 +49,7 @@ namespace PickleVerse.Progression
             }
             return null;
         }
+        /// <summary>Process remember offline restriction and write the result to disk.</summary>
         void RememberOfflineRestriction()
         {
             if(account?.IsSignedIn!=true)return;
@@ -59,13 +61,17 @@ namespace PickleVerse.Progression
             catch(Exception error)when(error is IOException || error is UnauthorizedAccessException)
             { Debug.LogWarning("[Training] Could not persist account restriction ("+error.GetType().Name+")."); }
         }
+        /// <summary>Check whether the error allows use offline.</summary>
         static bool CanUseOffline(Exception error) => error is ApiException api && (api.StatusCode == 0 || api.StatusCode >= 500);
+        /// <summary>Close the offline store.</summary>
         void CloseOfflineStore() { offlineStore?.Dispose(); offlineStore = null; SyncMessage = null; }
+        /// <summary>Open the offline store.</summary>
         void OpenOfflineStore(string owner)
         {
             if (offlineStore?.Owner == owner) return;
             CloseOfflineStore(); offlineStore = new OfflineTrainingStore(OfflineRoot, owner);
         }
+        /// <summary>Cache the confirmed.</summary>
         void CacheConfirmed(OnlineGameSnapshot state)
         {
             if (state.catalog.contentSchemaVersion < 2) return;
@@ -78,6 +84,7 @@ namespace PickleVerse.Progression
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { SyncMessage = "Chưa lưu được bản ngoại tuyến. Hãy kiểm tra dung lượng hoặc phiên game khác."; }
         }
+        /// <summary>Attempt to resolve the enter offline and report whether it succeeds.</summary>
         public bool TryEnterOffline()
         {
             try
@@ -95,10 +102,12 @@ namespace PickleVerse.Progression
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException || error is InvalidOperationException)
             { Error = error.Message; Changed?.Invoke(); return false; }
         }
+        /// <summary>Close the local offline store before returning to the server-backed profile.</summary>
         public void ExitOffline()
         {
             CloseOfflineStore(); IsOffline = false; Snapshot = null; player = Empty(); loadedSession = -1; Changed?.Invoke();
         }
+        /// <summary>Apply the offline.</summary>
         void ApplyOffline(OnlineGameSnapshot state)
         {
             if (state?.player == null || state.catalog?.lessons == null || state.catalog.definitions == null)
@@ -109,6 +118,7 @@ namespace PickleVerse.Progression
             player = state.player; Snapshot = state;
             loadedSession = account.SessionVersion; Error = null; Changed?.Invoke();
         }
+        /// <summary>Prepare the active lesson.</summary>
         OnlineGameSnapshot PrepareActiveLesson(OnlineGameSnapshot state)
         {
             var active = state.player.training?.active;
@@ -122,6 +132,7 @@ namespace PickleVerse.Progression
             foreach (var lesson in state.catalog.lessons) if (lesson.id != definition.id) lessons.Add(lesson);
             lessons.Add(definition);state.catalog.lessons=lessons.ToArray();return state;
         }
+        /// <summary>Start the training resilient.</summary>
         async Task<OnlineGameSnapshot> StartTrainingResilient(string id, bool retry)
         {
             await EnsureReadyAsync();
@@ -131,6 +142,7 @@ namespace PickleVerse.Progression
             catch (Exception error) when (CanUseOffline(error) && offlineStore?.HasConfirmed == true)
             { IsOffline = true; var state = offlineStore.Start(id, retry); ApplyOffline(state); SyncMessage = "Mất mạng. Lượt tập đang được lưu trên máy."; return state; }
         }
+        /// <summary>Save the training resilient.</summary>
         async Task<OnlineGameSnapshot> SaveTrainingResilient(TrainingAttempt attempt, bool completed, string requestId)
         {
             if (IsOffline || offlineStore?.Contains(attempt.id) == true)
@@ -139,12 +151,17 @@ namespace PickleVerse.Progression
             catch (Exception error) when (CanUseOffline(error) && offlineStore?.HasConfirmed == true)
             { IsOffline = true; var local = offlineStore.Save(attempt, completed); ApplyOffline(local); SyncMessage = "Mất mạng. Kết quả đang chờ đồng bộ."; return local; }
         }
+        /// <summary>Set the experience flag.</summary>
         public Task<OnlineGameSnapshot> SetExperienceAsync(bool newcomer) => SaveBasicResilient(newcomer ? OfflineCommandKind.OnboardingNew : OfflineCommandKind.OnboardingExperienced, Guid.NewGuid().ToString("N"));
+        /// <summary>Set the tutorial checkpoint.</summary>
         public Task<OnlineGameSnapshot> SetTutorialCheckpointAsync(int step) => SaveBasicResilient(OfflineCommandKind.TutorialCheckpoint, Guid.NewGuid().ToString("N"), step);
+        /// <summary>Check whether the kind matches the tutorial condition.</summary>
         static bool IsTutorial(OfflineCommandKind kind) => kind == OfflineCommandKind.TutorialCompleted || kind == OfflineCommandKind.TutorialSkipped || kind == OfflineCommandKind.TutorialCheckpoint;
+        /// <summary>Return the basic payload for progression runtime.</summary>
         static object BasicPayload(OfflineBasicCommand command) => IsTutorial(command.kind)
             ? (object)new { RequestId=command.requestId, Key=command.kind==OfflineCommandKind.TutorialCompleted?"completed":command.kind==OfflineCommandKind.TutorialSkipped?"skipped":"checkpoint", Step=command.step }
             : new { RequestId=command.requestId, Choice=command.kind==OfflineCommandKind.OnboardingNew?"NEW":"EXPERIENCED" };
+        /// <summary>Save the basic resilient.</summary>
         async Task<OnlineGameSnapshot> SaveBasicResilient(OfflineCommandKind kind, string requestId, int step = 0)
         {
             var command = new OfflineBasicCommand { kind=kind, requestId=requestId, step=step };
@@ -159,6 +176,7 @@ namespace PickleVerse.Progression
             catch (Exception error) when (CanUseOffline(error) && offlineStore?.HasConfirmed == true)
             { IsOffline = true; var local = offlineStore.Project(); ApplyOffline(local); return local; }
         }
+        /// <summary>Synchronize the offline.</summary>
         public async Task SyncOfflineAsync()
         {
             if (syncing || offlineStore == null) return;
@@ -204,11 +222,13 @@ namespace PickleVerse.Progression
             }
             finally { syncing = false; }
         }
+        /// <summary>Advance the offline sync.</summary>
         void TickOfflineSync()
         {
             if (syncing || Time.unscaledTime < nextSync || PendingOperations < 1 || !account.IsSignedIn || offlineStore == null) return;
             nextSync = Time.unscaledTime + 15; _ = TrySyncOffline();
         }
+        /// <summary>Attempt to synchronize the offline.</summary>
         async Task TrySyncOffline()
         {
             try { await SyncOfflineAsync(); }

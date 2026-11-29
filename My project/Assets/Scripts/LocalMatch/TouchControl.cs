@@ -23,6 +23,7 @@ namespace PickleVerse.LocalMatch
         int pointer = int.MinValue;
         bool active;
         Vector2 baseSize;
+        /// <summary>Activate the touch control when Unity enables the component and apply the settings.</summary>
         void OnEnable()
         {
             if (Application.isPlaying)
@@ -31,6 +32,7 @@ namespace PickleVerse.LocalMatch
                 ApplySettings();
             }
         }
+        /// <summary>Apply the settings.</summary>
         public void ApplySettings()
         {
             if (Pad)
@@ -61,6 +63,7 @@ namespace PickleVerse.LocalMatch
                     label.text = new[] { "Drive", "Dink", "Volley", "Drop", "Smash", "Reset", "Lực", "Chéo" }[index - 1];
             }
         }
+        /// <summary>Refresh the current touch control interaction and display state.</summary>
         void Update()
         {
             if (modifier && active && (Target == null || (Target.TouchShotMask & shotMask) == 0))
@@ -69,6 +72,7 @@ namespace PickleVerse.LocalMatch
                 GetComponent<Image>().color = new Color(.07f, .16f, .21f, .9f);
             }
         }
+        /// <summary>Handle a pointer press and resolve its Unity component references.</summary>
         public void OnPointerDown(PointerEventData e)
         {
             if (Pad)
@@ -96,6 +100,7 @@ namespace PickleVerse.LocalMatch
                 OnDrag(e);
             else Target.TouchShotMask |= shotMask;
         }
+        /// <summary>Process the current pointer drag position and update the point.</summary>
         public void OnDrag(PointerEventData e)
         {
             if (Pad)
@@ -116,6 +121,7 @@ namespace PickleVerse.LocalMatch
             if (knob)
                 knob.anchoredPosition = Target.TouchMovement * (rect.rect.width * .32f);
         }
+        /// <summary>Handle a pointer release.</summary>
         public void OnPointerUp(PointerEventData e)
         {
             if (Pad)
@@ -127,6 +133,7 @@ namespace PickleVerse.LocalMatch
                 return;
             Clear();
         }
+        /// <summary>Finish tracking the pointer drag.</summary>
         public void OnEndDrag(PointerEventData e)
         {
             if (Pad)
@@ -137,12 +144,15 @@ namespace PickleVerse.LocalMatch
             if (e.pointerId == pointer)
                 Clear();
         }
+        /// <summary>Handle the initialize potential drag callback and update the use drag threshold.</summary>
         public void OnInitializePotentialDrag(PointerEventData e)
         {
             if (Pad)
                 e.useDragThreshold = false;
         }
+        /// <summary>Check whether the raycast location is valid.</summary>
         public bool IsRaycastLocationValid(Vector2 point, Camera camera) => !Pad || Pad.Hit(this, point, camera);
+        /// <summary>Clear the touch control state.</summary>
         void Clear()
         {
             pointer = int.MinValue;
@@ -157,6 +167,7 @@ namespace PickleVerse.LocalMatch
             }
             else Target.TouchShotMask &= ~shotMask;
         }
+        /// <summary>Deactivate the touch control when Unity disables the component and update the changed.</summary>
         void OnDisable()
         {
             GameSettings.Changed -= ApplySettings;

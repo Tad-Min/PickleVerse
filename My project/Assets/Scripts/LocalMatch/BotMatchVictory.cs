@@ -41,6 +41,7 @@ namespace PickleVerse.LocalMatch
         Quaternion[] rotations;
         AnimationClip defeatAnimation;
 
+        /// <summary>Update the bot match victory once per rendered frame and cancel its pending work.</summary>
         void Update()
         {
             if (!Active || !match)
@@ -55,6 +56,7 @@ namespace PickleVerse.LocalMatch
             Advance(Mathf.Min(Time.unscaledDeltaTime, .1f));
         }
 
+        /// <summary>Begin the bot match victory and resolve its Unity component references.</summary>
         public bool Begin()
         {
             if (Active)
@@ -114,6 +116,7 @@ namespace PickleVerse.LocalMatch
             return true;
         }
 
+        /// <summary>Start the transition.</summary>
         void StartTransition()
         {
             TransitionStarted = true;
@@ -147,6 +150,7 @@ namespace PickleVerse.LocalMatch
             SetResultStyle();
         }
 
+        /// <summary>Set the result style.</summary>
         void SetResultStyle()
         {
             if (winnerTitle)
@@ -169,6 +173,7 @@ namespace PickleVerse.LocalMatch
                 defeatShade.gameObject.SetActive(!PlayerWon);
         }
 
+        /// <summary>Advance the bot match victory state.</summary>
         public void Advance(float delta)
         {
             if (!Active || !PresentedActor || !view || match.Paused)
@@ -259,6 +264,7 @@ namespace PickleVerse.LocalMatch
                 defeatShade.color = new Color(.018f, .024f, .036f, .24f + .025f * Mathf.Sin(DanceElapsed * .8f));
         }
 
+        /// <summary>Sample the clip.</summary>
         void Sample(AnimationClip clip, float time, AnimationClip next)
         {
             if (!clip)
@@ -286,6 +292,7 @@ namespace PickleVerse.LocalMatch
             PresentedActor.visual.localScale = visualScale;
         }
 
+        /// <summary>Animate the sheen.</summary>
         void AnimateSheen(float seconds)
         {
             if (!winnerTitle || !sheenMask || !sheenText)
@@ -299,6 +306,7 @@ namespace PickleVerse.LocalMatch
             sheenText.anchoredPosition = new Vector2(-x, 0);
         }
 
+        /// <summary>Cancel the bot match victory and apply the position and rotation.</summary>
         public void Cancel()
         {
             if (!Active)
@@ -340,6 +348,7 @@ namespace PickleVerse.LocalMatch
             CurrentClip = null;
         }
 
+        /// <summary>Deactivate the bot match victory when Unity disables the component and cancel its pending work.</summary>
         void OnDisable()
         {
             Cancel();

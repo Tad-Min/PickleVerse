@@ -9,6 +9,7 @@ namespace Entities.Game;
 public static class DedicatedToken
 {
     public const int Size = 109;
+    /// <summary>Encode and sign a binary match admission token tied to the current authentication version.</summary>
     public static byte[] Create(string key, string match, string player, string lease, string nonce, long expires, int authVersion)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(authVersion);

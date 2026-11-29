@@ -14,6 +14,7 @@ namespace PickleVerse.Progression
             new BotTierProfile { minimumElo = 500, reactionSeconds = .15f, aimError = .16f, aggressiveness = .50f },
             new BotTierProfile { minimumElo = 2000, reactionSeconds = .08f, aimError = .08f, aggressiveness = .75f }
         };
+        /// <summary>Select the configured reaction time, aim error, and aggressiveness profile for the bot's Elo.</summary>
         public BotTierProfile Profile(int elo)
         {
             var selected = tiers[0];
@@ -73,9 +74,11 @@ namespace PickleVerse.Progression
     public static class TelemetryBatching
     {
         // Measure each shot once. Re-serializing a growing part makes long sessions quadratic.
+        /// <summary>Split ordered shot telemetry into numbered parts within the configured size and count limits.</summary>
         public static List<TelemetryBatch> Split(TelemetryBatch envelope, IList<ShotTelemetry> shots, Func<ShotTelemetry, int> byteCount)
         {
             var result = new List<TelemetryBatch>();
+            // Create the telemetry batch for telemetry batching.
             TelemetryBatch NewPart() => new TelemetryBatch { batchId = envelope.batchId, sessionId = envelope.sessionId,
                 playerId = envelope.playerId, sessionType = envelope.sessionType, gameVersion = envelope.gameVersion,
                 schemaVersion = envelope.schemaVersion, partial = envelope.partial };

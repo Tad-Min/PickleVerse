@@ -22,12 +22,14 @@ namespace PickleVerse.EditorTools
 
         static double nextCheck;
 
+        /// <summary>Create the pipeline disconnect workaround with its initial state.</summary>
         static PipelineDisconnectWorkaround()
         {
             EditorApplication.update += ApplyWhenReady;
             AssemblyReloadEvents.beforeAssemblyReload += Unsubscribe;
         }
 
+        /// <summary>Apply the when ready.</summary>
         static void ApplyWhenReady()
         {
             if (EditorApplication.timeSinceStartup < nextCheck)
@@ -54,6 +56,7 @@ namespace PickleVerse.EditorTools
             }
         }
 
+        /// <summary>Unsubscribe from the pipeline disconnect workaround.</summary>
         static void Unsubscribe()
         {
             EditorApplication.update -= ApplyWhenReady;

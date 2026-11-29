@@ -9,4 +9,5 @@ public sealed class ReplayChunkBatchUpload
     public bool Complete { get; set; }
 }
 
+/// <summary>Reports how many replay chunks are stored and whether the replay is complete.</summary>
 public sealed record ReplayBatchReceipt(int ChunkCount, bool Complete);

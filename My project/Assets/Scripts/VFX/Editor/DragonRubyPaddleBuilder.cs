@@ -19,6 +19,7 @@ namespace PickleVerse.VFX.Editor
         /// <summary>Height of the model in metres and of every shop model in preview units.</summary>
         const float ModelHeight = .4118f, PreviewHeight = 2f;
 
+        /// <summary>Build the dragon ruby paddle builder.</summary>
         [MenuItem("PickleVerse/Shop/Rebuild Dragon Ruby paddle")]
         public static string Build()
         {
@@ -34,6 +35,7 @@ namespace PickleVerse.VFX.Editor
             return "Dragon Ruby: " + AssetDatabase.GetAssetPath(preview) + ", thumbnail " + (sprite ? "ok" : "missing");
         }
 
+        /// <summary>Return the texture for dragon ruby paddle builder.</summary>
         static Texture2D Texture(string name, bool normal, bool linear, int max)
         {
             string path = Models + "/" + name + ".png";
@@ -56,6 +58,7 @@ namespace PickleVerse.VFX.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        /// <summary>Return the material for dragon ruby paddle builder.</summary>
         static Material Material(string name, string part, float bump)
         {
             string path = Materials + "/" + name + ".mat";
@@ -76,6 +79,7 @@ namespace PickleVerse.VFX.Editor
             return material;
         }
 
+        /// <summary>Return the model for dragon ruby paddle builder.</summary>
         static GameObject Model()
         {
             string path = Models + "/DragonRubyPaddle.fbx";
@@ -127,6 +131,7 @@ namespace PickleVerse.VFX.Editor
             return prefab;
         }
 
+        /// <summary>Save the replay.</summary>
         static void SaveReplay(GameObject gameplay)
         {
             var clone = Object.Instantiate(gameplay);
@@ -135,6 +140,7 @@ namespace PickleVerse.VFX.Editor
             Object.DestroyImmediate(clone);
         }
 
+        /// <summary>Return the thumbnail sprite for dragon ruby paddle builder.</summary>
         static Sprite ThumbnailSprite()
         {
             if (!File.Exists(Thumbnail))
@@ -146,6 +152,7 @@ namespace PickleVerse.VFX.Editor
             return AssetDatabase.LoadAllAssetsAtPath(Thumbnail).OfType<Sprite>().FirstOrDefault();
         }
 
+        /// <summary>Mark the edited asset as dirty for dragon ruby paddle builder.</summary>
         static void Offer(GameObject preview, GameObject gameplay, Sprite sprite)
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ShopCatalog>(CatalogPath);

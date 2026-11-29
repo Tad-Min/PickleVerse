@@ -98,12 +98,14 @@ namespace PickleVerse.LocalMatch
         float locomotionPhase, legWeight, runYaw;
         readonly MovementFoley foley = new MovementFoley();
         public bool InKitchen => Court.InKitchen(Feet(true)) || Court.InKitchen(Feet(false));
+        /// <summary>Return the feet for match actor.</summary>
         public CourtPoint Feet(bool left)
         {
             var foot = left ? leftFoot : rightFoot;
             Vector3 p = foot ? foot.position : transform.position + transform.right * (left ? -.13f : .13f);
             return new CourtPoint(p.x, p.y, p.z);
         }
+        /// <summary>Initialize the match actor and resolve its Unity component references.</summary>
         public void Initialize()
         {
             PickleVerse.CharacterMotion.CharacterSecondaryMotion.Attach(visual.gameObject, IsFemale);
@@ -141,10 +143,12 @@ namespace PickleVerse.LocalMatch
             previousSwingTime = swingTime;
             poseMixer = new ActorPoseMixer(bones);
         }
+        /// <summary>Refresh the pose.</summary>
         public void RefreshPose()
         {
             Sample(0);
         }
+        /// <summary>Sample the entrance.</summary>
         public void SampleEntrance(AnimationClip clip, float time)
         {
             if (!clip)
@@ -153,6 +157,7 @@ namespace PickleVerse.LocalMatch
             poseMixer?.Reset();
             clip.SampleAnimation(visual.gameObject, Mathf.Repeat(time, clip.length));
         }
+        /// <summary>Sample the celebration.</summary>
         public void SampleCelebration(AnimationClip clip, float time)
         {
             if (!clip || !visual)
@@ -162,10 +167,12 @@ namespace PickleVerse.LocalMatch
             clipName = clip.name;
             clip.SampleAnimation(visual.gameObject, Mathf.Clamp(time, 0, clip.length));
         }
+        /// <summary>Advance footstep audio for the actor's entrance animation.</summary>
         public void EntranceFootsteps(float dt)
         {
             foley.Step(transform.position, false, dt);
         }
+        /// <summary>Reset the at.</summary>
         public void ResetAt(Vector3 p, int newEnd)
         {
             end = newEnd;
@@ -195,6 +202,7 @@ namespace PickleVerse.LocalMatch
             if (impactVfx)
                 impactVfx.Clear();
         }
+        /// <summary>Check the swing condition for the shot.</summary>
         public bool Swing(ShotIntent shot, Vector3 predictedBall, float contactDelay = -1)
         {
             if (Swinging)
@@ -222,6 +230,7 @@ namespace PickleVerse.LocalMatch
             Play(action);
             return true;
         }
+        /// <summary>Observe the movement.</summary>
         public void ObserveMovement(Vector2 movement, bool run)
         {
             movementIntent = Vector2.ClampMagnitude(movement, 1);
@@ -229,6 +238,7 @@ namespace PickleVerse.LocalMatch
             // Movement and the upper-body strike are concurrent actions. Never reset
             // the contact clock/window when a direction, sprint or touch input changes.
         }
+        /// <summary>Check whether the previous ball allows contact.</summary>
         public bool CanContact(Vector3 previousBall, Vector3 ball, float assist, out float distance)
         {
             distance = float.PositiveInfinity;
@@ -243,12 +253,14 @@ namespace PickleVerse.LocalMatch
             ContactPoint = pendingHit.point;
             return true;
         }
+        /// <summary>Return the contact offset for match actor.</summary>
         public Vector3 ContactOffset(ShotIntent shot, bool backhand = false)
         {
             if (shot.kind == ShotKind.Smash && overheadCalibrated)
                 return overheadContactOffset;
             return Profile(ActionName(shot, backhand)).contactOffset;
         }
+        /// <summary>Return the profile for match actor.</summary>
         ClipEntry Profile(string key)
         {
             foreach (var clip in clips)
@@ -256,11 +268,13 @@ namespace PickleVerse.LocalMatch
                     return clip;
             return default;
         }
+        /// <summary>Return the action name for match actor.</summary>
         static string ActionName(ShotIntent shot, bool backhand) =>
             shot.kind == ShotKind.Serve ? "PKV_Serve_FH_Underhand" : shot.kind == ShotKind.Smash ? "PKV_Overhead_Smash" :
             shot.kind == ShotKind.Drop ? (backhand ? "PKV_ThirdShotDrop_BH" : "PKV_ThirdShotDrop_FH") :
             shot.kind == ShotKind.Dink ? (backhand ? "PKV_Dink_BH" : "PKV_Dink_FH") :
             shot.BeforeBounce ? (backhand ? "PKV_Volley_BH" : "PKV_Volley_FH") : (backhand ? "PKV_Groundstroke_BH" : "PKV_Groundstroke_FH");
+        /// <summary>Process miss contact and resolve its Unity component references.</summary>
         public void MissContact()
         {
             GetComponent<ActorTelemetry>()?.Outcome("Miss");
@@ -268,6 +282,7 @@ namespace PickleVerse.LocalMatch
             if (Intent.kind == ShotKind.Serve)
                 SfxPlayer.Stop(GameSfx.Countdown);
         }
+        /// <summary>Consume the contact.</summary>
         public void ConsumeContact(bool volley, Vector3? position = null, bool successful = true, HitGrade? confirmedGrade = null, bool preserveSwingTiming = false)
         {
             if (contactConsumed)
@@ -304,6 +319,7 @@ namespace PickleVerse.LocalMatch
                 balanceTime = 0;
             }
         }
+        /// <summary>Render the network swing.</summary>
         public void RenderNetworkSwing(ShotIntent shot, Vector3 predictedBall, float delay, float elapsed)
         {
             // The authority already accepted this swing. A replica's previous pose
@@ -316,6 +332,7 @@ namespace PickleVerse.LocalMatch
             previousBodyPosition = transform.position;
             PreviousPaddlePosition = paddleFace.position;
         }
+        /// <summary>Cancel the network swing.</summary>
         public void CancelNetworkSwing()
         {
             if (!Swinging) return;
@@ -325,6 +342,7 @@ namespace PickleVerse.LocalMatch
             Play(locomotionName);
             Sample(0);
         }
+        /// <summary>Start the configured playback for match actor.</summary>
         public void Reaction(bool won, bool matchOver = false)
         {
             Swinging = false;
@@ -340,11 +358,13 @@ namespace PickleVerse.LocalMatch
             }
             else Play("PKV_Fault_Reaction");
         }
+        /// <summary>Split the step.</summary>
         public void SplitStep()
         {
             if (!Swinging && Velocity.sqrMagnitude < .2f)
                 Play("PKV_SplitStep");
         }
+        /// <summary>Advance the match actor state.</summary>
         public void Step(Vector2 movement, bool run, float dt, bool canMove = true, Rect? movementBounds = null)
         {
             MovementBounds = movementBounds;
@@ -382,6 +402,7 @@ namespace PickleVerse.LocalMatch
             if (paddleFace)
                 PaddleVelocity = (paddleFace.position - previousFace) / Mathf.Max(.0001f, dt);
         }
+        /// <summary>Advance the pose.</summary>
         void AdvancePose(float dt, bool run, bool canMove)
         {
             // Intent may remain pressed against a boundary. Only actual movement
@@ -431,11 +452,15 @@ namespace PickleVerse.LocalMatch
             }
             Sample(dt);
         }
+        /// <summary>Calculate the movement clip from the supplied state.</summary>
         string MovementClip(Vector3 direction, bool run) => direction.magnitude < .15f ? "PKV_Idle_Ready" :
             Mathf.Abs(direction.x) > Mathf.Abs(direction.z) * 1.15f ? (Vector3.Dot(direction, transform.right) < 0 ? "PKV_Shuffle_Left" : "PKV_Shuffle_Right") :
             direction.z * -end < -.1f ? "PKV_Backpedal" : run ? RunForwardClip : "PKV_Walk_Forward";
+        /// <summary>Check whether the match actor matches the reaction condition.</summary>
         bool IsReaction() => clipName == "PKV_Fault_Reaction" || clipName == "PKV_Dance_Win";
+        /// <summary>Check the has condition for the key.</summary>
         bool Has(string key) => animationPlayer && animationPlayer[key] != null;
+        /// <summary>Play the key.</summary>
         void Play(string key)
         {
             if (clipName == key && !Swinging)
@@ -455,6 +480,7 @@ namespace PickleVerse.LocalMatch
             state.speed = 0;
             state.wrapMode = WrapMode.ClampForever;
         }
+        /// <summary>Sample the match actor and apply the legs.</summary>
         void Sample(float dt)
         {
             if (!animationPlayer || !Has(clipName))
@@ -496,6 +522,7 @@ namespace PickleVerse.LocalMatch
             if (Swinging && contactConfirmed)
                 AlignPaddle(impactPoint, Mathf.Clamp01(1 - Mathf.Max(0, swingTime - impactTime - .035f) / .12f));
         }
+        /// <summary>Align the paddle.</summary>
         void AlignPaddle(Vector3 point, float weight)
         {
             if (!upperArm || !forearm || !hand || !paddleFace || weight <= 0)
@@ -515,6 +542,7 @@ namespace PickleVerse.LocalMatch
             forearm.rotation = Quaternion.FromToRotation(hand.position - forearm.position, a + direction * distance - forearm.position) * forearm.rotation;
             hand.rotation = wrist;
         }
+        /// <summary>Process serve grip and update the rotation.</summary>
         public void ServeGrip(float weight)
         {
             if (!hand || !paddleFace)
@@ -523,6 +551,7 @@ namespace PickleVerse.LocalMatch
             Quaternion rotation = Quaternion.FromToRotation(paddleFace.position - hand.position, axis) * hand.rotation;
             hand.rotation = Quaternion.Slerp(hand.rotation, rotation, weight);
         }
+        /// <summary>Process overhead pose and update the rotation.</summary>
         void OverheadPose(float phase)
         {
             if (!upperArm || !forearm || !hand || !paddleFace)
@@ -548,6 +577,7 @@ namespace PickleVerse.LocalMatch
             wrist = Quaternion.FromToRotation(paddleFace.position - hand.position, desiredAxis) * hand.rotation;
             hand.rotation = Quaternion.Slerp(hand.rotation, wrist, weight);
         }
+        /// <summary>Handle the draw gizmos selected callback and update the matrix.</summary>
         void OnDrawGizmosSelected()
         {
             var old = Gizmos.matrix;

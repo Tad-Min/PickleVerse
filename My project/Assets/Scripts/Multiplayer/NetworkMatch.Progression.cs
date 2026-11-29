@@ -24,6 +24,7 @@ namespace PickleVerse.Multiplayer
         public int GameStartSide { get; set; } = -1;
         readonly int[] teamPoints = new int[2];
         CoachingSession coachingSession;
+        /// <summary>Ensure the coaching is initialized for use.</summary>
         void EnsureCoaching()
         {
 #if UNITY_SERVER
@@ -38,6 +39,7 @@ namespace PickleVerse.Multiplayer
 #endif
         }
         MatchResult localProgression;
+        /// <summary>Bind the progression.</summary>
         void BindProgression()
         {
             if (IsServer)
@@ -46,10 +48,12 @@ namespace PickleVerse.Multiplayer
             ProgressionRuntime.Quitting += OnProgressionQuit;
             ResultsAvailable(default, ProgressionResults);
         }
+        /// <summary>Unbind the progression.</summary>
         void UnbindProgression()
         {
             ProgressionRuntime.Quitting -= OnProgressionQuit;
         }
+        /// <summary>Return the template for network match.</summary>
         MatchResult Template(RoomMember member)
         {
             var enemies = Roster.members.Where(m => m.team != member.team).ToList();
@@ -64,6 +68,7 @@ namespace PickleVerse.Multiplayer
                 opponents = enemies.Select(m => new OpponentInfo { id = m.id, name = m.name, elo = m.elo }).ToList()
             };
         }
+        /// <summary>Begin the local progression.</summary>
         void BeginLocalProgression()
         {
 #if UNITY_SERVER
@@ -80,6 +85,7 @@ namespace PickleVerse.Multiplayer
             ProgressionRuntime.Instance.BeginMatch(localProgression);
 #endif
         }
+        /// <summary>Capture the progression game.</summary>
         void CaptureProgressionGame()
         {
             if (teamGameScores.Count < Rules.GameNumber)
@@ -88,6 +94,7 @@ namespace PickleVerse.Multiplayer
                 CompletedGameScores = JsonConvert.SerializeObject(teamGameScores);
             }
         }
+        /// <summary>Publish the progression results.</summary>
         void PublishProgressionResults()
         {
             if (!IsServer || !string.IsNullOrEmpty(ProgressionResults))
@@ -118,12 +125,14 @@ namespace PickleVerse.Multiplayer
             DeliverProgressionResults(envelope);
 #endif
         }
+        /// <summary>Deliver the progression results.</summary>
         internal void DeliverProgressionResults(string envelope)
         {
             ProgressionResults = envelope;
             ResultsAvailable(default, envelope);
             SendProgressionResultsToPeers();
         }
+        /// <summary>Process results available and apply the online progression results.</summary>
         void ResultsAvailable(string old, string value)
         {
 #if !UNITY_SERVER
@@ -132,6 +141,7 @@ namespace PickleVerse.Multiplayer
                 MultiplayerApp.Instance.ApplyOnlineProgressionResults(this, value);
 #endif
         }
+        /// <summary>Record the local exit.</summary>
         public void RecordLocalExit(bool forfeit, string reason)
         {
             CoachingRuntime.Instance?.Close(coachingSession, true);
@@ -153,6 +163,7 @@ namespace PickleVerse.Multiplayer
             r.scores.Add(new GameScore(team == 0 ? ScoreA : ScoreB, team == 0 ? ScoreB : ScoreA, false, GameStartSide));
             ProgressionRuntime.Instance.Apply(r);
         }
+        /// <summary>Process snapshot pending progression and serialize the result to JSON.</summary>
         void SnapshotPendingProgression()
         {
             if (!Started || Finished || !ProgressionRuntime.Exists || Roster == null)
@@ -174,6 +185,7 @@ namespace PickleVerse.Multiplayer
                 snapshot.scores.Add(new GameScore(team == 0 ? ScoreA : ScoreB, team == 0 ? ScoreB : ScoreA, false, GameStartSide));
             runtime.BeginMatch(snapshot);
         }
+        /// <summary>Handle the progression quit callback for network match.</summary>
         void OnProgressionQuit()
         {
             // Dedicated reserves the seat on disconnect. Only the explicit leave action forfeits it.

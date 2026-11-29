@@ -14,15 +14,19 @@ using PickleVerse.Shop;
 
 public static class AnimeUiValidation
 {
-    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> data=new Dictionary<string,int>();public int Read(string k)=>data.TryGetValue(k,out int v)?v:0;public void Write(string k,int v){data[k]=v;}}
+    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> data=new Dictionary<string,int>();/* Read the k. */ public int Read(string k)=>data.TryGetValue(k,out int v)?v:0;/* Write the k. */ public void Write(string k,int v){data[k]=v;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the anime UI.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene){SceneManager.LoadScene(scene);await Task.Delay(250);}
+    /// <summary>Create the hit for anime UI validation.</summary>
     static GameObject Hit(RectTransform rect,Canvas canvas)
     {
         var pointer=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(canvas.worldCamera,rect.TransformPoint(rect.rect.center))};
         var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);return hits.FirstOrDefault().gameObject;
     }
+    /// <summary>Run the Editor checks for anime UI.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();

@@ -19,6 +19,7 @@ namespace PickleVerse.Settings
         // Six UI units stay inside the number cell at every canvas scale.
         // This avoids nested TMP clipping and its material rebuild on resize.
         const float Duration = .26f, Travel = 6;
+        /// <summary>Set the value.</summary>
         public void SetValue(int value)
         {
             value = Mathf.Max(0, value);
@@ -42,10 +43,12 @@ namespace PickleVerse.Settings
             enabled = true;
             Advance(0);
         }
+        /// <summary>Update the HUD score digit once per rendered frame.</summary>
         void Update()
         {
             Advance(Time.unscaledDeltaTime);
         }
+        /// <summary>Advance the HUD score digit state.</summary>
         public void Advance(float seconds)
         {
             if (!rolling)
@@ -65,6 +68,7 @@ namespace PickleVerse.Settings
             if (t >= 1)
                 Snap();
         }
+        /// <summary>Update the rolling for HUD score digit.</summary>
         void Snap()
         {
             rolling = false;
@@ -80,6 +84,7 @@ namespace PickleVerse.Settings
             }
             enabled = false;
         }
+        /// <summary>Deactivate the HUD score digit when Unity disables the component.</summary>
         void OnDisable()
         {
             if (rolling)

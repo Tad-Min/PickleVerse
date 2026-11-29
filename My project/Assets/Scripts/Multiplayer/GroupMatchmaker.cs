@@ -14,6 +14,7 @@ namespace PickleVerse.Multiplayer
 {
     public sealed class MatchmakingAssignmentException : InvalidOperationException
     {
+        /// <summary>Create the matchmaking assignment exception from the supplied queue, server message.</summary>
         public MatchmakingAssignmentException(string queue, string serverMessage)
             : base($"Máy chủ từ chối vé ghép trận {queue}: {serverMessage ?? "Không có thông tin lỗi."}") { }
     }
@@ -37,7 +38,9 @@ namespace PickleVerse.Multiplayer
         long lastCreationMs=-1050;
         long lastDeletionMs=-1100;
 
+        /// <summary>Create the group matchmaker with its initial state.</summary>
         public GroupMatchmaker() : this(MeasureOnceAsync) { }
+        /// <summary>Create the group matchmaker from the supplied measure, delay, log.</summary>
         public GroupMatchmaker(Func<string, Task<List<QosResult>>> measure,
             Func<int, CancellationToken, Task> delay = null, Action<string> log = null,
             Func<string, Task> deleteTicket = null, Func<long> elapsedMilliseconds = null, Action<string> warning = null)
@@ -50,6 +53,7 @@ namespace PickleVerse.Multiplayer
             this.elapsedMilliseconds = elapsedMilliseconds ?? (() => ticketClock.ElapsedMilliseconds);
         }
 
+        /// <summary>Measure the queue.</summary>
         public async Task<List<QosResult>> MeasureAsync(string queue, CancellationToken token = default)
         {
             await MeasurementGate.WaitAsync(token);
@@ -83,10 +87,12 @@ namespace PickleVerse.Multiplayer
             finally { MeasurementGate.Release(); }
         }
 
+        /// <summary>Check the reachable condition for the q.</summary>
         static bool Reachable(QosResult q) => q != null && !string.IsNullOrWhiteSpace(q.RegionId) &&
             q.Latency.HasValue && q.Latency.Value >= 0 && q.Latency.Value < int.MaxValue &&
             q.PacketLoss.HasValue && q.PacketLoss.Value >= 0 && q.PacketLoss.Value < 1;
 
+        /// <summary>Return the describe for group matchmaker.</summary>
         static string Describe(QosResult q)
         {
             if (!Reachable(q)) return (q?.RegionId ?? "Vùng không xác định") + "=không có phản hồi hợp lệ";
@@ -94,6 +100,7 @@ namespace PickleVerse.Multiplayer
                 (q.PacketLoss.Value * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
         }
 
+        /// <summary>Measure the once.</summary>
         static async Task<List<QosResult>> MeasureOnceAsync(string queue)
         {
             var all = await QosService.Instance.GetAllServersAsync();
@@ -105,6 +112,7 @@ namespace PickleVerse.Multiplayer
                 .Select(q => new QosResult(q.Item1.Annotations.RelayRegionId[0], q.Item2.PacketLossPercent, q.Item2.AverageLatencyMs,
                     new Dictionary<string, List<string>> { ["MatchmakerPoolId"] = q.Item1.Annotations.MatchmakerPoolId ?? new List<string>() })).ToList();
         }
+        /// <summary>Find the stored matchmaking results.</summary>
         public async Task<StoredMatchmakingResults> FindAsync(string queue, List<RoomMember> members, Dictionary<string,List<QosResult>> qos, CancellationToken token, List<string> pairingKeys = null)
         {
             string ticket = null;
@@ -144,6 +152,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Build the ticket players.</summary>
         public static List<Player> BuildTicketPlayers(List<RoomMember> members, Dictionary<string,List<QosResult>> qos, List<string> pairingKeys = null)
         {
             return members.Select(m => {
@@ -167,6 +176,7 @@ namespace PickleVerse.Multiplayer
         }
         // QoS selects a region after everyone has matched; it never partitions the queue.
         // No common measurement means null, which enables Relay's automatic selection.
+        /// <summary>Select the relay region.</summary>
         public static string SelectRelayRegion(List<Player> players)
         {
             if (players == null || players.Count == 0) return null;
@@ -177,6 +187,7 @@ namespace PickleVerse.Multiplayer
                 .ThenBy(region => samples.Average(s => s[region]))
                 .ThenBy(region => region, StringComparer.Ordinal).FirstOrDefault();
         }
+        /// <summary>Calculate the relay QoS from the supplied state.</summary>
         static List<QosResult> RelayQos(Player player)
         {
             // Read legacy tickets too, for peers using the same network protocol.
@@ -189,6 +200,7 @@ namespace PickleVerse.Multiplayer
             try { return JsonConvert.DeserializeObject<List<QosResult>>(json) ?? new List<QosResult>(); }
             catch (JsonException) { return new List<QosResult>(); }
         }
+        /// <summary>Validate the assignment.</summary>
         public static void ValidateAssignment(MatchIdAssignment assignment, string queue)
         {
             if (assignment == null) return;
@@ -199,6 +211,7 @@ namespace PickleVerse.Multiplayer
         }
         // Cleanup must finish even when the search token was cancelled. Unity allows
         // one deletion per second; adjacent search phases can otherwise leave a live ticket.
+        /// <summary>Delete the ticket.</summary>
         public async Task DeleteTicketAsync(string ticket)
         {
             if (string.IsNullOrEmpty(ticket)) return;
@@ -220,6 +233,7 @@ namespace PickleVerse.Multiplayer
             }
             finally { deletionGate.Release(); }
         }
+        /// <summary>Calculate the roster from the supplied state.</summary>
         public static MatchRoster Roster(string matchId, string region, List<Team> teams, List<Player> players, PlayMode mode)
         {
             var result = new MatchRoster { matchId = matchId, region = region, mode = mode };

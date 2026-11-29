@@ -19,18 +19,21 @@ namespace PickleVerse.EditorTools
             "Assets/Scenes/UI/ModeSelection.unity"
         };
 
+        /// <summary>Create the multiplayer scene setup with its initial state.</summary>
         static MultiplayerSceneSetup()
         {
             ScheduleSharedScenes();
             EditorApplication.playModeStateChanged += BeforePlay;
         }
 
+        /// <summary>Schedule the shared scenes.</summary>
         internal static void ScheduleSharedScenes()
         {
             EditorApplication.delayCall -= EnsureSharedScenesWhenReady;
             EditorApplication.delayCall += EnsureSharedScenesWhenReady;
         }
 
+        /// <summary>Ensure the shared scenes when ready is initialized for use.</summary>
         static void EnsureSharedScenesWhenReady()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -43,6 +46,7 @@ namespace PickleVerse.EditorTools
                 EnsureGlobalScenes();
         }
 
+        /// <summary>Process before play and update the uses multiplayer.</summary>
         static void BeforePlay(PlayModeStateChange change)
         {
             if (change == PlayModeStateChange.EnteredEditMode)
@@ -58,6 +62,7 @@ namespace PickleVerse.EditorTools
             if (usesMultiplayer) ConfigureScenes();
         }
 
+        /// <summary>Configure the scenes.</summary>
         [MenuItem("PickleVerse/Multiplayer/Configure scenes for testing")]
         public static void ConfigureScenes()
         {
@@ -76,6 +81,7 @@ namespace PickleVerse.EditorTools
             AssetDatabase.SaveAssetIfDirty(profile);
         }
 
+        /// <summary>Ensure the global scenes is initialized for use.</summary>
         static void EnsureGlobalScenes()
         {
             // In Unity 6, 'scenes' can refer only to the active profile override.
@@ -84,6 +90,7 @@ namespace PickleVerse.EditorTools
             if (changed) EditorBuildSettings.globalScenes = scenes;
         }
 
+        /// <summary>Return the include required for multiplayer scene setup.</summary>
         static EditorBuildSettingsScene[] IncludeRequired(EditorBuildSettingsScene[] current, out bool changed)
         {
             var scenes = current.Select(scene => new EditorBuildSettingsScene(scene.path, scene.enabled)).ToList();
@@ -108,6 +115,7 @@ namespace PickleVerse.EditorTools
 
     sealed class MultiplayerSceneImport : AssetPostprocessor
     {
+        /// <summary>Handle the postprocess all assets callback for multiplayer scene import.</summary>
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom, bool didDomainReload)
         {
             // Scene assets may not be ready during InitializeOnLoad on a new pull.

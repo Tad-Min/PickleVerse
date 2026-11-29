@@ -8,6 +8,7 @@ namespace Services.Mapping;
 // DTOs are assembled from scalar columns and relations, never deserialized from a match document.
 public static class RelationalMatch
 {
+    /// <summary>Build one roster member from the relational match seat and linked player details.</summary>
     public static RoomMember Member(Gamematch m, Gamematchplayer p) => new()
     {
         id = p.Playerid.ToString("N"), name = p.Player.Playername, elo = p.Elobefore, team = p.Team,
@@ -15,18 +16,21 @@ public static class RelationalMatch
         paddleId = p.Player.Playercosmetics.Where(c => c.Equipped).OrderBy(c => c.Cosmeticid).Select(c => c.Cosmetic.Itemcode).FirstOrDefault() ?? "paddle.default",
         group = p.Groupid!, bot = RankedBotAccounts.Contains(p.Playerid.ToString("N")), ready = m.Startedat != null
     };
+    /// <summary>Create the relational seat from a roster member, preserving team, index, Elo input, and writer status.</summary>
     public static Gamematchplayer Seat(Guid match, RoomMember member, bool writer, DateTime now, short index = 0) => new()
     {
         Matchid = match, Playerid = Guid.Parse(member.id), Team = (short)member.team,
         Elobefore = member.elo, Groupid = member.group,
         Rosterindex = index, Isreplaywriter = writer, Lastseenat = now
     };
+    /// <summary>Rebuild the match roster and its creation-time settings from PostgreSQL data.</summary>
     public static MatchRoster Roster(Gamematch m) => new()
     {
         matchId = m.Matchid.ToString("N"), mode = (PlayMode)m.Mode, custom = m.Kind == "Custom",
         region = m.Region!, night = m.Night, venue = (CourtVenue)m.Venue,
         members = m.Gamematchplayers.OrderBy(p => p.Rosterindex).ThenBy(p => p.Playerid).Select(p => Member(m, p)).ToList()
     };
+    /// <summary>Rebuild the match result for the requested participant with scores oriented to that participant's side.</summary>
     public static MatchResult Result(Gamematch m, Gamematchplayer p, bool includeReport = true)
     {
         var opponents = m.Gamematchplayers.Where(x => x.Team != p.Team).OrderBy(x => x.Rosterindex).ThenBy(x => x.Playerid).ToList();

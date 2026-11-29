@@ -16,6 +16,7 @@ public static class TutorialSetup
     static TMP_FontAsset font;
     static Material glow;
     static readonly Color Ink=new Color(.024f,.074f,.095f,.96f),Mint=new Color(.45f,.93f,.80f),Muted=new Color(.62f,.75f,.77f);
+    /// <summary>Set up tutorial in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first.");if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Path))throw new Exception("Tutorial already exists.");
@@ -47,6 +48,7 @@ public static class TutorialSetup
         AddReplayButton();RegisterScene();AssetDatabase.SaveAssetIfDirty(glow);EditorSceneManager.OpenScene(Path);
         return new{scene=Path,lessons=TutorialCurriculum.Lessons.Length,shots=TutorialCurriculum.ShotCount,courtWidth=Court.HalfWidth*2,courtLength=Court.HalfLength*2,kitchenDepth=Court.Kitchen};
     }
+    /// <summary>Build the HUD.</summary>
     static void BuildHud(TutorialDirector tutorial)
     {
         var root=Rect("Tutorial UI",null,Vector2.zero,Vector2.one);var canvas=root.gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=tutorial.view;canvas.planeDistance=.5f;
@@ -83,16 +85,19 @@ public static class TutorialSetup
         hud.stay=Button("Stay",card,"TIẾP TỤC HỌC",new Vector2(.07f,.10f),new Vector2(.48f,.28f),Mint,new Color(.03f,.1f,.13f));
         hud.confirmSkip=Button("Defer",card,"ĐỂ SAU",new Vector2(.53f,.10f),new Vector2(.94f,.28f),new Color(.08f,.20f,.24f),Color.white);modal.gameObject.SetActive(false);
     }
+    /// <summary>Return the rectangle for tutorial setup.</summary>
     static LineRenderer Rectangle(string name,Transform parent,float left,float right,float near,float far)
     {
         var root=new GameObject(name,typeof(LineRenderer));root.transform.SetParent(parent,false);var line=root.GetComponent<LineRenderer>();line.sharedMaterial=glow;line.widthMultiplier=.055f;line.startColor=line.endColor=Mint;line.positionCount=5;
         line.SetPositions(new[]{new Vector3(left,.025f,near),new Vector3(right,.025f,near),new Vector3(right,.025f,far),new Vector3(left,.025f,far),new Vector3(left,.025f,near)});return line;
     }
+    /// <summary>Process world text and resolve its Unity component references.</summary>
     static void WorldText(string name,Transform parent,string value,Vector3 position,Camera camera)
     {
         var root=new GameObject(name,typeof(TextMeshPro),typeof(TutorialBillboard));root.transform.SetParent(parent,false);root.transform.position=position;
         var text=root.GetComponent<TextMeshPro>();text.font=font;text.text=value;text.fontSize=3;text.color=Mint;text.alignment=TextAlignmentOptions.Center;root.GetComponent<RectTransform>().sizeDelta=new Vector2(4,1);root.GetComponent<TutorialBillboard>().view=camera;
     }
+    /// <summary>Add the replay button.</summary>
     static void AddReplayButton()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/UI/ModeSelection.unity");EditorSceneManager.SaveScene(scene,"../UnityWork/Tutorial/ModeSelection.before.unity",true);
@@ -101,6 +106,7 @@ public static class TutorialSetup
         var launcher=button.gameObject.AddComponent<TutorialLauncher>();UnityEventTools.AddPersistentListener(button.onClick,launcher.Replay);
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
     }
+    /// <summary>Register the scene.</summary>
     static void RegisterScene()
     {
         foreach(var guid in AssetDatabase.FindAssets("t:BuildProfile"))
@@ -109,12 +115,16 @@ public static class TutorialSetup
         }
         if(!EditorBuildSettings.scenes.Any(s=>s.path==Path))EditorBuildSettings.scenes=EditorBuildSettings.scenes.Concat(new[]{new EditorBuildSettingsScene(Path,true)}).ToArray();
     }
+    /// <summary>Create the button for tutorial setup.</summary>
     static Button Button(string name,Transform parent,string value,Vector2 min,Vector2 max,Color bg,Color fg,int size=16)
     {var r=Block(name,parent,min,max,bg,true);var button=r.gameObject.AddComponent<Button>();button.targetGraphic=r.GetComponent<Image>();Text("Label",r,value,new Vector2(.04f,0),new Vector2(.96f,1),size,fg,true,TextAlignmentOptions.Center);return button;}
+    /// <summary>Create the text label for tutorial setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,Vector2 min,Vector2 max,int size,Color color,bool bold=false,TextAlignmentOptions align=TextAlignmentOptions.Left)
     {var r=Rect(name,parent,min,max);var t=r.gameObject.AddComponent<TextMeshProUGUI>();t.font=font;t.text=value;t.fontSize=size;t.color=color;t.alignment=align;t.raycastTarget=false;if(bold)t.fontStyle=FontStyles.Bold;return t;}
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,Vector2 min,Vector2 max,Color color,bool raycast=false)
     {var r=Rect(name,parent,min,max);var image=r.gameObject.AddComponent<Image>();image.color=color;image.raycastTarget=raycast;return r;}
+    /// <summary>Create the layout RectTransform for tutorial setup.</summary>
     static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
     {var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.gameObject.layer=5;if(parent)r.SetParent(parent,false);r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;}
 }

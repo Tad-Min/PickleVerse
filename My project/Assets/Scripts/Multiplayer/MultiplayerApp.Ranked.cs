@@ -11,6 +11,7 @@ namespace PickleVerse.Multiplayer
 {
     public sealed partial class MultiplayerApp
     {
+        /// <summary>Persist the progression results.</summary>
         public async Task PersistProgressionResultsAsync(string json)
         {
             var session=Match;
@@ -18,6 +19,7 @@ namespace PickleVerse.Multiplayer
             try { session.AsHost().SetProperty("progressionResults",new Unity.Services.Multiplayer.SessionProperty(json,Unity.Services.Multiplayer.VisibilityPropertyOptions.Member)); await session.AsHost().SavePropertiesAsync(); }
             catch(Exception e) { Debug.LogWarning("Lưu kết quả phiên mạng: "+e.Message); }
         }
+        /// <summary>Apply the authoritative match outcome to the local player's progression view.</summary>
         public bool ApplyOnlineProgressionResults(string json)
         {
             if(string.IsNullOrEmpty(json) || !ProgressionRuntime.Exists) return false;
@@ -33,6 +35,7 @@ namespace PickleVerse.Multiplayer
                 PickleVerse.Shop.PlayerEconomy.Reward("online:"+saved.id,true,saved.outcome==MatchOutcome.Won);
             return applied;
         }
+        /// <summary>Resolve the pending progression.</summary>
         async Task ResolvePendingProgressionAsync(string reason)
         {
             if(!ProgressionRuntime.Exists || ProgressionRuntime.Instance.Player.pendingMatch==null) return;
@@ -53,6 +56,7 @@ namespace PickleVerse.Multiplayer
             if(NetworkMatch.Instance!=null) NetworkMatch.Instance.RecordLocalExit(false,reason);
             else { pending.outcome=MatchOutcome.Interrupted; pending.reason=reason; pending.endedUtcTicks=DateTime.UtcNow.Ticks; ProgressionRuntime.Instance.Apply(pending); }
         }
+        /// <summary>Process search ranked singles and stop the active operation.</summary>
         async Task SearchRankedSinglesAsync(int generation, CancellationToken token)
         {
             var qos = await groupMatcher.MeasureAsync(Settings.singlesQueue,token);
@@ -93,6 +97,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Start the ranked bot.</summary>
         async Task StartRankedBotAsync()
         {
             CancelLocal();

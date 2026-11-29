@@ -5,10 +5,13 @@ using StackExchange.Redis;
 namespace Repositories.Caching;
 
 // All indexes share one hash tag. Lua owns both lease identity and the worker's single slot.
+/// <summary>Manages temporary Dedicated allocations, worker leases, and live snapshots in Redis.</summary>
 public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, RedisSettings settings)
 {
     IDatabase Redis => connection.GetDatabase();
+    /// <summary>Build a namespaced Redis key in the Dedicated lease hash slot.</summary>
     RedisKey Key(string suffix) => settings.KeyPrefix + "{dedicated}:v2:" + suffix;
+    /// <summary>Return the Dedicated lease script keys in the order expected by the Lua indexes.</summary>
     RedisKey[] Keys() => [Key("alive"), Key("idle"), Key("worker-leases"), Key("leases"),
         Key("matches"), Key("expires"), Key("waiting"), Key("waiting-expires")];
 
@@ -56,17 +59,20 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
         end
         """;
 
+    /// <summary>Run a Dedicated lease script against the shared Redis indexes and deserialize any allocation it returns.</summary>
     async Task<DedicatedAllocation?> Evaluate(string operation, params RedisValue[] args)
     {
         var result = await Redis.ScriptEvaluateAsync(Indexes + "\n" + operation, Keys(), args);
         return result.IsNull ? null : GameJson.Read<DedicatedAllocation>((string)result!);
     }
 
+    /// <summary>Read the match's current Dedicated allocation while its lease is valid.</summary>
     public Task<DedicatedAllocation?> ReadMatch(string match) => Evaluate("""
         local job=read(ARGV[1])
         if job and current(job.leaseId,'') then return cjson.encode(job) end
         """, match);
 
+    /// <summary>Check whether a match is waiting for a Dedicated worker.</summary>
     public async Task<bool> IsWaiting(string match)
         => (int)await Redis.ScriptEvaluateAsync(Indexes + """
 
@@ -74,11 +80,13 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
             return 0
             """, Keys(), [match]) == 1;
 
+    /// <summary>Read the active allocation only if the worker holds the supplied lease beyond the reservation and queue phases.</summary>
     public Task<DedicatedAllocation?> ReadLease(string lease, string worker) => Evaluate("""
         local job=current(ARGV[1],ARGV[2])
         if job and job.state~='reserved' and job.state~='queued' then return cjson.encode(job) end
         """, lease, worker);
 
+    /// <summary>Assign an idle worker to the first waiting match when capacity is available, or reuse its valid reservation.</summary>
     public Task<DedicatedAllocation?> Reserve(DedicatedAllocation job, int limit, int seconds) => Evaluate("""
         prune()
         local match=ARGV[1]
@@ -107,6 +115,7 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
         return save(job,ARGV[4])
         """, job.MatchId, GameJson.Write(job), Math.Clamp(limit, 1, DedicatedServerSettings.MaximumConcurrentMatches), seconds);
 
+    /// <summary>Move a reserved match to the worker queue if its assigned worker is still alive.</summary>
     public Task<DedicatedAllocation?> Activate(string match, int seconds) => Evaluate("""
         local job=read(ARGV[1])
         if not job or not current(job.leaseId,'') then return end
@@ -119,6 +128,7 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
         return save(job,ARGV[2])
         """, match, seconds);
 
+    /// <summary>Refresh the worker's presence and return its starting assignment, moving a queued assignment into that phase.</summary>
     public Task<DedicatedAllocation?> Poll(string worker, int seconds) => Evaluate("""
         prune()
         local worker=ARGV[1]
@@ -136,6 +146,7 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
         if job.state=='starting' then return cjson.encode(job) end
         """, worker, seconds);
 
+    /// <summary>Extend the active lease for its owning worker and apply an allowed readiness or finishing transition.</summary>
     public async Task<bool> Renew(string lease, string worker, DedicatedAllocationStatus? state, int seconds)
         => await Evaluate("""
             local job=current(ARGV[1],ARGV[2])
@@ -145,6 +156,7 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
             return save(job,ARGV[4])
             """, lease, worker, state.HasValue ? Entities.Enums.StatusWire.Format(state.Value) : "", seconds) != null;
 
+    /// <summary>Release the allocation only if the worker holds the supplied lease.</summary>
     public Task<DedicatedAllocation?> Release(string lease, string worker) => Evaluate("""
         local job=current(ARGV[1],ARGV[2])
         if job then
@@ -153,6 +165,7 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
         end
         """, lease, worker);
 
+    /// <summary>Release a match's pending Dedicated reservation.</summary>
     public Task CancelReservation(string match) => Redis.ScriptEvaluateAsync(Indexes + """
 
         forget(ARGV[1])
@@ -160,7 +173,9 @@ public sealed class DedicatedLeaseRepository(IConnectionMultiplexer connection, 
         if job and job.state=='reserved' then release(job.matchId) end
         """, Keys(), [match]);
 
+    /// <summary>Store a live match snapshot for Dedicated monitoring.</summary>
     public Task SaveLive(string match, DedicatedLiveState live) => Redis.StringSetAsync(Key("live:" + match), GameJson.Write(live), TimeSpan.FromMinutes(5));
+    /// <summary>Read the last live-state snapshot stored for the match.</summary>
     public async Task<DedicatedLiveState?> Live(string match)
     {
         var value = await Redis.StringGetAsync(Key("live:" + match));

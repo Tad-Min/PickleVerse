@@ -12,16 +12,20 @@ public static class LoadingSceneSetup
 {
     const string Content="Assets/FrontEndContent/Loading",Prefab="Assets/Resources/Loading/LoadingScreen.prefab",ScenePath="Assets/Scenes/UI/Loading.unity";
     static TMP_FontAsset font;
+    /// <summary>Create the layout RectTransform for loading scene setup.</summary>
     static RectTransform Rect(string name,Transform parent,float x,float y,float right,float top)
     {
         var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.anchorMin=new Vector2(x,y);r.anchorMax=new Vector2(right,top);r.offsetMin=r.offsetMax=Vector2.zero;return r;
     }
+    /// <summary>Create the image for loading scene setup.</summary>
     static UnityEngine.UI.Image Image(string name,Transform parent,float x,float y,float right,float top,Color color)
     {var r=Rect(name,parent,x,y,right,top);var image=r.gameObject.AddComponent<UnityEngine.UI.Image>();image.color=color;image.raycastTarget=false;return image;}
+    /// <summary>Create the text label for loading scene setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,float size,float x,float y,float right,float top,Color color,TextAlignmentOptions alignment=TextAlignmentOptions.Left)
     {
         var r=Rect(name,parent,x,y,right,top);var text=r.gameObject.AddComponent<TextMeshProUGUI>();text.font=font;text.text=value;text.fontSize=size;text.color=color;text.alignment=alignment;text.raycastTarget=false;text.textWrappingMode=TextWrappingModes.NoWrap;text.overflowMode=TextOverflowModes.Ellipsis;return text;
     }
+    /// <summary>Import the path.</summary>
     static void Import(string path,bool alpha,int size)
     {
         var importer=(TextureImporter)AssetImporter.GetAtPath(path);if(!importer)throw new Exception("Missing artwork: "+path);
@@ -31,6 +35,7 @@ public static class LoadingSceneSetup
         foreach(string platform in new[]{"Android","iPhone"})importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings{name=platform,overridden=true,maxTextureSize=size,format=TextureImporterFormat.ASTC_6x6,compressionQuality=70});
         importer.SaveAndReimport();
     }
+    /// <summary>Set up loading scene in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");
@@ -78,6 +83,7 @@ public static class LoadingSceneSetup
         AssetDatabase.SaveAssetIfDirty(prefab);EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity");
         return new{scene=ScenePath,prefab=Prefab,photos=photos.Length,ballFrames=frames.Length,sourceBytes=photos.Sum(p=>new FileInfo(p).Length)+frames.Sum(p=>new FileInfo(p).Length)};
     }
+    /// <summary>Register the loading scene setup and mark the edited asset as dirty.</summary>
     public static object Register()
     {
         var list=EditorBuildSettings.scenes.ToList();if(list.All(s=>s.path!=ScenePath))list.Add(new EditorBuildSettingsScene(ScenePath,true));else list.First(s=>s.path==ScenePath).enabled=true;EditorBuildSettings.scenes=list.ToArray();

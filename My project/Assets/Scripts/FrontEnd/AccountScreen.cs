@@ -34,10 +34,13 @@ namespace PickleVerse.FrontEnd
         string sessionEmail, attemptedEmail;
         Exception pendingLoginFailure;
 
+        /// <summary>Reset the account screen state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => instance = null;
+        /// <summary>Start the account screen and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { if (!instance) AccountRuntime.Ensure().gameObject.AddComponent<AccountScreen>(); }
+        /// <summary>Initialize the account screen when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (instance && instance != this) { Destroy(this); return; }
@@ -47,6 +50,7 @@ namespace PickleVerse.FrontEnd
             ProgressionRuntime.Changed += OnGameChanged;
             SceneManager.sceneLoaded += SceneLoaded;
         }
+        /// <summary>Handle the scene loaded event and cancel its pending work.</summary>
         void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Additive && scene != SceneManager.GetActiveScene()) return;
@@ -84,6 +88,7 @@ namespace PickleVerse.FrontEnd
             }
             StartCoroutine(ApplyScopeAfterSceneReady());
         }
+        /// <summary>Bind the view.</summary>
         void BindView()
         {
             view.submit.onClick.AddListener(Submit);
@@ -99,7 +104,9 @@ namespace PickleVerse.FrontEnd
             if (view.otp) view.otp.onSubmit.AddListener(_ => { if (page == Page.ResetPassword) Focus(view.password); else Submit(); });
             view.form.interactable = true; lastResendSeconds = -1;
         }
+        /// <summary>Apply the scope after scene ready.</summary>
         IEnumerator ApplyScopeAfterSceneReady() { yield return null; ApplyOnlineScope(); }
+        /// <summary>Apply the online scope.</summary>
         void ApplyOnlineScope()
         {
             var runtime = ProgressionRuntime.Instance;
@@ -128,17 +135,20 @@ namespace PickleVerse.FrontEnd
                 if (social.leaderboardButton) social.leaderboardButton.interactable = runtime.IsAuthenticated;
             }
         }
+        /// <summary>Handle the game changed callback and refresh the visibility.</summary>
         void OnGameChanged()
         {
             if (!sceneBound) return;
             RefreshVisibility(); ApplyOnlineScope();
         }
+        /// <summary>Handle the account changed callback and clear the secrets.</summary>
         void OnAccountChanged()
         {
             if (!sceneBound) return;
             if (!account.IsSignedIn) ClearSecrets();
             RefreshVisibility(); ApplyOnlineScope();
         }
+        /// <summary>Refresh the visibility.</summary>
         void RefreshVisibility()
         {
             if (SceneLoading.IsPreparedTransition) return;
@@ -146,18 +156,21 @@ namespace PickleVerse.FrontEnd
             if (account.IsSignedIn && !account.IsRestricted && SceneManager.GetActiveScene().name == LoginScene && view && !busy && !loginRetryPending)
                 BeginMenuLoading(sessionEmail, null, true);
         }
+        /// <summary>Clear the secrets.</summary>
         void ClearSecrets()
         {
             if (!view) return;
             view.password.text = view.confirmPassword.text = view.otp.text = "";
             view.ConcealPasswords();
         }
+        /// <summary>Ensure the event system is initialized for use.</summary>
         static void EnsureEventSystem()
         {
             if (FindAnyObjectByType<EventSystem>()) return;
             new GameObject("Account EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule))
                 .GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
         }
+        /// <summary>Update the account screen once per rendered frame and update the current.</summary>
         void Update()
         {
             if (!view || !view.gameObject.activeInHierarchy) return;
@@ -185,8 +198,11 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Update object visibility for account screen.</summary>
         static void Visible(Component c, bool visible) { if (c) c.gameObject.SetActive(visible); }
+        /// <summary>Process field visible and update object visibility.</summary>
         static void FieldVisible(TMP_InputField f, bool visible) { if (f) f.transform.parent.gameObject.SetActive(visible); }
+        /// <summary>Show the next.</summary>
         void Show(Page next)
         {
             if (!view) return;
@@ -214,19 +230,24 @@ namespace PickleVerse.FrontEnd
             view.feedback.text = "";
             view.FitContent();
         }
+        /// <summary>Update the color for account screen.</summary>
         void Message(string text, bool error = false)
         {
             if (!view) return;
             view.feedback.text = text ?? "";
             view.feedback.color = error ? new Color32(255, 179, 167, 255) : ScreenUiTheme.Mint;
         }
+        /// <summary>Focus the field.</summary>
         static void Focus(TMP_InputField field) { if (field) { field.Select(); field.ActivateInputField(); } }
+        /// <summary>Validate the valid.</summary>
         void Validate(bool valid, string message, TMP_InputField field)
         {
             if (valid) return;
             focusAfterRun = field; throw new ArgumentException(message);
         }
+        /// <summary>Submit the account screen.</summary>
         async void Submit() => await SubmitAsync();
+        /// <summary>Submit the account screen.</summary>
         async Task SubmitAsync() => await Run(async cancellation =>
         {
             string mail = view.email ? view.email.text.Trim() : "";
@@ -267,6 +288,7 @@ namespace PickleVerse.FrontEnd
                 Show(Page.Login); Message(result.Message);
             }
         });
+        /// <summary>Send the recovery.</summary>
         async Task SendRecovery(CancellationToken cancellation)
         {
             var result = await account.ForgotPasswordAsync(view.email.text.Trim(), cancellation);
@@ -274,6 +296,7 @@ namespace PickleVerse.FrontEnd
             resendAt = Time.realtimeSinceStartupAsDouble + account.OtpResendCooldownSeconds;
             Show(Page.ResetPassword); Message(result.Message);
         }
+        /// <summary>Begin the menu loading.</summary>
         bool BeginMenuLoading(string mail, string password, bool resume)
         {
             attemptedEmail = mail ?? sessionEmail;
@@ -302,6 +325,7 @@ namespace PickleVerse.FrontEnd
             if (started) { navigating = true; loginRetryPending = false; }
             return started;
         }
+        /// <summary>Run the action.</summary>
         async Task Run(Func<CancellationToken, Task> action)
         {
             if (busy || navigating || SceneLoading.IsBlocking || !view || sceneLifetime == null) return;
@@ -328,6 +352,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Resend the account screen.</summary>
         async void Resend() => await Run(async cancellation =>
         {
             Validate(!string.IsNullOrWhiteSpace(view.email.text), "Vui lòng nhập email.", view.email);
@@ -337,6 +362,7 @@ namespace PickleVerse.FrontEnd
             else resendAt = Time.realtimeSinceStartupAsDouble + account.OtpResendCooldownSeconds;
             lastResendSeconds = -1; Message(result.Message);
         });
+        /// <summary>Sign out of the account screen.</summary>
         async void Logout() => await Run(async cancellation =>
         {
             sessionEmail = attemptedEmail = null;
@@ -344,6 +370,7 @@ namespace PickleVerse.FrontEnd
             await PickleVerse.Multiplayer.PlayerSignOut.FromLobbyAsync();
             ClearSecrets(); Show(Page.Login);
         });
+        /// <summary>Clean up the account screen when Unity destroys the component and cancel its pending work.</summary>
         void OnDestroy()
         {
             if (instance != this) return;

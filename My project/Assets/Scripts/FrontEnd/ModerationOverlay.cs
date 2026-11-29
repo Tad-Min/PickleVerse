@@ -28,14 +28,18 @@ namespace PickleVerse.FrontEnd
         Guid? targetPlayer;
         public static bool IsOpen => instance && instance.opened;
         AccountService Account => AccountRuntime.Ensure().Account;
+        /// <summary>Start the moderation overlay and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { if (!instance) new GameObject("Moderation Coordinator").AddComponent<ModerationOverlay>(); }
+        /// <summary>Initialize the moderation overlay when Unity loads the component and retain it across scene changes.</summary>
         void Awake() { instance=this;DontDestroyOnLoad(gameObject);SceneManager.sceneLoaded+=Loaded; }
+        /// <summary>Release the owned resource for moderation overlay.</summary>
         void Loaded(Scene scene,LoadSceneMode mode)
         {
             if (mode==LoadSceneMode.Additive && scene!=SceneManager.GetActiveScene()) return;
             requestVersion++;busy=false;opened=false;FrontEndModalInput.Release(this);if(root)Destroy(root);root=null;autoSession=-1;
         }
+        /// <summary>Ensure the view is initialized for use.</summary>
         void EnsureView()
         {
             if (root) return;
@@ -104,18 +108,21 @@ namespace PickleVerse.FrontEnd
             submitLabel=submit.GetComponentInChildren<TMP_Text>(true);
             cover.SetActive(false);
         }
+        /// <summary>Update the counter.</summary>
         void UpdateCounter()
         {
             if (!statement) return;
             ArenaForms.Set(counter,statement.text.Length+"/"+statement.characterLimit);
         }
         enum Tone { Info, Success, Problem }
+        /// <summary>Update the color for moderation overlay.</summary>
         void Feedback(string value, Tone tone=Tone.Info)
         {
             if (!feedback) return;
             ArenaForms.Set(feedback,value);
             feedback.color=tone==Tone.Problem?ArenaForms.Error:tone==Tone.Success?ArenaForms.Success:ScreenUiTheme.Muted;
         }
+        /// <summary>Update the moderation overlay once per rendered frame and update object visibility.</summary>
         void Update()
         {
             // Scene.name allocates a new string on every call; read it once per scene.
@@ -158,6 +165,7 @@ namespace PickleVerse.FrontEnd
                 Close();
         }
         Button menuShortcut; Scene menuTileScene;
+        /// <summary>Show the menu tile.</summary>
         void ShowMenuTile(bool show)
         {
             var active=SceneManager.GetActiveScene();
@@ -171,6 +179,7 @@ namespace PickleVerse.FrontEnd
             // HomeMenuShell notices the changed tile count and re-lays out the navigation.
             menuShortcut.gameObject.SetActive(show);
         }
+        /// <summary>Create the menu tile.</summary>
         Button CreateMenuTile()
         {
             var active=SceneManager.GetActiveScene();
@@ -205,7 +214,9 @@ namespace PickleVerse.FrontEnd
             }
             return tile;
         }
+        /// <summary>Show the report.</summary>
         public static void ShowReport(string id, Guid player) { if(instance)instance.OpenReport(id, player); }
+        /// <summary>Open the report.</summary>
         void OpenReport(string id, Guid? player = null)
         {
             EnsureView();
@@ -218,8 +229,11 @@ namespace PickleVerse.FrontEnd
             Render();
             Reload();
         }
+        /// <summary>Open the decisions.</summary>
         void OpenDecisions() { EnsureView();opened=true;reporting=false;targetPlayer=null;index=0;statement.characterLimit=4000;statement.text="";UpdateCounter();Render();Reload(); }
+        /// <summary>Select the delta.</summary>
         void Select(int delta) { index=Mathf.Clamp(index+delta,0,Math.Max(0,(reporting?targets.Count:decisions.Count)-1));statement.text="";Render(); }
+        /// <summary>Reload the moderation overlay and send the request using the active session.</summary>
         async void Reload()
         {
             if(busy)return;busy=true;int request=++requestVersion,session=Account.SessionVersion;Feedback("Đang tải…");
@@ -242,7 +256,9 @@ namespace PickleVerse.FrontEnd
             catch(Exception error) { if(Current(request,session)) Feedback(error.Message,Tone.Problem); }
             finally { if(request==requestVersion)busy=false; }
         }
+        /// <summary>Check the current condition for the request.</summary>
         bool Current(int request,int session)=>this && root && opened && request==requestVersion && Account.SessionVersion==session;
+        /// <summary>Render the current state of the moderation overlay and resolve its Unity component references.</summary>
         void Render()
         {
             if (!heading) return;
@@ -289,8 +305,11 @@ namespace PickleVerse.FrontEnd
             if (detailScroll) detailScroll.verticalNormalizedPosition=1;
             UpdateCounter();
         }
+        /// <summary>Calculate the time from the supplied state.</summary>
         static string Time(DateTime value)=>value.ToUniversalTime().AddHours(7).ToString("dd/MM/yyyy HH:mm");
+        /// <summary>Return the status for moderation overlay.</summary>
         static string Status(AppealReviewStatus status)=>status==AppealReviewStatus.Accepted?"Được chấp nhận":status==AppealReviewStatus.Declined?"Bị từ chối":status==AppealReviewStatus.Checking?"Đang xem xét":"Đang chờ";
+        /// <summary>Send the moderation overlay and send the request using the active session.</summary>
         async void Send()
         {
             if (reporting && targets.Count == 0 || !reporting && decisions.Count == 0) return;
@@ -306,6 +325,7 @@ namespace PickleVerse.FrontEnd
             catch(Exception error){if(Current(request,session))Feedback(error.Message,Tone.Problem);}
             finally{if(request==requestVersion)busy=false;}
         }
+        /// <summary>Close the moderation overlay and release the owned resource.</summary>
         async void Close()
         {
             if(busy)return;
@@ -316,6 +336,7 @@ namespace PickleVerse.FrontEnd
             }
             opened=false;requestVersion++;FrontEndModalInput.Release(this);if(cover)cover.SetActive(false);
         }
+        /// <summary>Clean up the moderation overlay when Unity destroys the component and release the owned resource.</summary>
         void OnDestroy(){SceneManager.sceneLoaded-=Loaded;FrontEndModalInput.Release(this);if(root)Destroy(root);if(instance==this)instance=null;}
     }
 }

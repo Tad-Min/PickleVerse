@@ -15,11 +15,14 @@ public static class GameJson
         IgnoreReadOnlyProperties = true,
         Converters = { new Entities.Enums.GameplayEnumConverter() }
     };
+    /// <summary>Serialize game state using the shared client-compatible JSON options.</summary>
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
     // Anonymous request fingerprints expose get-only properties. Snapshot options omit those
     // computed properties, so fingerprints need their own complete serialization contract.
     static readonly JsonSerializerOptions PayloadOptions = new(Options) { IgnoreReadOnlyProperties = false };
+    /// <summary>Serialize command payloads for fingerprinting with read-only properties included.</summary>
     public static string Payload<T>(T value) => JsonSerializer.Serialize(value, PayloadOptions);
+    /// <summary>Deserialize stored game data and reject a result that resolves to null.</summary>
     public static T Read<T>(string value) => JsonSerializer.Deserialize<T>(value, Options)
         ?? throw new InvalidOperationException("Invalid stored game data.");
 }
@@ -45,6 +48,7 @@ public sealed class GameCatalog
     public List<ProgressDefinition> definitions = [];
     public TrainingDrill[] lessons = [];
     public CosmeticOffer[] cosmetics = [];
+    /// <summary>Build progression rules from the catalog's loss XP, periodic bonuses, and reward definitions.</summary>
     public ProgressionConfig Rules() => new() { lossXp = lossXp, dailyBonus = dailyBonus, weeklyBonus = weeklyBonus, definitions = definitions };
 }
 public sealed class MatchRewards

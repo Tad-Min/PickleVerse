@@ -3,6 +3,7 @@ namespace PickleVerse.Multiplayer
 {
     public sealed class CourtBootstrap : MonoBehaviour
     {
+        /// <summary>Start the court bootstrap after Unity has initialized the scene and load the target scene.</summary>
         async void Start()
         {
             try

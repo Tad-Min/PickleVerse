@@ -10,6 +10,7 @@ namespace PickleVerse.Tests
         AnimationClip clip;
         Transform hips;
 
+        /// <summary>Prepare the scene objects and state for the match actor animation test fixture.</summary>
         [SetUp]
         public void SetUp()
         {
@@ -37,6 +38,7 @@ namespace PickleVerse.Tests
             actor.Initialize();
         }
 
+        /// <summary>Release the scene objects and state created by the match actor animation test fixture.</summary>
         [TearDown]
         public void TearDown()
         {
@@ -44,6 +46,7 @@ namespace PickleVerse.Tests
             Object.DestroyImmediate(clip);
         }
 
+        /// <summary>Verify behavior for diagonal sprint turns the rig towards actual motion in the match actor animation.</summary>
         [TestCase(-1, -1)]
         [TestCase(-1, 1)]
         [TestCase(1, -1)]
@@ -71,6 +74,7 @@ namespace PickleVerse.Tests
             Assert.That(actor.transform.rotation, Is.EqualTo(rootRotation));
         }
 
+        /// <summary>Verify that confirmed contact keeps the visible swing moving.</summary>
         [TestCase(ShotKind.Serve)]
         [TestCase(ShotKind.Drive)]
         public void ConfirmedContactKeepsTheVisibleSwingMoving(ShotKind kind)
@@ -87,6 +91,7 @@ namespace PickleVerse.Tests
             Assert.That(actor.paddleFace.localPosition.x, Is.GreaterThan(beforeContact));
         }
 
+        /// <summary>Verify that next confirmed swing starts during the previous follow through.</summary>
         [Test]
         public void NextConfirmedSwingStartsDuringThePreviousFollowThrough()
         {
@@ -101,6 +106,7 @@ namespace PickleVerse.Tests
             Assert.That(actor.SwingTime, Is.EqualTo(.01f).Within(.0001f));
         }
 
+        /// <summary>Verify that rejected prediction closes contact but finishes recovery.</summary>
         [TestCase(ShotKind.Serve)]
         [TestCase(ShotKind.Drive)]
         public void RejectedPredictionClosesContactButFinishesRecovery(ShotKind kind)

@@ -11,18 +11,23 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Previews and executes administrative resets after checking permissions and player activity.</summary>
 public sealed class ProgressResetService(IUnitOfWork unit, RedisGameState matchmaking, LeaderboardCache leaderboard,
     ServerSettings settings, TimeProvider clock) : IProgressResetService
 {
     DateTime Now => clock.GetUtcNow().UtcDateTime;
+    /// <summary>Validate the requested reset groups before previewing or executing a reset.</summary>
     static void Validate(ProgressResetSelection selection)
     {
         if (selection.Groups == null || selection.Groups.Count is < 1 or > 4 || selection.Groups.Any(g => !Enum.IsDefined(g))
             || selection.Groups.Distinct().Count() != selection.Groups.Count) throw new AppException("Hãy chọn các nhóm tiến trình hợp lệ.", HttpStatusCode.BadRequest);
     }
+    /// <summary>Check whether the player has live activity that must prevent a progress reset.</summary>
     Task<bool> Busy(Guid player) => BusyCore(player);
+    /// <summary>Determine whether matchmaking, a room, or a match makes the player busy.</summary>
     async Task<bool> BusyCore(Guid player) => await unit.Game.InMatch(player, Now.AddSeconds(-settings.Matchmaking.ReadyWindowSeconds))
         || await matchmaking.HasActiveSearch(player, new DateTimeOffset(Now).ToUnixTimeMilliseconds());
+    /// <summary>Summarize which progression records would be affected by the selected reset.</summary>
     public async Task<ProgressResetPreview> Preview(Guid player, ProgressResetSelection selection)
     {
         Validate(selection);
@@ -37,6 +42,7 @@ public sealed class ProgressResetService(IUnitOfWork unit, RedisGameState matchm
                 _ => "Số dư về 0, chỉ giữ và trang bị vợt mặc định. Nhật ký giao dịch và thưởng được giữ nguyên." });
         return preview;
     }
+    /// <summary>Reset the selected progress under lock and record the operation in the audit log.</summary>
     public async Task<ProgressResetReceipt> Execute(Guid actor, Guid player, ExecuteProgressReset request)
     {
         Validate(request);

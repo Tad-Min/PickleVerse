@@ -8,6 +8,7 @@ namespace PickleVerse.LocalMatch
     public sealed class TutorialLesson
     {
         public TutorialKind kind; public string title, body; public int mask; public float minimum;
+        /// <summary>Create the tutorial lesson from the supplied kind, title, body.</summary>
         public TutorialLesson(TutorialKind kind, string title, string body, float minimum = 3, int mask = 0)
         {
             this.kind = kind;
@@ -40,16 +41,19 @@ namespace PickleVerse.LocalMatch
             new TutorialLesson(TutorialKind.Shot, "Vô lê chéo", "Giữ nút Chéo, bấm rồi thả nút Vô lê. Đánh trên không và hướng bóng chéo, từ vị trí ngoài vùng cấm vô lê.", 0, 20),
             new TutorialLesson(TutorialKind.Complete, "Sẵn sàng vào sân", "Bạn đã biết sân, vùng cấm vô lê, hai lần nảy và 9 thao tác đánh cơ bản. Đấu đơn thường chơi đến 11 điểm, cách 2; chỉ bên giao bóng ghi điểm. Những bài nâng cao sẽ ở phần luyện tập khác.", 0)
         };
+        /// <summary>Return the intent for tutorial curriculum.</summary>
         public static ShotIntent Intent(int mask)
         {
             int b = mask & 7;
             return new ShotIntent(b == 4 ? ShotKind.Volley : b == 2 && (mask & 8) == 0 ? ShotKind.Dink : ShotKind.Drive, (mask & 8) != 0, (mask & 16) != 0);
         }
+        /// <summary>Check the matches condition for the expected.</summary>
         public static bool Matches(int expected, int committed, ShotIntent shot)
         {
             var correct = Intent(expected);
             return expected == committed && shot.kind == correct.kind && shot.power == correct.power && shot.cross == correct.cross;
         }
+        /// <summary>Return the rally ready for tutorial curriculum.</summary>
         public static SinglesRules RallyReady()
         {
             var rules = new SinglesRules(1);
@@ -68,6 +72,7 @@ namespace PickleVerse.LocalMatch
         public Vector3 origin, velocity, bouncePoint, rebound;
         public float bounceTime, duration;
         public bool hasBounce;
+        /// <summary>Compute the for the supplied tutorial feed.</summary>
         public Vector3 At(float time)
         {
             if (hasBounce && time >= bounceTime)
@@ -77,6 +82,7 @@ namespace PickleVerse.LocalMatch
             }
             return origin + velocity * time + Vector3.down * (.5f * BallFlight.Gravity * time * time);
         }
+        /// <summary>Create the contact.</summary>
         public static TutorialFeed Create(Vector3 from, Vector3 contact, bool bounce)
         {
             float g = BallFlight.Gravity, apex = Mathf.Max(2.6f, from.y + .5f), up = Mathf.Sqrt(2 * g * (apex - from.y));

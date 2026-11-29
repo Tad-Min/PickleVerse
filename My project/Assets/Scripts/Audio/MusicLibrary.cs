@@ -24,8 +24,11 @@ namespace PickleVerse.Audio
     }
     public static class MusicScenePolicy
     {
+        /// <summary>Check the allows condition for the scene.</summary>
         public static bool Allows(string scene, bool trainingExercise = false) => scene == "Menu" || scene == "ModeSelection" || scene == "PlayMultiplayer" || scene == "Shop" || scene == "Collection" || scene == "Training" && !trainingExercise;
+        /// <summary>Check the shows widget condition for the scene.</summary>
         public static bool ShowsWidget(string scene) => scene == "Menu";
+        /// <summary>Wrap the count.</summary>
         public static int Wrap(int index, int count) => count <= 0 ? -1 : (index % count + count) % count;
     }
 }

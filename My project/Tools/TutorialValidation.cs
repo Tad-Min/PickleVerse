@@ -10,9 +10,11 @@ using PickleVerse.Rules;
 public static class TutorialValidation
 {
     sealed class Memory:ITutorialProgressStore
-    {readonly Dictionary<string,int> values=new Dictionary<string,int>();public int Read(string key)=>values.TryGetValue(key,out int v)?v:0;public void Write(string key,int value){values[key]=value;}}
+    {readonly Dictionary<string,int> values=new Dictionary<string,int>();/* Read the key. */ public int Read(string key)=>values.TryGetValue(key,out int v)?v:0;/* Write the key. */ public void Write(string key,int value){values[key]=value;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the tutorial.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Run the Editor checks for tutorial and save the result.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();TutorialProgress.Configure(new Memory());

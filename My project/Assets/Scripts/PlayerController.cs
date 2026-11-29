@@ -12,6 +12,7 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody rb;
 
+    /// <summary>Initialize the player controller when Unity loads the component and resolve its Unity component references.</summary>
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -22,6 +23,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    /// <summary>Advance the player controller on Unity's fixed timestep and resolve its Unity component references.</summary>
     private void FixedUpdate()
     {
         var keyboard = Keyboard.current;

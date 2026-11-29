@@ -4,6 +4,10 @@ using PickleVerse.Multiplayer;
 
 public sealed class MatchResultTransferTests
 {
+    /// <summary>
+    /// Verify behavior for reordered duplicated chunks preserve vietnamese and surrogate pairs in the match
+    /// result transfer.
+    /// </summary>
     [Test]
     public void ReorderedDuplicatedChunksPreserveVietnameseAndSurrogatePairs()
     {
@@ -20,6 +24,7 @@ public sealed class MatchResultTransferTests
         }
         Assert.That(result, Is.EqualTo(text));
     }
+    /// <summary>Verify that incomplete conflicting and oversized transfers do not produce a result.</summary>
     [Test]
     public void IncompleteConflictingAndOversizedTransfersDoNotProduceAResult()
     {

@@ -7,12 +7,15 @@ using UnityEngine;
 
 public static class ShopVisualProbe
 {
+    /// <summary>Read the color32.</summary>
     static Color32[] Read(RenderTexture target)
     {
         var previous=RenderTexture.active;RenderTexture.active=target;var image=new Texture2D(target.width,target.height,TextureFormat.RGBA32,false);image.ReadPixels(new Rect(0,0,target.width,target.height),0,0);image.Apply();var pixels=image.GetPixels32();UnityEngine.Object.DestroyImmediate(image);RenderTexture.active=previous;return pixels;
     }
+    /// <summary>Return the difference for shop visual probe.</summary>
     static object Difference(Color32[] before,Color32[] after)
     {int count=0,max=0;for(int i=0;i<before.Length;i++){int d=Math.Abs(before[i].r-after[i].r)+Math.Abs(before[i].g-after[i].g)+Math.Abs(before[i].b-after[i].b);if(d>0)count++;max=Math.Max(max,d);}return new{changedPixels=count,maxRGBDelta=max};}
+    /// <summary>Run the shop visual and save the result.</summary>
     public static async Task<object> Run()
     {
         var ui=UnityEngine.Object.FindAnyObjectByType<ShopScreen>();if(!ui||!Application.isPlaying)throw new Exception("Play Shop first.");

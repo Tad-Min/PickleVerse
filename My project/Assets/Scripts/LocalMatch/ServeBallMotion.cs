@@ -5,6 +5,7 @@ namespace PickleVerse.LocalMatch
     /// <summary>The authored BotMatch hand release, shared by local and host simulation.</summary>
     public static class ServeBallMotion
     {
+        /// <summary>Advance the serve ball motion state.</summary>
         public static void Step(MatchActor actor, ref bool released, ref Vector3 origin,
             ref Vector3 position, ref Vector3 velocity, float dt = 1f / 120f)
         {

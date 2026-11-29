@@ -5,8 +5,10 @@ using Services.Interfaces;
 
 namespace Services.Workers;
 
+/// <summary>Periodically reconciles expired restrictions through the moderation service.</summary>
 public sealed class ModerationExpiryWorker(IServiceScopeFactory scopes, ILogger<ModerationExpiryWorker> logger) : BackgroundService
 {
+    /// <summary>Periodically resolve account restrictions that have reached their expiry.</summary>
     protected override async Task ExecuteAsync(CancellationToken token)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));

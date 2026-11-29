@@ -12,6 +12,7 @@ public static class DanceClipExtraction
     public sealed class Job
     {
         public string source,gender,name;
+        /// <summary>Create the job from the supplied file, gender.</summary>
         public Job(string file,string gender,string name){source=SourceFolder+"/"+file+".glb";this.gender=gender;this.name=name;}
         public string Model=>"Assets/LocalMatchContent/Models/"+(gender=="female"?"Female":"Male")+".glb";
         public string Local=>"Assets/LocalMatchContent/Clips/"+gender+"/PKV_"+name+".anim";
@@ -22,13 +23,19 @@ public static class DanceClipExtraction
         new Job("đồng_ý_vỗ_tay","female","Dance_Clap"),new Job("nhảy_boom","female","Dance_Boom"),new Job("nhảy_suốt_đêm","female","Dance_AllNight")
     };
     static readonly string[] Axis={"x","y","z","w"};
+    /// <summary>Compute the path for the supplied bone.</summary>
     static string PathOf(Transform bone,Transform root)=>AnimationUtility.CalculateTransformPath(bone,root);
+    /// <summary>Return the binding for dance clip extraction.</summary>
     static EditorCurveBinding Binding(string path,string property)=>EditorCurveBinding.FloatCurve(path,typeof(Transform),property);
+    /// <summary>Read the rotation.</summary>
     static Quaternion ReadRotation(AnimationCurve[] curves,int key,bool incoming=false,bool outgoing=false)
     {var v=curves.Select(c=>incoming?c.keys[key].inTangent:outgoing?c.keys[key].outTangent:c.keys[key].value).ToArray();return new Quaternion(v[0],v[1],v[2],v[3]);}
+    /// <summary>Return the component for dance clip extraction.</summary>
     static float Component(Quaternion q,int index)=>index==0?q.x:index==1?q.y:index==2?q.z:q.w;
+    /// <summary>Return the component for dance clip extraction.</summary>
     static float Component(Vector3 v,int index)=>index==0?v.x:index==1?v.y:v.z;
 
+    /// <summary>Run the dance clip extraction.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first.");
@@ -92,8 +99,10 @@ public static class DanceClipExtraction
         }
         AssetDatabase.SaveAssets();var report=new{created=12,rows};File.WriteAllText("../UnityWork/DanceImport/extraction.json",Newtonsoft.Json.JsonConvert.SerializeObject(report,Newtonsoft.Json.Formatting.Indented));return report;
     }
+    /// <summary>Set the constant.</summary>
     static void SetConstant(AnimationClip clip,string path,string property,float value,float duration)
     {AnimationUtility.SetEditorCurve(clip,Binding(path,property),new AnimationCurve(new Keyframe(0,value),new Keyframe(duration,value)));}
+    /// <summary>Write the result to disk for dance clip extraction.</summary>
     static void Archive(string path,GameObject model,AnimationClip clip)
     {
         string output="../UnityWork/DanceImport/SourceMotion/"+Path.GetFileNameWithoutExtension(path)+".json";if(File.Exists(output))return;
@@ -102,6 +111,7 @@ public static class DanceClipExtraction
         var rest=model.GetComponentsInChildren<Transform>(true).Where(t=>t!=model.transform).Select(t=>new{path=PathOf(t,model.transform),position=new[]{t.localPosition.x,t.localPosition.y,t.localPosition.z},rotation=new[]{t.localRotation.x,t.localRotation.y,t.localRotation.z,t.localRotation.w}}).ToArray();
         File.WriteAllText(output,Newtonsoft.Json.JsonConvert.SerializeObject(new{source=path,hash,clip.length,clip.frameRate,curves,rest}));
     }
+    /// <summary>Validate the dance clip extraction and save the result.</summary>
     public static object Validate()
     {
         var reports=new List<object>();
@@ -137,6 +147,7 @@ public static class DanceClipExtraction
         }
         var report=new{passed=true,files=12,reports};File.WriteAllText("../UnityWork/DanceImport/validation.json",Newtonsoft.Json.JsonConvert.SerializeObject(report,Newtonsoft.Json.Formatting.Indented));return report;
     }
+    /// <summary>Delete the sources.</summary>
     public static object DeleteSources()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first.");Validate();

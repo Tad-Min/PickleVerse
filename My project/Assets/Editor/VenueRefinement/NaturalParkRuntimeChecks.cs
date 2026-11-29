@@ -14,6 +14,7 @@ public static class NaturalParkRuntimeChecks
 {
     static readonly string Work=Path.GetFullPath("../BlenderWork/NaturalPark20261026");
     static Task task;
+    /// <summary>Create the empty natural park runtime checks used when there is no saved data.</summary>
     static async Task Empty()
     {
         // The sign-in screen otherwise redirects an empty Play session to Menu.
@@ -26,21 +27,25 @@ public static class NaturalParkRuntimeChecks
         foreach(var scene in old){var op=SceneManager.UnloadSceneAsync(scene);while(op!=null&&!op.isDone)await Task.Yield();}
         await Task.Delay(250);
     }
+    /// <summary>Return the profile for natural park runtime checks.</summary>
     public static string Profile()
     {
         if(!Application.isPlaying)throw new Exception("Play mode required");
         task=ProfileRun();return "Preparing isolated four-actor render profile";
     }
+    /// <summary>Process profile run and write the result to disk.</summary>
     static async Task ProfileRun()
     {
         try{await Empty();File.WriteAllText(Work+"/profile-fixture.json",JsonConvert.SerializeObject(new{scene=SceneManager.GetActiveScene().name,sceneRoots=SceneManager.GetActiveScene().GetRootGameObjects().Length,source="Shared current venue prefabs; sign-in UI removed in temporary fixture"},Formatting.Indented));VenueRefinementRenderProbe.Start("natural-isolated-after");}
         catch(Exception e){File.WriteAllText(Work+"/profile-error.txt",e.ToString());}
     }
+    /// <summary>Return the wind and closeup for natural park runtime checks.</summary>
     public static string WindAndCloseup()
     {
         if(!Application.isPlaying)throw new Exception("Play mode required");
         task=WindRun();return "Testing actual GPU wind and close vegetation rendering";
     }
+    /// <summary>Render the camera.</summary>
     static Texture2D Render(Camera c)
     {
         var target=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
@@ -48,12 +53,14 @@ public static class NaturalParkRuntimeChecks
         try{c.targetTexture=target;c.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,960,540),0,0);image.Apply();return image;}
         finally{c.targetTexture=old;RenderTexture.active=active;RenderTexture.ReleaseTemporary(target);}
     }
+    /// <summary>Return the difference for natural park runtime checks.</summary>
     static long Difference(Texture2D a,Texture2D b)
     {
         var x=a.GetPixels32();var y=b.GetPixels32();long total=0;
         for(int i=0;i<x.Length;i++)total+=Math.Abs(x[i].r-y[i].r)+Math.Abs(x[i].g-y[i].g)+Math.Abs(x[i].b-y[i].b);
         return total;
     }
+    /// <summary>Process wind run and resolve its Unity component references.</summary>
     static async Task WindRun()
     {
         var checks=new List<object>();var perf=new List<object>();var created=new List<UnityEngine.Object>();var errors=new List<string>();

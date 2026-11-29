@@ -8,17 +8,20 @@ namespace PickleVerse.Shop
     {
         public PaddleAppearance appearance;
         IPlayerEconomy economy; int generation;
+        /// <summary>Activate the equipped paddle when Unity enables the component and refresh the now.</summary>
         void OnEnable()
         {
             economy = PlayerEconomy.Service;
             economy.Changed += Refresh;
             RefreshNow();
         }
+        /// <summary>Refresh the equipped paddle state.</summary>
         void Refresh(PlayerEconomyState state)
         {
             if (appearance)
                 appearance.Apply(state.equippedPaddle);
         }
+        /// <summary>Deactivate the equipped paddle when Unity disables the component and update the changed.</summary>
         void OnDisable()
         {
             generation++;
@@ -26,6 +29,7 @@ namespace PickleVerse.Shop
                 economy.Changed -= Refresh;
             economy = null;
         }
+        /// <summary>Attach the paddle.</summary>
         public static EquippedPaddle Attach(GameObject paddle)
         {
             var binding = paddle.GetComponent<EquippedPaddle>();
@@ -40,6 +44,7 @@ namespace PickleVerse.Shop
             binding.RefreshNow();
             return binding;
         }
+        /// <summary>Refresh the now.</summary>
         async void RefreshNow()
         {
             int run = ++generation;

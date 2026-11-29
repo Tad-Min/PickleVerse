@@ -12,6 +12,7 @@ namespace PickleVerse.LocalMatch
         readonly Quaternion[] fromRotations, legRotations, legFromRotations;
         float elapsed, duration, legElapsed, legDuration;
         bool blending, legBlending;
+        /// <summary>Create the actor pose mixer from the supplied hierarchy.</summary>
         public ActorPoseMixer(Transform[] hierarchy)
         {
             bones = Array.FindAll(hierarchy, t => t.name.StartsWith("mixamorig:", StringComparison.Ordinal));
@@ -27,6 +28,7 @@ namespace PickleVerse.LocalMatch
             legFromPositions = new Vector3[legs.Length];
             legFromRotations = new Quaternion[legs.Length];
         }
+        /// <summary>Begin the actor pose mixer.</summary>
         public void Begin(float seconds)
         {
             for (int i = 0; i < bones.Length; i++)
@@ -38,10 +40,12 @@ namespace PickleVerse.LocalMatch
             duration = seconds;
             blending = true;
         }
+        /// <summary>Reset the actor pose mixer state.</summary>
         public void Reset()
         {
             blending = legBlending = false;
         }
+        /// <summary>Begin the legs.</summary>
         public void BeginLegs(float seconds)
         {
             // A turn can happen during a strike, when the full-body clip stays the
@@ -55,6 +59,7 @@ namespace PickleVerse.LocalMatch
             legDuration = seconds;
             legBlending = true;
         }
+        /// <summary>Capture the legs.</summary>
         public void CaptureLegs(float dt = 0)
         {
             legElapsed += dt;
@@ -67,11 +72,13 @@ namespace PickleVerse.LocalMatch
             if (legElapsed >= legDuration)
                 legBlending = false;
         }
+        /// <summary>Rotate the gait.</summary>
         public void TurnGait(Vector3 up, float yaw)
         {
             if (hips && yaw != 0f)
                 hips.rotation = Quaternion.AngleAxis(yaw, up) * hips.rotation;
         }
+        /// <summary>Apply the legs.</summary>
         public void ApplyLegs(float weight)
         {
             Quaternion upper = spine ? spine.rotation : Quaternion.identity;
@@ -84,6 +91,7 @@ namespace PickleVerse.LocalMatch
             if (spine)
                 spine.rotation = upper;
         }
+        /// <summary>Blend the actor pose mixer.</summary>
         public void Blend(float dt)
         {
             if (!blending)

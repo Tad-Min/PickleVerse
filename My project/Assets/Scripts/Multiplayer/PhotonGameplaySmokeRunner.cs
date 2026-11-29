@@ -17,6 +17,7 @@ namespace PickleVerse.Multiplayer
     public sealed class PhotonGameplaySmokeRunner : MonoBehaviour
     {
         public static Dictionary<string, object> Report { get; private set; }
+        /// <summary>Start the Photon gameplay smoke runner.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -28,6 +29,7 @@ namespace PickleVerse.Multiplayer
             int holdSeconds = hold >= 0 && hold + 1 < args.Length && int.TryParse(args[hold + 1], out int seconds) ? Math.Max(0, seconds) : 0;
             StartCheck(args[i + 1], args[i + 2], args[i + 3], args[i + 4] == "host", Array.IndexOf(args, "-pkvPublicSearch") >= 0, Array.IndexOf(args, "-pkvDoubles") >= 0, Array.IndexOf(args, "-pkvPartyPair") >= 0, Array.IndexOf(args, "-pkvPartyFollower") >= 0, Array.IndexOf(args, "-pkvReconnectCheck") >= 0, Array.IndexOf(args, "-pkvServerLossCheck") >= 0, holdSeconds);
         }
+        /// <summary>Start the check.</summary>
         public static void StartCheck(string fixturePath, string reportPath, string roomPath, bool host, bool publicSearch = false, bool doubles = false, bool pair = false, bool follower = false, bool reconnectCheck = false, bool serverLoss = false, int holdSeconds = 0)
         {
             if (!Application.isEditor && !Debug.isDebugBuild)
@@ -36,6 +38,7 @@ namespace PickleVerse.Multiplayer
             DontDestroyOnLoad(go);
             _ = go.AddComponent<PhotonGameplaySmokeRunner>().Run(fixturePath, reportPath, roomPath, host, publicSearch, doubles, pair, follower, reconnectCheck, serverLoss, holdSeconds);
         }
+        /// <summary>Run the fixture path.</summary>
         async Task Run(string fixturePath, string reportPath, string roomPath, bool host, bool publicSearch, bool doubles, bool pair, bool follower, bool reconnectCheck, bool serverLoss, int holdSeconds)
         {
             Report = new Dictionary<string, object> { { "host", host }, { "publicSearch", publicSearch }, { "doubles", doubles }, { "passed", false }, { "stage", "login" } };
@@ -43,11 +46,13 @@ namespace PickleVerse.Multiplayer
             Application.LogCallback countException = (message, stack, type) => { if (type == LogType.Exception) runtimeExceptions++; };
             Application.logMessageReceived += countException;
             Application.runInBackground = true;
+            // Stage the Photon gameplay smoke runner.
             void Stage(string name)
             {
                 Report["stage"] = name;
                 Write();
             }
+            // Write the Photon gameplay smoke runner and write the result to disk.
             void Write()
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
@@ -250,6 +255,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Move the UI.</summary>
         static async Task Move(MultiplayerCourtUI ui, Vector2 axes, PickleVerse.Settings.GameAction action)
         {
             if (ui)

@@ -11,6 +11,7 @@ public sealed class OnlineSocialService : IOnlineSocialService
     private readonly LeaderboardCache leaderboard;
     private readonly LobbyRepository? lobby;
 
+    /// <summary>Builds the player social directory and applies relationship changes.</summary>
     public OnlineSocialService(IUnitOfWork unitOfWork, LeaderboardCache leaderboard, LobbyRepository? lobby = null)
     {
         _unitOfWork = unitOfWork;
@@ -18,6 +19,7 @@ public sealed class OnlineSocialService : IOnlineSocialService
         this.lobby = lobby;
     }
 
+    /// <summary>Read the requested social view with pagination and optional search.</summary>
     public async Task<OnlineSocialPage> Read(Guid self, string view, string? query, int offset)
     {
         if (view is not ("friends" or "directory" or "leaderboard" or "blocked"))
@@ -29,6 +31,7 @@ public sealed class OnlineSocialService : IOnlineSocialService
         catch (Exception error) when (view == "leaderboard" && PersistenceErrors.IsCacheUnavailable(error))
         { return await _unitOfWork.Game.SocialPage(self, view, query, offset); }
     }
+    /// <summary>Apply a social action and return the updated social state.</summary>
     public async Task Act(Guid self, SocialActionRequest input)
     {
         Guid target = input.PlayerId;

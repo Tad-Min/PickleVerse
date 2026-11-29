@@ -14,6 +14,7 @@ namespace PickleVerse.Tests.FrontEnd
     {
         const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
 
+        /// <summary>Verify behavior for score columns render every player name in the match detail score.</summary>
         [TestCase(1, -1)]
         [TestCase(1, 1)]
         [TestCase(2, -1)]

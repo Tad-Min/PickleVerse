@@ -8,7 +8,8 @@ using PickleVerse.LocalMatch;
 
 public static class CollectionVisualProbe
 {
-    sealed class Memory:IEconomyStorage{public string json;public string Read()=>json;public void Write(string value){json=value;}}
+    sealed class Memory:IEconomyStorage{public string json;/* Read the memory. */ public string Read()=>json;/* Write the memory. */ public void Write(string value){json=value;}}
+    /// <summary>Capture the collection visual and save the result.</summary>
     static void Capture(Camera camera,string name,int width=1280,int height=720)
     {
         var old=camera.targetTexture;float aspect=camera.aspect;var active=RenderTexture.active;
@@ -18,6 +19,7 @@ public static class CollectionVisualProbe
         Directory.CreateDirectory("../UnityWork/Collection/Images");File.WriteAllBytes("../UnityWork/Collection/Images/"+name+".png",tex.EncodeToPNG());
         camera.targetTexture=old;camera.aspect=aspect;RenderTexture.active=active;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.Destroy(tex);
     }
+    /// <summary>Run the collection visual.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");var real=PlayerEconomy.Service;

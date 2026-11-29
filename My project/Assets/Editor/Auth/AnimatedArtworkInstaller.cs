@@ -19,6 +19,7 @@ namespace PickleVerse.EditorTools
             "01  /  BỨT PHÁ TRÊN SÂN", "02  /  ĐÓN BÓNG. TỎA SÁNG.",
             "03  /  SÂN ĐẤU CỦA BẠN", "04  /  SẴN SÀNG CHO CÚ ĐÁNH TIẾP THEO"
         };
+        /// <summary>Configure the imports.</summary>
         public static void ConfigureImports()
         {
             foreach (var prefix in new[] { Login }.Concat(Enumerable.Range(1, 4).Select(i => Loading + i)))
@@ -40,6 +41,7 @@ namespace PickleVerse.EditorTools
                 video.SaveAndReimport();
             }
         }
+        /// <summary>Configure the login.</summary>
         public static void ConfigureLogin(RawImage image)
         {
             var motion = image.GetComponent<CinematicArtwork>();
@@ -47,8 +49,11 @@ namespace PickleVerse.EditorTools
             motion.clip = Movie(Login); motion.poster = Poster(Login); motion.playOnEnable = true;
             image.texture = motion.poster;
         }
+        /// <summary>Calculate the movie from the supplied state.</summary>
         static VideoClip Movie(string prefix) => AssetDatabase.LoadAssetAtPath<VideoClip>(prefix + ".mp4");
+        /// <summary>Calculate the poster from the supplied state.</summary>
         static Texture2D Poster(string prefix) => AssetDatabase.LoadAssetAtPath<Texture2D>(prefix + ".jpg");
+        /// <summary>Install the animated artwork installer and resolve its Unity component references.</summary>
         public static object Install()
         {
             if (Application.isPlaying) throw new InvalidOperationException("Stop Play before installing artwork.");

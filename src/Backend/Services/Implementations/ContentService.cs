@@ -10,18 +10,20 @@ using Services.Interfaces;
 namespace Services.Implementations;
 
 /// <summary>
-/// Quản trị nội dung luyện tập. Bài học là nhóm; mỗi bài học chứa nhiều bài tập (Drill).
-/// Bài tập là đơn vị người chơi luyện và mang toàn bộ cấu hình (TrainingDrill).
-/// Xuất bản theo từng bài học: mọi bài tập đang soạn của bài học được áp dụng cùng lúc.
+/// Manages training content as lessons that group related drills.
+/// A drill is the unit players practice and contains its complete TrainingDrill configuration.
+/// Publishing applies all draft drills in the lesson together.
 /// </summary>
 public sealed class ContentService(IUnitOfWork unit) : IContentService
 {
+    /// <summary>List the available versions of the technique references.</summary>
     public async Task<List<TechniqueReferenceDto>> References()
     {
         var versions=await unit.Game.ReferenceVersions();
         foreach(var version in versions)version.Parameters=GameJson.Read<TrainingReferenceData>((await unit.Game.Reference(version.ReferenceId))!.Data);
         return versions;
     }
+    /// <summary>Add a new reference version for a technique.</summary>
     public async Task<TechniqueReferenceDto> CreateReference(int technique,CreateTechniqueReference request)
     {
         var data=request.Parameters;
@@ -37,10 +39,14 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         unit.Game.AddReference(row);await unit.SaveChangesAsync();await tx.CommitAsync();
         return (await References()).Single(x=>x.ReferenceId==row.ReferenceId);
     }
+    /// <summary>Create a bad-request error for invalid training content input.</summary>
     static AppException Bad(string text) => new(text, HttpStatusCode.BadRequest);
+    /// <summary>Create the not-found error for an unknown lesson.</summary>
     static AppException Missing() => new("Không tìm thấy bài học.", HttpStatusCode.NotFound);
+    /// <summary>Create the not-found error for a drill absent from the specified lesson.</summary>
     static AppException MissingDrill() => new("Không tìm thấy bài tập trong bài học.", HttpStatusCode.NotFound);
 
+    /// <summary>Map a lesson-drill link to its published and draft administration data.</summary>
     static AdminDrillContent DrillView(Lessondrill link)
     {
         var drill = link.Drill;
@@ -49,13 +55,17 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         return new AdminDrillContent { DrillId = drill.Drillid, Code = drill.Code!, Order = link.SortOrder, Draft = draft, Published = published,
             HasChanges = published == null || GameJson.Write(draft) != GameJson.Write(published) };
     }
+    /// <summary>Build the editable lesson view with its drill list and version.</summary>
     static AdminLessonContent View(Lesson lesson, IEnumerable<Lessondrill> links) => new() { LessonId = lesson.Lessonid, Code = lesson.Code!,
         Name = lesson.Lessonname, Description = lesson.Description, Status = lesson.PublishStatus, Version = lesson.ContentVersion, Order = lesson.SortOrder,
         Drills = links.OrderBy(l => l.SortOrder).ThenBy(l => l.Drillid).Select(DrillView).ToList() };
 
+    /// <summary>List the training lessons and their drill links for administration.</summary>
     public async Task<List<AdminLessonContent>> Lessons() => (await unit.Game.ContentLessons()).Select(l => View(l, l.Lessondrills)).ToList();
+    /// <summary>Find the editable training lesson by its identifier.</summary>
     public async Task<AdminLessonContent> Get(int lessonId) => (await Lessons()).SingleOrDefault(l => l.LessonId == lessonId) ?? throw Missing();
 
+    /// <summary>Create a training lesson draft and return its identifier.</summary>
     public async Task<int> CreateLesson(CreateLessonRequest request)
     {
         if (!Regex.IsMatch(request.Code ?? "", "^[a-z][a-z0-9-]{1,49}$")) throw Bad("Mã bài học chỉ gồm chữ thường, số và dấu gạch ngang.");
@@ -69,6 +79,7 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         await unit.SaveChangesAsync(); await tx.CommitAsync(); return lesson.Lessonid;
     }
 
+    /// <summary>Save lesson metadata using the supplied version to detect a concurrent edit.</summary>
     public async Task<AdminLessonContent> SaveLesson(int lessonId, SaveLessonRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 254 || (request.Description ?? "").Length > 254) throw Bad("Tên hoặc mô tả bài học không hợp lệ.");
@@ -80,6 +91,7 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         return View(lesson, await unit.Game.ContentDrills(lessonId));
     }
 
+    /// <summary>Add a drill to the training content and retain its position in the lesson.</summary>
     public async Task<AdminLessonContent> AddDrill(int lessonId, SaveDrillRequest request)
     {
         var config = request.Config;
@@ -100,6 +112,7 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         return View(lesson, await unit.Game.ContentDrills(lessonId));
     }
 
+    /// <summary>Update the configuration and presentation of a training drill.</summary>
     public async Task<AdminLessonContent> SaveDrill(int lessonId, int drillId, SaveDrillRequest request)
     {
         await using var tx = await unit.Game.BeginTransactionAsync();
@@ -114,6 +127,7 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         return View(lesson, links);
     }
 
+    /// <summary>Remove a drill when its existing player data allows deletion.</summary>
     public async Task<AdminLessonContent> DeleteDrill(int lessonId, int drillId, long expectedVersion)
     {
         await using var tx = await unit.Game.BeginTransactionAsync();
@@ -135,6 +149,7 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         return View(lesson, links.Where(l => l.Drillid != drillId));
     }
 
+    /// <summary>Publish or withdraw a lesson and update its catalog version.</summary>
     public async Task<AdminLessonContent> Publish(int lessonId, ContentVersionRequest request, bool publish)
     {
         await using var tx = await unit.Game.BeginTransactionAsync();
@@ -180,10 +195,12 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         return View(lesson, links);
     }
 
+    /// <summary>Check that the requested edit version matches the current lesson version.</summary>
     static void Expected(Lesson lesson, long version)
     {
         if (lesson.ContentVersion != version) throw new AppException("Nội dung đã thay đổi. Hãy tải lại trước khi lưu.", HttpStatusCode.Conflict);
     }
+    /// <summary>Validate the editable fields and rules of a training drill.</summary>
     public static void Basic(TrainingDrill d)
     {
         if (string.IsNullOrWhiteSpace(d.id) || string.IsNullOrWhiteSpace(d.title) || d.title.Length > 254 || string.IsNullOrWhiteSpace(d.explanation)
@@ -200,9 +217,11 @@ public sealed class ContentService(IUnitOfWork unit) : IContentService
         if (d.masks.Any(m => !masks.Contains(m))) throw Bad("Tổ hợp điều khiển không khớp mẫu kỹ thuật.");
         if (d.alternateTargets && d.skill != TrainingSkill.Serve) throw Bad("Luân phiên ô giao chỉ áp dụng cho bài giao bóng.");
     }
+    /// <summary>Validate drill prerequisites and reject missing references or dependency cycles.</summary>
     public static void ValidateGraph(TrainingDrill[] drills)
     {
         var all = drills.ToDictionary(d => d.id); var visiting = new HashSet<string>(); var visited = new HashSet<string>();
+        // Visit each prerequisite in the drill graph while checking for a dependency cycle.
         void Visit(string id)
         {
             if (visited.Contains(id)) return;

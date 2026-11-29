@@ -27,11 +27,13 @@ namespace PickleVerse.LocalMatch
         float reaction, cooldown;
         int stroke = -1;
         float simulationTime;
+        /// <summary>Initialize the match.</summary>
         public void Initialize(BotMatch match, int elo)
         {
             Match = match;
             Initialize(new LocalAdaptiveBotContext(match), elo, ProgressionRuntime.Instance?.Snapshot?.catalog?.botPolicy ?? new BotPolicy(), 731);
         }
+        /// <summary>Initialize the context.</summary>
         public void Initialize(IAdaptiveBotContext context, int elo, BotPolicy policy, int seed)
         {
             Context = context;
@@ -54,6 +56,7 @@ namespace PickleVerse.LocalMatch
             agent = null;
 #endif
         }
+        /// <summary>Advance the bh tree bot state.</summary>
         public void Step(float dt, out Vector2 move, out bool run)
         {
             Move = Vector2.zero;
@@ -75,6 +78,7 @@ namespace PickleVerse.LocalMatch
             move = Move;
             run = Run;
         }
+        /// <summary>Advance the decisions.</summary>
         void StepDecisions()
         {
             // Match the priority in the Bot Behavior selector, using the same actions.
@@ -83,6 +87,7 @@ namespace PickleVerse.LocalMatch
                 return;
             Recover();
         }
+        /// <summary>Advance the graph.</summary>
         void StepGraph()
         {
             agent.SetVariableValue("BallPosition", Context.BallPosition);
@@ -106,6 +111,7 @@ namespace PickleVerse.LocalMatch
                 agent.Graph.Tick();
             agent.SetVariableValue("Branch", Branch);
         }
+        /// <summary>Wait for the bh tree bot.</summary>
         public bool Wait()
         {
             if (Active)
@@ -113,6 +119,7 @@ namespace PickleVerse.LocalMatch
             Branch = "Chờ";
             return true;
         }
+        /// <summary>Check the serve condition for the bh tree bot.</summary>
         public bool Serve()
         {
             if (!Context.Serving)
@@ -122,6 +129,7 @@ namespace PickleVerse.LocalMatch
                 Context.RequestShot(new ShotIntent(ShotKind.Serve, Tier == 2, false));
             return true;
         }
+        /// <summary>Check the shot condition for the kind.</summary>
         public bool Shot(ShotKind kind)
         {
             if (!Incoming)
@@ -176,12 +184,14 @@ namespace PickleVerse.LocalMatch
                     cooldown = intent.Duration;
             return true;
         }
+        /// <summary>Recover the bh tree bot.</summary>
         public bool Recover()
         {
             Branch = "Hồi vị";
             MoveTo(new Vector3(Context.RecoveryX, 0, Actor.end * (Context.Stroke <= 2 && Context.Server == Actor.playerId ? 6.4f : 3.05f)), false);
             return true;
         }
+        /// <summary>Move the to.</summary>
         void MoveTo(Vector3 target, bool incoming)
         {
             var d = target - Actor.transform.position;
@@ -194,6 +204,7 @@ namespace PickleVerse.LocalMatch
         }
         readonly System.Collections.Generic.Dictionary<string, Prediction> predictions = new System.Collections.Generic.Dictionary<string, Prediction>();
         struct Prediction { public bool valid; public Vector3 point; public float delay; }
+        /// <summary>Predict the contact.</summary>
         bool PredictContact(bool bounce, out Vector3 point, out float delay, float height, bool beforeBounce)
         {
             string key = (bounce ? "b" : "a") + (beforeBounce ? "v" : "n") + height.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
@@ -205,6 +216,7 @@ namespace PickleVerse.LocalMatch
             point = prediction.point; delay = prediction.delay;
             return prediction.valid;
         }
+        /// <summary>Reset the point.</summary>
         public void ResetPoint()
         {
             reaction = cooldown = 0;
@@ -213,6 +225,7 @@ namespace PickleVerse.LocalMatch
             Run = false;
             agent?.Graph?.End();
         }
+        /// <summary>Clean up the bh tree bot when Unity destroys the component.</summary>
         void OnDestroy()
         {
             agent?.Graph?.End();

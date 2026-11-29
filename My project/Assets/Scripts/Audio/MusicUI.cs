@@ -40,6 +40,7 @@ namespace PickleVerse.Audio
         RectTransform playerContent;
         Camera suspendedCamera;
         bool suspendedCameraWasEnabled;
+        /// <summary>Initialize the music UI when Unity loads the component and update object visibility.</summary>
         void Awake()
         {
             panel.SetActive(false);
@@ -90,6 +91,7 @@ namespace PickleVerse.Audio
         }
         // Every track of the library is NoCopyrightSounds music: mark the player as such in its top-right
         // corner, next to the close button (same band as the button, prefab anchors .865–.95 / .916–.972).
+        /// <summary>Add the ncs badge.</summary>
         void AddNcsBadge()
         {
             var parent = closeButton ? closeButton.transform.parent : panel.transform;
@@ -122,6 +124,7 @@ namespace PickleVerse.Audio
             text.color = new Color(.56f, .91f, .85f, 1);
             text.raycastTarget = false;
         }
+        /// <summary>Bind the music player.</summary>
         public void Bind(MusicPlayer value)
         {
             AddNcsBadge();
@@ -138,6 +141,7 @@ namespace PickleVerse.Audio
             }
             Refresh();
         }
+        /// <summary>Apply the scene.</summary>
         public void ApplyScene(string name)
         {
             if (scene != name)
@@ -154,6 +158,7 @@ namespace PickleVerse.Audio
             if (name == "Menu")
                 MenuLayoutRequested?.Invoke(this);
         }
+        /// <summary>Open the music UI and update object visibility.</summary>
         public void Open()
         {
             if (IsOpen)
@@ -178,6 +183,7 @@ namespace PickleVerse.Audio
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(playButton.gameObject);
         }
+        /// <summary>Close the music UI and update object visibility.</summary>
         public void Close()
         {
             if (panel)
@@ -194,6 +200,7 @@ namespace PickleVerse.Audio
                 EventSystem.current.SetSelectedGameObject(previousSelection);
             previousSelection = null;
         }
+        /// <summary>Refresh the music UI state.</summary>
         void Refresh()
         {
             if (player == null || player.Track == null)
@@ -228,6 +235,7 @@ namespace PickleVerse.Audio
                 rows[i].Select(i == player.CurrentIndex, !player.UserPaused && !player.Loading);
             previousSeconds = -1;
         }
+        /// <summary>Fit the record.</summary>
         public void FitRecord()
         {
             if (player?.Track?.disc == null || discTransform.parent is not RectTransform holder)
@@ -247,6 +255,7 @@ namespace PickleVerse.Audio
             discTransform.anchorMax = discTransform.anchorMin + span;
             discTransform.offsetMin = discTransform.offsetMax = Vector2.zero;
         }
+        /// <summary>Update the music UI once per rendered frame and bind the camera.</summary>
         void Update()
         {
             if (player == null)
@@ -296,6 +305,7 @@ namespace PickleVerse.Audio
             }
             progress.SetValueWithoutNotify(player.Duration > 0 ? player.Position / player.Duration : 0);
         }
+        /// <summary>Show the music widget and enable its input only when the current scene and modal state permit it.</summary>
         void Visibility()
         {
             bool visible = player != null && player.Allowed && MusicScenePolicy.ShowsWidget(scene) && !SettingsOverlay.IsOpen && !SettingsOverlay.Loading && (!FrontEndModalInput.IsOpen || FrontEndModalInput.IsOwnedBy(this));
@@ -306,6 +316,7 @@ namespace PickleVerse.Audio
             if (raycaster && raycaster.enabled != visible)
                 raycaster.enabled = visible;
         }
+        /// <summary>Bind the camera.</summary>
         void BindCamera()
         {
             // Front-end text and disc artwork stay at display resolution when the 3D lobby scales.
@@ -315,6 +326,7 @@ namespace PickleVerse.Audio
                 canvas.worldCamera = null;
             }
         }
+        /// <summary>Apply the safe area.</summary>
         void ApplySafeArea()
         {
             var resolution = new Vector2(Screen.width, Screen.height);
@@ -333,11 +345,13 @@ namespace PickleVerse.Audio
                 playerContent.offsetMin = playerContent.offsetMax = Vector2.zero;
             }
         }
+        /// <summary>Return the time text for music UI.</summary>
         static string TimeText(float value)
         {
             int seconds = Mathf.Max(0, (int)value);
             return (seconds / 60) + ":" + (seconds % 60).ToString("00");
         }
+        /// <summary>Clean up the music UI when Unity destroys the component and update the changed.</summary>
         void OnDestroy()
         {
             Close();

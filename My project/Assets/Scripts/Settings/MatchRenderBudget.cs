@@ -11,6 +11,7 @@ namespace PickleVerse.Settings
         // Zero preserves the match budget. Guided practice can prefer a higher
         // presentation rate without changing the user's saved graphics settings.
         public int preferredFrameRate;
+        /// <summary>Configure the practice.</summary>
         public static void ConfigurePractice(GameObject host)
         {
             var budget = host.GetComponent<MatchRenderBudget>();
@@ -25,6 +26,7 @@ namespace PickleVerse.Settings
         int count, index, fastChecks;
         double nextCheck;
         Camera renderCamera;
+        /// <summary>Display the scale.</summary>
         float DisplayScale()
         {
             if (!renderCamera)
@@ -34,6 +36,7 @@ namespace PickleVerse.Settings
                 return MobileRenderPolicy.ScaleCeiling(width, height);
             return Mathf.Min(1, Mathf.Sqrt(1920f * 1080 / Mathf.Max(1, (float)width * height)));
         }
+        /// <summary>Activate the match render budget when Unity enables the component and update the count.</summary>
         void OnEnable()
         {
             count = index = fastChecks = 0;
@@ -41,6 +44,7 @@ namespace PickleVerse.Settings
             nextCheck = Time.realtimeSinceStartupAsDouble + 1;
             SettingsRuntime.SetPresentationScale(this, Scale, 2);
         }
+        /// <summary>Update the match render budget once per rendered frame and update the count.</summary>
         void Update()
         {
             samples[index] = Time.unscaledDeltaTime * 1000;
@@ -84,6 +88,7 @@ namespace PickleVerse.Settings
             Scale = next;
             SettingsRuntime.SetPresentationScale(this, Scale, 2);
         }
+        /// <summary>Deactivate the match render budget when Unity disables the component.</summary>
         void OnDisable()
         {
             SettingsRuntime.ReleasePresentationScale(this);

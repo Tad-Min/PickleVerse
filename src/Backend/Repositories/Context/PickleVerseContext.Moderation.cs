@@ -8,6 +8,7 @@ public partial class PickleVerseContext
 {
     public DbSet<UserSanction> UserSanctions => Set<UserSanction>();
     public DbSet<SanctionAppeal> SanctionAppeals => Set<SanctionAppeal>();
+    /// <summary>Map sanctions, appeals, and administrative match operations.</summary>
     static void ConfigureModeration(ModelBuilder model)
     {
         var sanctions = model.Entity<UserSanction>();

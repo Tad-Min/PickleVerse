@@ -15,7 +15,9 @@ using UnityEngine.UI;
 public static class TrainingReturnValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the training return.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string scene)
     {
         float limit=Time.realtimeSinceStartup+20;
@@ -23,8 +25,10 @@ public static class TrainingReturnValidation
         {if(Time.realtimeSinceStartup>limit)throw new Exception("Navigation timeout "+scene);await Task.Delay(30);}
         await Task.Delay(400);
     }
+    /// <summary>Click the training return validation.</summary>
     static void Click(Button b)
     {ExecuteEvents.Execute(b.gameObject,new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left},ExecuteEvents.pointerClickHandler);}
+    /// <summary>Run the Editor checks for training return and save the result.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();

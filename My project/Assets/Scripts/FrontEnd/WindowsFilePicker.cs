@@ -25,8 +25,10 @@ namespace PickleVerse.FrontEnd
             public IntPtr defaultExtension, customData, hook, templateName, reserved;
             public int reservedValue, flagsEx;
         }
+        /// <summary>Read the open file name.</summary>
         [DllImport("comdlg32.dll", EntryPoint = "GetOpenFileNameW", CharSet = CharSet.Unicode)]
         static extern bool GetOpenFileName(ref OpenFileName dialog);
+        /// <summary>Read the active window.</summary>
         [DllImport("user32.dll")]
         static extern IntPtr GetActiveWindow();
         const int FileMustExist = 0x1000, PathMustExist = 0x800, NoChangeDirectory = 0x8, Explorer = 0x80000;

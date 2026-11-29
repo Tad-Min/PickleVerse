@@ -9,6 +9,7 @@ namespace PickleVerse.LocalMatch
     {
         public float unit;
         public Vector2 joystick, drive, dink, volley, run;
+        /// <summary>Calculate the safe.</summary>
         public static MobileTouchLayout Calculate(Rect safe, float scale, bool leftHanded)
         {
             float u = Mathf.Min(safe.height / 390, safe.width / 700) * Mathf.Clamp(scale, .75f, 1.4f);
@@ -65,6 +66,7 @@ namespace PickleVerse.LocalMatch
         static Texture2D atlas;
         static Sprite[] sprites;
 
+        /// <summary>Install the touch root.</summary>
         public static MobileTouchPad Install(GameObject touchRoot, IMatchTouchShotReceiver receiver)
         {
             if (!touchRoot)
@@ -76,6 +78,7 @@ namespace PickleVerse.LocalMatch
                 pad.Configure(receiver);
             return pad;
         }
+        /// <summary>Configure the receiver.</summary>
         void Configure(IMatchTouchShotReceiver receiver)
         {
             Receiver = receiver;
@@ -176,6 +179,7 @@ namespace PickleVerse.LocalMatch
             dirty = true;
             Layout();
         }
+        /// <summary>Load the art.</summary>
         static void LoadArt()
         {
             if (atlas && sprites != null && sprites[0])
@@ -187,6 +191,7 @@ namespace PickleVerse.LocalMatch
             for (int i = 0; i < 8; i++)
                 sprites[i] = Sprite.Create(atlas, new Rect((i % 4) * 256, 256 - (i / 4) * 256, 256, 256), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
         }
+        /// <summary>Prepare the touch control.</summary>
         void Prepare(TouchControl c, int index, int art)
         {
             c.Pad = this;
@@ -225,6 +230,7 @@ namespace PickleVerse.LocalMatch
             combo.color = new Color(.72f, .86f, 1, .85f);
             combo.rectTransform.anchoredPosition = new Vector2(0, -59);
         }
+        /// <summary>Create the layout RectTransform for mobile touch pad.</summary>
         static RectTransform Rect(string name, Transform parent, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -235,6 +241,7 @@ namespace PickleVerse.LocalMatch
             r.sizeDelta = size;
             return r;
         }
+        /// <summary>Create the text label for mobile touch pad.</summary>
         TMP_Text Label(string name, Transform parent, float size)
         {
             var r = Rect(name, parent, new Vector2(108, 22));
@@ -250,38 +257,45 @@ namespace PickleVerse.LocalMatch
             t.textWrappingMode = TextWrappingModes.NoWrap;
             return t;
         }
+        /// <summary>Activate the mobile touch pad when Unity enables the component and update the changed.</summary>
         void OnEnable()
         {
             GameSettings.Changed += SettingsChanged;
             dirty = true;
         }
+        /// <summary>Deactivate the mobile touch pad when Unity disables the component and update the changed.</summary>
         void OnDisable()
         {
             GameSettings.Changed -= SettingsChanged;
             CancelAll();
             presentation?.Restore();
         }
+        /// <summary>Update the mobile touch pad after the frame's regular updates.</summary>
         void LateUpdate()
         {
             if (configured)
                 presentation?.Poll();
         }
+        /// <summary>Handle application focus changes for the mobile touch pad.</summary>
         void OnApplicationFocus(bool focused)
         {
             if (!focused)
                 CancelAll();
         }
+        /// <summary>Handle application pause or resume for the mobile touch pad.</summary>
         void OnApplicationPause(bool paused)
         {
             if (paused)
                 CancelAll();
         }
+        /// <summary>Handle the settings changed event and update the dirty.</summary>
         void SettingsChanged()
         {
             CancelAll();
             dirty = true;
         }
         bool Blocked => SettingsOverlay.IsOpen || SettingsOverlay.Loading || SceneLoading.IsBlocking;
+        /// <summary>Update the mobile touch pad once per rendered frame and refresh the opacity.</summary>
         void Update()
         {
             if (!configured)
@@ -307,6 +321,7 @@ namespace PickleVerse.LocalMatch
                 RefreshOpacity();
             }
         }
+        /// <summary>Refresh the opacity for mobile touch pad.</summary>
         public void Layout(Rect? safeOverride = null)
         {
             if (!configured || root.rect.width <= 0 || Screen.width <= 0)
@@ -344,6 +359,7 @@ namespace PickleVerse.LocalMatch
                 presentation?.Apply();
             RefreshOpacity();
         }
+        /// <summary>Return the customized for mobile touch pad.</summary>
         Vector2 Customized(Vector2 position, int index, float radius, SettingsData settings, Vector2[] defaults)
         {
             var offset = Vector2.Scale(settings.touchPositions[index] - defaults[index], SafeRect.size);
@@ -353,6 +369,7 @@ namespace PickleVerse.LocalMatch
             float r = radius * Unit;
             return new Vector2(Mathf.Clamp(position.x, SafeRect.xMin + r, SafeRect.xMax - r), Mathf.Clamp(position.y, SafeRect.yMin + r, SafeRect.yMax - r));
         }
+        /// <summary>Position the control.</summary>
         void Position(TouchControl control, Vector2 position, float size)
         {
             var r = (RectTransform)control.transform;
@@ -363,11 +380,13 @@ namespace PickleVerse.LocalMatch
             r.sizeDelta = new Vector2(size, size);
             r.localScale = Vector3.one * Unit;
         }
+        /// <summary>Return the point for mobile touch pad.</summary>
         Vector2 Point(PointerEventData e)
         {
             RectTransformUtility.ScreenPointToLocalPointInRectangle(root, e.position, e.pressEventCamera, out var p);
             return p;
         }
+        /// <summary>Refresh the opacity for mobile touch pad.</summary>
         public void Down(TouchControl control, PointerEventData e)
         {
             if (!configured || Blocked)
@@ -399,6 +418,7 @@ namespace PickleVerse.LocalMatch
             ShowWave();
             RefreshOpacity();
         }
+        /// <summary>Update the tracked pointer position and the touch movement gesture.</summary>
         public void Drag(TouchControl control, PointerEventData e)
         {
             if (Blocked)
@@ -431,6 +451,7 @@ namespace PickleVerse.LocalMatch
             if (before != Gesture.Direction || Mathf.Abs(progress - Gesture.Progress) > .015f)
                 ShowWave();
         }
+        /// <summary>Release the owned resource for mobile touch pad.</summary>
         public void Up(TouchControl control, PointerEventData e, bool cancelled = false)
         {
             if (control.sprint)
@@ -462,6 +483,7 @@ namespace PickleVerse.LocalMatch
             if (commit && valid)
                 Receiver.CommitTouchShot(mask);
         }
+        /// <summary>Show the wave.</summary>
         void ShowWave()
         {
             if (!activeControl)
@@ -490,6 +512,7 @@ namespace PickleVerse.LocalMatch
                 labelBackings[i].gameObject.SetActive(!(serving && i == 0));
             }
         }
+        /// <summary>Refresh the opacity.</summary>
         void RefreshOpacity()
         {
             if (!configured)
@@ -508,6 +531,7 @@ namespace PickleVerse.LocalMatch
             groups[3].alpha = alpha * (!ready || serve ? .3f : Gesture.Active && activeControl != Volley ? .24f : 1);
             groups[4].alpha = runPointer != TouchShotGesture.NoPointer ? 1 : alpha;
         }
+        /// <summary>Cancel the shot.</summary>
         void CancelShot()
         {
             Gesture.Cancel();
@@ -516,6 +540,7 @@ namespace PickleVerse.LocalMatch
                 waveRoot.gameObject.SetActive(false);
             RefreshOpacity();
         }
+        /// <summary>Cancel the all.</summary>
         public void CancelAll()
         {
             CancelShot();
@@ -530,6 +555,7 @@ namespace PickleVerse.LocalMatch
                 Joystick.knob.anchoredPosition = Vector2.zero;
             RefreshOpacity();
         }
+        /// <summary>Check the hit condition for the control.</summary>
         public bool Hit(TouchControl control, Vector2 screenPoint, Camera eventCamera)
         {
             var r = (RectTransform)control.transform;

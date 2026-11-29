@@ -42,7 +42,9 @@ namespace PickleVerse.Progression
         public static bool DeveloperControls => false;
         public static event Action Changed;
         public static event Action Quitting;
+        /// <summary>Create the initial progression state used before a player snapshot has loaded.</summary>
         static PlayerProfile Empty() => new PlayerProfile { id = "", playerName = "Chưa đăng nhập" };
+        /// <summary>Reset the progression runtime state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -52,6 +54,7 @@ namespace PickleVerse.Progression
             MembershipChanged = null;
             Quitting = null;
         }
+        /// <summary>Start the progression runtime.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -59,6 +62,7 @@ namespace PickleVerse.Progression
             var runtime = Instance;
 #endif
         }
+        /// <summary>Initialize the persistent progression runtime and subscribe to account state changes.</summary>
         void Awake()
         {
             if (instance && instance != this)
@@ -75,6 +79,7 @@ namespace PickleVerse.Progression
             account.Changed += OnAccountChanged;
             OnAccountChanged();
         }
+        /// <summary>Handle the account changed callback and close the offline store.</summary>
         void OnAccountChanged()
         {
             RememberOfflineRestriction();
@@ -91,6 +96,7 @@ namespace PickleVerse.Progression
             if (account.IsSignedIn && !account.IsRestricted)
                 loading = LoadSafelyAsync();
         }
+        /// <summary>Load the safely.</summary>
         async Task LoadSafelyAsync()
         {
             int version = account.SessionVersion;
@@ -108,20 +114,24 @@ namespace PickleVerse.Progression
                 Changed?.Invoke();
             }
         }
+        /// <summary>Ensure the ready is initialized for use.</summary>
         public async Task EnsureReadyAsync()
         {
             await loading;
             if (!Ready)
                 await ReloadAsync();
         }
+        /// <summary>Reload the progression runtime.</summary>
         public Task ReloadAsync() => ReloadAsync(default);
 
+        /// <summary>Reload the cancellation.</summary>
         public async Task ReloadAsync(System.Threading.CancellationToken cancellation)
         {
             if (account.IsRestricted) throw new PickleVerse.Services.Api.ApiException(403, "Tài khoản đang bị hạn chế. Hãy xem quyết định hoặc gửi khiếu nại.", "account_restricted");
             var state = await account.SendAuthorizedAsync<OnlineGameSnapshot>("GET", "api/Game/state", cancellation: cancellation);
             ApplySnapshot(state);
         }
+        /// <summary>Replace the local player and inventory view with the latest server snapshot.</summary>
         void ApplySnapshot(OnlineGameSnapshot state)
         {
             if (!this || !account.IsSignedIn)
@@ -152,6 +162,7 @@ namespace PickleVerse.Progression
             Error = null;
             Changed?.Invoke();
         }
+        /// <summary>Submit a game command with the active session and apply the returned snapshot.</summary>
         public async Task<OnlineGameSnapshot> CommandAsync(string action, object request)
         {
             await EnsureReadyAsync();
@@ -160,17 +171,24 @@ namespace PickleVerse.Progression
             ApplySnapshot(state);
             return state;
         }
+        /// <summary>Claim the progression runtime.</summary>
         public Task ClaimAsync(string id) => CommandAsync("claim", new { RequestId = Guid.NewGuid().ToString("N"), Code = id });
+        /// <summary>Start the training.</summary>
         public Task<OnlineGameSnapshot> StartTrainingAsync(string id, bool retry) => StartTrainingResilient(id, retry);
+        /// <summary>Save the training.</summary>
         public Task<OnlineGameSnapshot> SaveTrainingAsync(TrainingAttempt attempt, bool completed, string requestId) =>
             SaveTrainingResilient(attempt, completed, requestId);
+        /// <summary>Start the bot.</summary>
         public Task<OnlineGameSnapshot> StartBotAsync(MatchKind kind, string requestId, int difficulty) =>
             CommandAsync("match/bot/start", new { RequestId = requestId, Kind = kind, Difficulty = difficulty });
+        /// <summary>Finish the bot.</summary>
         public Task<OnlineGameSnapshot> FinishBotAsync(MatchResult result, string requestId) =>
             CommandAsync("match/bot/complete", new { RequestId = requestId, Result = result });
+        /// <summary>Set the tutorial.</summary>
         public Task<OnlineGameSnapshot> SetTutorialAsync(string key, string requestId) => key == "completed"
             ? SaveBasicResilient(OfflineCommandKind.TutorialCompleted, requestId) : key == "skipped"
             ? SaveBasicResilient(OfflineCommandKind.TutorialSkipped, requestId) : throw new ArgumentException("Trạng thái hướng dẫn không hợp lệ.", nameof(key));
+        /// <summary>Refresh the periods.</summary>
         public async void RefreshPeriods()
         {
             try
@@ -185,14 +203,23 @@ namespace PickleVerse.Progression
             }
         }
         // Unported callers cannot award or mutate server-owned state locally.
+        /// <summary>Claim the progression runtime.</summary>
         public bool Claim(string id) => false;
+        /// <summary>Apply the match result.</summary>
         public bool Apply(MatchResult result) => false;
+        /// <summary>Provide the begin match hook without additional work in this progression runtime.</summary>
         public void BeginMatch(MatchResult match) { }
+        /// <summary>Set the name.</summary>
         public void SetName(string name) => throw new InvalidOperationException("Hãy cập nhật tên trong mục Tài khoản.");
+        /// <summary>Reject direct local editing of progression, which is managed by the backend.</summary>
         public void EditLocalPlayer(string name, int elo, long tokenpad, long eliteToken) => throw new InvalidOperationException("Hồ sơ chỉ được cập nhật qua máy chủ.");
+        /// <summary>Switch the player.</summary>
         public void SwitchPlayer(string id, string name) => throw new InvalidOperationException("Hãy đăng xuất và đăng nhập tài khoản khác.");
+        /// <summary>Update the wallet.</summary>
         public void UpdateWallet(Action<PlayerProfile> mutation) => throw new InvalidOperationException("Cửa hàng chưa sẵn sàng.");
+        /// <summary>Provide the save hook without additional work in this progression runtime.</summary>
         public void Save() { }
+        /// <summary>Advance offline synchronization, refresh membership state, and track active play time.</summary>
         void Update()
         {
             TickOfflineSync();
@@ -200,11 +227,13 @@ namespace PickleVerse.Progression
             if (Ready && AppActivityRuntime.Instance)
                 player.activeSeconds = Math.Max(player.activeSeconds, AppActivityRuntime.Instance.Seconds);
         }
+        /// <summary>Finalize the progression runtime before the application exits and update the shutting down.</summary>
         void OnApplicationQuit()
         {
             Quitting?.Invoke();
             shuttingDown = true;
         }
+        /// <summary>Close the offline store, detach account notifications, and release progression runtime state.</summary>
         void OnDestroy()
         {
             if (instance != this)
@@ -217,6 +246,7 @@ namespace PickleVerse.Progression
             instance = null;
             shuttingDown = true;
         }
+        /// <summary>Format the accumulated play time for display in the progression menu.</summary>
         public static string FormatTime(double seconds)
         {
             var span = TimeSpan.FromSeconds(Math.Max(0, seconds));
@@ -227,15 +257,18 @@ namespace PickleVerse.Progression
     {
         public static bool Active { get; private set; }
         public static int OpponentElo { get; private set; }
+        /// <summary>Prepare the player.</summary>
         public static void Prepare(PlayerProfile player)
         {
             Active = true;
             OpponentElo = EloPolicy.BotElo(player.elo, player.rankLossStreak);
         }
+        /// <summary>Clear the ranked bot launch state.</summary>
         public static void Clear()
         {
             Active = false;
         }
+        /// <summary>Reset the ranked bot launch state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {

@@ -10,11 +10,13 @@ public static class MatchScoreStore
 {
     // MatchScore is the sole persisted source of game wins. An unfinished game
     // contributes points but cannot count as a won/lost game, including forfeits.
+    /// <summary>Count completed games won by each team using the MatchScore rows.</summary>
     public static (int teamA, int teamB) GameWins(IEnumerable<Matchscore> scores) =>
         (scores.Count(s => s.Completed && s.Teamascore > s.Teambscore),
          scores.Count(s => s.Completed && s.Teambscore > s.Teamascore));
 
     // Called inside the same transaction that commits the match result and rewards.
+    /// <summary>Upsert up to three canonical game scores and delete any stored game rows beyond the supplied list.</summary>
     public static async Task Save(PickleVerseContext db,Guid match,IReadOnlyList<GameScore> scores)
     {
         if(scores.Count>3)throw new InvalidOperationException("A match has at most three games.");
@@ -32,6 +34,7 @@ public static class MatchScoreStore
         await db.Matchscores.Where(s=>s.Matchid==match && s.Gamenumber>scores.Count).ExecuteDeleteAsync();
     }
 
+    /// <summary>Populate match results with per-game scores oriented to the chosen participant.</summary>
     public static async Task Hydrate(PickleVerseContext db,Guid player,IEnumerable<MatchResult> results)
     {
         var matches=results.ToList();

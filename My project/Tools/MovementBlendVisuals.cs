@@ -7,12 +7,14 @@ using PickleVerse.LocalMatch;
 
 public static class MovementBlendVisuals
 {
+    /// <summary>Capture the movement blend visuals and save the result.</summary>
     static void Capture(Camera c,string name)
     {
         var rt=new RenderTexture(960,540,24);var old=RenderTexture.active;var image=new Texture2D(960,540,TextureFormat.RGB24,false);
         try{c.targetTexture=rt;c.Render();RenderTexture.active=rt;image.ReadPixels(new Rect(0,0,960,540),0,0);image.Apply();File.WriteAllBytes("../UnityWork/MovingStrike/"+name+".png",image.EncodeToPNG());}
         finally{c.targetTexture=null;RenderTexture.active=old;UnityEngine.Object.DestroyImmediate(image);rt.Release();UnityEngine.Object.DestroyImmediate(rt);}
     }
+    /// <summary>Run the movement blend visuals.</summary>
     public static object Run()
     {
         if(!Application.isPlaying)throw new Exception("Play Menu first");

@@ -23,24 +23,43 @@ namespace PickleVerse.Settings
         [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int size; public RECT monitor, work; public uint flags; }
         delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 
+        /// <summary>Read the window long ptr.</summary>
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
+        /// <summary>Set the window long ptr.</summary>
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
+        /// <summary>Set the window pos.</summary>
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+        /// <summary>Read the window rect.</summary>
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        /// <summary>Read the client rect.</summary>
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out RECT rect);
+        /// <summary>Check the client to screen condition for the window.</summary>
         [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window, ref POINT point);
+        /// <summary>Show the window.</summary>
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
+        /// <summary>Check whether the window matches the iconic condition.</summary>
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+        /// <summary>Read the cursor pos.</summary>
         [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT point);
+        /// <summary>Read the async key state.</summary>
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+        /// <summary>Read the system metrics.</summary>
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+        /// <summary>Resolve the monitor associated with the given native window handle.</summary>
         [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+        /// <summary>Read the monitor info.</summary>
         [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+        /// <summary>Read the class name.</summary>
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int capacity);
+        /// <summary>Set the window text.</summary>
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowText(IntPtr window, string text);
+        /// <summary>Check the enum thread Windows condition for the thread.</summary>
         [DllImport("user32.dll")] static extern bool EnumThreadWindows(uint thread, EnumWindowsProc callback, IntPtr parameter);
+        /// <summary>Read the active window.</summary>
         [DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
+        /// <summary>Read the current thread ID.</summary>
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        /// <summary>Return the dwm set window attribute for native window.</summary>
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
         static IntPtr handle, found;
@@ -49,6 +68,7 @@ namespace PickleVerse.Settings
         static bool titled;
         static int dwmState = -1;
 
+        /// <summary>Find the window.</summary>
         [AOT.MonoPInvokeCallback(typeof(EnumWindowsProc))]
         static bool Find(IntPtr window, IntPtr parameter)
         {
@@ -113,6 +133,7 @@ namespace PickleVerse.Settings
             SetDwm(window, custom, border);
             return changed;
         }
+        /// <summary>Set the dwm.</summary>
         static void SetDwm(IntPtr window, bool custom, Color border)
         {
             if (dwmState == (custom ? 1 : 0))
@@ -131,6 +152,7 @@ namespace PickleVerse.Settings
             {
             }
         }
+        /// <summary>Attempt to resolve the work area and report whether it succeeds.</summary>
         static bool TryWorkArea(IntPtr window, out RECT work)
         {
             var info = new MONITORINFO { size = Marshal.SizeOf(typeof(MONITORINFO)) };
@@ -140,18 +162,21 @@ namespace PickleVerse.Settings
         }
         public static bool HasSystemCaption => Handle != IntPtr.Zero && (GetWindowLongPtr(Handle, GWL_STYLE).ToInt64() & WS_CAPTION) != 0;
         public static bool Minimized => Handle != IntPtr.Zero && IsIconic(Handle);
+        /// <summary>Minimize the native game window when its handle is available.</summary>
         public static void Minimize()
         {
             if (Handle != IntPtr.Zero)
                 ShowWindow(Handle, SW_MINIMIZE);
         }
         public static bool PrimaryButtonHeld => (GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON) & 0x8000) != 0;
+        /// <summary>Attempt to resolve the cursor and report whether it succeeds.</summary>
         public static bool TryCursor(out Vector2Int cursor)
         {
             bool ok = GetCursorPos(out var p);
             cursor = new Vector2Int(p.x, p.y);
             return ok;
         }
+        /// <summary>Attempt to resolve the window position and report whether it succeeds.</summary>
         public static bool TryWindowPosition(out Vector2Int position, out Vector2Int size)
         {
             RECT r = default;
@@ -176,13 +201,18 @@ namespace PickleVerse.Settings
         }
 #else
         public static bool Available => false;
+        /// <summary>Set the custom frame flag.</summary>
         public static bool SetCustomFrame(bool custom, bool centre, Color border, Vector2Int size) => false;
         public static bool HasSystemCaption => false;
         public static bool Minimized => false;
+        /// <summary>Minimize the native game window when its handle is available.</summary>
         public static void Minimize() { }
         public static bool PrimaryButtonHeld => false;
+        /// <summary>Attempt to resolve the cursor and report whether it succeeds.</summary>
         public static bool TryCursor(out Vector2Int cursor) { cursor = default; return false; }
+        /// <summary>Attempt to resolve the window position and report whether it succeeds.</summary>
         public static bool TryWindowPosition(out Vector2Int position, out Vector2Int size) { position = size = default; return false; }
+        /// <summary>Provide the move to hook without additional work in this native window.</summary>
         public static void MoveTo(Vector2Int position, Vector2Int size, int titleBar) { }
 #endif
     }

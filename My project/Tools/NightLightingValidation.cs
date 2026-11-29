@@ -13,8 +13,10 @@ using PickleVerse.Progression;
 
 public static class NightLightingValidation
 {
+    /// <summary>Adjust the court bootstrap when the multiplayer verification scene loads.</summary>
     static void Loaded(Scene s,LoadSceneMode mode)
     {if(s.name=="MultiplayerCourt"){var boot=UnityEngine.Object.FindAnyObjectByType<CourtBootstrap>();if(boot)boot.enabled=false;}}
+    /// <summary>Run the Editor checks for night lighting.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

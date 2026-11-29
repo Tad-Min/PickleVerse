@@ -18,12 +18,14 @@ namespace API.Middlewares
         private readonly ILogger<GlobalExceptionHandler> _logger;
         private readonly IHostEnvironment _env;
 
+        /// <summary>Uses the host environment and logger to handle unexpected HTTP failures.</summary>
         public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IHostEnvironment env)
         {
             _logger = logger;
             _env = env;
         }
 
+        /// <summary>Convert an exception to the standard HTTP error response and log unexpected failures.</summary>
         public async ValueTask<bool> TryHandleAsync(
             HttpContext httpContext,
             Exception exception,

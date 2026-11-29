@@ -9,6 +9,7 @@ using PickleVerse.FrontEnd;
 /// <summary>Targeted authoring; does not rerun the full menu setup.</summary>
 public static class UpdateLobbyEquipment
 {
+    /// <summary>Apply the update lobby equipment and resolve its Unity component references.</summary>
     public static object Apply()
     {
         if(EditorApplication.isPlaying)throw new InvalidOperationException("Edit mode required.");

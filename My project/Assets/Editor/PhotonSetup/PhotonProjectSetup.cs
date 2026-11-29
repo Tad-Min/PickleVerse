@@ -11,7 +11,9 @@ namespace PickleVerse.Editor
     [InitializeOnLoad]
     public static class PhotonProjectSetup
     {
+        /// <summary>Create the Photon project setup with its initial state.</summary>
         static PhotonProjectSetup(){EditorApplication.delayCall+=Configure;}
+        /// <summary>Configure the Photon project.</summary>
         [MenuItem("PickleVerse/Online/Configure Photon")]
         public static void Configure()
         {
@@ -36,6 +38,7 @@ namespace PickleVerse.Editor
             if(changed)NetworkProjectConfigUtilities.SaveGlobalConfig(config);
             CreateLobbyScene();
         }
+        /// <summary>Create the session prefab.</summary>
         [MenuItem("PickleVerse/Online/Create Photon Session Prefab")]
         public static GameObject CreateSessionPrefab()
         {
@@ -54,6 +57,7 @@ namespace PickleVerse.Editor
             }
             finally{UnityEngine.Object.DestroyImmediate(root);}
         }
+        /// <summary>Create the lobby scene.</summary>
         public static void CreateLobbyScene()
         {
             const string path="Assets/Scenes/PhotonLobby.unity";
@@ -74,6 +78,7 @@ namespace PickleVerse.Editor
                 {profile.scenes=scenes;EditorUtility.SetDirty(profile);AssetDatabase.SaveAssets();}
             }
         }
+        /// <summary>Create the command prefab.</summary>
         public static void CreateCommandPrefab()
         {
             const string path="Assets/Resources/Photon/Command Channel.prefab";
@@ -88,11 +93,13 @@ namespace PickleVerse.Editor
             }
             finally{UnityEngine.Object.DestroyImmediate(root);}
         }
+        /// <summary>Return the inspect gameplay prefabs for Photon project setup.</summary>
         public static object InspectGameplayPrefabs()
         {
             var settings=Resources.Load<PickleVerse.Multiplayer.MultiplayerSettings>("MultiplayerSettings");
             return new[]{settings.playerPrefab,settings.matchPrefab}.Select(p=>new{path=AssetDatabase.GetAssetPath(p),components=p.GetComponents<Component>().Select(c=>c?c.GetType().FullName:"Missing").ToArray()}).ToArray();
         }
+        /// <summary>Process migrate gameplay prefabs and remove the temporary Unity objects immediately.</summary>
         public static void MigrateGameplayPrefabs()
         {
             var settings=Resources.Load<PickleVerse.Multiplayer.MultiplayerSettings>("MultiplayerSettings");

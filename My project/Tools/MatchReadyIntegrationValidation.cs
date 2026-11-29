@@ -13,7 +13,9 @@ using PickleVerse.Multiplayer.Services;
 public class ReadySdkProxy:DispatchProxy
 {
     public Func<MethodInfo,object[],object> Call;
+    /// <summary>Invoke the method.</summary>
     protected override object Invoke(MethodInfo method,object[] args)=>Call(method,args);
+    /// <summary>Create the call.</summary>
     public static T Make<T>(Func<MethodInfo,object[],object> call)where T:class
     {var p=Create<T,ReadySdkProxy>();((ReadySdkProxy)(object)p).Call=call;return p;}
 }
@@ -21,7 +23,7 @@ public static class MatchReadyIntegrationValidation
 {
     const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     sealed class Identity:IPlayerIdentityService
-    {public string PlayerId=>"qa-local";public string Profile=>"ReadyQA";public string DisplayName{get;set;}="QA";public Task InitializeAsync(string p,string e)=>Task.CompletedTask;public string ResolveName(string n)=>n;}
+    {public string PlayerId=>"qa-local";public string Profile=>"ReadyQA";public string DisplayName{get;set;}="QA";/* Provide the initialize hook without additional work in this identity. */ public Task InitializeAsync(string p,string e)=>Task.CompletedTask;/* Resolve the name. */ public string ResolveName(string n)=>n;}
     sealed class Session
     {
         public readonly Dictionary<string,SessionProperty> props=new Dictionary<string,SessionProperty>();
@@ -30,6 +32,7 @@ public static class MatchReadyIntegrationValidation
         public IHostSession sdk;public bool Left;public int NetworkStarts;
         public readonly bool host;
         public NetworkState NetworkState=NetworkState.Stopped;
+        /// <summary>Create the session from the supplied count, is host.</summary>
         public Session(int count,bool isHost=true)
         {
             host=isHost;
@@ -58,11 +61,16 @@ public static class MatchReadyIntegrationValidation
                 }
             });
         }
+        /// <summary>Start the network.</summary>
         Task StartNetwork(){NetworkStarts++;NetworkState=NetworkState.Started;return Task.CompletedTask;}
+        /// <summary>Set the player.</summary>
         static object SetPlayer(Dictionary<string,PlayerProperty> p,object[] args){p[(string)args[0]]=(PlayerProperty)args[1];return null;}
     }
+    /// <summary>Write the named member on the supplied object through reflection.</summary>
     static void Set(object o,string property,object value)=>o.GetType().GetProperty(property).GetSetMethod(true).Invoke(o,new[]{value});
+    /// <summary>Invoke the named method on the supplied object through reflection.</summary>
     static Task Invoke(MultiplayerApp a,string name,params object[] args)=>(Task)typeof(MultiplayerApp).GetMethod(name,Hidden).Invoke(a,args);
+    /// <summary>Run the Editor checks for match ready integration.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

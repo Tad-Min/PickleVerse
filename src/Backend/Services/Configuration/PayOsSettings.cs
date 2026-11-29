@@ -10,6 +10,7 @@ public sealed class PayOsSettings
     public string CancelUrl { get; set; } = "";
     public int CheckoutLifetimeMinutes { get; set; } = 15;
 
+    /// <summary>Validate the credentials, redirect URLs, and checkout lifetime when PayOS is enabled.</summary>
     public void Validate()
     {
         if (!Enabled) return;
@@ -20,6 +21,7 @@ public sealed class PayOsSettings
         _ = CheckoutExpiresAt(DateTimeOffset.UtcNow);
     }
 
+    /// <summary>Calculate the checkout expiration in UTC and verify that it fits the PayOS timestamp range.</summary>
     internal DateTime CheckoutExpiresAt(DateTimeOffset createdAt)
     {
         long expiration = createdAt.ToUnixTimeSeconds() + CheckoutLifetimeMinutes * 60L;
@@ -28,6 +30,7 @@ public sealed class PayOsSettings
         return DateTimeOffset.FromUnixTimeSeconds(expiration).UtcDateTime;
     }
 
+    /// <summary>Check that a redirect URL is absolute HTTPS and has no embedded credentials or fragment.</summary>
     static bool IsHttpsUrl(string value) => Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
         uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0 && uri.Fragment.Length == 0;
 }

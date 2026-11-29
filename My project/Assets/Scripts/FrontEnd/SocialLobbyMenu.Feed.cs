@@ -26,6 +26,7 @@ namespace PickleVerse.FrontEnd
         Guid? mediaId, replayId;
         int audience;
 
+        /// <summary>Open the feed.</summary>
         public void OpenFeed()
         {
             if (!Open(ScreenView.Feed, "Bảng tin")) return;
@@ -33,6 +34,7 @@ namespace PickleVerse.FrontEnd
             Action("RefreshFeed", editor, "Làm mới", OpenFeed, .21f,0,.39f,1);
             _ = LoadFeed(true);
         }
+        /// <summary>Load the feed.</summary>
         Task LoadFeed(bool reset) => Run(async token =>
         {
             if (reset) { Clear(rows); next = null; }
@@ -43,6 +45,7 @@ namespace PickleVerse.FrontEnd
             if (next.HasValue) More(() => _ = LoadFeed(false));
             if (reset) Top();
         });
+        /// <summary>Add the post.</summary>
         void AddPost(Post post)
         {
             string visibility = AudienceNames[Math.Max(0, Array.IndexOf(Audiences, post.audience))];
@@ -69,9 +72,12 @@ namespace PickleVerse.FrontEnd
                 Action("Delete", row, "Xóa", () => ConfirmDelete(post), .84f,.04f,.98f,.26f);
             }
         }
+        /// <summary>Calculate the like label from the supplied state.</summary>
         static string LikeLabel(Post post) => (post.liked ? "Đã thích" : "Thích") + " · " + post.likes;
+        /// <summary>Calculate the body height from the supplied state.</summary>
         static float BodyHeight(string value, int columns) =>
             23 * Math.Max(1, (value ?? "").Split('\n').Sum(line => Math.Max(1, (line.Length + columns - 1) / columns)));
+        /// <summary>Confirm the delete.</summary>
         void ConfirmDelete(Post post)
         {
             Clear(editor);
@@ -84,6 +90,7 @@ namespace PickleVerse.FrontEnd
             Action("Keep", editor, "Giữ bài", OpenFeed, .78f,0,.98f,1);
         }
 
+        /// <summary>Update object visibility for social lobby menu.</summary>
         void Compose(Post post)
         {
             if (!Open(ScreenView.Compose, post == null ? "Viết bài" : "Sửa bài")) return;
@@ -120,6 +127,7 @@ namespace PickleVerse.FrontEnd
             Top();
         }
 
+        /// <summary>Choose the replay.</summary>
         Task ChooseReplay(CancellationToken token) => ShowPicker(async (list, done) =>
         {
             var replays = await Account.SendAuthorizedAsync<ReplayMetadata[]>("GET", "api/Game/replays", cancellation: token);
@@ -137,6 +145,7 @@ namespace PickleVerse.FrontEnd
             if (!replays.Any(replay => replay.complete)) PickerItem(list, "Chưa có replay hoàn tất", () => { });
         }, "Chọn replay của bạn");
 
+        /// <summary>Choose the exclusions.</summary>
         Task ChooseExclusions(CancellationToken token) => ShowPicker(async (list, _) =>
         {
             int skip = 0;
@@ -152,12 +161,14 @@ namespace PickleVerse.FrontEnd
             if (list.childCount == 0) PickerItem(list, "Danh sách bạn bè trống", () => { });
         }, "Ẩn bài với những người đã chọn");
 
+        /// <summary>Show the picker.</summary>
         async Task ShowPicker(Func<RectTransform, Action, Task> fill, string title)
         {
             var backdrop = ui.Panel("Picker", window, new Color(0,0,0,.65f));
             backdrop.GetComponent<Image>().raycastTarget = true;
             var overlay = ui.Panel("PickerPanel", backdrop, Ink, new Vector2(.16f,.17f), new Vector2(.84f,.83f));
             Label("Title", overlay, title, 25, White, .04f,.87f,.80f,.98f);
+            // Release its Unity objects for social lobby menu.
             void Done() { if (backdrop) Destroy(backdrop.gameObject); }
             Action("Done", overlay, "Xong", Done, .82f,.87f,.97f,.98f, true);
             var viewport = ui.Panel("Viewport", overlay, Surface, new Vector2(.035f,.045f), new Vector2(.965f,.85f));
@@ -179,6 +190,7 @@ namespace PickleVerse.FrontEnd
             try { await fill(list, Done); }
             catch { Done(); throw; }
         }
+        /// <summary>Process picker item and resolve its child components.</summary>
         void PickerItem(RectTransform list, string name, Action select, Guid? friend = null)
         {
             if (!list) return;
@@ -200,6 +212,7 @@ namespace PickleVerse.FrontEnd
         }
 
         bool pickingVideo;
+        /// <summary>Open the platform's video picker if the social post editor can accept an upload.</summary>
         void PickVideo()
         {
             if (submitting || pickingVideo) return;
@@ -212,6 +225,7 @@ namespace PickleVerse.FrontEnd
 #endif
         }
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        /// <summary>Process pick Windows video and update the picking video.</summary>
         async Task PickWindowsVideo()
         {
             pickingVideo = true;
@@ -230,6 +244,7 @@ namespace PickleVerse.FrontEnd
             }
         }
 #endif
+        /// <summary>Upload the picked video.</summary>
         void UploadPickedVideo(string path)
         {
             if (string.IsNullOrEmpty(path) || submitting) return;
@@ -248,6 +263,7 @@ namespace PickleVerse.FrontEnd
                 mediaLabel.text = name;
             });
         }
+        /// <summary>Save the post.</summary>
         async Task SavePost(CancellationToken token)
         {
             var body = new { Body = caption.text, Audience = Audiences[audience], MediaId = mediaId, ReplayMatchId = replayId,
@@ -255,6 +271,7 @@ namespace PickleVerse.FrontEnd
             await Send<Post>(selected == null ? "POST" : "PUT", selected == null ? "posts" : "posts/" + selected.postId, body, token);
             OpenFeed();
         }
+        /// <summary>Open the comments.</summary>
         void OpenComments(Post post)
         {
             if (!Open(ScreenView.Comments, "Bình luận")) return;
@@ -268,6 +285,7 @@ namespace PickleVerse.FrontEnd
             Action("Back", editor, "Quay lại", OpenFeed, .85f,0,1,1);
             _ = LoadComments(true);
         }
+        /// <summary>Load the comments.</summary>
         Task LoadComments(bool reset) => Run(async token =>
         {
             var post = selected;
@@ -290,6 +308,7 @@ namespace PickleVerse.FrontEnd
             if (reset) Top();
         });
 
+        /// <summary>Play the replay.</summary>
         void PlayReplay(Post post)
         {
             Close();
@@ -300,12 +319,14 @@ namespace PickleVerse.FrontEnd
             }, post.postId);
             LobbyNavigation.OpenReplay();
         }
+        /// <summary>Restore the feed.</summary>
         System.Collections.IEnumerator RestoreFeed()
         {
             while (LobbyNavigation.IsBusy) yield return null;
             OpenFeed();
         }
 
+        /// <summary>Play the video.</summary>
         async Task PlayVideo(Post post, CancellationToken token)
         {
             var grant = await Send<Playback>("POST", $"posts/{post.postId}/video-playback", null, token);
@@ -331,6 +352,7 @@ namespace PickleVerse.FrontEnd
             Action("CloseVideo", view, "Đóng video", StopVideo, .72f,.015f,.96f,.09f);
             player.Prepare();
         }
+        /// <summary>Stop the video.</summary>
         void StopVideo()
         {
             if (player) player.Stop();

@@ -6,6 +6,7 @@ using PickleVerse.Audio;
 
 public static class RecordBoundsAnalysis
 {
+    /// <summary>Run the record bounds analysis and save the result.</summary>
     public static object Run()
     {
         var library=Resources.Load<MusicLibrary>("Audio/Front End Music");

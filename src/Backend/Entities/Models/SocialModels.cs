@@ -22,7 +22,9 @@ public sealed class SocialPost
     public DateTime? EditedAt { get; set; }
 }
 
+/// <summary>Identifies a player excluded from the audience of a specific post.</summary>
 public sealed record SocialPostExclusion(long PostId, Guid PlayerId);
+/// <summary>Identifies a player's like on a specific post.</summary>
 public sealed record SocialPostLike(long PostId, Guid PlayerId);
 
 public sealed class SocialPostComment

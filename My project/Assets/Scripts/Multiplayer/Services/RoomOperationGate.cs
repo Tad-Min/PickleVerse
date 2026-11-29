@@ -8,6 +8,7 @@ namespace PickleVerse.Multiplayer.Services
     {
         Task pending = Task.CompletedTask;
 
+        /// <summary>Track the current room operation so callers can wait for it to finish before switching rooms.</summary>
         public Task Run(Func<Task> operation)
         {
             if (!pending.IsCompleted)
@@ -15,6 +16,7 @@ namespace PickleVerse.Multiplayer.Services
             return pending = operation();
         }
 
+        /// <summary>Wait for the active room operation before allowing session departure to continue.</summary>
         public async Task DrainAsync()
         {
             // The operation's owner still receives its failure. Leaving must also be able

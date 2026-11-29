@@ -20,6 +20,7 @@ public static class AnimeUiRefresh
     static readonly Color White=Hex("F4F6FC"),Muted=Hex("A5B3CC"),Gold=Hex("E7CDA0"),Mint=Hex("8CE8D8"),Navy=Hex("101B30");
     static TMP_FontAsset font;
     static Material glass,dock,tab,selected,action,mintWallet,goldWallet,backdrop;
+    /// <summary>Run the anime UI refresh.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first.");
@@ -47,6 +48,7 @@ public static class AnimeUiRefresh
         EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity");
         return new{menu="Assets/Scenes/UI/Menu.unity",music="Assets/Audio/MusicUI/Music Player.prefab",walletScenes=3,modeTutorial=true};
     }
+    /// <summary>Style the menu.</summary>
     static void StyleMenu()
     {
         var lobby=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();var safe=lobby.safeArea;
@@ -92,6 +94,7 @@ public static class AnimeUiRefresh
         var pending=safe.Find("PendingFeatures");if(pending)pending.gameObject.SetActive(false);
         var wallet=UnityEngine.Object.FindAnyObjectByType<WalletBar>();Place((RectTransform)wallet.transform,.627f,.895f,.965f,.975f);
     }
+    /// <summary>Style the wallet.</summary>
     static void StyleWallet(WalletBar wallet)
     {
         for(int i=0;i<2;i++)
@@ -103,6 +106,7 @@ public static class AnimeUiRefresh
             Block("Coin Separator",panel,.763f,.2f,.767f,.8f,null,new Color(i==0?Mint.r:Gold.r,i==0?Mint.g:Gold.g,i==0?Mint.b:Gold.b,.28f));
         }
     }
+    /// <summary>Style the mode selection.</summary>
     static void StyleModeSelection()
     {
         var s=EditorSceneManager.OpenScene("Assets/Scenes/UI/ModeSelection.unity");Backup(s);
@@ -115,6 +119,7 @@ public static class AnimeUiRefresh
         Glyph("Tutorial Arrow",button.transform,ArenaGlyph.Arrow,Gold,.95f,.25f,.98f,.75f);
         EditorSceneManager.MarkSceneDirty(s);EditorSceneManager.SaveScene(s);
     }
+    /// <summary>Style the music.</summary>
     static void StyleMusic()
     {
         string rowPath="Assets/Audio/MusicUI/Music Track.prefab";var root=PrefabUtility.LoadPrefabContents(rowPath);
@@ -181,28 +186,40 @@ public static class AnimeUiRefresh
         }
         finally{PrefabUtility.UnloadPrefabContents(root);}
     }
+    /// <summary>Return the material for anime UI refresh.</summary>
     static Material Material(string name,Color top,Color bottom,Color edge)
     {
         string path=Content+"/"+name+".mat";var value=AssetDatabase.LoadAssetAtPath<Material>(path);
         if(!value){value=new Material(Shader.Find("PickleVerse/UI/Arena Glass")){name=name};AssetDatabase.CreateAsset(value,path);}
         value.SetColor("_Top",top);value.SetColor("_Bottom",bottom);value.SetColor("_Border",edge);value.SetFloat("_Cut",.045f);EditorUtility.SetDirty(value);AssetDatabase.SaveAssetIfDirty(value);return value;
     }
+    /// <summary>Save the scene for anime UI refresh.</summary>
     static void Backup(Scene scene){string path="../UnityWork/AnimeUI/Before/"+scene.name+".unity";if(!File.Exists(path))EditorSceneManager.SaveScene(scene,path,true);}
+    /// <summary>Resolve its Unity component references for anime UI refresh.</summary>
     static void Glass(Transform transform,Material material){var image=transform.GetComponent<Image>();bool blocks=image&&image.raycastTarget;if(!image)image=transform.gameObject.AddComponent<Image>();image.sprite=null;image.material=material;image.color=Color.white;image.raycastTarget=blocks||transform.GetComponent<Button>()!=null;}
+    /// <summary>Style the button.</summary>
     static void StyleButton(Button button,Material material,Color text)
     {Glass(button.transform,material);button.targetGraphic=button.GetComponent<Image>();var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.12f,1.12f,1.12f);colors.selectedColor=new Color(1.08f,1.08f,1.08f);colors.pressedColor=new Color(.77f,.84f,.93f);colors.disabledColor=new Color(.44f,.48f,.57f,.68f);colors.fadeDuration=.12f;button.colors=colors;}
+    /// <summary>Return the motion for anime UI refresh.</summary>
     static UiButtonMotion Motion(Button button,RectTransform icon)
     {var motion=button.GetComponent<UiButtonMotion>()??button.gameObject.AddComponent<UiButtonMotion>();motion.symbol=icon;var focus=Block("Focus Edge",button.transform,.075f,.014f,.925f,.035f,null,new Color(Gold.r,Gold.g,Gold.b,0));motion.focus=focus.GetComponent<Image>();return motion;}
+    /// <summary>Return the glyph for anime UI refresh.</summary>
     static UiLineIcon Glyph(string name,Transform parent,ArenaGlyph glyph,Color color,float x,float y,float right,float top)
     {var r=Rect(name,parent,x,y,right,top);if(!r.GetComponent<CanvasRenderer>())r.gameObject.AddComponent<CanvasRenderer>();var value=r.GetComponent<UiLineIcon>()??r.gameObject.AddComponent<UiLineIcon>();value.glyph=glyph;value.color=color;value.raycastTarget=false;return value;}
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,float x,float y,float right,float top,Material material,Color? color=null)
     {var r=Rect(name,parent,x,y,right,top);var image=r.GetComponent<Image>()??r.gameObject.AddComponent<Image>();image.material=material;image.color=color??Color.white;image.raycastTarget=false;return r;}
+    /// <summary>Create the text label for anime UI refresh.</summary>
     static TMP_Text Label(string name,Transform parent,string value,float x,float y,float right,float top,float size,Color color,TextAlignmentOptions align=TextAlignmentOptions.Left)
     {var r=Rect(name,parent,x,y,right,top);var text=r.GetComponent<TMP_Text>()??r.gameObject.AddComponent<TextMeshProUGUI>();Style(text,value,x,y,right,top,size,color,align);return text;}
+    /// <summary>Style the right.</summary>
     static void Style(TMP_Text text,string value,float x,float y,float right,float top,float size,Color color,TextAlignmentOptions align=TextAlignmentOptions.Left)
     {Place(text.rectTransform,x,y,right,top);if(value!=null)text.text=value;text.font=font;text.fontSize=size;text.enableAutoSizing=false;text.fontStyle=text.name=="WelcomeBody"||text.name=="Artist"||text.name=="Status"||text.name=="Tutorial Description"?FontStyles.Normal:FontStyles.Bold;text.color=color;text.alignment=align;text.raycastTarget=false;}
+    /// <summary>Create the layout RectTransform for anime UI refresh.</summary>
     static RectTransform Rect(string name,Transform parent,float x,float y,float right,float top)
     {var child=parent.Find(name);var r=child?(RectTransform)child:new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();if(!child)r.SetParent(parent,false);r.gameObject.layer=5;Place(r,x,y,right,top);return r;}
+    /// <summary>Place the r.</summary>
     static void Place(RectTransform r,float x,float y,float right,float top){r.anchorMin=new Vector2(x,y);r.anchorMax=new Vector2(right,top);r.offsetMin=r.offsetMax=Vector2.zero;r.pivot=new Vector2(.5f,.5f);r.localScale=Vector3.one;}
+    /// <summary>Return the hex for anime UI refresh.</summary>
     static Color Hex(string hex,float alpha=1){ColorUtility.TryParseHtmlString("#"+hex,out var result);result.a=alpha;return result;}
 }

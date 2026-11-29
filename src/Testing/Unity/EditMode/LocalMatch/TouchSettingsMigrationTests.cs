@@ -8,6 +8,7 @@ namespace PickleVerse.LocalMatch.Tests
 {
     public sealed class TouchSettingsMigrationTests
     {
+        /// <summary>Verify behavior for old defaults migrate once to four button fan in the touch settings migration.</summary>
         [Test] public void OldDefaultsMigrateOnceToFourButtonFan()
         {
             var d=SettingsData.Defaults();d.version=1;
@@ -17,6 +18,7 @@ namespace PickleVerse.LocalMatch.Tests
             for(int i=0;i<4;i++)Assert.AreEqual(SettingsData.Defaults().touchPositions[i],d.touchPositions[i]);
             var positions=(Vector2[])d.touchPositions.Clone();d.Validate();CollectionAssert.AreEqual(positions,d.touchPositions);
         }
+        /// <summary>Verify that legacy bindings keep help and continue when timeout is removed.</summary>
         [Test] public void LegacyBindingsKeepHelpAndContinueWhenTimeoutIsRemoved()
         {
             var data = SettingsData.Defaults();
@@ -29,11 +31,13 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.AreEqual(Key.Escape, data.KeyFor(GameAction.Settings));
             Assert.AreEqual(Key.Backspace, data.KeyFor(GameAction.CancelShot));
         }
+        /// <summary>Verify that missing old positions use new defaults without applying offsets twice.</summary>
         [Test] public void MissingOldPositionsUseNewDefaultsWithoutApplyingOffsetsTwice()
         {
             var d=SettingsData.Defaults();d.version=1;d.touchPositions=null;d.Validate();
             CollectionAssert.AreEqual(SettingsData.Defaults().touchPositions,d.touchPositions);
         }
+        /// <summary>Verify that previous fan keeps custom offsets and gets an independent run button.</summary>
         [Test] public void PreviousFanKeepsCustomOffsetsAndGetsAnIndependentRunButton()
         {
             var d=SettingsData.Defaults();d.version=2;

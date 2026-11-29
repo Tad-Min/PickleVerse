@@ -18,6 +18,7 @@ namespace PickleVerse.Progression
         public long createdUtcTicks = DateTime.UtcNow.Ticks;
         public List<ShotTelemetry> shots = new List<ShotTelemetry>();
         [JsonIgnore] public ShotTelemetry Last => shots.LastOrDefault();
+        /// <summary>Return the attempt for coaching session.</summary>
         public ShotTelemetry Attempt(string kind, string technique, string source, double time)
         {
             if (closed) return null;
@@ -53,6 +54,7 @@ namespace PickleVerse.Progression
         Task uploading = Task.CompletedTask;
         float nextRetry;
         string root;
+        /// <summary>Initialize the coaching runtime when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (instance && instance != this) { Destroy(gameObject); return; }
@@ -60,6 +62,7 @@ namespace PickleVerse.Progression
             DontDestroyOnLoad(gameObject);
             root = Path.Combine(Application.persistentDataPath, "hybrid-telemetry");
         }
+        /// <summary>Begin the session ID.</summary>
         public CoachingSession Begin(string sessionId, string type)
         {
             if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridTelemetryEnabled != true) return null;
@@ -81,12 +84,14 @@ namespace PickleVerse.Progression
             return new CoachingSession { playerId = owner, sessionId = sessionId,
                 sessionType = type, gameVersion = Application.version };
         }
+        /// <summary>Return the session files for coaching runtime.</summary>
         static string[] SessionFiles(string directory)
         {
             try { return Directory.Exists(directory) ? Directory.GetFiles(directory, "*.json") : Array.Empty<string>(); }
             catch (IOException) { return Array.Empty<string>(); }
             catch (UnauthorizedAccessException) { return Array.Empty<string>(); }
         }
+        /// <summary>Save the after for coaching runtime.</summary>
         public void Checkpoint(CoachingSession session)
         {
             if (session == null) return;
@@ -100,6 +105,7 @@ namespace PickleVerse.Progression
             writes.TryGetValue(file, out var previous);
             writes[file] = SaveAfter(previous, file, snapshot);
         }
+        /// <summary>Clone the s.</summary>
         static ShotTelemetry Clone(ShotTelemetry s) => new ShotTelemetry {
             shotId=s.shotId,kind=s.kind,technique=s.technique,source=s.source,outcome=s.outcome,sequence=s.sequence,rally=s.rally,time=s.time,
             rawPressedAt=s.rawPressedAt,rawReleasedAt=s.rawReleasedAt,rawTimingError=s.rawTimingError,rawInputMask=s.rawInputMask,
@@ -107,6 +113,7 @@ namespace PickleVerse.Progression
             timingError=s.timingError,contact=s.contact?.ToArray(),leftFoot=s.leftFoot?.ToArray(),rightFoot=s.rightFoot?.ToArray(),
             intendedTarget=s.intendedTarget?.ToArray(),landing=s.landing?.ToArray(),kitchen=s.kitchen,volley=s.volley,momentum=s.momentum,
             recovered=s.recovered,targetHit=s.targetHit,bounces=s.bounces,netClearance=s.netClearance,engineAimed=s.engineAimed,assisted=s.assisted };
+        /// <summary>Save the after.</summary>
         static async Task SaveAfter(Task previous, string file, CoachingSession session)
         {
             if (previous != null) { try { await previous; } catch (IOException) { } }
@@ -117,6 +124,7 @@ namespace PickleVerse.Progression
                 if (File.Exists(file)) File.Replace(temp, file, null); else File.Move(temp, file);
             });
         }
+        /// <summary>Close the session.</summary>
         public void Close(CoachingSession session, bool partial = false)
         {
             if (session == null || session.closed) return;
@@ -128,12 +136,14 @@ namespace PickleVerse.Progression
         // saved the match result yet; retry every few seconds for two minutes, then every 30 s.
         float fastRetryUntil;
         bool uploadRequested;
+        /// <summary>Upload the soon.</summary>
         public void UploadSoon()
         {
             nextRetry = 0;
             uploadRequested = true;
             fastRetryUntil = Time.unscaledTime + 120;
         }
+        /// <summary>Update the coaching runtime once per rendered frame and update the next retry.</summary>
         void Update()
         {
             if (!uploading.IsCompleted)
@@ -145,6 +155,7 @@ namespace PickleVerse.Progression
             uploadRequested = false;
             uploading = Flush();
         }
+        /// <summary>Flush the coaching runtime and unregister the stored entry.</summary>
         async Task Flush()
         {
             if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridTelemetryEnabled != true) return;
@@ -174,10 +185,12 @@ namespace PickleVerse.Progression
                 catch (Exception) { /* Durable spool retries on reconnect; gameplay never waits for analytics. */ }
             }
         }
+        /// <summary>Split the session.</summary>
         public static List<TelemetryBatch> Split(CoachingSession session)
             => TelemetryBatching.Split(new TelemetryBatch { batchId = session.batchId, sessionId = session.sessionId,
                 sessionType = session.sessionType, playerId = session.playerId, gameVersion = session.gameVersion, partial = session.partial },
                 session.shots, shot => Encoding.UTF8.GetByteCount(JsonConvert.SerializeObject(shot)));
+        /// <summary>Load the summary.</summary>
         public async Task<CoachingSummary> LoadSummary(bool refresh = false)
         {
             var account = AccountRuntime.Ensure().Account;

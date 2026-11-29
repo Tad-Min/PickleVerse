@@ -13,6 +13,7 @@ namespace PickleVerse.FrontEnd
     {
         int messagesVersion;
         bool pendingDirectRefresh;
+        /// <summary>Open the inbox.</summary>
         public void OpenInbox()
         {
             if (!Open(ScreenView.Inbox, "Hộp thư")) return;
@@ -20,6 +21,7 @@ namespace PickleVerse.FrontEnd
             Action("Whispers", editor, $"Thì thầm · {whispersReceived.Count}", OpenWhispers, .21f,0,.43f,1);
             _ = LoadInbox(true);
         }
+        /// <summary>Load the inbox.</summary>
         Task LoadInbox(bool reset) => Run(async token =>
         {
             int requestedOffset = reset ? 0 : offset;
@@ -39,6 +41,7 @@ namespace PickleVerse.FrontEnd
             if (items.Length > 20) More(() => _ = LoadInbox(false));
             if (reset) Top();
         });
+        /// <summary>Open the whispers.</summary>
         void OpenWhispers()
         {
             if (!Open(ScreenView.Whispers, "Thì thầm")) return;
@@ -53,6 +56,7 @@ namespace PickleVerse.FrontEnd
             if (whispersReceived.Count == 0) Info("Chưa có thì thầm trong phiên sảnh này.");
         }
 
+        /// <summary>Open the direct.</summary>
         public void OpenDirect(Guid player, string name, bool friend, Guid existing = default)
         {
             if (!Open(ScreenView.Direct, name)) return;
@@ -68,6 +72,7 @@ namespace PickleVerse.FrontEnd
             if (whispers) RenderWhispers();
             else _ = LoadMessages(true);
         }
+        /// <summary>Build the chat composer.</summary>
         void BuildChatComposer()
         {
             Clear(editor);
@@ -80,6 +85,7 @@ namespace PickleVerse.FrontEnd
             else Label("ReadOnly", editor, "Bạn có thể đọc lại hội thoại này.", 18, Muted, 0,0,.82f,1);
             Action("Back", editor, "Quay lại", OpenInbox, .85f,0,1,1);
         }
+        /// <summary>Load the messages.</summary>
         async Task LoadMessages(bool reset)
         {
             if (!opened) return;
@@ -134,6 +140,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Send the direct.</summary>
         Task SendDirect() => Run(async token =>
         {
             var text = entry.text.Trim();
@@ -161,6 +168,7 @@ namespace PickleVerse.FrontEnd
             }
             if (!token.IsCancellationRequested) entry.text = "";
         });
+        /// <summary>Render the whispers.</summary>
         void RenderWhispers()
         {
             Clear(rows);
@@ -170,6 +178,7 @@ namespace PickleVerse.FrontEnd
             LayoutRebuilder.ForceRebuildLayoutImmediate(rows);
             scroll.verticalNormalizedPosition = 0;
         }
+        /// <summary>Add the message.</summary>
         void AddMessage(string sender, string body)
         {
             var row = Row("Message", BodyHeight(body, 110) + 57);

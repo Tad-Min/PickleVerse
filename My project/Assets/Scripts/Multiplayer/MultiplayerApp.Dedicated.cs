@@ -20,11 +20,13 @@ namespace PickleVerse.Multiplayer
             public string session, region, connectionToken;
             public MatchRoster roster;
         }
+        /// <summary>Connect the dedicated.</summary>
         async Task ConnectDedicatedAsync(string matchId, CancellationToken cancellation = default)
         {
             var account = AccountRuntime.Ensure().Account;
             int expectedOperation = operation;
             int expectedSession = account.SessionVersion;
+            // Check whether the multiplayer app matches the current condition.
             bool IsCurrent() => operation == expectedOperation && account.SessionVersion == expectedSession;
             double deadline = Time.realtimeSinceStartupAsDouble + 120;
             DedicatedTicket ticket;
@@ -69,6 +71,7 @@ namespace PickleVerse.Multiplayer
         }
 
 #if !UNITY_SERVER
+        /// <summary>Resume the dedicated match.</summary>
         public async Task ResumeDedicatedMatchAsync(string matchId)
         {
             if (reconnecting || Match != null || Room != null || State != FlowState.Menu) return;
@@ -85,10 +88,12 @@ namespace PickleVerse.Multiplayer
         }
 #endif
 
+        /// <summary>Process rejoin dedicated and reload server state.</summary>
         async Task RejoinDedicatedAsync(string matchId, int generation, bool fromMenu, MultiplayerCinematic retainedCourt = null)
         {
             var account = AccountRuntime.Ensure().Account;
             int version = account.SessionVersion;
+            // Check whether the multiplayer app matches the current condition.
             bool IsCurrent() => this && !quitting && operation == generation && account.IsSignedIn && account.SessionVersion == version;
             if (!IsCurrent()) return;
             SetState(FlowState.Reconnecting, "Đang kết nối lại trận đang dở…");
@@ -154,6 +159,7 @@ namespace PickleVerse.Multiplayer
             else await ReturnToRoomAsync(message);
             _ = RefreshDisconnectedResultAsync(matchId);
         }
+        /// <summary>Attach the dedicated server.</summary>
         public void AttachDedicatedServer(PhotonSession session, MatchRoster roster)
         {
             clientIdentities.Clear();
@@ -166,6 +172,7 @@ namespace PickleVerse.Multiplayer
                 RemoveClientIdentity((ulong)peer.RawEncoded);
             };
         }
+        /// <summary>Register the dedicated peer.</summary>
         public void RegisterDedicatedPeer(Fusion.PlayerRef peer, string player, DedicatedPlayerSessions.Connection previous = null)
         {
             if (Match?.Runner == null || !Match.Runner.IsServer)

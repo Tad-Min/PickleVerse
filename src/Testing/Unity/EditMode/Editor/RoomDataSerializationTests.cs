@@ -4,6 +4,7 @@ using PickleVerse.Multiplayer;
 
 public sealed class RoomDataSerializationTests
 {
+    /// <summary>Verify that team assignments versions and acknowledgements survive JSON.</summary>
     [Test] public void TeamAssignmentsVersionsAndAcknowledgementsSurviveJson()
     {
         var room=new RoomData {generation=3,revision=7,readyEpoch=2};
@@ -15,6 +16,7 @@ public sealed class RoomDataSerializationTests
         Assert.That(loaded.handledTeamRequests["player-a"],Is.EqualTo("request-123"));
         Assert.That(loaded.generation,Is.EqualTo(3)); Assert.That(loaded.revision,Is.EqualTo(7)); Assert.That(loaded.readyEpoch,Is.EqualTo(2));
     }
+    /// <summary>Verify that older room without maps keeps usable empty dictionaries.</summary>
     [Test] public void OlderRoomWithoutMapsKeepsUsableEmptyDictionaries()
     {
         var room=JsonConvert.DeserializeObject<RoomData>("{\"generation\":1,\"mode\":1}");

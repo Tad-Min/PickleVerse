@@ -11,6 +11,7 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Loads practice evidence, versions expert reviews, and builds reviewed datasets.</summary>
 public sealed class ExpertReviewService(IUnitOfWork unit, TimeProvider clock) : IExpertReviewService
 {
     static readonly HashSet<string> Codes = new(StringComparer.Ordinal)
@@ -19,14 +20,17 @@ public sealed class ExpertReviewService(IUnitOfWork unit, TimeProvider clock) : 
         "DinkTooHigh", "ServeFeet", "WrongInput", "Spacing", "Miss", "DoubleBounce"
     };
 
+    /// <summary>Page through reviewable training sessions, optionally filtered by player.</summary>
     public Task<List<ReviewableTrainingSession>> Sessions(Guid? player, int page)
     {
         if (page is < 1 or > 100000) throw new BadRequestException("Trang phiên đánh giá không hợp lệ.");
         return unit.Game.ReviewableSessions(player, (page - 1) * 30, 30);
     }
 
+    /// <summary>List the simulated practice sessions available as examples.</summary>
     public Task<List<CoachingDemoSession>> DemoSessions() => unit.Game.DemoCoachingSessions();
 
+    /// <summary>Read the recorded shot evidence for a simulated practice session.</summary>
     public async Task<CoachingDemoEvidence> DemoEvidence(string sessionId)
     {
         var row = await unit.Game.DemoCoachingSession(sessionId)
@@ -35,12 +39,14 @@ public sealed class ExpertReviewService(IUnitOfWork unit, TimeProvider clock) : 
             row.GameVersion, GameJson.Read<List<ShotTelemetry>>(row.Shots));
     }
 
+    /// <summary>Map a saved review record to the returned versioned receipt.</summary>
     static ExpertReviewReceipt Receipt(ExpertReviewRecord row) => new()
     {
         ReviewId = row.ReviewId, ReviewerId = row.ReviewerId, Version = row.Version, CreatedAt = row.CreatedAt,
         Review = GameJson.Read<ExpertReviewRequest>(row.Data)
     };
 
+    /// <summary>Read a training session's captured shots and the latest expert review.</summary>
     public async Task<ExpertSessionEvidence> Evidence(Guid batch)
     {
         var session = await unit.Game.ReviewableSession(batch)
@@ -67,8 +73,10 @@ public sealed class ExpertReviewService(IUnitOfWork unit, TimeProvider clock) : 
         };
     }
 
+    /// <summary>Check that a review field meets the minimum trimmed length and maximum submitted length.</summary>
     static bool ValidText(string? value, int max) => value != null && value.Trim().Length is >= 3 && value.Length <= max;
 
+    /// <summary>Validate and save a versioned expert review for an eligible training session.</summary>
     public async Task<ExpertReviewReceipt> Review(Guid actor, Guid batch, ExpertReviewRequest request)
     {
         if (!await unit.Game.IsAdmin(actor)) throw new ForbiddenException("Bạn không có quyền xác nhận nhãn chuyên gia.");
@@ -106,8 +114,10 @@ public sealed class ExpertReviewService(IUnitOfWork unit, TimeProvider clock) : 
         return Receipt(row);
     }
 
+    /// <summary>Calculate the lowercase SHA-256 digest of the bytes included in an export.</summary>
     static string Digest(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
+    /// <summary>Build the reviewed coaching dataset or its tier-label subset for download.</summary>
     public async Task<ExpertDatasetFile> Export(bool tierOnly)
     {
         await using var tx = await unit.Game.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead);

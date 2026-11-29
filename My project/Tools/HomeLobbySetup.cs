@@ -15,6 +15,7 @@ public static class HomeLobbySetup
     static TMP_FontAsset font;
     static readonly Color Ink=ColorOf("0B1823"),Surface=ColorOf("152B35"),White=ColorOf("EFF7F5"),Muted=ColorOf("B2C7CE"),Mint=ColorOf("73DCC4"),Lime=ColorOf("C9F573");
 
+    /// <summary>Build the home lobby.</summary>
     public static object Build()
     {
         if(EditorApplication.isPlaying)throw new InvalidOperationException("Stop Play first.");
@@ -69,6 +70,7 @@ public static class HomeLobbySetup
         return new{scene=menu.path,arenaRenderers=GameObject.Find("Home Arena").GetComponentsInChildren<Renderer>().Length,dance=lobby.dance.name,duration=lobby.dance.length,lights=lobby.floodlights.Length};
     }
 
+    /// <summary>Update the props.</summary>
     public static object UpdateProps()
     {
         if(EditorApplication.isPlaying)throw new InvalidOperationException("Stop Play first.");
@@ -80,6 +82,7 @@ public static class HomeLobbySetup
         return new{handsEmpty=!lobby.femaleVisual.GetComponentsInChildren<Renderer>(true).Any(r=>r.name.ToLower().Contains("paddle")),props=GameObject.Find("Home Court Props").transform.childCount};
     }
 
+    /// <summary>Place the court props.</summary>
     static void PlaceCourtProps(Transform visual)
     {
         var props=GameObject.Find("Home Court Props")??new GameObject("Home Court Props");
@@ -107,6 +110,7 @@ public static class HomeLobbySetup
         foreach(var camera in props.GetComponentsInChildren<Camera>(true))UnityEngine.Object.DestroyImmediate(camera);
     }
 
+    /// <summary>Return the sky for home lobby setup.</summary>
     static Material Sky(MatchEnvironmentLighting source)
     {
         const string path="Assets/FrontEndContent/Home Sky Blend.mat";
@@ -118,6 +122,7 @@ public static class HomeLobbySetup
         EditorUtility.SetDirty(material);AssetDatabase.SaveAssetIfDirty(material);return material;
     }
 
+    /// <summary>Style the UI.</summary>
     static void StyleUI(Scene menu,Camera camera,HomeLobbyPresentation lobby)
     {
         font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/FrontEndContent/Mode Vietnamese Font.asset");
@@ -175,31 +180,38 @@ public static class HomeLobbySetup
         EditorUtility.SetDirty(canvas);EditorUtility.SetDirty(scaler);
     }
 
+    /// <summary>Style the button.</summary>
     static void StyleButton(UnityEngine.UI.Button button,Color background,Color foreground,string value,float size)
     {
         var image=button.GetComponent<UnityEngine.UI.Image>();image.sprite=null;image.color=background;image.raycastTarget=true;
         var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.12f,1.12f,1.12f);colors.selectedColor=new Color(1.08f,1.08f,1.08f);colors.pressedColor=new Color(.83f,.90f,.87f);colors.disabledColor=Color.white;colors.fadeDuration=.12f;button.colors=colors;
         var text=button.GetComponentInChildren<TMP_Text>(true);Style(text,value,new Vector2(.035f,0),new Vector2(.965f,1),size,foreground,TextAlignmentOptions.Center);text.fontStyle=FontStyles.Bold;
     }
+    /// <summary>Style the min.</summary>
     static void Style(TMP_Text text,string value,Vector2 min,Vector2 max,float size,Color color,TextAlignmentOptions alignment)
     {
         Anchors(text.rectTransform,min,max);text.font=font;text.text=value;text.fontSize=size;text.enableAutoSizing=false;text.color=color;text.alignment=alignment;text.raycastTarget=false;
     }
+    /// <summary>Create the text label for home lobby setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,Vector2 min,Vector2 max,float size,Color color,TextAlignmentOptions alignment,FontStyles style=FontStyles.Normal)
     {
         var rect=NewRect(name,parent,min,max);var text=rect.gameObject.AddComponent<TextMeshProUGUI>();Style(text,value,min,max,size,color,alignment);text.fontStyle=style;return text;
     }
+    /// <summary>Create the new rect for home lobby setup.</summary>
     static RectTransform NewRect(string name,Transform parent,Vector2 min,Vector2 max)
     {
         var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);Anchors(rect,min,max);return rect;
     }
+    /// <summary>Create the new block for home lobby setup.</summary>
     static RectTransform NewBlock(string name,Transform parent,Vector2 min,Vector2 max,Color color)
     {
         var rect=NewRect(name,parent,min,max);var image=rect.gameObject.AddComponent<UnityEngine.UI.Image>();image.color=color;image.raycastTarget=false;return rect;
     }
+    /// <summary>Update the anchor min for home lobby setup.</summary>
     static void Anchors(RectTransform rect,Vector2 min,Vector2 max)
     {
         rect.anchorMin=min;rect.anchorMax=max;rect.pivot=new Vector2(.5f,.5f);rect.offsetMin=rect.offsetMax=Vector2.zero;rect.localScale=Vector3.one;
     }
+    /// <summary>Compute the color for the supplied home lobby setup.</summary>
     static Color ColorOf(string value){ColorUtility.TryParseHtmlString("#"+value,out var color);return color;}
 }

@@ -7,6 +7,7 @@ namespace PickleVerse.Shop
     {
         public TMP_Text tokenpad, elite;
         IPlayerEconomy economy;
+        /// <summary>Activate the wallet bar when Unity enables the component and refresh the displayed state.</summary>
         async void OnEnable()
         {
             economy = PlayerEconomy.Service;
@@ -23,11 +24,13 @@ namespace PickleVerse.Shop
                     Debug.LogWarning("Không tải được ví: " + error.Message);
             }
         }
+        /// <summary>Refresh the wallet bar state.</summary>
         void Refresh(PlayerEconomyState wallet)
         {
             tokenpad.text = wallet.tokenpad.ToString("N0");
             elite.text = wallet.elite.ToString("N0");
         }
+        /// <summary>Deactivate the wallet bar when Unity disables the component and update the changed.</summary>
         void OnDisable()
         {
             if (economy != null)

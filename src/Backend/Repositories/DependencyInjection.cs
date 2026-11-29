@@ -12,6 +12,7 @@ namespace Repositories;
 
 public static class DependencyInjection
 {
+    /// <summary>Register the Npgsql context, repositories, unit of work, and Redis-backed stores.</summary>
     public static IServiceCollection AddPickleVerseRepositories(this IServiceCollection services, IConfiguration configuration)
     {
         var connection = configuration.GetConnectionString("DefaultConnection");

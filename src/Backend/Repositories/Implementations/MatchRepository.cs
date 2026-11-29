@@ -12,10 +12,12 @@ namespace Repositories.Implementations
 {
     public class MatchRepository : GenericRepository<Gamematch>, IMatchRepository
     {
+        /// <summary>Uses the supplied context to access match history, replay references, and reports.</summary>
         public MatchRepository(PickleVerseContext context) : base(context)
         {
         }
 
+        /// <summary>Load the requested match with the participant records needed by its callers.</summary>
         public async Task<Gamematch?> GetMatchByIdAsync(Guid matchId)
         {
             return await _context.Gamematches
@@ -24,6 +26,7 @@ namespace Repositories.Implementations
                 .FirstOrDefaultAsync(m => m.Matchid == matchId && m.Status == MatchStatus.Finished && m.Endedat != null);
         }
 
+        /// <summary>Read a player's completed match history within the requested limit.</summary>
         public async Task<List<Gamematch>> GetPlayerMatchesAsync(Guid playerId, int limit = 20)
         {
             return await _context.Gamematches
@@ -35,6 +38,7 @@ namespace Repositories.Implementations
                 .ToListAsync();
         }
 
+        /// <summary>Read recent matches with the participant and score details needed for administration.</summary>
         public async Task<List<Gamematch>> GetRecentMatchesAsync(int limit = 50)
         {
             return await _context.Gamematches
@@ -47,38 +51,45 @@ namespace Repositories.Implementations
                 .ToListAsync();
         }
 
+        /// <summary>Track a new game match for persistence.</summary>
         public async Task AddMatchAsync(Gamematch match)
         {
             await _context.Gamematches.AddAsync(match);
         }
 
+        /// <summary>Track a new participant seat for the match.</summary>
         public async Task AddParticipantAsync(Gamematchplayer participant)
         {
             await _context.Gamematchplayers.AddAsync(participant);
         }
 
+        /// <summary>Find the replay index for the match.</summary>
         public async Task<Matchhistoryreplay?> GetTelemetryReplayAsync(Guid matchId)
         {
             return await _context.Matchhistoryreplays
                 .FirstOrDefaultAsync(r => r.Matchid == matchId);
         }
 
+        /// <summary>Track a new replay reference for the match.</summary>
         public async Task AddTelemetryReplayAsync(Matchhistoryreplay replay)
         {
             await _context.Matchhistoryreplays.AddAsync(replay);
         }
 
+        /// <summary>Update the stored replay reference for the match.</summary>
         public Task UpdateTelemetryReplayAsync(Matchhistoryreplay replay)
         {
             _context.Matchhistoryreplays.Update(replay);
             return Task.CompletedTask;
         }
 
+        /// <summary>Track a newly filed player report.</summary>
         public async Task AddReportAsync(Reportplayerinmatch report)
         {
             await _context.Reportplayerinmatches.AddAsync(report);
         }
 
+        /// <summary>Read the player reports available for moderation.</summary>
         public async Task<List<Reportplayerinmatch>> GetReportsAsync(ReportStatus? status)
         {
             var query = _context.Reportplayerinmatches
@@ -95,6 +106,7 @@ namespace Repositories.Implementations
             return await query.OrderByDescending(r => r.Createdat).ToListAsync();
         }
 
+        /// <summary>Find a report by reporter, target player, and match.</summary>
         public async Task<Reportplayerinmatch?> GetReportAsync(Guid reporterId, Guid reportedPlayerId, Guid matchId)
         {
             return await _context.Reportplayerinmatches
@@ -103,6 +115,7 @@ namespace Repositories.Implementations
                 .FirstOrDefaultAsync(r => r.Reporterid == reporterId && r.Reportedplayerid == reportedPlayerId && r.Matchid == matchId);
         }
 
+        /// <summary>Update the decision and status of an existing player report.</summary>
         public Task UpdateReportAsync(Reportplayerinmatch report)
         {
             _context.Reportplayerinmatches.Update(report);

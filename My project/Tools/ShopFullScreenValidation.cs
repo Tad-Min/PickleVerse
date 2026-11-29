@@ -11,7 +11,9 @@ using UnityEngine.SceneManagement;
 public static class ShopFullScreenValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the shop full screen.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Run the Editor checks for shop full screen.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();var stored=PlayerPrefs.GetString(LocalEconomyStorage.Key,"");

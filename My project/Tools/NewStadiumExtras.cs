@@ -20,6 +20,7 @@ using PickleVerse.Shop;
 public sealed class VenueReturnProbe:MonoBehaviour
 {
  public bool recording;public readonly List<float> values=new List<float>();
+ /// <summary>Update the venue return probe once per rendered frame.</summary>
  void Update(){if(recording)values.Add(Time.unscaledDeltaTime*1000);}
 }
 public static class NewStadiumExtras
@@ -27,17 +28,26 @@ public static class NewStadiumExtras
  const string Folder="../UnityWork/NewStadiums20261019";
  static readonly BindingFlags Flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.FlattenHierarchy;
  static readonly List<object> checks=new List<object>();static Task running;
+ /// <summary>Save the new stadium extras state and write the result to disk.</summary>
  static void Save(string name,object value)=>File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(value,Formatting.Indented));
+ /// <summary>Check the new stadium extras.</summary>
  static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+ /// <summary>Load the scene.</summary>
  static async Task Load(string scene){SceneManager.LoadScene(scene);await Task.Delay(700);Canvas.ForceUpdateCanvases();}
+ /// <summary>Wait for the ready.</summary>
  static async Task Wait(Func<bool> ready){var until=DateTime.UtcNow.AddSeconds(15);while(!ready()){if(DateTime.UtcNow>until)throw new Exception("Readiness timeout");await Task.Delay(80);}}
+ /// <summary>Wait for the presentation to settle before writing its screenshot.</summary>
  static async Task Picture(string name){await Task.Delay(300);ScreenCapture.CaptureScreenshot(Path.GetFullPath(Folder+"/"+name+".png"));await Task.Delay(300);}
+ /// <summary>Check the hit condition for the button.</summary>
  static bool Hit(UnityEngine.UI.Button button)
  {
   var r=(RectTransform)button.transform;var c=button.GetComponentInParent<Canvas>();var p=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(c.renderMode==RenderMode.ScreenSpaceOverlay?null:c.worldCamera,r.TransformPoint(r.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);return hits.FirstOrDefault().gameObject?.GetComponentInParent<UnityEngine.UI.Button>()==button;
  }
+ /// <summary>Calculate the summary from the supplied state.</summary>
  static object Summary(List<float> values){var a=values.OrderBy(v=>v).ToArray();return new{frames=a.Length,meanFps=1000/a.Average(),medianMs=a[a.Length/2],p95Ms=a[(int)((a.Length-1)*.95)],maxMs=a.Last()};}
+ /// <summary>Start the new stadium extras.</summary>
  public static object Start(){if(!Application.isPlaying)throw new Exception("Play first");checks.Clear();running=Run();return new{started=true};}
+ /// <summary>Run the new stadium extras.</summary>
  static async Task Run()
  {
   Save("extras-result",new{status="running"});var assembly=typeof(Editor).Assembly;var type=assembly.GetType("UnityEditor.GameView");var view=EditorWindow.GetWindow(type);view.Show();view.Focus();

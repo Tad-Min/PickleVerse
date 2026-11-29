@@ -42,8 +42,15 @@ class Shot(WireModel):
     assisted: bool = True
 
 
+TIMING_TOLERANCE_SECONDS = .065
+
+
+def has_raw_timing(shot: Shot) -> bool:
+    return shot.rawTimingError is not None and shot.rawReleasedAt is not None and shot.rawPosition is not None
+
+
 def observed_timing(shot: Shot) -> float | None:
-    if shot.rawTimingError is not None and shot.rawReleasedAt is not None and shot.rawPosition is not None:
+    if has_raw_timing(shot):
         return shot.rawTimingError
     if not shot.assisted:
         return shot.timingError

@@ -10,11 +10,23 @@ namespace Services;
 
 public static class DependencyInjection
 {
+    /// <summary>Register the repositories, common runtime dependencies, and backend service groups.</summary>
     public static IServiceCollection AddPickleVerseServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddPickleVerseRepositories(configuration);
         services.AddSingleton(new ServerSettings(configuration));
         services.AddSingleton(TimeProvider.System);
+        AddAccountsAndAdministration(services);
+        AddGameServices(services);
+        AddSocialAndReplayServices(services);
+        AddMembershipServices(services, configuration);
+        AddCoachingAndDedicatedServices(services);
+        return services;
+    }
+
+    /// <summary>Register account, mail, storage, catalog administration, and moderation services.</summary>
+    static void AddAccountsAndAdministration(IServiceCollection services)
+    {
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<PasswordRecoveryMailQueue>();
         services.AddHostedService(sp => sp.GetRequiredService<PasswordRecoveryMailQueue>());
@@ -40,6 +52,11 @@ public static class DependencyInjection
         services.AddScoped<IExpertReviewService, ExpertReviewService>();
         services.AddHostedService<AnalyticsProjectionWorker>();
         services.AddScoped<IReadinessService, ReadinessService>();
+    }
+
+    /// <summary>Register catalog, player progression, training, match, and activity services.</summary>
+    static void AddGameServices(IServiceCollection services)
+    {
         services.AddScoped<GameCatalogService>();
         services.AddScoped<IGameCatalogService>(sp => sp.GetRequiredService<GameCatalogService>());
         services.AddScoped<OnlineGameService>();
@@ -48,6 +65,11 @@ public static class DependencyInjection
         services.AddScoped<IGameMatchService>(sp => sp.GetRequiredService<OnlineGameService>());
         services.AddScoped<IDedicatedMatchResults>(sp => sp.GetRequiredService<OnlineGameService>());
         services.AddScoped<IAppActivityService, AppActivityService>();
+    }
+
+    /// <summary>Register social content, messaging, invitations, media storage, and replay services.</summary>
+    static void AddSocialAndReplayServices(IServiceCollection services)
+    {
         services.AddScoped<OnlineSocialService>();
         services.AddScoped<IOnlineSocialService>(sp => sp.GetRequiredService<OnlineSocialService>());
         services.AddScoped<ISocialContentService, SocialContentService>();
@@ -60,6 +82,11 @@ public static class DependencyInjection
         services.AddScoped<MatchReplayService>();
         services.AddScoped<IMatchReplayService>(sp => sp.GetRequiredService<MatchReplayService>());
         services.AddScoped<IReplayLaunchService, ReplayLaunchService>();
+    }
+
+    /// <summary>Register membership settings, checkout services, and the PayOS HTTP client.</summary>
+    static void AddMembershipServices(IServiceCollection services, IConfiguration configuration)
+    {
         var payos = configuration.GetSection("PayOs").Get<PayOsSettings>() ?? new();
         payos.Validate();
         services.AddSingleton(payos);
@@ -71,6 +98,11 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(10);
             client.MaxResponseContentBufferSize = 128 * 1024;
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+    }
+
+    /// <summary>Register AI coaching, analysis workers, and Dedicated server orchestration.</summary>
+    static void AddCoachingAndDedicatedServices(IServiceCollection services)
+    {
         services.AddScoped<HybridCoachingService>();
         services.AddScoped<IHybridCoachingService>(sp => sp.GetRequiredService<HybridCoachingService>());
         services.AddSingleton(sp => sp.GetRequiredService<ServerSettings>().HybridAi);
@@ -78,6 +110,5 @@ public static class DependencyInjection
         services.AddHostedService<HybridAiWorker>();
         services.AddScoped<IDedicatedServerService, DedicatedServerService>();
         services.AddHostedService<DedicatedLeaseMonitor>();
-        return services;
     }
 }

@@ -5,12 +5,14 @@ namespace PickleVerse.Settings
     public sealed class UiPanelReveal : MonoBehaviour
     {
         CanvasGroup group; float elapsed;
+        /// <summary>Activate the UI panel reveal when Unity enables the component and resolve its Unity component references.</summary>
         void OnEnable()
         {
             group = GetComponent<CanvasGroup>();
             elapsed = 0;
             group.alpha = 0;
         }
+        /// <summary>Update the UI panel reveal once per rendered frame and update the elapsed.</summary>
         void Update()
         {
             if (elapsed >= .24f)
@@ -19,6 +21,7 @@ namespace PickleVerse.Settings
             float t = Mathf.Clamp01(elapsed / .24f);
             group.alpha = 1 - Mathf.Pow(1 - t, 3);
         }
+        /// <summary>Deactivate the UI panel reveal when Unity disables the component and update the alpha.</summary>
         void OnDisable()
         {
             if (group)

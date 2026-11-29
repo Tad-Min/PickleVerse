@@ -11,12 +11,15 @@ using UnityEngine.SceneManagement;
 public static class HomeLobbyValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the home lobby.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new InvalidOperationException(name);}
+    /// <summary>Wait for the ready.</summary>
     static async Task Wait(Func<bool> ready)
     {
         var until=DateTime.UtcNow.AddSeconds(8);
         while(!ready()){if(DateTime.UtcNow>until)throw new TimeoutException("Scene load timed out.");await Task.Delay(50);}
     }
+    /// <summary>Run the Editor checks for home lobby.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter Play in Menu first.");

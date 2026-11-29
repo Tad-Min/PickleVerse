@@ -20,6 +20,7 @@ namespace PickleVerse.Multiplayer
         // Confirm the match session first. Gameplay transport is deliberately started later.
         public bool CanAcceptMatch => ReadyCheckActive && ReadySeconds > 0 && !ReadyCheckBusy && !ReadyCheckAccepted;
         public int ReadyCount => ReadyDecisions().Values.Count(d => d == ReadyDecision.Accepted) + (Roster?.members.Count(p => p.bot) ?? 0);
+        /// <summary>Return the ready decisions for multiplayer app.</summary>
         Dictionary<string, ReadyDecision> ReadyDecisions()
         {
             var result = new Dictionary<string, ReadyDecision>();
@@ -28,6 +29,7 @@ namespace PickleVerse.Multiplayer
             if (!string.IsNullOrEmpty(PlayerId)) result[PlayerId] = localReady;
             return result;
         }
+        /// <summary>Initialize the ready.</summary>
         async Task InitializeReadyAsync()
         {
             initializingReady = true;
@@ -47,6 +49,7 @@ namespace PickleVerse.Multiplayer
             }
             finally { initializingReady = false; }
         }
+        /// <summary>Record the player's acceptance of the current online match offer.</summary>
         public async Task AcceptMatchAsync()
         {
             if (!CanAcceptMatch) return;
@@ -61,6 +64,7 @@ namespace PickleVerse.Multiplayer
             catch (Exception e) { SetNotice("Chưa gửi được xác nhận. Hãy thử lại: " + e.Message); }
             finally { savingReady = false; Changed?.Invoke(); }
         }
+        /// <summary>Decline the current match offer and leave the associated staging flow.</summary>
         public async Task DeclineMatchAsync()
         {
             if (!ReadyCheckActive || savingReady || ReadyCheckAccepted) return;
@@ -75,6 +79,7 @@ namespace PickleVerse.Multiplayer
             }
             finally { savingReady = false; Changed?.Invoke(); }
         }
+        /// <summary>Advance the ready.</summary>
         async Task TickReadyAsync(bool allPresent)
         {
             if (initializingReady || tickingReady || resolvingReady || readyApproved || Match == null || Custom) return;
@@ -109,8 +114,10 @@ namespace PickleVerse.Multiplayer
             }
             finally { tickingReady = false; }
         }
+        /// <summary>Record that the active ready check has been approved.</summary>
         void ApproveReady()
         {if(readyApproved)return;readyApproved=true;connectionDeadline=Time.realtimeSinceStartupAsDouble+45;Changed?.Invoke();}
+        /// <summary>Reject the ready on host.</summary>
         async Task RejectReadyOnHostAsync(ISession session)
         {
             session.AsHost().SetProperty("readyPhase", new SessionProperty("rejected", VisibilityPropertyOptions.Member));
@@ -119,6 +126,7 @@ namespace PickleVerse.Multiplayer
             await Task.Delay(1200);
             if (session == Match) await ResolveReadyAsync("Có người chưa sẵn sàng. Đang tìm trận khác…");
         }
+        /// <summary>Resolve the ready.</summary>
         async Task ResolveReadyAsync(string reason)
         {
             if (resolvingReady || readyApproved || Match == null) return;
@@ -142,6 +150,7 @@ namespace PickleVerse.Multiplayer
             }
             finally { resolvingReady = false; localReady = ReadyDecision.Pending; readyDeadline = 0; Changed?.Invoke(); }
         }
+        /// <summary>Recover the ready.</summary>
         bool RecoverReady(string reason)
         {
             if (resolvingReady) return true;

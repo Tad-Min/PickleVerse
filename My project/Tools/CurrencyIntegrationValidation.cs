@@ -14,8 +14,11 @@ using UnityEngine.SceneManagement;
 public static class CurrencyIntegrationValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the currency integration.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Wait for the ready.</summary>
     static async Task Wait(Func<bool> ready){var end=DateTime.UtcNow.AddSeconds(12);while(!ready()){if(DateTime.UtcNow>end)throw new TimeoutException();await Task.Delay(50);}await Task.Delay(150);}
+    /// <summary>Run the Editor checks for currency integration.</summary>
     public static async Task<object> Run()
     {
         checks.Clear();var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id;

@@ -11,10 +11,12 @@ namespace PickleVerse.Multiplayer
 {
     sealed class PhotonJoinException : InvalidOperationException
     {
+        /// <summary>Create the Photon join exception from the supplied reason.</summary>
         public PhotonJoinException(ShutdownReason reason) : base(MessageFor(reason)) => Reason = reason;
         public ShutdownReason Reason { get; }
         public bool CanRetryRoom => Reason is ShutdownReason.GameClosed or ShutdownReason.GameIsFull or ShutdownReason.GameNotFound;
 
+        /// <summary>Compute the message for the supplied reason.</summary>
         static string MessageFor(ShutdownReason reason) => reason switch
         {
             ShutdownReason.GameNotFound => "Không tìm thấy phòng Photon. Hãy kiểm tra mã phòng hoặc xin lời mời mới.",
@@ -30,7 +32,7 @@ namespace PickleVerse.Multiplayer
 
     [Serializable]
     public sealed class PhotonMessage { public uint target; public string kind, payload; }
-    public interface IPhotonMessageTarget { void ReceivePhotonMessage(PlayerRef source, string kind, string payload); }
+    public interface IPhotonMessageTarget { /* Receive the Photon message. */ void ReceivePhotonMessage(PlayerRef source, string kind, string payload); }
     [Serializable]
     public sealed class PhotonSeat
     {
@@ -66,6 +68,7 @@ namespace PickleVerse.Multiplayer
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public Dictionary<string, RoomPositionSwapResult> positionSwapResults;
         public List<PhotonSeat> seats = new List<PhotonSeat>();
+        /// <summary>Create the match roster for Photon room data.</summary>
         public MatchRoster Roster(string region) => new MatchRoster { matchId = matchId, mode = mode, custom = custom, night = night, venue = venue, region = region, members = seats.Select(s => s.member).ToList() };
     }
     public sealed partial class PhotonSession
@@ -75,6 +78,7 @@ namespace PickleVerse.Multiplayer
         public PhotonCallbacks Callbacks { get; private set; }
         public PhotonRoomState Lobby { get; private set; }
         public PhotonCommandChannel Channel { get; private set; }
+        /// <summary>Attach the Photon command channel used to route reliable room messages.</summary>
         public void BindChannel(PhotonCommandChannel channel)
         {
             Channel = channel;
@@ -95,12 +99,15 @@ namespace PickleVerse.Multiplayer
         public string Rejected { get; private set; }
         public string LastMessage { get; private set; }
         public readonly List<string> MessageTrace = new List<string>();
+        /// <summary>Find the runner.</summary>
         public static PhotonSession Find(NetworkRunner runner) => runner && sessions.TryGetValue(runner, out var session) ? session : null;
+        /// <summary>Reset the Photon session state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             sessions.Clear();
         }
+        /// <summary>Create the label.</summary>
         public static PhotonSession Create(string label)
         {
             var go = new GameObject(label);
@@ -124,6 +131,7 @@ namespace PickleVerse.Multiplayer
             session.Callbacks.SceneDone = r => session.SceneDone?.Invoke(r);
             return session;
         }
+        /// <summary>Send the destination.</summary>
         public void Send(PlayerRef destination, NetworkObject target, string kind, object payload)
         {
             var message = new PhotonMessage { target = target.Id.Raw, kind = kind, payload = JsonConvert.SerializeObject(payload) };
@@ -136,6 +144,7 @@ namespace PickleVerse.Multiplayer
                 Deliver(Runner.LocalPlayer, message);
             else Channel.Enqueue(destination, message);
         }
+        /// <summary>Dispatch a decoded session message to the registered recipient.</summary>
         public bool Deliver(PlayerRef source, PhotonMessage message)
         {
             if (Closing || !Runner || !Runner.IsRunning)
@@ -160,6 +169,7 @@ namespace PickleVerse.Multiplayer
                 return true;
             }
         }
+        /// <summary>Bind the lobby.</summary>
         public static void Bind(PhotonRoomState lobby)
         {
             var session = Find(lobby.Runner);
@@ -168,10 +178,12 @@ namespace PickleVerse.Multiplayer
             session.Lobby = lobby;
             session.Notify();
         }
+        /// <summary>Notify the Photon session.</summary>
         public void Notify()
         {
             Changed?.Invoke();
         }
+        /// <summary>Reject the peer.</summary>
         public void Reject(int peer, string reason)
         {
             if (Runner && Runner.LocalPlayer.RawEncoded == peer)
@@ -180,6 +192,7 @@ namespace PickleVerse.Multiplayer
                 Notify();
             }
         }
+        /// <summary>Return the settings for Photon session.</summary>
         public static FusionAppSettings Settings(string region)
         {
             var settings = PhotonAppSettings.Global.AppSettings.GetCopy();
@@ -189,6 +202,7 @@ namespace PickleVerse.Multiplayer
                 settings.FixedRegion = region;
             return settings;
         }
+        /// <summary>Return the initial scene for Photon session.</summary>
         static NetworkSceneInfo InitialScene()
         {
             int index = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(Services.MultiplayerSceneConfiguration.LobbyPath);
@@ -198,6 +212,7 @@ namespace PickleVerse.Multiplayer
             scene.AddSceneRef(SceneRef.FromPath(Services.MultiplayerSceneConfiguration.LobbyPath), UnityEngine.SceneManagement.LoadSceneMode.Additive);
             return scene;
         }
+        /// <summary>Create the Photon session with its configuration, initial scene, and selected host mode.</summary>
         public async Task StartAsync(string name, string playerId, string region, PhotonRoomData initial, GameObject statePrefab)
         {
             var sceneManager = Runner.gameObject.AddComponent<PhotonSceneManager>();
@@ -230,6 +245,7 @@ namespace PickleVerse.Multiplayer
             await WaitAsync(() => Lobby, "Chưa nhận được trạng thái phòng Photon.");
             await CreateChannel();
         }
+        /// <summary>Join the requested Photon session and wait for the local runner to connect.</summary>
         public async Task JoinAsync(string name, string playerId, string region, bool party)
         {
             var sceneManager = Runner.gameObject.AddComponent<PhotonSceneManager>();
@@ -255,6 +271,7 @@ namespace PickleVerse.Multiplayer
             await WaitAsync(() => Lobby, "Chưa nhận được trạng thái phòng Photon.");
             await CreateChannel();
         }
+        /// <summary>Create the channel.</summary>
         async Task CreateChannel()
         {
             var prefab = Resources.Load<GameObject>("Photon/Command Channel");
@@ -263,6 +280,7 @@ namespace PickleVerse.Multiplayer
             await Runner.SpawnAsync(prefab);
             await WaitAsync(() => Channel, "Chưa tạo được kênh lệnh Photon.");
         }
+        /// <summary>Reserve the members.</summary>
         public async Task ReserveAsync(List<RoomMember> members)
         {
             Rejected = null;
@@ -288,6 +306,7 @@ namespace PickleVerse.Multiplayer
             if (Rejected != null)
                 throw new InvalidOperationException(Rejected);
         }
+        /// <summary>Wait for the condition.</summary>
         public static async Task WaitAsync(Func<bool> condition, string message, double seconds = 15, System.Threading.CancellationToken cancellation = default)
         {
             double until = Time.realtimeSinceStartupAsDouble + seconds;
@@ -298,7 +317,9 @@ namespace PickleVerse.Multiplayer
                 await Task.Delay(50, cancellation);
             }
         }
+        /// <summary>Leave the Photon session and complete the runner cleanup.</summary>
         public Task LeaveAsync() => leaving ?? (leaving = LeaveCoreAsync());
+        /// <summary>Shut down the runner, detach the session callbacks, and release the Unity session objects.</summary>
         async Task LeaveCoreAsync()
         {
             Closing = true;

@@ -1,6 +1,7 @@
 using UnityEditor;
 public static class EditorClientMode
 {
+    /// <summary>Restore the editor client mode state.</summary>
     public static string Restore()
     {
         EditorUserBuildSettings.standaloneBuildSubtarget = StandaloneBuildSubtarget.Player;

@@ -13,24 +13,30 @@ using PickleVerse.Multiplayer.UI;
 public static class MusicValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the music.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Disable the room requests.</summary>
     static void DisableRoomRequests(Scene scene,LoadSceneMode mode)
     {
         foreach(var presenter in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PlayMultiplayerPresenter>(true)))presenter.enabled=false;
         foreach(var bootstrap in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PickleVerse.Multiplayer.CourtBootstrap>(true)))bootstrap.enabled=false;
     }
+    /// <summary>Wait until music begins playing or the verification deadline is reached.</summary>
     static async Task Playing(MusicPlayer player)
     {
         float deadline=Time.realtimeSinceStartup+8;while(!player.Playing||player.Loading){if(Time.realtimeSinceStartup>deadline)throw new Exception("Music did not start: "+player.Error);await Task.Delay(25);}await Task.Delay(700);
     }
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene)
     {SceneManager.LoadScene(scene);await Task.Delay(250);}
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string scene)
     {
         float end=Time.realtimeSinceStartup+8;
         while(SceneManager.GetActiveScene().name!=scene||UnityEngine.Object.FindAnyObjectByType<LobbyNavigation>()?.Busy==true){if(Time.realtimeSinceStartup>end)throw new Exception("Scene not ready");await Task.Delay(15);}
         await Task.Delay(50);
     }
+    /// <summary>Run the Editor checks for music.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();var saved=GameSettings.Current.Copy();var settings=PlayerPrefs.GetString(GameSettings.PreferenceKey,"");var wallet=PlayerPrefs.GetString(LocalEconomyStorage.Key,"");

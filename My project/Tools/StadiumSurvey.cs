@@ -7,6 +7,7 @@ using UnityEngine;
 
 public static class StadiumSurvey
 {
+    /// <summary>Run the stadium survey and save the result.</summary>
     public static object Run()
     {
         var asset=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Stadium_Enhanced/Stadium_Enhanced.glb");
@@ -15,6 +16,7 @@ public static class StadiumSurvey
         Directory.CreateDirectory("../UnityWork/Stadium");File.WriteAllText("../UnityWork/Stadium/model-survey.json",Newtonsoft.Json.JsonConvert.SerializeObject(rows,Newtonsoft.Json.Formatting.Indented));
         return new{renderers=rows.Length,vertices=rows.Sum(r=>r.vertices),lights=asset.GetComponentsInChildren<Light>(true).Length,relevant=rows.Where(r=>System.Text.RegularExpressions.Regex.IsMatch(r.name,"Court|Net|Light|Lamp|Roof|Flood|Flash|Kitchen|Y_",System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToArray()};
     }
+    /// <summary>Calculate the scenes from the supplied state.</summary>
     public static object Scenes()
     {
         var rows=new System.Collections.Generic.List<object>();
@@ -26,6 +28,7 @@ public static class StadiumSurvey
         File.WriteAllText("../UnityWork/Stadium/scenes-before.json",Newtonsoft.Json.JsonConvert.SerializeObject(rows,Newtonsoft.Json.Formatting.Indented));
         return rows.Select(r=>r).ToArray();
     }
+    /// <summary>Calculate the fixtures from the supplied state.</summary>
     public static object Fixtures()
     {
         var asset=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Stadium_Enhanced/Stadium_Enhanced.glb");var rows=new System.Collections.Generic.List<object>();

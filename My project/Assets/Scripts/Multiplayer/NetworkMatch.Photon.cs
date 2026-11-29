@@ -12,6 +12,7 @@ namespace PickleVerse.Multiplayer
         string resultTransferId;
         readonly HashSet<ulong> resultAcknowledgements = new HashSet<ulong>();
         public bool ResultsDelivered => !string.IsNullOrEmpty(ProgressionResults) && MultiplayerApp.Instance.ClientIdentities.Keys.All(resultAcknowledgements.Contains);
+        /// <summary>React to synchronized start and finish flags during Fusion rendering.</summary>
         public override void Render()
         {
             if (renderedStarted != Started)
@@ -25,19 +26,25 @@ namespace PickleVerse.Multiplayer
                 ResultChanged(!Finished, Finished);
             }
         }
+        /// <summary>Send the kind.</summary>
         void Send(string kind) => PhotonSession.Find(Runner).Send(Object.StateAuthority, Object, kind, new object[0]);
+        /// <summary>Broadcast the kind.</summary>
         void Broadcast(string kind, params object[] values)
         {
             foreach (var peer in Runner.ActivePlayers)
                 PhotonSession.Find(Runner).Send(peer, Object, kind, values);
         }
+        /// <summary>Handle the court ready RPC on the receiving peer.</summary>
         void CourtReadyRpc() => Send("court-ready");
+        /// <summary>Handle the court revealed RPC on the receiving peer.</summary>
         void CourtRevealedRpc() => Send("court-revealed");
+        /// <summary>Send the progression results to peers.</summary>
         void SendProgressionResultsToPeers()
         {
             foreach (var peer in Runner.ActivePlayers)
                 if (peer != Runner.LocalPlayer) SendProgressionResults(peer);
         }
+        /// <summary>Send the progression results.</summary>
         void SendProgressionResults(PlayerRef destination)
         {
             if (string.IsNullOrEmpty(ProgressionResults)) return;
@@ -46,11 +53,17 @@ namespace PickleVerse.Multiplayer
             for (int i = 0; i < parts.Length; i++)
                 PhotonSession.Find(Runner).Send(destination, Object, "result-part", new object[] { id, i, parts.Length, parts[i] });
         }
+        /// <summary>Handle the leave RPC on the receiving peer.</summary>
         void LeaveRpc() => Send("leave");
+        /// <summary>Handle the match sound RPC on the receiving peer.</summary>
         void MatchSoundRpc(int sound) => Broadcast("sound", sound);
+        /// <summary>Handle the announcement RPC on the receiving peer.</summary>
         void AnnouncementRpc(string title, string detail, int tone, float duration) => Broadcast("announce", title, detail, tone, duration);
+        /// <summary>Handle the replay event RPC on the receiving peer.</summary>
         void ReplayEventRpc(string kind, string detail) => Broadcast("replay-event", kind, detail);
+        /// <summary>Handle the audience RPC on the receiving peer.</summary>
         void AudienceRpc(int winner, bool point, bool finished) => Broadcast("audience", winner, point, finished);
+        /// <summary>Receive the Photon message.</summary>
         public void ReceivePhotonMessage(PlayerRef source, string kind, string payload)
         {
             var a = JArray.Parse(payload);

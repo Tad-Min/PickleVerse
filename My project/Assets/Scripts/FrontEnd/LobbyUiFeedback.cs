@@ -11,37 +11,48 @@ namespace PickleVerse.FrontEnd
         UnityEngine.UI.Selectable button;
         bool hover, selected, pressed;
         float amount, pulse = 1, symbolScale = 1;
+        /// <summary>
+        /// Initialize the lobby UI feedback when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             button = GetComponent<UnityEngine.UI.Selectable>();
         }
+        /// <summary>Handle the pointer entering the control and update the hover.</summary>
         public void OnPointerEnter(PointerEventData e)
         {
             hover = true;
             pulse = 0;
         }
+        /// <summary>Handle the pointer leaving the control and update the hover.</summary>
         public void OnPointerExit(PointerEventData e)
         {
             hover = pressed = false;
         }
+        /// <summary>Handle a pointer press and update the pressed.</summary>
         public void OnPointerDown(PointerEventData e)
         {
             pressed = true;
             pulse = 0;
         }
+        /// <summary>Handle a pointer release and update the pressed.</summary>
         public void OnPointerUp(PointerEventData e)
         {
             pressed = false;
         }
+        /// <summary>Handle the select callback and update the selected.</summary>
         public void OnSelect(BaseEventData e)
         {
             selected = true;
             pulse = 0;
         }
+        /// <summary>Handle the deselect callback and update the selected.</summary>
         public void OnDeselect(BaseEventData e)
         {
             selected = pressed = false;
         }
+        /// <summary>Update the lobby UI feedback once per rendered frame and update the amount.</summary>
         void Update()
         {
             bool active = button && button.IsInteractable() && (hover || selected || keepFocus);
@@ -78,6 +89,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Deactivate the lobby UI feedback when Unity disables the component and update the hover.</summary>
         void OnDisable()
         {
             hover = selected = pressed = false;

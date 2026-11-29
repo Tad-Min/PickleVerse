@@ -5,8 +5,10 @@ using Services.Interfaces;
 
 namespace Services.Workers;
 
+/// <summary>Periodically removes social media that is eligible for retention cleanup.</summary>
 public sealed class SocialMediaCleanup(IServiceScopeFactory scopes, ILogger<SocialMediaCleanup> logger) : BackgroundService
 {
+    /// <summary>Run the periodic cleanup of expired social videos and upload files.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10));

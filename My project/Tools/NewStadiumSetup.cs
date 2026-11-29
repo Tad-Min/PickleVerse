@@ -20,6 +20,7 @@ public static class NewStadiumSetup
 {
  public const string Report="../UnityWork/NewStadiums20261019";
  public const string Folder="Assets/LocalMatchContent/Stadiums";
+ /// <summary>Inspect the new stadium setup and write the result to disk.</summary>
  public static object Survey()
  {
   Directory.CreateDirectory(Report);var results=new List<object>();
@@ -33,6 +34,7 @@ public static class NewStadiumSetup
   }
   return results;
  }
+ /// <summary>Calculate the geometry audit from the supplied state.</summary>
  public static object GeometryAudit()
  {
   return new[]{"Professional","LowPoly"}.Select(id=>
@@ -41,6 +43,7 @@ public static class NewStadiumSetup
    return new{id,position=f.transform.position.ToString("F5"),scale=f.transform.lossyScale.ToString("F5"),submeshes=Enumerable.Range(0,f.sharedMesh.subMeshCount).Select(i=>new{mat=mats[i].name,y=f.sharedMesh.GetTriangles(i).Select(n=>verts[n].y).Distinct().OrderBy(v=>v).ToArray(),maxX=f.sharedMesh.GetTriangles(i).Select(n=>Mathf.Abs(verts[n].x)).Max(),maxZ=f.sharedMesh.GetTriangles(i).Select(n=>Mathf.Abs(verts[n].z)).Max()}).ToArray()};
   }).ToArray();
  }
+ /// <summary>Calculate the inspect from the supplied state.</summary>
  public static object Inspect()
  {
   string original=SceneManager.GetActiveScene().path;
@@ -54,13 +57,16 @@ public static class NewStadiumSetup
   EditorSceneManager.OpenScene(original);File.WriteAllText(Report+"/mode-before.json",JsonConvert.SerializeObject(rows,Formatting.Indented));return new{materials=mats,ui=rows};
  }
 
+ /// <summary>Save the new stadium setup state.</summary>
  static T Save<T>(T asset,string path)where T:UnityEngine.Object
  {
   var old=AssetDatabase.LoadAssetAtPath<T>(path);if(old){EditorUtility.CopySerialized(asset,old);UnityEngine.Object.DestroyImmediate(asset);EditorUtility.SetDirty(old);AssetDatabase.SaveAssetIfDirty(old);return old;}
   AssetDatabase.CreateAsset(asset,path);return asset;
  }
+ /// <summary>Return the surface for new stadium setup.</summary>
  static Material Surface(string name,Color color)
  {var m=new Material(Shader.Find("Universal Render Pipeline/Simple Lit")){name=name,enableInstancing=true};m.color=color;m.SetFloat("_Smoothness",.2f);return Save(m,Folder+"/"+name+".mat");}
+ /// <summary>Convert the source.</summary>
  static Material Convert(Material source,string prefix)
  {
   var m=new Material(Shader.Find("Universal Render Pipeline/Simple Lit")){name=prefix+"_"+source.name,enableInstancing=true};
@@ -72,9 +78,12 @@ public static class NewStadiumSetup
   if(source.HasProperty("_AlphaClip")&&source.GetFloat("_AlphaClip")>0){m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",source.GetFloat("alphaCutoff"));m.EnableKeyword("_ALPHATEST_ON");m.renderQueue=2450;}
   return Save(m,Folder+"/"+m.name+".mat");
  }
+ /// <summary>Create the anchor for new stadium setup.</summary>
  static Transform Anchor(Transform parent,string name,Vector3 p){var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=p;return t;}
+ /// <summary>Create the cube for new stadium setup.</summary>
  static GameObject Cube(Transform parent,string name,Vector3 position,Vector3 scale,Material mat)
  {var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=name;g.transform.SetParent(parent,false);g.transform.localPosition=position;g.transform.localScale=scale;UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());g.GetComponent<Renderer>().sharedMaterial=mat;return g;}
+ /// <summary>Build the new stadium.</summary>
  public static object Build()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");Directory.CreateDirectory(Report);Directory.CreateDirectory(Folder);Directory.CreateDirectory("Assets/Resources/Courts");AssetDatabase.Refresh();var reports=new List<object>();
@@ -113,6 +122,7 @@ public static class NewStadiumSetup
   }
   AssetDatabase.SaveAssets();File.WriteAllText(Report+"/build.json",JsonConvert.SerializeObject(reports,Formatting.Indented));return reports;
  }
+ /// <summary>Bind the venue.</summary>
  static void BindVenue(Scene scene,StadiumEnvironment env)
  {
   foreach(var root in scene.GetRootGameObjects())
@@ -123,11 +133,13 @@ public static class NewStadiumSetup
    foreach(var result in root.GetComponentsInChildren<BotMatchVictory>(true)){result.nearPresentation=env.nearResult;result.farPresentation=env.farResult;EditorUtility.SetDirty(result);}
   }
  }
+ /// <summary>Replace the venue.</summary>
  static StadiumEnvironment ReplaceVenue(Scene scene,string id)
  {
   foreach(var env in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<StadiumEnvironment>(true)).ToArray())UnityEngine.Object.DestroyImmediate(env.gameObject);
   var go=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Courts/"+id+".prefab"),scene);var current=go.GetComponent<StadiumEnvironment>();BindVenue(scene,current);return current;
  }
+ /// <summary>Calculate the scenes from the supplied state.</summary>
  public static object Scenes()
  {
   if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new Exception("Clean Edit mode required");string original=SceneManager.GetActiveScene().path;Directory.CreateDirectory(Report+"/Scenes");
@@ -148,13 +160,16 @@ public static class NewStadiumSetup
   }
   finally{EditorSceneManager.OpenScene(original);}
  }
+ /// <summary>Place the RectTransform.</summary>
  static void Place(RectTransform t,float x,float y,float right,float top){t.anchorMin=new Vector2(x,y);t.anchorMax=new Vector2(right,top);t.offsetMin=t.offsetMax=Vector2.zero;}
+ /// <summary>Remove the temporary Unity objects immediately for new stadium setup.</summary>
  static void Shot(Camera camera,string path)
  {
   var rt=RenderTexture.GetTemporary(640,360,24);var image=new Texture2D(640,360,TextureFormat.RGB24,false);var previous=camera.targetTexture;var active=RenderTexture.active;
   try{camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;image.ReadPixels(new Rect(0,0,640,360),0,0);image.Apply();File.WriteAllBytes(path,image.EncodeToPNG());}
   finally{camera.targetTexture=previous;RenderTexture.active=active;RenderTexture.ReleaseTemporary(rt);UnityEngine.Object.DestroyImmediate(image);}
  }
+ /// <summary>Return the previews for new stadium setup.</summary>
  public static object Previews()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");string original=SceneManager.GetActiveScene().path;Directory.CreateDirectory("Assets/FrontEndContent/Artwork/Courts");AssetDatabase.Refresh();
@@ -174,10 +189,12 @@ public static class NewStadiumSetup
   }
   finally{EditorSceneManager.OpenScene(original);}
  }
+ /// <summary>Create the text label for new stadium setup.</summary>
  static TMP_Text Label(Transform parent,string name,string value,float x,float y,float right,float top,int size)
  {
   var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);Place(rect,x,y,right,top);var text=rect.gameObject.AddComponent<TextMeshProUGUI>();text.font=ScreenUiTheme.Current.font;text.text=value;text.fontSize=size;text.enableAutoSizing=true;text.fontSizeMax=size;text.fontSizeMin=size*.75f;text.color=ScreenUiTheme.Text;text.raycastTarget=false;text.alignment=TextAlignmentOptions.MidlineLeft;return text;
  }
+ /// <summary>Return the mode for new stadium setup.</summary>
  public static object Mode()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");string original=SceneManager.GetActiveScene().path;

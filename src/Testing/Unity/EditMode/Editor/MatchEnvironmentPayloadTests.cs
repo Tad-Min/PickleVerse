@@ -7,8 +7,10 @@ namespace PickleVerse.Tests
 {
     public class MatchEnvironmentPayloadTests
     {
+        /// <summary>Return the roster for match environment payload test fixture.</summary>
         static MatchRoster Roster()=>new MatchRoster{matchId="lighting-qa",region="asia",mode=PlayMode.Singles,custom=true,members=new List<RoomMember>{new RoomMember{id="host",team=0},new RoomMember{id="guest",team=1}}};
 
+        /// <summary>Verify that host choice survives roster snapshot without changing room.</summary>
         [TestCase(false)]
         [TestCase(true)]
         public void HostChoiceSurvivesRosterSnapshotWithoutChangingRoom(bool night)
@@ -18,6 +20,7 @@ namespace PickleVerse.Tests
             Assert.That(client.night,Is.EqualTo(night));Assert.That(room.night,Is.EqualTo(!night));
             Assert.That(client.IsValid(),Is.True);Assert.That(client.matchId,Is.EqualTo(room.matchId));Assert.That(client.members.Count,Is.EqualTo(2));
         }
+        /// <summary>Verify that roster without environment remains compatible and defaults to day.</summary>
         [Test]
         public void RosterWithoutEnvironmentRemainsCompatibleAndDefaultsToDay()
         {
@@ -25,6 +28,7 @@ namespace PickleVerse.Tests
             Assert.That(client.night,Is.False);Assert.That(client.IsValid(),Is.True);
             Assert.That(client.venue,Is.EqualTo(CourtVenue.Professional));
         }
+        /// <summary>Verify behavior for every client receives the host venue in the match environment payload.</summary>
         [TestCase(CourtVenue.Professional, false)]
         [TestCase(CourtVenue.Professional, true)]
         [TestCase(CourtVenue.LowPoly, false)]

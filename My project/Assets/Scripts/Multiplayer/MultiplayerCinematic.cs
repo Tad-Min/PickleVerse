@@ -39,6 +39,7 @@ namespace PickleVerse.Multiplayer
             public bool paddleActive; public AnimationClip walk;
             public readonly int capturedEnd;
             public readonly bool female;
+            /// <summary>Create the actor pose from the supplied p, walk, actor.</summary>
             public ActorPose(NetworkPlayer p, AnimationClip walk, MatchActor actor = null)
             {
                 player = p;
@@ -53,6 +54,7 @@ namespace PickleVerse.Multiplayer
                 visualScale = this.actor.visual.localScale;
                 paddleActive = this.actor.paddle && this.actor.paddle.activeSelf;
             }
+            /// <summary>Sample the clip.</summary>
             public void Sample(AnimationClip clip, float time, bool celebration = false)
             {
                 if (celebration)
@@ -61,7 +63,9 @@ namespace PickleVerse.Multiplayer
                 actor.visual.SetLocalPositionAndRotation(visualPosition, visualRotation);
                 actor.visual.localScale = visualScale;
             }
+            /// <summary>Return the clip for actor pose.</summary>
             public AnimationClip Clip(string name) => actor.clips.FirstOrDefault(c => c.name == name).clip;
+            /// <summary>Restore the actor pose state and update object visibility.</summary>
             public void Restore()
             {
                 if (!actor)
@@ -75,11 +79,16 @@ namespace PickleVerse.Multiplayer
                 actor.RefreshPose();
             }
         }
+        /// <summary>
+        /// Initialize the multiplayer cinematic when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             ui = GetComponent<MultiplayerCourtUI>();
             Build();
         }
+        /// <summary>Build the multiplayer cinematic and attach the required component.</summary>
         void Build()
         {
             var font = ui.modalTitle ? ui.modalTitle.font : TMP_Settings.defaultFontAsset;
@@ -107,6 +116,7 @@ namespace PickleVerse.Multiplayer
             });
             overlay.gameObject.SetActive(false);
         }
+        /// <summary>Capture the multiplayer cinematic and resolve its Unity component references.</summary>
         void Capture()
         {
             if (!HasOutcome)
@@ -127,6 +137,7 @@ namespace PickleVerse.Multiplayer
             overlay.gameObject.SetActive(true);
             overlay.SetAsLastSibling();
         }
+        /// <summary>Update the multiplayer cinematic after the frame's regular updates and update object visibility.</summary>
         void LateUpdate()
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || PickleVerse.Settings.SceneLoading.IsBlocking)
@@ -180,6 +191,7 @@ namespace PickleVerse.Multiplayer
             if (overlay.gameObject.activeSelf)
                 MatchPresentationUi.SafeArea(safeArea);
         }
+        /// <summary>Evaluate the intro.</summary>
         void EvaluateIntro(float time)
         {
             if (!view)
@@ -233,6 +245,7 @@ namespace PickleVerse.Multiplayer
                     follow.SnapToPlayer();
             }
         }
+        /// <summary>End the intro.</summary>
         void EndIntro()
         {
             foreach (var p in actors ?? Array.Empty<ActorPose>())
@@ -250,6 +263,7 @@ namespace PickleVerse.Multiplayer
                 follow.SnapToPlayer();
             }
         }
+        /// <summary>Attempt to capture the outcome and report whether it succeeds.</summary>
         internal bool TryCaptureOutcome(NetworkMatch match, MultiplayerApp app)
         {
             if (!isActiveAndEnabled || outcomeRoot ||
@@ -313,8 +327,10 @@ namespace PickleVerse.Multiplayer
             return true;
         }
 
+        /// <summary>Hold the for result.</summary>
         internal void HoldForResult() => outcomeRoot.SetActive(false);
 
+        /// <summary>Present the outcome.</summary>
         internal void PresentOutcome(bool playerWon, string detail)
         {
             PlayerWon = playerWon;
@@ -327,12 +343,14 @@ namespace PickleVerse.Multiplayer
             ui.EnsureEndAnnouncement(detail);
         }
 
+        /// <summary>Refresh the outcome lighting.</summary>
         void RefreshOutcomeLighting(Scene _, Scene __)
         {
             if (HasOutcome && outcomeLighting)
                 outcomeLighting.Apply(outcomeLighting.selectedNight);
         }
 
+        /// <summary>Close the outcome.</summary>
         internal void CloseOutcome()
         {
             SceneManager.activeSceneChanged -= RefreshOutcomeLighting;
@@ -345,6 +363,7 @@ namespace PickleVerse.Multiplayer
             outcomeRoot = null;
         }
 
+        /// <summary>Begin the outcome.</summary>
         void BeginOutcome()
         {
             Capture();
@@ -366,6 +385,7 @@ namespace PickleVerse.Multiplayer
             caption.text = presented.Length > 1 ? "ĐỘI CỦA BẠN" : "KẾT QUẢ CỦA BẠN";
             next.gameObject.SetActive(false);
         }
+        /// <summary>Evaluate the outcome.</summary>
         void EvaluateOutcome(float delta)
         {
             outcomeTime += delta;
@@ -427,6 +447,7 @@ namespace PickleVerse.Multiplayer
             }
             else shade.color = new Color(.012f, .018f, .035f, .22f + .025f * Mathf.Sin(outcomeTime * .8f));
         }
+        /// <summary>Restore the HUD.</summary>
         void RestoreHud()
         {
             if (hud != null)
@@ -434,6 +455,7 @@ namespace PickleVerse.Multiplayer
                     if (hud[i])
                         hud[i].SetActive(hudActive[i]);
         }
+        /// <summary>Deactivate the multiplayer cinematic when Unity disables the component and update the playing intro.</summary>
         void OnDisable()
         {
             if (PlayingIntro)
@@ -445,6 +467,7 @@ namespace PickleVerse.Multiplayer
                 PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(false);
             PlayingIntro = ShowingOutcome = false;
         }
+        /// <summary>Clean up the multiplayer cinematic when Unity destroys the component and update the active scene changed.</summary>
         void OnDestroy()
         {
             SceneManager.activeSceneChanged -= RefreshOutcomeLighting;

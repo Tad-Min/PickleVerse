@@ -33,6 +33,7 @@ namespace PickleVerse.Multiplayer
         readonly List<Burst> bursts = new List<Burst>();
         readonly List<Spark> sparks = new List<Spark>();
 
+        /// <summary>Create the width.</summary>
         public static MatchFoundStage Create(int width, int height, bool mobile)
         {
             var go = new GameObject("Match Found Stage");
@@ -46,12 +47,14 @@ namespace PickleVerse.Multiplayer
             return stage;
         }
 
+        /// <summary>Build the width.</summary>
         bool Build(int width, int height, bool mobile)
         {
             var paddlePrefab = Resources.Load<GameObject>(Root + "PV_Paddle_Elongated");
             var ballPrefab = Resources.Load<GameObject>(Root + "PV_VS_Ball");
             energy = Resources.Load<Material>(Root + "Materials/Energy");
             var trailMat = Resources.Load<Material>(Root + "Materials/Trail");
+            // Calculate the mat from the supplied state.
             Material Mat(string n) => Resources.Load<Material>(Root + "Materials/" + n);
             if (!paddlePrefab || !ballPrefab || !energy || !trailMat)
             {
@@ -143,6 +146,7 @@ namespace PickleVerse.Multiplayer
             return true;
         }
 
+        /// <summary>Return the court lines for match found stage.</summary>
         static IEnumerable<(float, float, float, float, float)> CourtLines()
         {
             foreach (float y in new[] { -3f, 3f }) yield return (-6.7f, y, 6.7f, y, .07f);
@@ -152,6 +156,7 @@ namespace PickleVerse.Multiplayer
             yield return (0, -3.2f, 0, 3.2f, .09f);
         }
 
+        /// <summary>Return the hit rings for match found stage.</summary>
         static IEnumerable<(float, Vector3, Vector3, float, float, float, float)> HitRings()
         {
             yield return (C.HitFrame1, C.Contact1, Vector3.right, .25f, 1.15f, 8, 1);
@@ -161,6 +166,7 @@ namespace PickleVerse.Multiplayer
             yield return (C.LockFrame + 1, C.BallRest + new Vector3(0, -.04f, 0), new Vector3(0, -1, 0), .35f, 1.9f, 9, .8f);
         }
 
+        /// <summary>Process spark burst and update the renderer.</summary>
         void SparkBurst(float actionStart, Vector3 origin, Vector3 direction, int count, float spread, float speed, float life, int seed)
         {
             for (int i = 0; i < count; i++)
@@ -178,6 +184,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Return the quad for match found stage.</summary>
         Renderer Quad(string name, float mode, float seed)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -195,6 +202,7 @@ namespace PickleVerse.Multiplayer
             return r;
         }
 
+        /// <summary>Process trigger ready wave and update the ready wave at.</summary>
         public void TriggerReadyWave(float seconds)
         {
             if (readyWaveAt < 0)
@@ -259,6 +267,7 @@ namespace PickleVerse.Multiplayer
                 Animate(spark, a);
         }
 
+        /// <summary>Update the position for match found stage.</summary>
         void Face(Transform quad, Vector3 anchor, float back, float width, float height)
         {
             var toCam = (view.transform.position - anchor).normalized;
@@ -267,6 +276,7 @@ namespace PickleVerse.Multiplayer
             quad.localScale = new Vector3(width, height, 1);
         }
 
+        /// <summary>Set the energy.</summary>
         void SetEnergy(Renderer r, float mode, float seed, float intensity, Color color)
         {
             bool on = intensity > .002f;
@@ -280,6 +290,7 @@ namespace PickleVerse.Multiplayer
             r.SetPropertyBlock(block);
         }
 
+        /// <summary>Animate the frame.</summary>
         void Animate(Burst b, float frame)
         {
             float t = (frame - b.frame) / b.life;
@@ -296,6 +307,7 @@ namespace PickleVerse.Multiplayer
         }
 
         Renderer readyWave;
+        /// <summary>Animate the ready wave.</summary>
         void AnimateReadyWave(float seconds)
         {
             if (!readyWave) readyWave = Quad("Ready Wave", 1, 0);
@@ -312,6 +324,7 @@ namespace PickleVerse.Multiplayer
             SetEnergy(readyWave, 1, 0, 1 - t, new Color(.62f, .82f, 1f));
         }
 
+        /// <summary>Animate the s.</summary>
         void Animate(Spark s, float a)
         {
             float age = a - s.actionStart;
@@ -334,6 +347,7 @@ namespace PickleVerse.Multiplayer
             SetEnergy(s.renderer, 3, 0, k, new Color(.75f, .9f, 1f));
         }
 
+        /// <summary>Clean up the match found stage when Unity destroys the component and release the owned resource.</summary>
         void OnDestroy()
         {
             if (view) view.targetTexture = null;

@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEngine;
 public static class ShotFeelSetup
 {
+    /// <summary>Set up shot feel in the Unity project.</summary>
     public static object Run()
     {
         const string path="Assets/Resources/PaddleImpact.mat";

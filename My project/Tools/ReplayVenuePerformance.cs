@@ -12,16 +12,20 @@ using PickleVerse.Settings;
 using Newtonsoft.Json;
 public sealed class ReplayVenueFrameProbe:MonoBehaviour
 {
- public bool recording;public readonly List<float> frames=new List<float>();void Update(){if(recording)frames.Add(Time.unscaledDeltaTime*1000);}
+ public bool recording;public readonly List<float> frames=new List<float>();/* Update the replay venue frame probe once per rendered frame. */ void Update(){if(recording)frames.Add(Time.unscaledDeltaTime*1000);}
 }
 public static class ReplayVenuePerformance
 {
  const string Report="../UnityWork/NewStadiums20261019/replay-performance.json";
  static Task task;
+ /// <summary>Start the replay venue performance.</summary>
  public static object Start(){if(!Application.isPlaying)throw new Exception("Play first");task=Run();return new{started=true};}
+ /// <summary>Verify the replay venue performance.</summary>
  public static object Verify(){if(!Application.isPlaying)throw new Exception("Play first");task=Run(true);return new{started=true};}
+ /// <summary>Capture the replay venue performance.</summary>
  static async Task<object> Capture(ReplayVenueFrameProbe p)
  {await Task.Delay(1500);p.frames.Clear();p.recording=true;await Task.Delay(6000);p.recording=false;var a=p.frames.OrderBy(v=>v).ToArray();return new{frames=a.Length,meanFps=1000/a.Average(),p95Ms=a[(int)((a.Length-1)*.95)],maxMs=a.Last(),scale=((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).renderScale};}
+ /// <summary>Run the replay venue performance and save the result.</summary>
  static async Task Run(bool verify=false)
  {
   string report=verify?"../UnityWork/NewStadiums20261019/replay-verification.json":Report;File.WriteAllText(report,"{\"status\":\"running\"}");var probe=new GameObject("Replay Venue Probe").AddComponent<ReplayVenueFrameProbe>();UnityEngine.Object.DontDestroyOnLoad(probe.gameObject);

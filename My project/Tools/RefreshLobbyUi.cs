@@ -18,13 +18,16 @@ public static class RefreshLobbyUi
     const string Atlas="Assets/FrontEndContent/LobbyRefresh/Lobby_UI_Atlas.png",Theme="Assets/FrontEndContent/LobbyRefresh/Lobby UI Theme.asset";
     static PlayerProgressionMenu ui;
     static LobbyUiTheme theme;
+    /// <summary>Update the anchor min for refresh lobby UI.</summary>
     static void Bounds(RectTransform r,float x0,float y0,float x1,float y1)
     {r.anchorMin=new Vector2(x0,y0);r.anchorMax=new Vector2(x1,y1);r.pivot=new Vector2(.5f,.5f);r.offsetMin=r.offsetMax=Vector2.zero;}
+    /// <summary>Return the layout RectTransform for refresh lobby UI.</summary>
     static RectTransform Rect(string name,Transform parent)
     {
         var found=parent.Find(name);if(found)return (RectTransform)found;
         return ui.Rect(name,parent,Vector2.zero,Vector2.one);
     }
+    /// <summary>Create the picture for refresh lobby UI.</summary>
     static Image Picture(string name,Transform parent,Sprite sprite,float x0=0,float y0=0,float x1=1,float y1=1)
     {
         var rect=Rect(name,parent);Bounds(rect,x0,y0,x1,y1);
@@ -32,12 +35,15 @@ public static class RefreshLobbyUi
         image.sprite=sprite;image.color=Color.white;image.raycastTarget=false;image.type=Image.Type.Simple;
         return image;
     }
+    /// <summary>Hide the parent.</summary>
     static void Hide(Transform parent,string name){var t=parent.Find(name);if(t)t.gameObject.SetActive(false);}
+    /// <summary>Resolve its Unity component references for refresh lobby UI.</summary>
     static void Skin(RectTransform rect,Sprite sprite,Color color,bool raycast=false)
     {
         var image=rect.GetComponent<Image>();if(!image)image=rect.gameObject.AddComponent<Image>();
         image.sprite=sprite;image.material=null;image.type=Image.Type.Sliced;image.color=color;image.raycastTarget=raycast;
     }
+    /// <summary>Style the button.</summary>
     static void StyleButton(Button button,Sprite icon,string caption,bool home=false)
     {
         Skin((RectTransform)button.transform,theme.panel,home?new Color(.76f,.89f,.98f):new Color(.52f,.64f,.80f,.96f),true);
@@ -57,8 +63,10 @@ public static class RefreshLobbyUi
         feedback.symbol=symbol.rectTransform;feedback.accent=edge;feedback.keepFocus=home;feedback.sweep=shine.rectTransform;feedback.sweepImage=shine;
         button.interactable=true;var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.15f,1.15f,1.15f);colors.selectedColor=Color.white;colors.pressedColor=new Color(.8f,.91f,.93f);button.colors=colors;
     }
+    /// <summary>Return the curve for refresh lobby UI.</summary>
     static AnimationCurve Curve(JToken keys)
     {return new AnimationCurve(keys.Select(k=>new Keyframe((float)k[0],(float)k[1])).ToArray());}
+    /// <summary>Import the art.</summary>
     public static object ImportArt()
     {
         AssetDatabase.ImportAsset(Atlas,ImportAssetOptions.ForceSynchronousImport);
@@ -100,6 +108,7 @@ public static class RefreshLobbyUi
         EditorUtility.SetDirty(theme);AssetDatabase.SaveAssetIfDirty(theme);
         return new{sprites=sprites.Count,bytes=new FileInfo(Atlas).Length};
     }
+    /// <summary>Apply the refresh lobby UI and resolve its Unity component references.</summary>
     public static object Apply()
     {
         if(EditorApplication.isPlaying)throw new Exception("Author in Edit mode.");

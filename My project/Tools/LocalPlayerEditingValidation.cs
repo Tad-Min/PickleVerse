@@ -13,11 +13,13 @@ using UnityEngine.EventSystems;
 public static class LocalPlayerEditingValidation
 {
     static readonly List<object> checks = new List<object>();
+    /// <summary>Check the local player editing.</summary>
     static void Check(string name, bool passed)
     {
         checks.Add(new { name, passed });
         if (!passed) throw new InvalidOperationException(name);
     }
+    /// <summary>Click the button.</summary>
     static async Task Click(UnityEngine.UI.Button button)
     {
         Canvas.ForceUpdateCanvases();
@@ -36,10 +38,12 @@ public static class LocalPlayerEditingValidation
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
         await Task.Delay(80);
     }
+    /// <summary>Populate the UI.</summary>
     static void Fill(PlayerProgressionMenu ui, string name, string elo, string coins, string elite)
     {
         ui.editName.text = name; ui.editElo.text = elo; ui.editTokenpad.text = coins; ui.editEliteToken.text = elite;
     }
+    /// <summary>Run the Editor checks for local player editing.</summary>
     public static async Task<object> Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Menu first.");
@@ -113,6 +117,7 @@ public static class LocalPlayerEditingValidation
                 throw new InvalidOperationException("Real player was unexpectedly modified.");
         }
     }
+    /// <summary>Obtain the layout through clear.</summary>
     public static async Task<object> Layout()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Menu first.");

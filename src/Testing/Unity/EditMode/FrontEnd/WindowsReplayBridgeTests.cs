@@ -9,12 +9,17 @@ namespace PickleVerse.Tests
 {
     public sealed class WindowsReplayBridgeTests
     {
+        /// <summary>
+        /// Verify behavior for Windows command quotes executable and only one URI argument in the Windows replay
+        /// bridge.
+        /// </summary>
         [Test] public void WindowsCommandQuotesExecutableAndOnlyOneUriArgument()
         {
             Assert.That(WindowsReplayBridge.Command(@"D:\Game Folder\PickleVerse.exe"), Is.EqualTo("\"D:\\Game Folder\\PickleVerse.exe\" \"%1\""));
             Assert.Throws<ArgumentException>(() => WindowsReplayBridge.Command("game.exe"));
             Assert.Throws<ArgumentException>(() => WindowsReplayBridge.Command("D:\\evil\".exe"));
         }
+        /// <summary>Verify that same user broker forwards and survives primary exit.</summary>
         [Test] public void SameUserBrokerForwardsAndSurvivesPrimaryExit()
         {
             var first = new TaskCompletionSource<string>(); var next = new TaskCompletionSource<string>();

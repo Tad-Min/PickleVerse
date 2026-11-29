@@ -11,17 +11,21 @@ using PickleVerse.Multiplayer;
 public static class MatchHudSetup
 {
     static TMP_FontAsset font;
+    /// <summary>Create the layout RectTransform for match HUD setup.</summary>
     static RectTransform Rect(string name,Transform parent,float x,float y,float w,float h)
     {
         var child=parent.Find(name);var r=child?(RectTransform)child:new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.gameObject.layer=parent.gameObject.layer;
         r.anchorMin=r.anchorMax=new Vector2(0,1);r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);return r;
     }
+    /// <summary>Create the image for match HUD setup.</summary>
     static UnityEngine.UI.Image Image(string name,Transform parent,float x,float y,float w,float h,Color color)
     {var r=Rect(name,parent,x,y,w,h);var image=r.GetComponent<UnityEngine.UI.Image>();if(!image)image=r.gameObject.AddComponent<UnityEngine.UI.Image>();image.color=color;image.raycastTarget=false;return image;}
+    /// <summary>Create the text label for match HUD setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,float x,float y,float w,float h,int size,Color color,TextAlignmentOptions align=TextAlignmentOptions.MidlineLeft)
     {
         var r=Rect(name,parent,x,y,w,h);var text=r.GetComponent<TextMeshProUGUI>();if(!text)text=r.gameObject.AddComponent<TextMeshProUGUI>();text.font=font;text.fontSize=size;text.color=color;text.text=value;text.alignment=align;text.enableAutoSizing=false;text.textWrappingMode=TextWrappingModes.NoWrap;text.overflowMode=TextOverflowModes.Ellipsis;text.raycastTarget=false;text.margin=Vector4.zero;return text;
     }
+    /// <summary>Return the digit for match HUD setup.</summary>
     static HudScoreDigit Digit(string name,Transform parent,float x,float y,float w,float h,int size,Color tint)
     {
         var rect=Rect(name,parent,x,y,w,h);var oldClip=rect.GetComponent<UnityEngine.UI.RectMask2D>();if(oldClip)UnityEngine.Object.DestroyImmediate(oldClip);
@@ -32,6 +36,7 @@ public static class MatchHudSetup
         digit.previousOpacity=digit.previous.GetComponent<CanvasGroup>();if(!digit.previousOpacity)digit.previousOpacity=digit.previous.gameObject.AddComponent<CanvasGroup>();digit.previousOpacity.alpha=0;
         digit.currentOpacity=digit.current.GetComponent<CanvasGroup>();if(!digit.currentOpacity)digit.currentOpacity=digit.current.gameObject.AddComponent<CanvasGroup>();digit.currentOpacity.alpha=1;digit.enabled=false;return digit;
     }
+    /// <summary>Return the board for match HUD setup.</summary>
     static MatchScoreboard Board(Transform root)
     {
         var panel=Rect("Scoreboard",root,18,18,304,164);var surface=panel.GetComponent<UnityEngine.UI.Image>();surface.material=AssetDatabase.LoadAssetAtPath<Material>("Assets/FrontEndContent/AnimeUI/Dock.mat");surface.color=Color.white;surface.raycastTarget=false;
@@ -60,6 +65,7 @@ public static class MatchHudSetup
         // A filled image requires a sprite; this built-in white sprite is already used by uGUI.
         board.clockFill.sprite=AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");return board;
     }
+    /// <summary>Create the button for match HUD setup.</summary>
     static TMP_Text Button(Transform root,string name,string label,float width,float height,ArenaGlyph? glyph=null,string key=null)
     {
         var node=root.Find(name);if(!node)return null;var button=node.GetComponent<UnityEngine.UI.Button>();var rect=(RectTransform)node;rect.anchorMin=rect.anchorMax=Vector2.one;rect.pivot=Vector2.one;rect.sizeDelta=new Vector2(width,height);ScreenUiTheme.ButtonStyle(button);
@@ -69,6 +75,7 @@ public static class MatchHudSetup
         if(key==null)return old;
         var cap=Image("ShortcutCap",node,width-37,(height-24)/2,29,24,new Color(.45f,.55f,.71f,.14f));var text=Text("Key",cap.transform,key,1,0,27,24,11,ScreenUiTheme.Muted,TextAlignmentOptions.Center);return text;
     }
+    /// <summary>Set up match HUD in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");var rows=new System.Collections.Generic.List<object>();

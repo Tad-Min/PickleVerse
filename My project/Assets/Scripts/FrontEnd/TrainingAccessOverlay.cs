@@ -20,12 +20,14 @@ namespace PickleVerse.FrontEnd
             public readonly string title, detail, action;
             public readonly ArenaGlyph glyph;
             public readonly bool attention;
+            /// <summary>Create the banner text from the supplied title, detail, action.</summary>
             public BannerText(string title, string detail, string action, ArenaGlyph glyph, bool attention)
             {
                 this.title = title; this.detail = detail; this.action = action; this.glyph = glyph; this.attention = attention;
             }
         }
 
+        /// <summary>Return the describe for training access overlay.</summary>
         public static BannerText Describe(bool offline, int pending, string message, bool signedIn)
         {
             string action = signedIn ? "Đồng bộ" : "Đăng nhập";
@@ -55,24 +57,29 @@ namespace PickleVerse.FrontEnd
         Scene nameScene;
         bool shownOffline, shownSignedIn;
         float messageUntil;
+        /// <summary>Start the training access overlay and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() => new GameObject("Training Access").AddComponent<TrainingAccessOverlay>();
+        /// <summary>Initialize the training access overlay when Unity loads the component and retain it across scene changes.</summary>
         void Awake()
         {
             DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += Loaded;
             SceneManager.activeSceneChanged += ActiveSceneChanged;
         }
+        /// <summary>Bind the scene for training access overlay.</summary>
         void Loaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Additive && scene != SceneManager.GetActiveScene()) return;
             BindScene(scene);
         }
+        /// <summary>Handle the active scene changed event and bind the scene.</summary>
         void ActiveSceneChanged(Scene previous, Scene current)
         {
             // Sign-in activates the already-loaded Menu after preparing the account.
             if (current.isLoaded) BindScene(current);
         }
+        /// <summary>Bind the scene.</summary>
         void BindScene(Scene scene)
         {
             if (viewRoot && viewRoot.scene == scene) return;
@@ -89,6 +96,7 @@ namespace PickleVerse.FrontEnd
             Build();
         }
 
+        /// <summary>Build the training access overlay and resolve its child components.</summary>
         void Build()
         {
             shownPending = shownFailureIndex = shownFailureCount = shownFailures = shownPaging = -1;
@@ -175,6 +183,7 @@ namespace PickleVerse.FrontEnd
             cover.gameObject.SetActive(false); loginEntry.gameObject.SetActive(false); banner.gameObject.SetActive(false);
         }
 
+        /// <summary>Update the training access overlay once per rendered frame and release the owned resource.</summary>
         void Update()
         {
             if (!viewRoot) return;
@@ -239,6 +248,7 @@ namespace PickleVerse.FrontEnd
             if (syncRect.anchoredPosition != at) syncRect.anchoredPosition = at;
         }
 
+        /// <summary>Refresh the modal.</summary>
         void RefreshModal(ProgressionRuntime runtime, bool needsChoice)
         {
             int mode = needsChoice ? 1 : 2;
@@ -297,12 +307,14 @@ namespace PickleVerse.FrontEnd
             }
         }
 
+        /// <summary>Show the detail.</summary>
         void ShowDetail(string value, bool problem)
         {
             ArenaForms.Set(detail, value);
             detail.color = problem ? ArenaForms.Error : ScreenUiTheme.Text;
         }
 
+        /// <summary>Choose the is new.</summary>
         async void Choose(bool isNew)
         {
             if (busy) return; busy = true; ShowDetail("Đang lưu lựa chọn…", false);
@@ -315,12 +327,14 @@ namespace PickleVerse.FrontEnd
             catch (Exception error) { if (this && detail) ShowDetail(error.Message, true); }
             finally { busy = false; }
         }
+        /// <summary>Synchronize the training access overlay.</summary>
         async void Sync()
         {
             if (!AccountRuntime.Ensure().Account.IsSignedIn) { ProgressionRuntime.Instance.ExitOffline(); SceneLoading.Load("Login"); return; }
             try { await ProgressionRuntime.Instance.SyncOfflineAsync(); }
             catch (Exception error) { Debug.LogWarning("[Training] Sync pending (" + error.GetType().Name + ")."); }
         }
+        /// <summary>Clean up the training access overlay when Unity destroys the component and release the owned resource.</summary>
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= Loaded;

@@ -15,20 +15,27 @@ namespace PickleVerse.FrontEnd
         public const string SceneName = "Login";
         bool navigating, quitting;
         int checkedMatchSession = -1;
+        /// <summary>Start the authentication navigation and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() => new GameObject("Authentication Navigation").AddComponent<AuthenticationNavigation>();
+        /// <summary>
+        /// Initialize the authentication navigation when Unity loads the component and retain it across scene
+        /// changes.
+        /// </summary>
         void Awake()
         {
             DontDestroyOnLoad(gameObject);
             AccountRuntime.Ensure().Account.Changed += Check;
             SceneManager.sceneLoaded += SceneLoaded;
         }
+        /// <summary>Handle the scene loaded event and start its coroutine.</summary>
         void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
             navigating = false;
             Check();
             if (scene.name == "Menu") StartCoroutine(ResumeMatchAfterLogin(scene));
         }
+        /// <summary>Resume the match after login.</summary>
         IEnumerator ResumeMatchAfterLogin(Scene menu)
         {
             yield return null;
@@ -45,6 +52,7 @@ namespace PickleVerse.FrontEnd
                 pending.kind != MatchKind.BotPractice && System.Guid.TryParse(pending.id, out _))
                 _ = MultiplayerApp.Ensure().ResumeDedicatedMatchAsync(pending.id);
         }
+        /// <summary>Check the authentication navigation and load the target scene asynchronously.</summary>
         async void Check()
         {
             if (quitting || navigating || SceneManager.GetActiveScene().name == SceneName) return;
@@ -72,7 +80,9 @@ namespace PickleVerse.FrontEnd
             if (quitting || !this) return;
             SceneManager.LoadSceneAsync(SceneName);
         }
+        /// <summary>Finalize the authentication navigation before the application exits and update the quitting.</summary>
         void OnApplicationQuit() => quitting = true;
+        /// <summary>Clean up the authentication navigation when Unity destroys the component and update the changed.</summary>
         void OnDestroy()
         {
             if (AccountRuntime.Instance) AccountRuntime.Instance.Account.Changed -= Check;

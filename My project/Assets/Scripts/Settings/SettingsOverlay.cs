@@ -16,8 +16,11 @@ namespace PickleVerse.Settings
         bool IsGameplay { get; }
         bool IsPaused { get; }
         bool CanSignOut { get; }
+        /// <summary>Set whether the settings host is paused.</summary>
         void SetPaused(bool paused);
+        /// <summary>Return to menu.</summary>
         void LeaveToMenu();
+        /// <summary>Sign out of the active account through the current scene's session flow.</summary>
         Task SignOutAsync();
     }
 
@@ -32,6 +35,7 @@ namespace PickleVerse.Settings
         static GameObject previousSelection;
         static Canvas[] coveredCanvases = Array.Empty<Canvas>();
 
+        /// <summary>Reset the settings overlay state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -40,6 +44,7 @@ namespace PickleVerse.Settings
             owner = null;
             coveredCanvases = Array.Empty<Canvas>();
         }
+        /// <summary>Open the host.</summary>
         public static async void Open(ISettingsHost host = null)
         {
             if (IsOpen || Loading)
@@ -73,6 +78,7 @@ namespace PickleVerse.Settings
                 Loading = false;
             }
         }
+        /// <summary>Attach the standalone.</summary>
         public static void AttachStandalone()
         {
             if (!IsOpen)
@@ -82,6 +88,7 @@ namespace PickleVerse.Settings
                 owner = null;
             }
         }
+        /// <summary>Close the force resume.</summary>
         public static async void Close(bool forceResume = false)
         {
             if (Loading)
@@ -105,6 +112,7 @@ namespace PickleVerse.Settings
             if (EventSystem.current && previousSelection && previousSelection.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(previousSelection);
         }
+        /// <summary>Notify the destroyed.</summary>
         public static void NotifyDestroyed()
         {
             if (Loading)
@@ -116,6 +124,7 @@ namespace PickleVerse.Settings
             Host = null;
             owner = null;
         }
+        /// <summary>Restore the canvases.</summary>
         static void RestoreCanvases()
         {
             foreach (var canvas in coveredCanvases)

@@ -9,13 +9,14 @@ using Services.Interfaces;
 namespace Services.Implementations;
 
 /// <summary>
-/// Đăng bán và sửa vật phẩm cửa hàng. Một vật phẩm chỉ bán được khi có đủ ba phần: dòng Cosmetics, cấu hình game (Config) và
-/// bảng giá (CosmeticPrices); dịch vụ ghi cả ba trong một giao dịch nên game và giá mua luôn khớp nhau.
+/// Publishes and edits shop items by saving the cosmetic, game configuration,
+/// and purchase prices in the same transaction.
 /// </summary>
 public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
 {
     const string Tokenpad = "TOKENPAD", Elite = "ELITE TOKEN", Locked = "shop-items";
 
+    /// <summary>Return the current listings and suggestions for supported paddle models that are still unlisted.</summary>
     public async Task<ShopItemsDto> List()
     {
         var items = await Items();
@@ -28,6 +29,7 @@ public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
         };
     }
 
+    /// <summary>Create a listing with its game configuration and prices in one transaction.</summary>
     public async Task<ShopItemDto> Create(SaveShopItemRequest request)
     {
         var r = ShopItemRules.Validate(request, true);
@@ -42,13 +44,14 @@ public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
         return await Single(row.Cosmeticid);
     }
 
+    /// <summary>Update a listing and its prices while retaining the item code used by clients.</summary>
     public async Task<ShopItemDto> Update(int cosmeticId, SaveShopItemRequest request)
     {
         await using var tx = await unit.Game.BeginTransactionAsync();
         await unit.Game.Lock(Locked);
         var row = await unit.Economy.GetCosmeticByIdAsync(cosmeticId) ?? throw new NotFoundException("Không tìm thấy vật phẩm.");
         if (request != null)
-            request.Code = row.Itemcode;                       // mã là khóa của game, không đổi được
+            request.Code = row.Itemcode;                       // Preserve the item code that the game uses as a key.
         var r = ShopItemRules.Validate(request, false);
         var current = ShopItemRules.ReadOffer(row.Config);
         await Save(row, r, current.id == row.Itemcode ? current.releaseOrder : await NextReleaseOrder());
@@ -56,6 +59,7 @@ public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
         return await Single(cosmeticId);
     }
 
+    /// <summary>Delete a listing only when its game configuration and ownership allow removal.</summary>
     public async Task Delete(int cosmeticId)
     {
         await using var tx = await unit.Game.BeginTransactionAsync();
@@ -69,7 +73,7 @@ public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
         await tx.CommitAsync();
     }
 
-    /// <summary>Ghi đủ dòng vật phẩm, cấu hình game và bảng giá; giá 0 nghĩa là không bán bằng loại tiền đó.</summary>
+    /// <summary>Save the cosmetic, game configuration, and active purchase prices. A zero price disables that currency.</summary>
     async Task Save(Cosmetic row, SaveShopItemRequest r, int releaseOrder)
     {
         var currencies = await Currencies();
@@ -90,9 +94,11 @@ public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
         await unit.SaveChangesAsync();
     }
 
+    /// <summary>Return the next display order after the last configured cosmetic.</summary>
     async Task<int> NextReleaseOrder() => (await unit.Economy.GetShopCosmeticsAsync(null))
         .Select(c => ShopItemRules.ReadOffer(c.Config).releaseOrder).DefaultIfEmpty(0).Max() + 1;
 
+    /// <summary>Resolve the database IDs for TOKENPAD and ELITE TOKEN before saving prices.</summary>
     async Task<Dictionary<string, int>> Currencies()
     {
         var ids = (await unit.Economy.GetAllCurrenciesAsync()).ToDictionary(c => c.Currencyname, c => c.Currencyid);
@@ -101,8 +107,10 @@ public sealed class ShopItemService(IUnitOfWork unit) : IShopItemService
         return ids;
     }
 
+    /// <summary>Return the populated shop item DTO for a specific cosmetic ID.</summary>
     async Task<ShopItemDto> Single(int cosmeticId) => (await Items()).Single(i => i.CosmeticId == cosmeticId);
 
+    /// <summary>Combine cosmetics, actual purchase prices, ownership counts, and game configuration into shop DTOs.</summary>
     async Task<List<ShopItemDto>> Items()
     {
         var currencies = await Currencies();

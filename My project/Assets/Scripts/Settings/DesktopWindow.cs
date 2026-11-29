@@ -29,6 +29,7 @@ namespace PickleVerse.Settings
             Array.Copy(candidates, fit - count, result, 0, count);
             return result;
         }
+        /// <summary>Check the fits condition for the size.</summary>
         public static bool Fits(Vector2Int size, int monitorWidth, int monitorHeight) =>
             size.x <= monitorWidth - HorizontalMargin && size.y <= monitorHeight - VerticalMargin;
 
@@ -41,6 +42,7 @@ namespace PickleVerse.Settings
             var choices = Choices(monitorWidth, monitorHeight);
             return choices[choices.Length - 1];
         }
+        /// <summary>Calculate the label from the supplied state.</summary>
         public static string Label(Vector2Int size) => size.x + " × " + size.y;
     }
 
@@ -75,6 +77,7 @@ namespace PickleVerse.Settings
         /// <summary>Screen.safeArea minus the title bar; UI layouts use this instead of Screen.safeArea.</summary>
         public static Rect SafeArea => Inset(Screen.safeArea, Screen.height, TopInset);
 
+        /// <summary>Return the inset for desktop window.</summary>
         public static Rect Inset(Rect area, float screenHeight, float topInset)
         {
             if (topInset <= 0)

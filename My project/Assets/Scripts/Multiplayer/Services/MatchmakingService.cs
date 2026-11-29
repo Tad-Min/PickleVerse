@@ -6,12 +6,15 @@ namespace PickleVerse.Multiplayer.Services
     {
         readonly IMatchmakingBackend backend;
         public IMultiplayerState State => backend;
+        /// <summary>Create the matchmaking service from the supplied backend.</summary>
         public MatchmakingService(IMatchmakingBackend backend)
         {
             this.backend = backend;
         }
+        /// <summary>Find the matchmaking service.</summary>
         public Task FindAsync() => backend.ExecuteAsync(backend.FindAsync);
         // Cancellation must remain available while another asynchronous action is running.
+        /// <summary>Cancel the matchmaking service.</summary>
         public Task CancelAsync() => backend.CancelSearchAsync();
     }
 }

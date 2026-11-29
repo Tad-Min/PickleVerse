@@ -6,6 +6,7 @@ namespace PickleVerse.Tests
 {
     public sealed class RallyCallTests
     {
+        /// <summary>Verify that own fault is a red lost turn.</summary>
         [Test]
         public void OwnFaultIsARedLostTurn()
         {
@@ -16,6 +17,7 @@ namespace PickleVerse.Tests
             Assert.That(RallyCall.For(true, RallyCall.Serve.Point, "Bóng nảy hai lần", "Bot").detail, Does.Contain("Bot ghi điểm"));
         }
 
+        /// <summary>Verify that opponent fault is a green call and follows side-out scoring.</summary>
         [Test]
         public void OpponentFaultIsAGreenCallAndFollowsSideOutScoring()
         {
@@ -30,6 +32,7 @@ namespace PickleVerse.Tests
             Assert.That(serve.detail, Does.Not.Contain("điểm"));
         }
 
+        /// <summary>Verify that doubles calls name the team and keep the second server.</summary>
         [Test]
         public void DoublesCallsNameTheTeamAndKeepTheSecondServer()
         {
@@ -39,6 +42,7 @@ namespace PickleVerse.Tests
             Assert.That(second.detail, Does.Contain("người giao thứ hai").And.Not.Contain("giành quyền"));
         }
 
+        /// <summary>Verify that call stays readable for about one and a half seconds.</summary>
         [Test]
         public void CallStaysReadableForAboutOneAndAHalfSeconds()
         {
@@ -46,6 +50,7 @@ namespace PickleVerse.Tests
         }
 
         // The codes of src/AiService/app/engine.py (NAMES).
+        /// <summary>Verify that every fault of the AI service has its own name.</summary>
         [TestCase("Early"), TestCase("Late"), TestCase("LateServe"), TestCase("Kitchen"), TestCase("Momentum"), TestCase("Net"), TestCase("Out"),
          TestCase("Target"), TestCase("Movement"), TestCase("DinkTooHigh"), TestCase("ServeFeet"), TestCase("WrongInput"), TestCase("Spacing"),
          TestCase("Miss"), TestCase("DoubleBounce")]

@@ -24,6 +24,7 @@ namespace Repositories.UnitOfWork
         private IAchievementRepository? _achievements;
         private GameRepository? _game;
 
+        /// <summary>Shares the supplied EF Core context and transaction scope across the player's repositories.</summary>
         public UnitOfWork(PickleVerseContext context)
         {
             _context = context;
@@ -41,21 +42,25 @@ namespace Repositories.UnitOfWork
         public IAppActivityRepository Activity => Game;
         public GameRepository Game => _game ??= new GameRepository(_context);
 
+        /// <summary>Persist tracked EF Core changes asynchronously and return the number of affected entries.</summary>
         public async Task<int> SaveChangesAsync()
         {
             return await _context.SaveChangesAsync();
         }
 
+        /// <summary>Persist tracked EF Core changes and return the number of affected entries.</summary>
         public int SaveChanges()
         {
             return _context.SaveChanges();
         }
 
+        /// <summary>Begin a transaction on the current context's PostgreSQL connection.</summary>
         public async Task BeginTransactionAsync()
         {
             _transaction = await _context.Database.BeginTransactionAsync();
         }
 
+        /// <summary>Save tracked changes, commit the active transaction, and release its resources.</summary>
         public async Task CommitTransactionAsync()
         {
             try
@@ -68,14 +73,11 @@ namespace Repositories.UnitOfWork
             }
             finally
             {
-                if (_transaction != null)
-                {
-                    await _transaction.DisposeAsync();
-                    _transaction = null;
-                }
+                await DisposeTransactionAsync();
             }
         }
 
+        /// <summary>Roll back the active transaction and release its resources.</summary>
         public async Task RollbackTransactionAsync()
         {
             try
@@ -87,14 +89,21 @@ namespace Repositories.UnitOfWork
             }
             finally
             {
-                if (_transaction != null)
-                {
-                    await _transaction.DisposeAsync();
-                    _transaction = null;
-                }
+                await DisposeTransactionAsync();
             }
         }
 
+        /// <summary>Release the active transaction and clear the unit of work's reference to it.</summary>
+        private async Task DisposeTransactionAsync()
+        {
+            if (_transaction != null)
+            {
+                await _transaction.DisposeAsync();
+                _transaction = null;
+            }
+        }
+
+        /// <summary>Dispose the active transaction, if any, and release the shared EF Core context.</summary>
         public void Dispose()
         {
             _transaction?.Dispose();

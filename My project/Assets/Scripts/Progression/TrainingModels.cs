@@ -6,6 +6,7 @@ namespace PickleVerse.Progression
 {
     public static class TrainingCurriculum
     {
+        /// <summary>Construct a default drill with its input masks, tier-based targets, and rewards.</summary>
         static TrainingDrill D(string id, string title, TrainingSkill skill, int tier, int[] masks, string explanation, string coaching, params string[] prerequisites)
         {
             return new TrainingDrill { alternateTargets = id == "serve-alternating", requireRecovery = id == "volley-recovery", targetRadius = tier < 2 ? .9f : .7f, id = id, title = title, skill = skill, tier = tier, masks = masks, explanation = explanation, coaching = coaching, prerequisites = prerequisites, trials = tier < 1 ? 8 : tier == 1 ? 10 : 12, required = tier < 1 ? 6 : tier == 1 ? 7 : 9, reward = new[] { 150, 225, 300, 450 }[tier], xp = new[] { 5, 7, 10, 15 }[tier] };
@@ -27,6 +28,7 @@ namespace PickleVerse.Progression
             D("dink-cross", "Dink chéo sân", TrainingSkill.Dink, 1, new[]{18}, "Đánh Dink chéo sân sau một lần nảy, đưa bóng vào vùng Kitchen đã đánh dấu.", "Giữ hướng chéo đến khi thả nút. Ưu tiên kiểm soát bóng ngắn và đứng cân bằng.", "dink", "modifiers"),
             D("volley-recovery", "Volley rồi hồi vị", TrainingSkill.Volley, 2, new[]{4, 20}, "Đón Volley ngoài Kitchen rồi trở về vòng hồi vị trước lượt tiếp theo.", "Dừng đà sau cú đánh, giữ chân ngoài Kitchen và quay về vòng hồi vị.", "volley", "footwork")
         };
+        /// <summary>Validate the drill definitions and prerequisites before replacing the active curriculum.</summary>
         public static void Configure(TrainingDrill[] lessons)
         {
             if (lessons == null || lessons.Length == 0 || lessons.Any(d => d == null || string.IsNullOrWhiteSpace(d.id) || d.masks == null || d.masks.Length == 0 || d.trials < 1 || d.required < 1 || d.required > d.trials || d.tier < 0 || d.tier > 3) || lessons.Select(d => d.id).Distinct().Count() != lessons.Length)
@@ -35,12 +37,16 @@ namespace PickleVerse.Progression
                 throw new ArgumentException("Thiếu bài học điều kiện.");
             Lessons = lessons;
         }
+        /// <summary>Find a drill by its curriculum ID.</summary>
         public static TrainingDrill Find(string id) => Lessons.FirstOrDefault(d => d.id == id);
+        /// <summary>Create the error name for training curriculum.</summary>
         public static string ErrorName(TrainingError e) => new[] { "Sai phím hoặc kỹ thuật", "Đánh quá sớm", "Đánh hụt / quá muộn", "Volley trong Kitchen", "Đà vô lê vào vùng cấm vô lê", "Bóng chạm lưới", "Bóng ngoài sân", "Chưa trúng vùng đích", "Chân giao bóng sai", "Chưa hồi vị / tiến lên", "Khoảng cách đội hình" }[(int)e];
+        /// <summary>Create the tip for training curriculum.</summary>
         public static string Tip(TrainingError e) => new[] { "Giữ đúng tổ hợp trên HUD; giữ modifier đến lúc thả nút đánh.", "Đợi bóng nảy nếu bài yêu cầu. Thả nút khi vợt có đủ thời gian tới bóng.", "Di chuyển vào vòng đón bóng và thả sớm hơn thời điểm tiếp xúc.", "Lùi cả hai chân ra ngoài vạch vùng cấm vô lê trước khi vô lê.", "Dừng lại sau vô lê; đừng để đà chạy đưa chân vào vùng cấm vô lê.", "Tiếp bóng phía trước người và đúng độ cao của kỹ thuật.", "Giữ bóng trong đường biên; ưu tiên kiểm soát hơn lực.", "Đón bóng đúng vị trí và chọn đúng hướng thẳng / chéo của vùng sáng.", "Giữ chân sau đường biên cuối sân, giữa đường giữa sân và biên dọc khi giao.", "Sau cú đánh, di chuyển về vùng hồi vị được đánh dấu.", "Giữ cùng hàng với đồng đội, khoảng cách 1–3 mét và không để khe giữa quá lớn." }[(int)e];
     }
     public static class TrainingEngine
     {
+        /// <summary>Initialize missing training data on the profile and return it.</summary>
         public static TrainingProfile Ensure(PlayerProfile p)
         {
             if (p.training == null)
@@ -54,6 +60,7 @@ namespace PickleVerse.Progression
                 t.active = null;
             return t;
         }
+        /// <summary>Retrieve or initialize the progress record for the specified drill.</summary>
         public static TrainingLessonRecord Record(TrainingProfile p, string id)
         {
             var r = p.lessons.Find(x => x.id == id);
@@ -64,8 +71,11 @@ namespace PickleVerse.Progression
             }
             return r;
         }
+        /// <summary>Check whether the drill's prerequisites have been completed.</summary>
         public static bool Unlocked(TrainingProfile p, TrainingDrill d) => d.prerequisites.All(id => p.lessons.Any(r => r.id == id && r.bestStars > 0));
+        /// <summary>Check whether the player passed the specified drill.</summary>
         public static bool Completed(TrainingProfile p, string id) => p.lessons.Any(r => r.id == id && (r.bestStars > 0 || r.completions > 0));
+        /// <summary>Choose the next eligible drill using the player's progress and current curriculum.</summary>
         public static string Recommended(TrainingProfile p, TrainingDrill[] catalog = null)
         {
             var lessons = catalog ?? TrainingCurriculum.Lessons;
@@ -76,6 +86,7 @@ namespace PickleVerse.Progression
                 return next.id;
             return p.lessons.OrderBy(r => r.bestAccuracy).ThenByDescending(r => r.retries).Select(r => r.id).FirstOrDefault() ?? "serve";
         }
+        /// <summary>Open, resume, or restart an eligible practice attempt for the requested drill.</summary>
         public static TrainingAttempt Start(PlayerProfile p, string id, bool retry = false, TrainingDrill[] catalog = null)
         {
             var data = Ensure(p);
@@ -90,6 +101,7 @@ namespace PickleVerse.Progression
             data.active = new TrainingAttempt { id = Guid.NewGuid().ToString("N"), lessonId = id, playerId = p.id, review = Completed(data, id) };
             return data.active;
         }
+        /// <summary>Finalize a practice attempt, record its outcome, and determine the eligible reward.</summary>
         public static bool Complete(PlayerProfile p, TrainingAttempt a, TrainingDrill[] catalog = null)
         {
             var data = Ensure(p);

@@ -32,6 +32,7 @@ namespace PickleVerse.LocalMatch
         CoachingSummary summary;
         Func<Task> beforePractice;
 
+        /// <summary>Attach the parent.</summary>
         public static CoachingSessionView Attach(RectTransform parent, string sessionId, string type, Vector2 min, Vector2 max, Func<Task> beforePractice = null)
         {
             var existing = parent.Find("SessionCoaching");
@@ -53,10 +54,14 @@ namespace PickleVerse.LocalMatch
             return view;
         }
 
+        /// <summary>Activate the coaching session view when Unity enables the component.</summary>
         void OnEnable() { if (!string.IsNullOrEmpty(session) && summary?.status != "ready") Begin(); }
+        /// <summary>Deactivate the coaching session view when Unity disables the component and cancel its pending work.</summary>
         void OnDisable() { generation++; polling = false; cancellation?.Cancel(); if (details) details.SetActive(false); }
+        /// <summary>Clean up the coaching session view when Unity destroys the component and cancel its pending work.</summary>
         void OnDestroy() { cancellation?.Cancel(); cancellation?.Dispose(); if (details) Destroy(details); }
 
+        /// <summary>Update the coaching session view once per rendered frame.</summary>
         void Update()
         {
             if (loading && details && details.activeSelf)
@@ -65,6 +70,7 @@ namespace PickleVerse.LocalMatch
 
         string LoadingText => sessionType == "training" ? "Đang phân tích dữ liệu buổi tập" : "Đang phân tích dữ liệu trận đấu";
 
+        /// <summary>Begin the coaching session view and cancel its pending work.</summary>
         void Begin()
         {
             cancellation?.Cancel(); cancellation?.Dispose(); cancellation = new CancellationTokenSource();
@@ -73,6 +79,7 @@ namespace PickleVerse.LocalMatch
             _ = Poll(++generation, cancellation.Token);
         }
 
+        /// <summary>Poll the revision.</summary>
         async Task Poll(int revision, CancellationToken token)
         {
             // Offline sessions are analysed only after they are synchronised; never leave a
@@ -123,8 +130,10 @@ namespace PickleVerse.LocalMatch
             }
         }
 
+        /// <summary>Refresh the coaching session view state.</summary>
         void Refresh() { if (details && details.activeSelf) Render(); }
 
+        /// <summary>Open the coaching session view and resolve its Unity component references.</summary>
         void Open()
         {
             if (!details)
@@ -144,6 +153,7 @@ namespace PickleVerse.LocalMatch
             Render();
         }
 
+        /// <summary>Render the current state of the coaching session view and release its Unity objects.</summary>
         void Render()
         {
             loading = null;
@@ -158,6 +168,7 @@ namespace PickleVerse.LocalMatch
             close.onClick.AddListener(() => details.SetActive(false));
         }
 
+        /// <summary>Render the state.</summary>
         void RenderState()
         {
             string title, body;
@@ -183,6 +194,7 @@ namespace PickleVerse.LocalMatch
             }
         }
 
+        /// <summary>Render the analysis.</summary>
         void RenderAnalysis(CoachingAnalysis analysis)
         {
             var stats = Stats.Of(analysis);
@@ -260,8 +272,10 @@ namespace PickleVerse.LocalMatch
         readonly struct Stats
         {
             public readonly int shots, clean, faults;
+            /// <summary>Create the stats from the supplied shots, clean, faults.</summary>
             Stats(int shots, int clean, int faults) { this.shots = shots; this.clean = clean; this.faults = faults; }
             static readonly Regex Recorded = new Regex(@"(\d+) lượt đánh");
+            /// <summary>Compute the for the supplied analysis.</summary>
             public static Stats Of(CoachingAnalysis analysis)
             {
                 // The AI summary states the number of recorded shots; older analyses fall back to the metrics.
@@ -298,6 +312,7 @@ namespace PickleVerse.LocalMatch
             return content;
         }
 
+        /// <summary>Attach the required component for coaching session view.</summary>
         static void Surface(RectTransform rect, Color color, bool themed = false)
         {
             var image = rect.gameObject.AddComponent<Image>();
@@ -306,6 +321,7 @@ namespace PickleVerse.LocalMatch
             else image.color = color;
             image.raycastTarget = false;
         }
+        /// <summary>Create the action for coaching session view.</summary>
         static Button Action(RectTransform parent, string name, string label, Vector2 min, Vector2 max, bool primary)
         {
             var rect = Rect(name, parent, min, max);
@@ -315,11 +331,13 @@ namespace PickleVerse.LocalMatch
             if (!string.IsNullOrEmpty(label)) Text(rect, "Label", label, Vector2.zero, Vector2.one, 18, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Text, true);
             return button;
         }
+        /// <summary>Create the layout RectTransform for coaching session view.</summary>
         static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform; rect.SetParent(parent, false);
             rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = rect.offsetMax = Vector2.zero; return rect;
         }
+        /// <summary>Create the text label for coaching session view.</summary>
         static TMP_Text Text(Transform parent, string name, string value, Vector2 min, Vector2 max, int size, Color color,
             bool bold = false, TextAlignmentOptions alignment = TextAlignmentOptions.Center)
         {

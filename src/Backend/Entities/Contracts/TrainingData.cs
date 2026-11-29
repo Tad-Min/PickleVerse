@@ -27,6 +27,7 @@ namespace PickleVerse.Progression
         public string[] prerequisites;
         public bool Doubles => skill == TrainingSkill.DoublesCover || skill == TrainingSkill.DoublesTransition;
         public string TierName => new[] { "Cơ bản", "Kiểm soát", "Nâng cao", "Đánh đôi" }[tier];
+        /// <summary>Select the trial's input mask by cycling through the configured mask sequence.</summary>
         public int Mask(int trial) => masks[trial % masks.Length];
     }
     [Serializable]
@@ -46,6 +47,7 @@ namespace PickleVerse.Progression
         public double Accuracy => trials == 0 ? 0 : (double)successes / trials;
         public double Timing => contacts == 0 ? 1 : timingTotal / contacts;
         public int ErrorCount => errors.Sum(e => e.count);
+        /// <summary>Increment the attempt's count for the specified training error.</summary>
         public void Error(TrainingError error)
         {
             var row = errors.Find(e => e.error == error);

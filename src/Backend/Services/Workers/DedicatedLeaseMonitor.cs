@@ -5,8 +5,10 @@ using Services.Interfaces;
 
 namespace Services.Workers;
 
+/// <summary>Periodically reconciles expired leases and outstanding Dedicated match operations.</summary>
 public sealed class DedicatedLeaseMonitor(IServiceScopeFactory scopes, ILogger<DedicatedLeaseMonitor> logger, Services.Configuration.ServerSettings settings) : BackgroundService
 {
+    /// <summary>Periodically reconcile expired Dedicated leases and pending preparations.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!settings.Dedicated.Enabled) return;

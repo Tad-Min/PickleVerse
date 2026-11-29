@@ -25,6 +25,7 @@ namespace PickleVerse.Replays
         readonly DateTime expires;
         string grant;
         ReplayMetadata header;
+        /// <summary>Create the web replay repository from the supplied API, access, requested match.</summary>
         public WebReplayRepository(ApiClient api, WebReplayAccess access, string requestedMatch)
         {
             this.api = api;
@@ -34,6 +35,7 @@ namespace PickleVerse.Replays
             match = requested.ToString("N"); grant = access.grant; expires = access.expiresAt;
             CheckHeader(access.metadata); header = access.metadata;
         }
+        /// <summary>Check the web replay repository.</summary>
         void Check(string id)
         {
             if (grant == null || expires <= DateTime.UtcNow)
@@ -41,6 +43,7 @@ namespace PickleVerse.Replays
             if (!Guid.TryParse(id, out var value) || value.ToString("N") != match)
                 throw new InvalidDataException("Vé xem không thuộc replay này.");
         }
+        /// <summary>Check the header.</summary>
         void CheckHeader(ReplayMetadata value)
         {
             Check(value?.matchId);
@@ -48,7 +51,9 @@ namespace PickleVerse.Replays
                 throw new InvalidDataException("Metadata replay không hợp lệ.");
         }
         string Route => "api/replay-launch/view/" + match;
+        /// <summary>Read the replay metadata.</summary>
         public ReplayMetadata Read(string player, string id) { Check(id); return header; }
+        /// <summary>Read the replay metadata.</summary>
         public async Task<ReplayMetadata> ReadAsync(string player, string id)
         {
             Check(id);
@@ -56,6 +61,7 @@ namespace PickleVerse.Replays
             CheckHeader(value); return header = value;
         }
         [Serializable] sealed class ChunkData { public string data; }
+        /// <summary>Read the chunk.</summary>
         public async Task<ReplayChunk> ReadChunkAsync(ReplayMetadata metadata, ReplayChunkInfo info)
         {
             Check(metadata.matchId);
@@ -82,14 +88,23 @@ namespace PickleVerse.Replays
                 throw new InvalidDataException("Snapshot replay không hợp lệ.");
             return result;
         }
+        /// <summary>Release the resources owned by the web replay repository.</summary>
         public void Dispose() { grant = null; header = null; }
+        /// <summary>Read the only.</summary>
         static Exception ReadOnly() => new InvalidOperationException("Vé Admin chỉ cho phép xem replay.");
+        /// <summary>Provide the refresh hook without additional work in this web replay repository.</summary>
         public Task RefreshAsync() => Task.CompletedTask;
+        /// <summary>Save the web replay repository state.</summary>
         public Task SaveAsync(ReplayMetadata metadata) => throw ReadOnly();
+        /// <summary>Write the chunk.</summary>
         public Task WriteChunkAsync(ReplayMetadata metadata, ReplayChunk chunk) => throw ReadOnly();
+        /// <summary>Save the web replay repository state.</summary>
         public void Save(ReplayMetadata metadata) => throw ReadOnly();
+        /// <summary>Write the chunk.</summary>
         public void WriteChunk(ReplayMetadata metadata, ReplayChunk chunk) => throw ReadOnly();
+        /// <summary>Read the chunk.</summary>
         public ReplayChunk ReadChunk(ReplayMetadata metadata, ReplayChunkInfo chunk) => throw new InvalidOperationException("Await ReadChunkAsync.");
+        /// <summary>Provide the recover and prune hook without additional work in this web replay repository.</summary>
         public void RecoverAndPrune(string player, IEnumerable<string> retained) { }
     }
 }

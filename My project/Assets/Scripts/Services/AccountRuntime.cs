@@ -14,11 +14,13 @@ namespace PickleVerse.Services
         public BackendApiSettings Settings { get; private set; }
         bool checkingSession;
         double nextSessionCheck;
+        /// <summary>Reset the account runtime state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             Instance = null;
         }
+        /// <summary>Start the account runtime.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -26,12 +28,14 @@ namespace PickleVerse.Services
             Ensure();
 #endif
         }
+        /// <summary>Resolve the account runtime and initialize it when needed.</summary>
         public static AccountRuntime Ensure()
         {
             if (!Instance)
                 new GameObject("Online Account").AddComponent<AccountRuntime>();
             return Instance;
         }
+        /// <summary>Initialize the account runtime when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (Instance && Instance != this)
@@ -49,6 +53,7 @@ namespace PickleVerse.Services
             Api = new ApiClient(transport);
             Account = new AccountService(Api);
         }
+        /// <summary>Update the account runtime once per rendered frame and update the next session check.</summary>
         void Update()
         {
             if (!Account.IsSignedIn || checkingSession || Time.realtimeSinceStartupAsDouble < nextSessionCheck)
@@ -56,6 +61,7 @@ namespace PickleVerse.Services
             nextSessionCheck = Time.realtimeSinceStartupAsDouble + 3;
             _ = CheckSession();
         }
+        /// <summary>Check the session.</summary>
         async Task CheckSession()
         {
             checkingSession = true;
@@ -63,14 +69,17 @@ namespace PickleVerse.Services
             catch (Exception error) when (error is ApiException || error is OperationCanceledException) { }
             finally { checkingSession = false; }
         }
+        /// <summary>Handle application focus changes for the account runtime and update the next session check.</summary>
         void OnApplicationFocus(bool focused)
         {
             if (focused) nextSessionCheck = 0;
         }
+        /// <summary>Handle application pause or resume for the account runtime and update the next session check.</summary>
         void OnApplicationPause(bool paused)
         {
             if (!paused) nextSessionCheck = 0;
         }
+        /// <summary>Clean up the account runtime when Unity destroys the component and update the instance.</summary>
         void OnDestroy()
         {
             if (Instance == this)

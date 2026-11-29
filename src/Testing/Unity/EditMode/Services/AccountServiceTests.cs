@@ -14,10 +14,14 @@ namespace PickleVerse.Tests.Services
     public sealed class AccountServiceTests
     {
         static readonly Guid UserId = Guid.Parse("dca3d53b-7aba-443f-afbe-7c18277dccde");
+        /// <summary>Create the API HTTP response for account service test fixture.</summary>
         static ApiHttpResponse Ok(object value) => new ApiHttpResponse(200, JsonConvert.SerializeObject(value));
+        /// <summary>Create the backend player profile for account service test fixture.</summary>
         static BackendPlayerProfile Profile(string name = "Online Player") => new BackendPlayerProfile { UserId = UserId, PlayerName = name, Level = 3, Elo = 250 };
+        /// <summary>Create the auth response for account service test fixture.</summary>
         static AuthResponse Tokens(string token = "access-one") => new AuthResponse { Success = true, AccessToken = token, RefreshToken = "refresh-" + token, Profile = Profile(), OtpLifetimeMinutes=10, OtpResendCooldownSeconds=60 };
 
+        /// <summary>Verify that restricted login uses its profile without calling blocked profile endpoint.</summary>
         [Test]
         public async Task RestrictedLoginUsesItsProfileWithoutCallingBlockedProfileEndpoint()
         {
@@ -30,12 +34,14 @@ namespace PickleVerse.Tests.Services
             account.Clear();Assert.That(account.IsRestricted,Is.False);
         }
 
+        /// <summary>Verify that session scope rejects invalid wire values.</summary>
         [TestCase("0")]
         [TestCase("999")]
         [TestCase("\"unknown\"")]
         public void SessionScopeRejectsInvalidWireValues(string value)
         { Assert.Throws<JsonSerializationException>(()=>JsonConvert.DeserializeObject<SessionAccessScope>(value)); }
 
+        /// <summary>Verify that session scope uses the canonical server codes.</summary>
         [Test]
         public void SessionScopeUsesTheCanonicalServerCodes()
         {
@@ -44,6 +50,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(JsonConvert.DeserializeObject<UserAccountStatus>("\"SUSPENDED\""),Is.EqualTo(UserAccountStatus.Suspended));
         }
 
+        /// <summary>Verify behavior for OTP display timing comes from API responses in the account service.</summary>
         [Test]
         public async Task OtpDisplayTimingComesFromApiResponses()
         {
@@ -59,9 +66,11 @@ namespace PickleVerse.Tests.Services
         sealed class FakeTransport : IApiTransport
         {
             public Func<string, string, string, string, CancellationToken, Task<ApiHttpResponse>> Handler;
+            /// <summary>Send the method.</summary>
             public Task<ApiHttpResponse> SendAsync(string method, string path, string json, string token, CancellationToken cancellation) => Handler(method, path, json, token, cancellation);
         }
 
+        /// <summary>Verify that API URL requires HTTPS outside local development.</summary>
         [TestCase("http://localhost:8080", true, true)]
         [TestCase("http://localhost:8080", false, false)]
         [TestCase("http://example.com", true, false)]
@@ -73,6 +82,7 @@ namespace PickleVerse.Tests.Services
             else Assert.Throws<ArgumentException>(() => ApiUrl.Build(url, "api/Profiles/me", development));
         }
 
+        /// <summary>Verify that remote HTTP requires development and explicit opt in.</summary>
         [TestCase("http://tad-min.io.vn:8080", true, true, true)]
         [TestCase("http://tad-min.io.vn:8080/", true, true, true)]
         [TestCase("http://tad-min.io.vn:8080", true, false, false)]
@@ -86,6 +96,7 @@ namespace PickleVerse.Tests.Services
             else Assert.Throws<ArgumentException>(() => ApiUrl.Build(url, "api/Auth/register", development, allowRemoteHttp));
         }
 
+        /// <summary>Verify that registration never creates a signed-in session.</summary>
         [Test]
         public async Task RegistrationNeverCreatesASignedInSession()
         {
@@ -102,6 +113,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(payload.Properties().Select(p => p.Name), Is.EquivalentTo(new[] { "email", "password", "confirmPassword", "isMale" }));
         }
 
+        /// <summary>Verify that activity closes before logout or account switch.</summary>
         [TestCase(false)]
         [TestCase(true)]
         public async Task ActivityClosesBeforeLogoutOrAccountSwitch(bool switchAccount)
@@ -121,6 +133,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.IsSignedIn, Is.EqualTo(switchAccount));
         }
 
+        /// <summary>Verify behavior for activity flushes wait for the previous checkpoint in the account service.</summary>
         [Test]
         public async Task ActivityFlushesWaitForThePreviousCheckpoint()
         {
@@ -154,6 +167,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(activity.Seconds, Is.EqualTo(30));
         }
 
+        /// <summary>Verify that activity queued close does not follow an account change.</summary>
         [Test]
         public async Task ActivityQueuedCloseDoesNotFollowAnAccountChange()
         {
@@ -195,6 +209,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(activity.Seconds, Is.EqualTo(7));
         }
 
+        /// <summary>Verify that login loads authenticated profile instead of trusting local data.</summary>
         [Test]
         public async Task LoginLoadsAuthenticatedProfileInsteadOfTrustingLocalData()
         {
@@ -205,6 +220,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.Profile.PlayerName, Is.EqualTo("Server Name")); Assert.That(bearer, Is.EqualTo("access-one"));
         }
 
+        /// <summary>Verify that resend preserves server status without signing in.</summary>
         [TestCase("email_already_verified")]
         [TestCase("verification_requested")]
         public async Task ResendPreservesServerStatusWithoutSigningIn(string status)
@@ -224,6 +240,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.IsSignedIn, Is.False);
         }
 
+        /// <summary>Verify behavior for concurrent unauthorized requests share one refresh in the account service.</summary>
         [Test]
         public async Task ConcurrentUnauthorizedRequestsShareOneRefresh()
         {
@@ -241,6 +258,7 @@ namespace PickleVerse.Tests.Services
             await Task.WhenAll(first, second); Assert.That(account.IsSignedIn, Is.True);
         }
 
+        /// <summary>Verify that clearing session while login is pending prevents resurrection.</summary>
         [Test]
         public async Task ClearingSessionWhileLoginIsPendingPreventsResurrection()
         {
@@ -252,6 +270,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.IsSignedIn, Is.False); Assert.That(account.Profile, Is.Null);
         }
 
+        /// <summary>Verify that failed refresh clears credentials.</summary>
         [Test]
         public async Task FailedRefreshClearsCredentials()
         {
@@ -263,6 +282,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.IsSignedIn, Is.False);
         }
 
+        /// <summary>Verify that session heartbeat clears replaced credentials without sending logout.</summary>
         [Test]
         public async Task SessionHeartbeatClearsReplacedCredentialsWithoutSendingLogout()
         {
@@ -284,6 +304,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(closed, Is.False);
         }
 
+        /// <summary>Verify that session heartbeat connection failure preserves credentials.</summary>
         [Test]
         public async Task SessionHeartbeatConnectionFailurePreservesCredentials()
         {
@@ -296,6 +317,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.SessionNotice, Is.Null);
         }
 
+        /// <summary>Verify that late heartbeat from old login cannot clear the new login.</summary>
         [Test]
         public async Task LateHeartbeatFromOldLoginCannotClearTheNewLogin()
         {
@@ -312,6 +334,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.SessionNotice, Is.Null);
         }
 
+        /// <summary>Verify behavior for logout revokes the rotated refresh token in the account service.</summary>
         [Test]
         public async Task LogoutRevokesTheRotatedRefreshToken()
         {
@@ -328,6 +351,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(revoked, Is.EqualTo("refresh-access-two")); Assert.That(account.IsSignedIn, Is.False);
         }
 
+        /// <summary>Verify that pending logout does not clear a newer login.</summary>
         [Test]
         public async Task PendingLogoutDoesNotClearANewerLogin()
         {
@@ -341,6 +365,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.IsSignedIn, Is.True);
         }
 
+        /// <summary>Verify that unauthorized retry from old session does not clear a newer login.</summary>
         [Test]
         public async Task UnauthorizedRetryFromOldSessionDoesNotClearANewerLogin()
         {
@@ -360,6 +385,7 @@ namespace PickleVerse.Tests.Services
             Assert.That(account.IsSignedIn, Is.True);
         }
 
+        /// <summary>Verify behavior for problem details never displays development stack traces in the account service.</summary>
         [Test]
         public void ProblemDetailsNeverDisplaysDevelopmentStackTraces()
         {

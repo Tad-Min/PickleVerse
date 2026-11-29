@@ -47,6 +47,10 @@ namespace PickleVerse.FrontEnd
         bool blockedView;
         float DeviceDpi => GetComponent<HomeMenuShell>()?.Dpi ?? Screen.dpi;
 
+        /// <summary>
+        /// Initialize the offline social menu when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             ui = GetComponent<PlayerProgressionMenu>();
@@ -96,16 +100,19 @@ namespace PickleVerse.FrontEnd
             ProgressionRuntime.Changed += ProgressionChanged;
             modal.gameObject.SetActive(false);
         }
+        /// <summary>Clean up the offline social menu when Unity destroys the component and release the owned resource.</summary>
         void OnDestroy()
         {
             ProgressionRuntime.Changed -= ProgressionChanged;
             PickleVerse.Settings.FrontEndModalInput.Release(this);
         }
+        /// <summary>Handle the progression changed event and refresh the displayed state.</summary>
         void ProgressionChanged()
         {
             listRevision++;
             Refresh();
         }
+        /// <summary>Deactivate the offline social menu when Unity disables the component and release the owned resource.</summary>
         void OnDisable()
         {
             fetchGeneration++;
@@ -123,6 +130,7 @@ namespace PickleVerse.FrontEnd
             if (modal)
                 modal.GetComponent<PickleVerse.Settings.UiModalPresentation>().Hide();
         }
+        /// <summary>Update the offline social menu once per rendered frame and resolve its Unity component references.</summary>
         void Update()
         {
             if (!opened && (!drawerMode || drawerProgress <= 0))
@@ -148,14 +156,17 @@ namespace PickleVerse.FrontEnd
                 _ = FetchAsync(0);
             }
         }
+        /// <summary>Open the friends.</summary>
         public void OpenFriends()
         {
             Open(false);
         }
+        /// <summary>Open the leaderboard.</summary>
         public void OpenLeaderboard()
         {
             Open(true);
         }
+        /// <summary>Open the ranking.</summary>
         void Open(bool ranking)
         {
             if (!opened)
@@ -183,6 +194,7 @@ namespace PickleVerse.FrontEnd
             EventSystem.current?.SetSelectedGameObject(closeButton.gameObject);
             _ = FetchAsync(0);
         }
+        /// <summary>Close the offline social menu and resolve its Unity component references.</summary>
         public void Close()
         {
             if (!opened)
@@ -199,6 +211,7 @@ namespace PickleVerse.FrontEnd
             if (EventSystem.current && priorSelection && priorSelection.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(priorSelection);
         }
+        /// <summary>Apply the safe area.</summary>
         void ApplySafeArea()
         {
             var area = PickleVerse.Settings.UiSafeArea.Area;
@@ -213,6 +226,7 @@ namespace PickleVerse.FrontEnd
             modalSafe.anchorMax = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
             modalSafe.offsetMin = modalSafe.offsetMax = Vector2.zero;
         }
+        /// <summary>Configure the drawer layout.</summary>
         public void ConfigureDrawerLayout()
         {
             if (!drawerMode || !window || !modalSafe)
@@ -221,6 +235,7 @@ namespace PickleVerse.FrontEnd
             PlaceDrawer();
             return;
         }
+        /// <summary>Update the anchor min for offline social menu.</summary>
         static void Top(RectTransform rect, float top, float height)
         {
             rect.anchorMin = new Vector2(rect.anchorMin.x, 1);
@@ -228,6 +243,7 @@ namespace PickleVerse.FrontEnd
             rect.offsetMin = new Vector2(rect.offsetMin.x, -top - height);
             rect.offsetMax = new Vector2(rect.offsetMax.x, -top);
         }
+        /// <summary>Place the drawer.</summary>
         void PlaceDrawer()
         {
             float eased = Mathf.SmoothStep(0, 1, drawerProgress);
@@ -239,6 +255,7 @@ namespace PickleVerse.FrontEnd
                 drawerShade.color = c;
             }
         }
+        /// <summary>Set the directory flag.</summary>
         void SetDirectory(bool value)
         {
             blockedView = false;
@@ -248,6 +265,7 @@ namespace PickleVerse.FrontEnd
             feedback.text = "";
             _ = FetchAsync(0);
         }
+        /// <summary>Refresh the displayed state for offline social menu.</summary>
         async Task FetchAsync(int offset, bool focusSelf = false)
         {
             int generation = ++fetchGeneration;
@@ -284,6 +302,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Refresh the offline social menu state and update object visibility.</summary>
         public void Refresh()
         {
             if (!opened || !ProgressionRuntime.Exists)
@@ -352,6 +371,7 @@ namespace PickleVerse.FrontEnd
             UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             scroll.verticalNormalizedPosition = 1;
         }
+        /// <summary>Add the player.</summary>
         void AddPlayer(SocialPlayer player, int position, bool self)
         {
             bool touch = Application.isMobilePlatform || Touchscreen.current != null;
@@ -405,6 +425,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Change the friend.</summary>
         async void ChangeFriend(OnlinePlayer player, string action)
         {
             if (mutating)
@@ -434,12 +455,14 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Show the my position.</summary>
         public void ShowMyPosition()
         {
             search.SetTextWithoutNotify("");
             searchAt = -1;
             _ = FetchAsync(Math.Max(0, (page.myPosition - 1) / 50 * 50), true);
         }
+        /// <summary>Focus the self.</summary>
         void FocusSelf()
         {
             if (!selfRow)
@@ -448,16 +471,19 @@ namespace PickleVerse.FrontEnd
             float top = -selfRow.anchoredPosition.y - selfRow.rect.height * .5f;
             scroll.verticalNormalizedPosition = overflow <= 0 ? 1 : 1 - Mathf.Clamp01((top - (scroll.viewport.rect.height - selfRow.rect.height) * .5f) / overflow);
         }
+        /// <summary>Clear the rows.</summary>
         void ClearRows()
         {
             SocialRows.ReleaseAll();
         }
+        /// <summary>Create the row for offline social menu.</summary>
         RectTransform Row(string name, float height, Color color)
         {
             var row = SocialRows.Take(name == "Empty" ? "Empty" : leaderboard ? "Ranking" : "Friend", name, height);
             row.GetComponent<UnityEngine.UI.Image>().color = color == Card ? Color.white : new Color(1, 1.08f, 1.1f);
             return row;
         }
+        /// <summary>Create the caption for offline social menu.</summary>
         TMP_Text Caption(string name, Transform parent, string value, int size, Color color, Vector2 min, Vector2 max, TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
             if (drawerMode && (Application.isMobilePlatform || Touchscreen.current != null))
@@ -468,6 +494,7 @@ namespace PickleVerse.FrontEnd
             text.fontSizeMax = size;
             return text;
         }
+        /// <summary>Return the button for offline social menu.</summary>
         UnityEngine.UI.Button Button(string name, Transform parent, string value, Vector2 min, Vector2 max, Color color, Color textColor, int size = 16)
         {
             var button = ui.MakeButton(name, parent, value, () => { }, min, max, color, textColor, size);
@@ -477,12 +504,14 @@ namespace PickleVerse.FrontEnd
             text.fontSizeMax = size;
             return button;
         }
+        /// <summary>Select the button.</summary>
         static void Select(UnityEngine.UI.Button button, bool selected)
         {
             PickleVerse.Settings.LobbyPanelStyle.Tab(button, selected);
         }
 
         // Author once through Unity APIs; reuse these bindings in both Editor and Player builds.
+        /// <summary>Build the shell.</summary>
         public void BuildShell()
         {
             ui = GetComponent<PlayerProgressionMenu>();
@@ -552,6 +581,7 @@ namespace PickleVerse.FrontEnd
             feedback = Caption("Feedback", window, "", 14, Mint, new Vector2(.02f, .015f), new Vector2(.98f, .085f), TextAlignmentOptions.MidlineLeft);
             modal.gameObject.SetActive(false);
         }
+        /// <summary>Configure the overlay.</summary>
         public void ConfigureOverlay()
         {
             // Music's persistent UI uses order 500. Keep the modal and its input blocker above it.
@@ -563,6 +593,7 @@ namespace PickleVerse.FrontEnd
             if (!modal.GetComponent<UnityEngine.UI.GraphicRaycaster>())
                 modal.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
         }
+        /// <summary>Configure the welcome card.</summary>
         public void ConfigureWelcomeCard()
         {
             ui = GetComponent<PlayerProgressionMenu>();
@@ -585,6 +616,7 @@ namespace PickleVerse.FrontEnd
             var ranking = card.Find("BtnLeaderboard");
             leaderboardButton = ranking ? ranking.GetComponent<UnityEngine.UI.Button>() : Button("BtnLeaderboard", card, "BXH ELO", new Vector2(.515f, .075f), new Vector2(.925f, .235f), Card, Lime, 15);
         }
+        /// <summary>Place the target.</summary>
         static void Place(Transform target, float xMin, float yMin, float xMax, float yMax)
         {
             var rect = (RectTransform)target;

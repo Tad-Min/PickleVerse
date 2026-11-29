@@ -10,15 +10,18 @@ namespace PickleVerse.Multiplayer
     /// <summary>Opt-in build smoke runs. No bot or automation is enabled in normal player sessions.</summary>
     public sealed class MultiplayerSmokeRunner : MonoBehaviour
     {
+        /// <summary>Install the multiplayer smoke runner and retain it across scene changes.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
             if(Environment.GetCommandLineArgs().Contains("-pkvCase"))
             { var go=new GameObject("MultiplayerSmokeRunner"); DontDestroyOnLoad(go); go.AddComponent<MultiplayerSmokeRunner>(); }
         }
+        /// <summary>Start the multiplayer smoke runner after Unity has initialized the scene and write the result to disk.</summary>
         async void Start()
         {
             var args=Environment.GetCommandLineArgs();
+            // Return the arg for multiplayer smoke runner.
             string Arg(string key,string fallback="") { int i=Array.IndexOf(args,key); return i>=0&&i+1<args.Length?args[i+1]:fallback; }
             string test=Arg("-pkvCase"),profile=Arg("-pkvProfile",PickleVerse.Progression.ProgressionRuntime.Instance.Player.id),file=Arg("-pkvReceipt");
             try
@@ -170,6 +173,7 @@ namespace PickleVerse.Multiplayer
                 if(file.Length>0) File.WriteAllText(file+"."+profile+".txt",result); Debug.LogWarning(result);
             }
         }
+        /// <summary>Serialize the result to JSON for multiplayer smoke runner.</summary>
         async Task Diagnostics(MultiplayerApp app,string profile)
         {
             for(int i=0;i<40 && app!=null;i++)
@@ -182,12 +186,14 @@ namespace PickleVerse.Multiplayer
                         clients=app.Network.ConnectedClientsIds,identities=app.ClientIdentities}));
             }
         }
+        /// <summary>Accept the for smoke.</summary>
         static async Task AcceptForSmoke(MultiplayerApp app)
         {
             // Only installed by the explicit -pkvCase command-line switch.
             while(app && app.State!=FlowState.InMatch && app.State!=FlowState.Results)
             {if(app.CanAcceptMatch)await app.AcceptMatchAsync();await Task.Delay(100);}
         }
+        /// <summary>Open the summary for smoke.</summary>
         static async Task OpenSummaryForSmoke()
         {
             double deadline=Time.realtimeSinceStartupAsDouble+15;

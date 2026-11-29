@@ -1,5 +1,4 @@
 using System;
-using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,31 +15,28 @@ namespace API.Controllers
         private readonly IMissionService _missionService;
         private readonly Services.Interfaces.IOnlineGameService _game;
 
+        /// <summary>Use the mission and game services to serve mission progress and reward claims.</summary>
         public MissionsController(IMissionService missionService, Services.Interfaces.IOnlineGameService game)
         {
             _missionService = missionService;
             _game = game;
         }
 
-        private Guid GetCurrentUserId()
-        {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return Guid.TryParse(claim, out var id) ? id : Guid.Empty;
-        }
-
+        /// <summary>Read the player's available missions, progress, and reward claim status.</summary>
         [HttpGet]
         public async Task<IActionResult> GetMyMissions()
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             await _game.Read(userId);
             var missions = await _missionService.GetMyMissionsAsync(userId);
             return Ok(missions);
         }
 
+        /// <summary>Claim a mission reward through the numeric ID used by legacy clients.</summary>
         [HttpPost("{missionId}/claim")]
         public async Task<IActionResult> ClaimReward(int missionId)
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             return Ok(await _game.LegacyClaim(userId, missionId, false, Request.Headers["Idempotency-Key"].FirstOrDefault() ?? Guid.NewGuid().ToString("N")));
         }
     }

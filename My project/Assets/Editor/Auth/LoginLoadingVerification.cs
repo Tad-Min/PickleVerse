@@ -45,12 +45,15 @@ namespace PickleVerse.EditorTools
             public bool hit100,loadingBeforeRequest,renderedBeforeAuthentication;
             public int loginRequests;
         }
+        /// <summary>Check the label.</summary>
         static void Check(bool value,string label) { if(!value)throw new Exception("FAILED: "+label); checks.Add(label); }
+        /// <summary>Wait for the ready.</summary>
         static async Task Wait(Func<bool> ready,int timeoutMs=120000)
         {
             double until=EditorApplication.timeSinceStartup+timeoutMs/1000d;
             while(!ready()) { if(EditorApplication.timeSinceStartup>until)throw new TimeoutException("E2E wait timed out: "+trace?.name); await Task.Delay(15); }
         }
+        /// <summary>Prepare the output directory.</summary>
         public static object Prepare(string outputDirectory=null)
         {
             if(!string.IsNullOrEmpty(outputDirectory))SessionState.SetString("PKV.Loading.Output",Path.GetFullPath(outputDirectory));
@@ -83,6 +86,7 @@ namespace PickleVerse.EditorTools
             selection.SetValue(window,index);
             return LoginVerification.PreparePlay();
         }
+        /// <summary>Restore the login loading verification state.</summary>
         public static object Restore()
         {
             var result=LoginVerification.Restore();
@@ -97,15 +101,18 @@ namespace PickleVerse.EditorTools
             SessionState.EraseString("PKV.Loading.Output");
             return result;
         }
+        /// <summary>Begin the require frame budget.</summary>
         public static object Begin(bool requireFrameBudget=false)
         {
             if(!Application.isPlaying)throw new InvalidOperationException("Enter Play first.");
             enforceFrameBudget=requireFrameBudget; Run(); return new{started=true,report=Path.Combine(Output,"e2e.json")};
         }
+        /// <summary>Append the next active scene to the trace when the scene name changes.</summary>
         static void ActiveChanged(Scene previous,Scene next)
         {
             if(trace!=null&&(trace.activeScenes.Count==0||trace.activeScenes.Last()!=next.name))trace.activeScenes.Add(next.name);
         }
+        /// <summary>Observe the login loading verification.</summary>
         static void Observe()
         {
             if(trace==null)return;
@@ -123,6 +130,7 @@ namespace PickleVerse.EditorTools
             if(v&&!v.profileOnly)
                 sawWaitingBox|=v.title.text.Contains("Sẵn sàng vào sân")||v.title.text.Contains("Chờ vào sân");
         }
+        /// <summary>Update the render frame for login loading verification.</summary>
         static void Rendered(ScriptableRenderContext context,Camera camera)
         {
             if(!camera||camera.cameraType!=CameraType.Game||camera.gameObject.scene.name!="Menu"||renderFrame==Time.frameCount)return;
@@ -139,15 +147,18 @@ namespace PickleVerse.EditorTools
             }
             lastRender=now;
         }
+        /// <summary>Start the trace.</summary>
         static void StartTrace(string name)
         {
             trace=new Trace{name=name}; trace.activeScenes.Add(SceneManager.GetActiveScene().name); traces.Add(trace);
         }
+        /// <summary>Sign in to the password.</summary>
         static void Login(string password="UiProbe!234")
         {
             View.email.text="ui-probe@example.invalid"; View.password.text=password;
             View.submit.onClick.Invoke();
         }
+        /// <summary>Wait until the login scene is active, its loading overlay is clear, and its UI is ready.</summary>
         static async Task SettledLogin()
         {
             await Wait(()=>SceneManager.GetActiveScene().name==AccountScreen.LoginScene&&!SceneLoading.IsBlocking&&!Busy&&View);
@@ -155,17 +166,20 @@ namespace PickleVerse.EditorTools
             Check(View.form.interactable&&EventSystem.current&&EventSystem.current.enabled,"Login input restored: "+trace.name);
             Check(!FrontEndModalInput.IsOpen,"No modal input lock leaked: "+trace.name);
         }
+        /// <summary>Sign out of the login loading verification.</summary>
         static async Task Logout()
         {
             Check(!View,"Menu contains no authentication or legacy account panel");
             await LoginVerification.SignOutFromSettings();
             await Wait(()=>SceneManager.GetActiveScene().name==AccountScreen.LoginScene&&!Busy&&!SceneLoading.IsBlocking&&View);
         }
+        /// <summary>Calculate the stats from the supplied state.</summary>
         static object Stats(IEnumerable<double> source)
         {
             var values=source.OrderBy(v=>v).ToArray();
             return new{frames=values.Length,p50Ms=values.Length>0?values[values.Length/2]:0,p95Ms=values.Length>0?values[(int)(values.Length*.95)]:0,p99Ms=values.Length>0?values[(int)(values.Length*.99)]:0,maxMs=values.Length>0?values.Last():0,over20ms=values.Count(v=>v>20),over33ms=values.Count(v=>v>33.34)};
         }
+        /// <summary>Run the login loading verification and resolve its Unity component references.</summary>
         static async void Run()
         {
             checks.Clear(); traces.Clear(); revealFrames.Clear(); trace=null;

@@ -13,8 +13,10 @@ public sealed class HybridAiSettings
     public string ServiceKey { get; }
     public string RatingPolicyVersion { get; }
     public BotPolicy BotPolicy { get; }
+    /// <summary>Reads the feature switches, limits, and AI endpoint configuration for hybrid coaching.</summary>
     public HybridAiSettings(IConfiguration configuration)
     {
+        // Read an AI feature flag, defaulting to disabled unless the setting is true.
         bool Flag(string name) => bool.TryParse(configuration["HybridAi:" + name], out var value) && value;
         IngestEnabled = Flag("IngestEnabled");
         DispatcherEnabled = Flag("DispatcherEnabled");
@@ -30,6 +32,8 @@ public sealed class HybridAiSettings
         BotPolicy = new() { version = configuration["HybridAi:BotPolicy:version"] ?? "bot-v1" };
         for (int i = 0; i < BotPolicy.tiers.Length; i++)
         {
+            // Read a bot tier setting as an invariant-culture number, using the tier default when the
+            // setting is absent.
             float Number(string name, float fallback)
             {
                 var text = configuration[$"HybridAi:BotPolicy:tiers:{i}:" + name];

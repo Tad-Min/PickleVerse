@@ -25,18 +25,25 @@ public static class BotContactValidation
     {
         public int calls;
         readonly double value;
+        /// <summary>Create the fixed random with its initial state.</summary>
         public FixedRandom(double value) { this.value=value; }
+        /// <summary>Return the next double for fixed random.</summary>
         public override double NextDouble() { calls++; return value; }
     }
+    /// <summary>Check the bot contact.</summary>
     static void Check(string name,bool passed)
     { checks.Add(new {name,passed}); if(!passed) throw new InvalidOperationException(name); }
+    /// <summary>Invoke the named method on the supplied object through reflection.</summary>
     static object Call(NetworkMatch match,string method,params object[] args) => typeof(NetworkMatch).GetMethod(method,Flags).Invoke(match,args);
+    /// <summary>Write the named member on the supplied object through reflection.</summary>
     static void Set(NetworkMatch match,string field,object value) => typeof(NetworkMatch).GetField(field,Flags).SetValue(match,value);
+    /// <summary>Seed the test match with a deterministic rally and server selection.</summary>
     static void Rally(NetworkMatch match,int server)
     {
         Set(match,"<Rules>k__BackingField",new PickleballRules(PickleVerse.Multiplayer.PlayMode.Singles,1,1,server));
         Call(match,"BeginRally");
     }
+    /// <summary>Return to the opportunity.</summary>
     static void ReturnOpportunity(NetworkMatch match,NetworkPlayer human,NetworkPlayer bot)
     {
         Rally(match,0);
@@ -48,6 +55,7 @@ public static class BotContactValidation
         Set(match,"ballPosition",bot.Actor.paddleFace.position); Set(match,"ballVelocity",new Vector3(0,-.1f,1));
         Check("Real paddle has a return opportunity",bot.Actor.ContactActive && new BotMatchGameplayService().CanContact(bot.Actor,match.BallPosition,match.BallPosition,1,MultiplayerApp.Instance.Settings.contactAssistRadius));
     }
+    /// <summary>Run the Editor checks for bot contact.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying) throw new InvalidOperationException("Enter Play Mode first.");

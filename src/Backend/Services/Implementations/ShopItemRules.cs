@@ -4,12 +4,12 @@ using Entities.Game;
 
 namespace Services.Implementations;
 
-/// <summary>Quy tắc của vật phẩm cửa hàng, không chạm database.</summary>
+/// <summary>Defines validation and availability rules for shop items.</summary>
 public static class ShopItemRules
 {
     public const int MaxPrice = 1_000_000, MaxTitle = 40, MaxDescription = 254, MaxCollection = 60;
 
-    /// <summary>Chuẩn hóa và kiểm tra dữ liệu nhập; <paramref name="creating"/> thì phải có ít nhất một giá.</summary>
+    /// <summary>Normalize and validate the item input. Require at least one price when <paramref name="creating"/> is true.</summary>
     public static SaveShopItemRequest Validate(SaveShopItemRequest? request, bool creating)
     {
         if (request == null)
@@ -41,20 +41,21 @@ public static class ShopItemRules
         return r;
     }
 
-    /// <summary>Cấu hình gửi cho game (cột Config); giá ở đây chỉ để hiển thị.</summary>
+    /// <summary>Build the game configuration with the prices displayed to players.</summary>
     public static CosmeticOffer Offer(SaveShopItemRequest r, int releaseOrder) => new()
     {
         id = r.Code, title = r.Title, description = r.Description, collection = r.Collection,
         tokenpadPrice = r.TokenpadPrice, elitePrice = r.ElitePrice, gemstone = r.Premium, releaseOrder = releaseOrder
     };
 
+    /// <summary>Read saved game configuration and return an empty offer for missing or malformed JSON.</summary>
     public static CosmeticOffer ReadOffer(string? config)
     {
         try { return string.IsNullOrWhiteSpace(config) ? new CosmeticOffer() : GameJson.Read<CosmeticOffer>(config); }
         catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException) { return new CosmeticOffer(); }
     }
 
-    /// <summary>Game có hiện và cho mua vật phẩm không; so cấu hình với bảng giá thật.</summary>
+    /// <summary>Compare the game configuration with the active prices to determine visibility and purchase availability.</summary>
     public static (ShopItemState state, string? issue) State(string code, CosmeticOffer offer, int tokenpad, int elite)
     {
         if (code == PaddleSkins.Default)
@@ -72,7 +73,7 @@ public static class ShopItemRules
         return tokenpad == 0 && elite == 0 ? (ShopItemState.Stopped, null) : (ShopItemState.OnSale, null);
     }
 
-    /// <summary>Chỉ xóa được vật phẩm game không đọc và chưa ai sở hữu.</summary>
+    /// <summary>Allow deletion only for items without a game catalog entry or player ownership.</summary>
     public static bool CanDelete(string code, CosmeticOffer offer, int owners) => owners == 0 && code != PaddleSkins.Default &&
         (!code.StartsWith(PaddleSkins.Prefix, StringComparison.Ordinal) || string.IsNullOrEmpty(offer.id));
 }

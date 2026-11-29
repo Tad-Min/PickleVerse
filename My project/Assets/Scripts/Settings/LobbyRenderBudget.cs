@@ -11,6 +11,7 @@ namespace PickleVerse.Settings
         readonly float[] samples = new float[120], sorted = new float[120];
         int count, index;
         double nextCheck;
+        /// <summary>Activate the lobby render budget when Unity enables the component and update the count.</summary>
         void OnEnable()
         {
             float display = MobileRenderPolicy.Enabled ? MobileRenderPolicy.ScaleCeiling(Screen.width, Screen.height) : 1;
@@ -19,6 +20,7 @@ namespace PickleVerse.Settings
             nextCheck = Time.realtimeSinceStartupAsDouble + 1;
             SettingsRuntime.SetPresentationScale(this, Scale);
         }
+        /// <summary>Update the lobby render budget once per rendered frame and update the count.</summary>
         void Update()
         {
             samples[index] = Time.unscaledDeltaTime * 1000;
@@ -45,6 +47,7 @@ namespace PickleVerse.Settings
             Scale = next;
             SettingsRuntime.SetPresentationScale(this, Scale);
         }
+        /// <summary>Deactivate the lobby render budget when Unity disables the component.</summary>
         void OnDisable()
         {
             SettingsRuntime.ReleasePresentationScale(this);

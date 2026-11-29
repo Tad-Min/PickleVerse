@@ -9,11 +9,13 @@ namespace PickleVerse.Multiplayer.UI
         public static RoomLaunchAction Action { get; private set; }
         public static string Code { get; private set; }
         public static string Region { get; private set; }
+        /// <summary>Create the mode.</summary>
         public static void Create(PlayMode mode)
         {
             Clear();
             Action = mode == PlayMode.Singles ? RoomLaunchAction.CreateSingles : RoomLaunchAction.CreateDoubles;
         }
+        /// <summary>Join the code.</summary>
         public static void Join(string code, string region = null)
         {
             if (string.IsNullOrWhiteSpace(code))
@@ -22,7 +24,9 @@ namespace PickleVerse.Multiplayer.UI
             Code = code.Trim().ToUpperInvariant();
             Region = region;
         }
+        /// <summary>Consume the code.</summary>
         public static RoomLaunchAction Consume(out string code) => Consume(out code, out _);
+        /// <summary>Consume the code.</summary>
         public static RoomLaunchAction Consume(out string code, out string region)
         {
             var action = Action;
@@ -31,6 +35,7 @@ namespace PickleVerse.Multiplayer.UI
             Clear();
             return action;
         }
+        /// <summary>Clear the room launch request state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Clear()
         {

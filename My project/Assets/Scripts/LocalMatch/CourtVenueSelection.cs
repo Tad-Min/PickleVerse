@@ -11,15 +11,20 @@ namespace PickleVerse.LocalMatch
         public bool useBotPreference;
         public bool includeAudience;
         public CourtVenue Selected => selected;
+        /// <summary>Normalize the venue.</summary>
         public static CourtVenue Normalize(CourtVenue venue) => venue == CourtVenue.LowPoly ? venue : CourtVenue.Professional;
+        /// <summary>Display the name.</summary>
         public static string DisplayName(CourtVenue venue) => Normalize(venue) == CourtVenue.LowPoly ? "Sân ngoài trời" : "Sân chuyên nghiệp";
+        /// <summary>Calculate the resource path from the supplied state.</summary>
         public static string ResourcePath(CourtVenue venue) => "Courts/" + (Normalize(venue) == CourtVenue.LowPoly ? "LowPoly" : "Professional");
 
+        /// <summary>Initialize the court venue selection when Unity loads the component.</summary>
         void Awake()
         {
             Select(useBotPreference ? BotMatchLaunchSettings.Venue : selected);
         }
 
+        /// <summary>Select the venue.</summary>
         public bool Select(CourtVenue venue)
         {
             venue = Normalize(venue);
@@ -46,6 +51,7 @@ namespace PickleVerse.LocalMatch
             return true;
         }
 
+        /// <summary>Bind the court venue selection and resolve its Unity component references.</summary>
         void Bind()
         {
             if (includeAudience)

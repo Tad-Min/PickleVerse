@@ -13,17 +13,20 @@ namespace PickleVerse.LocalMatch
         public static bool Night => PlayerPrefs.GetInt(NightKey, 0) == 1;
         public static CourtVenue Venue => CourtVenueSelection.Normalize((CourtVenue)PlayerPrefs.GetInt(VenueKey, 0));
 
+        /// <summary>Reset the launch.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetLaunch()
         {
             launchRequested = false;
         }
 
+        /// <summary>Prepare the difficulty.</summary>
         public static void Prepare(int difficulty, bool night)
         {
             Prepare(difficulty, night, Venue);
         }
 
+        /// <summary>Prepare the difficulty.</summary>
         public static void Prepare(int difficulty, bool night, CourtVenue venue)
         {
             PlayerPrefs.SetInt(DifficultyKey, Mathf.Clamp(difficulty, 0, 3));
@@ -33,6 +36,7 @@ namespace PickleVerse.LocalMatch
             launchRequested = true;
         }
 
+        /// <summary>Consume the launch.</summary>
         public static bool ConsumeLaunch()
         {
             bool requested = launchRequested;

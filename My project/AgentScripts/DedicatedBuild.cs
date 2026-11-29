@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 
 public static class DedicatedBuild
 {
+    /// <summary>Build the now.</summary>
     public static string BuildNow()
     {
         if (EditorApplication.isPlaying || EditorApplication.isCompiling) throw new InvalidOperationException("Editor must be stopped and compiled.");

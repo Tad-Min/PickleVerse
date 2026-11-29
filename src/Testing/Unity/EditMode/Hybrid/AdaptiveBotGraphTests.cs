@@ -30,6 +30,7 @@ public sealed class AdaptiveBotGraphTests
         public float RecoveryX => 0;
         public string Phase => Serving?"PreServe":"Rally";
         public float ServeElapsed => 2;
+        /// <summary>Create the context from the supplied seed, production prediction.</summary>
         public Context(int seed, bool productionPrediction=false)
         {
             Actor=root.AddComponent<MatchActor>();Actor.playerId=1;Actor.end=1;
@@ -45,15 +46,19 @@ public sealed class AdaptiveBotGraphTests
             }
             brain=root.AddComponent<BhTreeBot>();brain.Initialize(this,2000,new BotPolicy(),seed);
         }
+        /// <summary>Predict the contact.</summary>
         public bool PredictContact(bool bounce,out Vector3 point,out float delay,float height,bool beforeBounce)
         {
             if(predictionMatch)return predictionMatch.PredictContact(Actor.end,bounce,out point,out delay,height,beforeBounce);
             point=new Vector3(0,height,Actor.transform.position.z);delay=.05f;return true;
         }
+        /// <summary>Request the shot.</summary>
         public bool RequestShot(ShotIntent shot)
         {requests.Add(shot.kind+":"+shot.power+":"+shot.cross);return true;}
+        /// <summary>Release the resources owned by the context.</summary>
         public void Dispose()=>UnityEngine.Object.DestroyImmediate(root);
     }
+    /// <summary>Verify that seeded graph is equivalent across contexts and commands are legal.</summary>
     [Test] public void SeededGraphIsEquivalentAcrossContextsAndCommandsAreLegal()
     {
         using(var a=new Context(731)) using(var b=new Context(731))
@@ -69,6 +74,7 @@ public sealed class AdaptiveBotGraphTests
             Assert.That(a.requests.Any(s=>s.EndsWith(":True:True")),Is.False,"power and cross modifiers are exclusive");
         }
     }
+    /// <summary>Verify behavior for mandatory bounce and kitchen exclude volley branches in the adaptive bot graph.</summary>
     [Test] public void MandatoryBounceAndKitchenExcludeVolleyBranches()
     {
         using(var context=new Context(731))
@@ -81,6 +87,7 @@ public sealed class AdaptiveBotGraphTests
             Assert.That(context.requests.Any(s=>s.StartsWith("Volley:")||s.StartsWith("Smash:")||s.StartsWith("Reset:")),Is.False);
         }
     }
+    /// <summary>Verify that desktop graph profile is measured.</summary>
     [Test] public void DesktopGraphProfileIsMeasured()
     {
         using(var context=new Context(731,true))

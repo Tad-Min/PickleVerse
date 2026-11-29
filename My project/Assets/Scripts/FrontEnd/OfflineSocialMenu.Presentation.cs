@@ -10,6 +10,7 @@ namespace PickleVerse.FrontEnd
         UiRowPool socialRows;
         Vector2 layoutSize;
         UiRowPool SocialRows => socialRows ? socialRows : (socialRows = content.GetComponent<UiRowPool>() ?? content.gameObject.AddComponent<UiRowPool>());
+        /// <summary>Apply the presentation.</summary>
         public void ApplyPresentation()
         {
             bool visible = modal.gameObject.activeSelf;
@@ -51,6 +52,7 @@ namespace PickleVerse.FrontEnd
             LayoutPresentation();
             modal.gameObject.SetActive(visible);
         }
+        /// <summary>Process layout presentation and resolve its child components.</summary>
         void LayoutPresentation()
         {
             var size = modalSafe.rect.size;
@@ -98,6 +100,7 @@ namespace PickleVerse.FrontEnd
             Box(feedback.rectTransform, 24, height - 40, width * .53f - 24, 28);
             LobbyPanelStyle.Text(feedback, 11, ScreenUiTheme.Mint, true);
         }
+        /// <summary>Update the anchor min for offline social menu.</summary>
         static void Box(RectTransform r, float x, float y, float w, float h)
         {
             r.anchorMin = r.anchorMax = new Vector2(0, 1);

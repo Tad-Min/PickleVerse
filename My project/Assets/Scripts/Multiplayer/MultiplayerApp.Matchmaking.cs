@@ -21,6 +21,7 @@ namespace PickleVerse.Multiplayer
 {
     public sealed partial class MultiplayerApp
     {
+        /// <summary>Find the multiplayer app.</summary>
         public async Task FindAsync()
         {
             if (State!=FlowState.WaitingRoom || Custom || !IsCaptain || Searching) return;
@@ -47,6 +48,7 @@ namespace PickleVerse.Multiplayer
                 { roomData.phase="idle"; Room.AsHost().IsLocked=false; await SaveRoomAsync(); }
             }
         }
+        /// <summary>Cancel the search.</summary>
         public async Task CancelSearchAsync()
         {
             if(ReadyCheckActive) { await DeclineMatchAsync(); return; }
@@ -67,7 +69,9 @@ namespace PickleVerse.Multiplayer
             }
             finally { cancelling=false; Changed?.Invoke(); }
         }
+        /// <summary>Invalidate pending local search callbacks and stop the search timer.</summary>
         void CancelLocal() { operation++; rankedSearch.Cancel(); searchCancellation?.Cancel(); searchCancellation?.Dispose(); searchCancellation=null; clock.Stop(); }
+        /// <summary>Save the room.</summary>
         async Task SaveRoomAsync()
         {
             // SDK refresh/event snapshots can arrive while a save is in flight.
@@ -81,6 +85,7 @@ namespace PickleVerse.Multiplayer
 
         Task publishingQos;
         int publishingQosGeneration = -1;
+        /// <summary>Publish the QoS.</summary>
         Task PublishQosAsync()
         {
             if (publishingQosGeneration == operation && publishingQos != null && !publishingQos.IsCompleted) return publishingQos;
@@ -88,6 +93,7 @@ namespace PickleVerse.Multiplayer
             publishingQos = PublishQosForSearchAsync(operation, searchCancellation?.Token ?? CancellationToken.None);
             return publishingQos;
         }
+        /// <summary>Publish the QoS for search.</summary>
         async Task PublishQosForSearchAsync(int generation, CancellationToken token)
         {
             var currentRoom = Room;
@@ -97,6 +103,7 @@ namespace PickleVerse.Multiplayer
             measured[PlayerId]=result;
             if(currentRoom!=null) { currentRoom.CurrentPlayer.SetProperty("qos",new PlayerProperty(JsonConvert.SerializeObject(result))); await currentRoom.SaveCurrentPlayerDataAsync(); }
         }
+        /// <summary>Save the room for multiplayer app.</summary>
         async Task SearchAsync(int generation)
         {
             if(generation!=operation || searchCancellation==null) return;
@@ -138,6 +145,7 @@ namespace PickleVerse.Multiplayer
                 await CancelSearchAsync(); SetState(FlowState.WaitingRoom,"Không tìm được trận: "+e.Message);
             }
         }
+        /// <summary>Build the session options used to create the multiplayer match.</summary>
         SessionOptions MatchOptions(int count)
         {
             int generation=operation;

@@ -21,6 +21,7 @@ namespace PickleVerse.Multiplayer
 {
     public sealed partial class MultiplayerApp
     {
+        /// <summary>Play the requested profile.</summary>
         public async Task PlayAsync(string requestedProfile)
         {
             modeNavigation.Open();
@@ -30,6 +31,7 @@ namespace PickleVerse.Multiplayer
             await LeaveRoomAsync(); Mode = PlayMode.Singles; roomData = new RoomData();
             SetState(FlowState.WaitingRoom, "Phòng 1vs1 — bấm Tìm trận khi sẵn sàng.");
         }
+        /// <summary>Select the mode.</summary>
         public async Task SelectModeAsync(PlayMode mode)
         {
             if (State != FlowState.WaitingRoom || Custom || (Room != null && Room.PlayerCount > 1)) throw new InvalidOperationException("Hủy tìm trận hoặc rời nhóm trước khi đổi chế độ.");
@@ -38,6 +40,7 @@ namespace PickleVerse.Multiplayer
             if (mode == PlayMode.Doubles) await CreateRoomAsync(false, mode);
             SetState(FlowState.WaitingRoom, "Phòng " + (mode == PlayMode.Singles ? "1vs1" : "2vs2"));
         }
+        /// <summary>Switch the room.</summary>
         public async Task SwitchRoomAsync(PlayMode mode, bool custom)
         {
             if (State != FlowState.WaitingRoom || Searching) throw new InvalidOperationException("Hủy tìm trận trước khi đổi phòng.");
@@ -57,6 +60,7 @@ namespace PickleVerse.Multiplayer
             if (custom) await SetTeamAsync(PlayerId, 0);
             SetState(FlowState.WaitingRoom, custom ? "Đã tạo phòng riêng. Chia sẻ mã để mời bạn bè." : "Phòng " + (mode == PlayMode.Singles ? "1vs1" : "2vs2"));
         }
+        /// <summary>Update the name.</summary>
         public async Task UpdateNameAsync(string name)
         {
             if (Searching || State != FlowState.WaitingRoom) throw new InvalidOperationException("Chỉ đổi tên khi đang ở phòng chờ.");
@@ -67,6 +71,7 @@ namespace PickleVerse.Multiplayer
             if (Room != null) { Room.CurrentPlayer.SetProperty("name", new PlayerProperty(name)); await Room.SaveCurrentPlayerDataAsync(); }
             Changed?.Invoke();
         }
+        /// <summary>Create the player property for multiplayer app.</summary>
         Dictionary<string,PlayerProperty> PlayerProperties() => new Dictionary<string,PlayerProperty>
         {
             ["name"] = new PlayerProperty(DisplayName), ["gender"] = new PlayerProperty(Gender),
@@ -75,12 +80,14 @@ namespace PickleVerse.Multiplayer
             ["protocol"] = new PlayerProperty(MultiplayerSceneConfiguration.ProtocolVersion.ToString()),
             ["elo"] = new PlayerProperty(LocalElo.ToString())
         };
+        /// <summary>Create the custom.</summary>
         public async Task CreateCustomAsync(PlayMode mode)
         {
             if (Searching) throw new InvalidOperationException("Hủy tìm trận trước.");
             await LeaveRoomAsync(); Mode = mode; await CreateRoomAsync(true, mode);
             await SetTeamAsync(PlayerId, 0); SetState(FlowState.WaitingRoom, "Đã tạo phòng riêng. Chia sẻ mã để mời bạn bè.");
         }
+        /// <summary>Create the room.</summary>
         async Task CreateRoomAsync(bool custom, PlayMode mode)
         {
             int page=navigationEpoch;
@@ -93,6 +100,7 @@ namespace PickleVerse.Multiplayer
             if(leavingModePage||page!=navigationEpoch){await DiscardLateRoom(created);throw new OperationCanceledException("Đã quay lại chọn chế độ.");}
             AttachRoom(created);
         }
+        /// <summary>Join the room.</summary>
         public async Task JoinRoomAsync(string code)
         {
             int page=navigationEpoch;
@@ -119,6 +127,7 @@ namespace PickleVerse.Multiplayer
             if(roomData.phase=="idle") SetState(FlowState.WaitingRoom, "Đã tham gia phòng.");
             else SetNotice("Đã vào nhóm; chủ nhóm đang tìm trận.");
         }
+        /// <summary>Attach the room.</summary>
         void AttachRoom(ISession session)
         {
             Room = session;
@@ -129,12 +138,14 @@ namespace PickleVerse.Multiplayer
             Room.SessionHostChanged += RoomHostChanged;
             Room.PlayerHasLeft += RoomPlayerLeft;
         }
+        /// <summary>Detach the room.</summary>
         void DetachRoom()
         {
             if (Room == null) return;
             Room.Changed -= RoomChanged; Room.RemovedFromSession -= RemovedFromRoom; Room.Deleted -= RemovedFromRoom;
             Room.SessionHostChanged -= RoomHostChanged; Room.PlayerHasLeft -= RoomPlayerLeft;
         }
+        /// <summary>Read the updated room state and notify the room presentation.</summary>
         void RoomChanged()
         {
             if(resolvingReady || ReadyCheckActive)return;
@@ -142,6 +153,7 @@ namespace PickleVerse.Multiplayer
             if(!quitting && Room!=null && IsCaptain && Searching && !cancelling && Room.Players.Any(p=>Prop(p,"cancel")==observedSearch)) _=Safe(CancelSearchAsync());
             Changed?.Invoke();
         }
+        /// <summary>Process removed from room and update the room data.</summary>
         void RemovedFromRoom()
         {
             // A party and its assigned match are separate sessions. Losing the party
@@ -151,12 +163,14 @@ namespace PickleVerse.Multiplayer
             if(keepMatch){Changed?.Invoke();return;}
             CancelLocal();SetState(FlowState.WaitingRoom,"Phòng đã đóng hoặc bạn đã được mời ra.");
         }
+        /// <summary>Resolve the room after the host changes, unless the ready flow already owns the transition.</summary>
         async void RoomHostChanged(string id)
         {
             if(resolvingReady || ReadyCheckActive) return;
             if (Custom) { await Safe(LeaveRoomAsync()); SetState(FlowState.WaitingRoom,"Chủ phòng custom đã rời."); }
             else if (IsCaptain && Searching) await Safe(CancelSearchAsync());
         }
+        /// <summary>Process room player left and unregister the stored entry.</summary>
         async void RoomPlayerLeft(string id)
         {
             if(resolvingReady || ReadyCheckActive) return;
@@ -168,6 +182,7 @@ namespace PickleVerse.Multiplayer
             }
             Changed?.Invoke();
         }
+        /// <summary>Read the room.</summary>
         void ReadRoom()
         {
             if(leavingModePage || resolvingReady || ReadyCheckActive)return;
@@ -197,6 +212,7 @@ namespace PickleVerse.Multiplayer
             if (data.phase == "match" && !ignoredMatches.Contains(data.matchId) && !connecting && publishedMatch != data.matchId && data.roster != null)
             { publishedMatch = data.matchId; _ = Safe(ConnectMatchAsync(data.roster, operation)); }
         }
+        /// <summary>Return the members for multiplayer app.</summary>
         public List<RoomMember> Members()
         {
             if (Room == null) return new List<RoomMember> { new RoomMember { id=PlayerId,name=DisplayName,gender=Gender,team=0,group=PlayerId,elo=LocalElo } };
@@ -204,7 +220,9 @@ namespace PickleVerse.Multiplayer
                 team=roomData.custom?(roomData.teams.TryGetValue(p.Id,out var t)?t:-1):0, elo=int.TryParse(Prop(p,"elo"),out var rating)?rating:100,
                 ready=Prop(p,"ready","0")=="1" && Prop(p,"readyEpoch")==roomData.readyEpoch.ToString() && roomData.teamVersions.TryGetValue(p.Id,out var version) && Prop(p,"readyVersion")==version.ToString(),group=Room.Id }).ToList();
         }
+        /// <summary>Return the prop for multiplayer app.</summary>
         public static string Prop(IReadOnlyPlayer p,string key,string fallback="") => p.Properties.TryGetValue(key,out var value) ? value.Value : fallback;
+        /// <summary>Set the team.</summary>
         public async Task SetTeamAsync(string id,int team)
         {
             if (!Custom || State != FlowState.WaitingRoom || (id != PlayerId && !IsCaptain)) throw new InvalidOperationException("Không được đổi đội lúc này.");
@@ -229,6 +247,7 @@ namespace PickleVerse.Multiplayer
             roomData.notice = full ? "Đã hoán đổi đội." : "Đã đổi đội."; await SaveRoomAsync();
             Changed?.Invoke();
         }
+        /// <summary>Remove the multiplayer app.</summary>
         public async Task KickAsync(string id)
         {
             if (!Custom || !IsCaptain || State!=FlowState.WaitingRoom || id==PlayerId) throw new InvalidOperationException("Không được mời người này ra.");
@@ -244,6 +263,7 @@ namespace PickleVerse.Multiplayer
             await SaveRoomAsync(); SetNotice(roomData.notice);
         }
 
+        /// <summary>Start the custom.</summary>
         public async Task StartCustomAsync()
         {
             if(!Custom || !IsCaptain || State!=FlowState.WaitingRoom) return;
@@ -261,6 +281,7 @@ namespace PickleVerse.Multiplayer
             Room.AsHost().IsLocked=true; publishedMatch=roomData.matchId; await SaveRoomAsync(); await ConnectMatchAsync(roomData.roster,operation);
         }
 
+        /// <summary>Leave the room.</summary>
         public async Task LeaveRoomAsync()
         {
             if(Searching) await CancelSearchAsync();
@@ -273,10 +294,12 @@ namespace PickleVerse.Multiplayer
             if(Room==old){DetachRoom();Room=null;}
             roomData=new RoomData(); measured.Clear();
         }
+        /// <summary>Delete the stale session when hosting or leave it when joined as a participant.</summary>
         static Task DiscardLateRoom(ISession session)=>session.IsHost?session.AsHost().DeleteAsync():session.LeaveAsync();
         readonly ModeNavigationGuard modeNavigation=new ModeNavigationGuard();
         bool leavingModePage=>modeNavigation.Leaving;
         int navigationEpoch=>modeNavigation.Epoch;
+        /// <summary>Return to mode selection.</summary>
         public async Task ReturnToModeSelectionAsync()
         {
             await modeNavigation.ReturnAsync(()=>{cancelledSearch=observedSearch;CancelLocal();},

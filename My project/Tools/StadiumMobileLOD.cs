@@ -12,12 +12,15 @@ public static class StadiumMobileLOD
  const string Prefab="Assets/LocalMatchContent/StadiumEnhanced/PlayableStadium.prefab";
  const string Folder="Assets/LocalMatchContent/StadiumEnhanced/MobileMeshes";
  static readonly string Work=Path.GetFullPath(Path.Combine(Application.dataPath,"../../UnityWork/MobileStadiumLOD"));
+ /// <summary>Check the eligible condition for the f.</summary>
  static bool Eligible(MeshFilter f)=>f.sharedMesh&&f.name.StartsWith("Batch ")&&f.sharedMesh.GetIndexCount(0)/3>6000&&!new[]{"Court","Net","Light","Lamp","Banner","Flag"}.Any(s=>f.name.Contains(s));
+ /// <summary>Calculate the export from the supplied state.</summary>
  public static object Export()
  {
   Directory.CreateDirectory(Work);var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Prefab);var rows=prefab.GetComponentsInChildren<MeshFilter>(true).Where(Eligible).Select(f=>new{name=f.name,path=AssetDatabase.GetAssetPath(f.sharedMesh),vertices=f.sharedMesh.vertices.Select(v=>new[]{v.x,v.y,v.z}).ToArray(),uv=f.sharedMesh.uv.Select(v=>new[]{v.x,v.y}).ToArray(),triangles=f.sharedMesh.triangles}).ToArray();
   File.WriteAllText(Work+"/input.json",JsonConvert.SerializeObject(rows));return new{meshes=rows.Length,triangles=rows.Sum(r=>r.triangles.Length/3)};
  }
+ /// <summary>Import the stadium mobile LOD and refresh the displayed state.</summary>
  public static object Import()
  {
   var rows=JArray.Parse(File.ReadAllText(Work+"/output.json"));Directory.CreateDirectory(Folder);AssetDatabase.Refresh();

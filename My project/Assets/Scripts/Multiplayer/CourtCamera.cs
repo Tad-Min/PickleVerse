@@ -6,6 +6,7 @@ namespace PickleVerse.Multiplayer
     {
         public Transform target;
         int previousEnd;
+        /// <summary>Process snap to player and resolve its Unity component references.</summary>
         public void SnapToPlayer()
         {
             if (!target || !MultiplayerApp.Instance)
@@ -17,6 +18,7 @@ namespace PickleVerse.Multiplayer
             CourtFollowView.Apply(GetComponent<Camera>(), player ? player.PresentedPosition : target.position, end, Doubles, 0, true);
             previousEnd = end;
         }
+        /// <summary>Update the court camera after the frame's regular updates and resolve its Unity component references.</summary>
         void LateUpdate()
         {
             if (target == null || !MultiplayerApp.Instance)

@@ -10,10 +10,12 @@ using PickleVerse.Settings;
 
 public static class TutorialPresentationValidation
 {
+    /// <summary>Run the Editor checks for tutorial presentation and save the result.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");
         var checks=new List<object>();
+        // Check the tutorial presentation.
         void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
         SceneManager.LoadScene("Tutorial");await Task.Delay(200);
         var t=UnityEngine.Object.FindAnyObjectByType<TutorialDirector>();t.enabled=false;

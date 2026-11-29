@@ -44,6 +44,7 @@ namespace PickleVerse.FrontEnd
         int detailRequest;
         float historyPosition;
 
+        /// <summary>Build the match detail.</summary>
         void BuildMatchDetail()
         {
             detailPanel = Panel("MatchDetail", window, Ink);
@@ -85,6 +86,7 @@ namespace PickleVerse.FrontEnd
             detailScroll.scrollSensitivity = 42;
         }
 
+        /// <summary>Open the match detail.</summary>
         void OpenMatchDetail(MatchResult result)
         {
             if (!detailPanel) BuildMatchDetail();
@@ -99,6 +101,7 @@ namespace PickleVerse.FrontEnd
             LoadMatchDetail();
         }
 
+        /// <summary>Process back to history and update object visibility.</summary>
         void BackToHistory()
         {
             detailRequest++;
@@ -106,12 +109,14 @@ namespace PickleVerse.FrontEnd
             scroll.verticalNormalizedPosition = historyPosition;
         }
 
+        /// <summary>Load the match detail.</summary>
         async void LoadMatchDetail()
         {
             if (detailMatch == null) return;
             int request = ++detailRequest;
             var account = AccountRuntime.Ensure().Account;
             int session = account.SessionVersion;
+            // Check the current condition for the player progression menu.
             bool Current() => this && detailPanel.gameObject.activeSelf && session == account.SessionVersion && request == detailRequest;
             ResetDetailRows();
             DetailMessage("Đang tải chi tiết trận…");
@@ -136,6 +141,7 @@ namespace PickleVerse.FrontEnd
             }
         }
 
+        /// <summary>Create the detail data for player progression menu.</summary>
         DetailData LocalDetail(MatchResult result) => new DetailData
         {
             teamAWins = result.gamesWon, teamBWins = result.gamesLost, kind = result.kind.ToString(), mode = 1,
@@ -150,12 +156,14 @@ namespace PickleVerse.FrontEnd
                 .Concat(result.opponents.Select(player => new PlayerData { name = player.name, team = 1 })).ToArray()
         };
 
+        /// <summary>Select the match detail.</summary>
         void SelectMatchDetail(bool statistics)
         {
             showStatistics = statistics;
             if (detailData != null) RenderMatchDetail();
         }
 
+        /// <summary>Reset the detail rows.</summary>
         void ResetDetailRows()
         {
             foreach (Transform row in detailRows)
@@ -165,14 +173,17 @@ namespace PickleVerse.FrontEnd
             }
         }
 
+        /// <summary>Return the detail row for player progression menu.</summary>
         RectTransform DetailRow(string name, float height, Color color) => AddListPanel(name, detailRows, color, height);
 
+        /// <summary>Add a status row with the supplied message to the match detail panel.</summary>
         void DetailMessage(string message)
         {
             var row = DetailRow("Status", 52, Surface);
             Text("Message", row, message, 17, Muted, new Vector2(.012f,0), new Vector2(.988f,1), Vector2.zero, Vector2.zero).richText = false;
         }
 
+        /// <summary>Render the match detail.</summary>
         void RenderMatchDetail()
         {
             var data = detailData;
@@ -195,6 +206,7 @@ namespace PickleVerse.FrontEnd
             detailScroll.verticalNormalizedPosition = 1;
         }
 
+        /// <summary>Render the game score.</summary>
         void RenderGameScore(GameData game, PlayerData[] players)
         {
             bool swapped = game.teamAStartSide == 1;
@@ -209,6 +221,7 @@ namespace PickleVerse.FrontEnd
             TeamColumn(row, rightTeam, swapped ? "ĐỘI A" : "ĐỘI B", swapped ? game.teamAScore : game.teamBScore, .51f, .975f);
         }
 
+        /// <summary>Build the score and player rows for one team in the match detail panel.</summary>
         void TeamColumn(RectTransform row, PlayerData[] players, string team, int score, float x0, float x1)
         {
             var column = Panel(team, row, Surface, new Vector2(x0,.06f), new Vector2(x1,.72f));
@@ -230,6 +243,7 @@ namespace PickleVerse.FrontEnd
             }
         }
 
+        /// <summary>Render the game tags.</summary>
         void RenderGameTags(GameData game, PlayerData[] players)
         {
             var heading = DetailRow("GameTags" + game.gameNumber, 48, Card);

@@ -19,8 +19,10 @@ namespace PickleVerse.LocalMatch
         bool startingProgression;
         CoachingSession coachingSession;
         int gameStartSide = -1;
+        /// <summary>Check the bot missed contact condition for the actor.</summary>
         public bool BotMissedContact(MatchActor actor) => actor.playerId == 1 &&
             (progressionResult?.kind == MatchKind.RankedBot || botDifficulty == 3) && rankedBotContact.Missed(Rules.Stroke);
+        /// <summary>Attempt to resolve the ranked bot contact and report whether it succeeds.</summary>
         bool TryRankedBotContact(MatchActor actor)
         {
             if (actor.playerId != 1 || (progressionResult?.kind != MatchKind.RankedBot && botDifficulty != 3))
@@ -34,6 +36,7 @@ namespace PickleVerse.LocalMatch
             }
             return hit;
         }
+        /// <summary>Begin the progression match.</summary>
         void BeginProgressionMatch()
         {
             botAccuracyRandom = new System.Random(731);
@@ -60,6 +63,7 @@ namespace PickleVerse.LocalMatch
             ProgressionRuntime.Quitting -= OnProgressionQuit;
             ProgressionRuntime.Quitting += OnProgressionQuit;
         }
+        /// <summary>Start the progression.</summary>
         async Task StartProgressionAsync(MatchKind kind)
         {
             startingProgression = true;
@@ -90,12 +94,14 @@ namespace PickleVerse.LocalMatch
                     startingProgression = false;
             }
         }
+        /// <summary>Capture the progression game.</summary>
         void CaptureProgressionGame()
         {
             if (progressionResult == null || progressionResult.scores.Count >= Rules.GameNumber)
                 return;
             progressionResult.scores.Add(new GameScore(Rules.Points[0], Rules.Points[1], true, gameStartSide));
         }
+        /// <summary>Complete the progression match.</summary>
         void CompleteProgressionMatch(bool forfeit)
         {
             if (progressionResult == null || progressionCompleted || !ProgressionRuntime.Exists)
@@ -120,6 +126,7 @@ namespace PickleVerse.LocalMatch
             RankedBotLaunch.Clear();
         }
         string pendingQuickTip;
+        /// <summary>Show a pending quick coaching tip after the frame's normal match update.</summary>
         void LateUpdate()
         {
             if (string.IsNullOrEmpty(pendingQuickTip)) return;
@@ -127,6 +134,7 @@ namespace PickleVerse.LocalMatch
             pendingQuickTip = null;
         }
         public string CoachingMatchId => progressionResult?.id;
+        /// <summary>Save the progression.</summary>
         async Task SaveProgressionAsync()
         {
             var payload = resultToSave;
@@ -153,6 +161,7 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Flush the progression.</summary>
         async Task FlushProgressionAsync()
         {
             try
@@ -164,10 +173,12 @@ namespace PickleVerse.LocalMatch
                 savingProgression = SaveProgressionAsync();
             await savingProgression;
         }
+        /// <summary>Handle the progression quit callback for bot match.</summary>
         void OnProgressionQuit()
         {
             CompleteProgressionMatch(true);
         }
+        /// <summary>Finalize local match progression when the component is destroyed.</summary>
         void OnDestroy()
         {
             ProgressionRuntime.Quitting -= OnProgressionQuit;

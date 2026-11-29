@@ -11,13 +11,17 @@ public static class MatchAnnouncementsValidation
 {
     static readonly List<object> checks=new List<object>();
     static readonly BindingFlags Hidden=BindingFlags.NonPublic|BindingFlags.Instance;
+    /// <summary>Check the match announcements.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new InvalidOperationException(name);}
+    /// <summary>Refresh the match HUD explicitly during the Editor validation.</summary>
     static void Hud(BotMatch m){typeof(MatchHud).GetMethod("Update",Hidden).Invoke(m.hud,null);}
+    /// <summary>Reset the match announcements validation state.</summary>
     static void Reset(BotMatch m,int server=0)
     {
         typeof(BotMatch).GetField("initialServer",Hidden).SetValue(m,server);
         m.Restart();m.autoPlayer=false;Hud(m);
     }
+    /// <summary>Apply the fault to the selected loser and trigger its match announcement.</summary>
     static void Lose(BotMatch m,int loser,Fault fault=Fault.Out)
     {
         m.Rules.Fail(loser,fault);
@@ -25,6 +29,7 @@ public static class MatchAnnouncementsValidation
         m.StepSimulation(1f/120,Vector2.zero,false);Hud(m);
     }
 
+    /// <summary>Obtain the automatic transition through find any object by type.</summary>
     public static async System.Threading.Tasks.Task<object> AutomaticTransition()
     {
         var m=UnityEngine.Object.FindAnyObjectByType<BotMatch>();
@@ -44,6 +49,7 @@ public static class MatchAnnouncementsValidation
         File.WriteAllText("../UnityWork/MatchAnnouncements/automatic-transition.json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));return result;
     }
 
+    /// <summary>Run the Editor checks for match announcements.</summary>
     public static object Run()
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter Play in BotMatch first.");

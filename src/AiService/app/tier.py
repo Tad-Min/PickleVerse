@@ -4,7 +4,7 @@ import math
 import pickle
 from pathlib import Path
 import numpy as np
-from .models import observed_timing
+from .models import TIMING_TOLERANCE_SECONDS, observed_timing
 
 FEATURES = ["mean_abs_timing", "late_rate", "early_rate", "kitchen_rate", "momentum_rate", "target_rate", "recovery_rate", "input_error_rate"]
 TIERS = {"beginner", "intermediate", "advanced"}
@@ -33,8 +33,8 @@ def features(request, assistance=None):
     recovery = [s.recovered for s in shots if s.recovered is not None]
     input_errors = [error for s in shots if (error := observed_input_error(s)) is not None]
     mean = lambda values: float(np.mean(values)) if values else float("nan")
-    values = [mean([abs(t) for t in timings]), mean([t > .065 for t in timings]),
-              mean([t < -.065 for t in timings]), mean([s.kitchen for s in volleys]),
+    values = [mean([abs(t) for t in timings]), mean([t > TIMING_TOLERANCE_SECONDS for t in timings]),
+              mean([t < -TIMING_TOLERANCE_SECONDS for t in timings]), mean([s.kitchen for s in volleys]),
               mean(momentum), mean(targets), mean(recovery), mean(input_errors)]
     eligible = sum(any(v is not None for v in (observed_timing(s), s.kitchen if s.volley else None,
                                               s.momentum if s.volley else None, s.targetHit if not s.engineAimed else None,

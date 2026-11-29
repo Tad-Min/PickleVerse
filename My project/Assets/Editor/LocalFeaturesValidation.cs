@@ -16,6 +16,7 @@ namespace PickleVerse.EditorTools
     public static class LocalFeaturesValidation
     {
         const string OriginalKey="PickleVerse.Features.OriginalProfile";
+        /// <summary>Measure the recorder.</summary>
         public static string MeasureRecorder()
         {
             var root=new GameObject("Replay performance fixture");string dir=Path.Combine(Path.GetTempPath(),"ReplayPerf"+Guid.NewGuid().ToString("N"));
@@ -31,21 +32,25 @@ namespace PickleVerse.EditorTools
             }
             finally{UnityEngine.Object.DestroyImmediate(root);if(Directory.Exists(dir))Directory.Delete(dir,true);}
         }
+        /// <summary>Begin the live bot.</summary>
         public static void BeginLiveBot()
         {
             if(!EditorApplication.isPlaying)throw new InvalidOperationException("Enter Play Mode first.");
             var runtime=ProgressionRuntime.Instance;if(string.IsNullOrEmpty(SessionState.GetString(OriginalKey,"")))SessionState.SetString(OriginalKey,runtime.Player.id);runtime.SwitchPlayer("FeaturesValidation","FEATURES TEST");runtime.EditLocalPlayer("FEATURES TEST",2000,0,0);
             BotMatchLaunchSettings.Prepare(3,false);SceneManager.LoadScene("BotMatch");
         }
+        /// <summary>End the live bot and replay.</summary>
         public static void EndLiveBotAndReplay()
         {
             var match=UnityEngine.Object.FindAnyObjectByType<BotMatch>();match?.GetComponent<ReplayRecorder>()?.Capture();
             SceneManager.LoadScene("Replay");
         }
+        /// <summary>Select the current replay.</summary>
         public static void SelectCurrentReplay()
         {
             var runtime=ProgressionRuntime.Instance;var pending=runtime.Player.pendingMatch;string id=pending?.id??runtime.Player.history.First().id;ReplayLaunch.Select(runtime.Player.id,id);
         }
+        /// <summary>Build the replay fixture.</summary>
         public static string BuildReplayFixture(int actorCount=4)
         {
             if(actorCount!=2&&actorCount!=4)throw new ArgumentOutOfRangeException(nameof(actorCount));
@@ -55,6 +60,7 @@ namespace PickleVerse.EditorTools
                 var actors=Enumerable.Range(0,actorCount).Select(i=>UnityEngine.Object.Instantiate(Resources.Load<GameObject>("ReplayActors/"+(i%2==0?"Female":"Male")),root.transform).transform).ToArray();
                 var transforms=actors.Select(a=>a.GetComponentsInChildren<Transform>(true).Where(t=>t!=a).ToArray()).ToArray();
                 for(int i=0;i<actorCount;i++)meta.actors.Add(new ReplayActorInfo{id="P"+i,name="Fixture "+i,visualId=i%2==0?"Female":"Male",team=i<actorCount/2?0:1,bones=transforms[i].Select(t=>ReplayRecorder.Path(actors[i],t)).ToArray(),paddlePath=ReplayRecorder.Path(actors[i],transforms[i].First(t=>t.name=="Paddle")),paddleId="paddle.default"});
+                // Return the pose for local features validation.
                 float[] Pose(Transform t,bool world){var p=world?t.position:t.localPosition;var q=world?t.rotation:t.localRotation;var s=t.localScale;return new[]{p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z};}
                 var repo=ReplayStorage.Repository;repo.Save(meta);var chunk=new ReplayChunk();
                 for(int frame=0;frame<=60;frame++)
@@ -69,6 +75,7 @@ namespace PickleVerse.EditorTools
             }
             finally{UnityEngine.Object.DestroyImmediate(root);}
         }
+        /// <summary>Restore the profile.</summary>
         public static void RestoreProfile()
         {
             string original=SessionState.GetString(OriginalKey,"");if(!string.IsNullOrEmpty(original)&&ProgressionRuntime.Exists)ProgressionRuntime.Instance.SwitchPlayer(original,null);

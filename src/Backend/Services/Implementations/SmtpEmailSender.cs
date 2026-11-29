@@ -9,8 +9,10 @@ using Services.Configuration;
 
 namespace Services.Implementations;
 
+/// <summary>Sends email verification and account recovery codes using the configured SMTP transport.</summary>
 public sealed class SmtpEmailSender(ServerSettings settings, ILogger<SmtpEmailSender> logger) : IEmailSender
 {
+    /// <summary>Validate the sender identity and SMTP authentication settings.</summary>
     public void EnsureConfigured()
     {
         if (string.IsNullOrWhiteSpace(settings.Smtp.Username) ||
@@ -19,8 +21,11 @@ public sealed class SmtpEmailSender(ServerSettings settings, ILogger<SmtpEmailSe
             throw new AppException("Máy chủ chưa được cấu hình gửi email. Vui lòng cấu hình SMTP Gmail tại backend.", HttpStatusCode.ServiceUnavailable);
     }
 
+    /// <summary>Send the recipient an email containing the verification code.</summary>
     public Task SendVerificationCodeAsync(string email, string code) => SendCode(email, code, false);
+    /// <summary>Send the recipient an email containing the password reset code.</summary>
     public Task SendPasswordResetCodeAsync(string email, string code) => SendCode(email, code, true);
+    /// <summary>Choose the verification or recovery email text and send the code through SMTP.</summary>
     async Task SendCode(string email, string code, bool recovery)
     {
         EnsureConfigured();

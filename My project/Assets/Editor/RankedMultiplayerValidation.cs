@@ -16,10 +16,13 @@ public static class RankedMultiplayerValidation
 {
     public static string Status="Idle";
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the passed.</summary>
     static void Check(string name,bool passed)
     { checks.Add(new {name,passed}); if(!passed) throw new InvalidOperationException(name); }
+    /// <summary>Wait for the ready.</summary>
     static async Task Wait(Func<bool> ready,string message,double seconds=35)
     { double until=Time.realtimeSinceStartupAsDouble+seconds; while(!ready() && Time.realtimeSinceStartupAsDouble<until) await Task.Delay(50); Check(message,ready()); }
+    /// <summary>Render the UI.</summary>
     static void Render(MultiplayerCourtUI ui)
     {
         Canvas.ForceUpdateCanvases(); var camera=ui.GetComponent<Canvas>().worldCamera;
@@ -27,6 +30,7 @@ public static class RankedMultiplayerValidation
         try { camera.targetTexture=target; camera.Render(); }
         finally { camera.targetTexture=previous; RenderTexture.ReleaseTemporary(target); }
     }
+    /// <summary>Run the ranked multiplayer validation and resolve its Unity component references.</summary>
     public static async Task Run()
     {
         Status="Running"; checks.Clear(); var runtime=ProgressionRuntime.Instance; string original=runtime.Player.id;

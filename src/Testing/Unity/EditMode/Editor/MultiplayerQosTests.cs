@@ -12,12 +12,17 @@ namespace PickleVerse.Tests
 {
     public sealed class MultiplayerQosTests
     {
+        /// <summary>Create the QoS result for multiplayer QoS test fixture.</summary>
         static List<QosResult> Samples(params QosResult[] samples) => new List<QosResult>(samples);
+        /// <summary>Sample the latency.</summary>
         static QosResult Sample(double latency, double loss = 0, string region = "asia-southeast1") => new QosResult(region, loss, latency);
+        /// <summary>Check cancellation while completing the injected QoS delay immediately.</summary>
         static Task NoDelay(int milliseconds, CancellationToken token) { token.ThrowIfCancellationRequested(); return Task.CompletedTask; }
+        /// <summary>Create the group matchmaker for multiplayer QoS test fixture.</summary>
         static GroupMatchmaker Matcher(Func<string, Task<List<QosResult>>> probe,
             Func<int, CancellationToken, Task> delay = null) => new GroupMatchmaker(probe, delay ?? NoDelay, _ => { });
 
+        /// <summary>Verify accepts high ping and keeps lowest ping first for the multiplayer QoS.</summary>
         [Test] public async Task AcceptsHighPingAndKeepsLowestPingFirst()
         {
             int calls = 0;
@@ -29,6 +34,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(900, result[2].Latency);
         }
 
+        /// <summary>Verify retries missing response and accepts next valid measurement for the multiplayer QoS.</summary>
         [Test] public async Task RetriesMissingResponseAndAcceptsNextValidMeasurement()
         {
             int calls = 0, waits = 0;
@@ -38,6 +44,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(2, calls); Assert.AreEqual(1, waits); Assert.AreEqual(207, result[0].Latency);
         }
 
+        /// <summary>Verify that probe failure does not prevent matchmaking.</summary>
         [Test] public async Task ProbeFailureDoesNotPreventMatchmaking()
         {
             int calls = 0;
@@ -46,6 +53,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(3, calls);
         }
 
+        /// <summary>Verify that packet loss does not impose another quality limit.</summary>
         [Test] public async Task PacketLossDoesNotImposeAnotherQualityLimit()
         {
             var matcher = Matcher(_ => Task.FromResult(Samples(Sample(79, .2))));
@@ -53,6 +61,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(.2, result[0].PacketLoss);
         }
 
+        /// <summary>Verify that missing replies use automatic relay region.</summary>
         [Test] public async Task MissingRepliesUseAutomaticRelayRegion()
         {
             var matcher = Matcher(_ => Task.FromResult(Samples(Sample(int.MaxValue, 1), Sample(double.NaN), Sample(20, double.NaN), null)));
@@ -61,6 +70,7 @@ namespace PickleVerse.Tests
             Assert.IsNull(GroupMatchmaker.SelectRelayRegion(new List<Player> { new Player("local", qosResults: result) }));
         }
 
+        /// <summary>Verify behavior for filters invalid duplicates before aggregating region in the multiplayer QoS.</summary>
         [Test] public async Task FiltersInvalidDuplicatesBeforeAggregatingRegion()
         {
             var matcher = Matcher(_ => Task.FromResult(Samples(Sample(60), Sample(80), Sample(200), Sample(int.MaxValue, 1))));
@@ -68,6 +78,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(1, result.Count); Assert.AreEqual(340d/3, result[0].Latency); Assert.AreEqual(0, result[0].PacketLoss);
         }
 
+        /// <summary>Verify that cancelled search does not start probe.</summary>
         [Test] public void CancelledSearchDoesNotStartProbe()
         {
             int calls = 0; using var cancel = new CancellationTokenSource(); cancel.Cancel();
@@ -76,6 +87,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(0, calls);
         }
 
+        /// <summary>Verify that ignores successful probe that completes after cancellation.</summary>
         [Test] public async Task IgnoresSuccessfulProbeThatCompletesAfterCancellation()
         {
             using var cancel = new CancellationTokenSource(); var pending = new TaskCompletionSource<List<QosResult>>();
@@ -86,6 +98,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(1, (await Matcher(_ => Task.FromResult(Samples(Sample(79)))).MeasureAsync("test")).Count);
         }
 
+        /// <summary>Verify that cancellation stops retry delay.</summary>
         [Test] public void CancellationStopsRetryDelay()
         {
             using var cancel = new CancellationTokenSource(); int calls = 0;
@@ -95,6 +108,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(1, calls);
         }
 
+        /// <summary>Verify that concurrent adapters do not overlap SDK probes.</summary>
         [Test] public async Task ConcurrentAdaptersDoNotOverlapSdkProbes()
         {
             var pending = new TaskCompletionSource<List<QosResult>>(); int secondCalls = 0;
@@ -105,6 +119,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual(1, secondCalls);
         }
 
+        /// <summary>Verify that cancellation while waiting for SDK does not start another probe.</summary>
         [Test] public async Task CancellationWhileWaitingForSdkDoesNotStartAnotherProbe()
         {
             var pending = new TaskCompletionSource<List<QosResult>>(); using var cancel = new CancellationTokenSource(); int calls = 0;
@@ -115,6 +130,7 @@ namespace PickleVerse.Tests
             pending.SetResult(Samples(Sample(79))); await first; Assert.AreEqual(0, calls);
         }
 
+        /// <summary>Verify that players with different regions remain in one ticket.</summary>
         [Test] public void PlayersWithDifferentRegionsRemainInOneTicket()
         {
             var members = new List<RoomMember> { new RoomMember { id="a", group="duo" }, new RoomMember { id="b", group="duo" } };
@@ -130,6 +146,10 @@ namespace PickleVerse.Tests
             Assert.IsNull(GroupMatchmaker.SelectRelayRegion(players));
         }
 
+        /// <summary>
+        /// Verify behavior for chooses region for all matched players instead of first players preference in the
+        /// multiplayer QoS.
+        /// </summary>
         [Test] public void ChoosesRegionForAllMatchedPlayersInsteadOfFirstPlayersPreference()
         {
             var players = new List<Player> {
@@ -138,6 +158,7 @@ namespace PickleVerse.Tests
             Assert.AreEqual("europe", GroupMatchmaker.SelectRelayRegion(players));
         }
 
+        /// <summary>Verify that many regions and SDK annotations respect ticket payload limits.</summary>
         [Test] public void ManyRegionsAndSdkAnnotationsRespectTicketPayloadLimits()
         {
             var samples = Enumerable.Range(0, 30).Select(i => new QosResult("test-region-"+i, .2, 800+i,
@@ -159,6 +180,10 @@ namespace PickleVerse.Tests
             Assert.AreEqual("test-region-0", GroupMatchmaker.SelectRelayRegion(new List<Player> { player }));
         }
 
+        /// <summary>
+        /// Verify behavior for region metadata arrays stay bounded and ignore oversized region IDs in the
+        /// multiplayer QoS.
+        /// </summary>
         [Test] public void RegionMetadataArraysStayBoundedAndIgnoreOversizedRegionIds()
         {
             var samples = Enumerable.Range(0, 101).Select(i => Sample(i, region:"region-"+i)).ToList();
@@ -172,6 +197,10 @@ namespace PickleVerse.Tests
             Assert.AreEqual(99, stored.relayLatencies[99]);
         }
 
+        /// <summary>
+        /// Verify behavior for stored measurements select region after matching without ticket QoS in the
+        /// multiplayer QoS.
+        /// </summary>
         [Test] public void StoredMeasurementsSelectRegionAfterMatchingWithoutTicketQos()
         {
             var members = new List<RoomMember> { new RoomMember { id="a" }, new RoomMember { id="b" } };
@@ -182,6 +211,7 @@ namespace PickleVerse.Tests
             Assert.IsNull(players[0].QosResults);
             Assert.AreEqual("europe", GroupMatchmaker.SelectRelayRegion(players));
         }
+        /// <summary>Verify that hosting assignment region cannot be used as relay region.</summary>
         [TestCase(true)] [TestCase(false)]
         public void HostingAssignmentRegionCannotBeUsedAsRelayRegion(bool measured)
         {

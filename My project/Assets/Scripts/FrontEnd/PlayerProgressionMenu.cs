@@ -41,6 +41,7 @@ namespace PickleVerse.FrontEnd
         PickleVerse.Settings.UiListPages listPages;
         static readonly Color Ink = PickleVerse.Settings.LobbyPanelStyle.Background, Surface = PickleVerse.Settings.LobbyPanelStyle.Surface, Card = PickleVerse.Settings.LobbyPanelStyle.Card, Mint = PickleVerse.Settings.ScreenUiTheme.Mint, Lime = PickleVerse.Settings.ScreenUiTheme.Gold, White = PickleVerse.Settings.ScreenUiTheme.Text, Muted = PickleVerse.Settings.ScreenUiTheme.Muted;
 
+        /// <summary>Initialize the player progression menu when Unity loads the component and register a UI event listener.</summary>
         void Awake()
         {
             if (!modal)
@@ -79,17 +80,20 @@ namespace PickleVerse.FrontEnd
             Close();
             Refresh();
         }
+        /// <summary>Clean up the player progression menu when Unity destroys the component and release the owned resource.</summary>
         void OnDestroy()
         {
             ResetHistoryReplayRequests(false);
             ProgressionRuntime.Changed -= ProgressionChanged;
             PickleVerse.Settings.FrontEndModalInput.Release(this);
         }
+        /// <summary>Handle the progression changed event and refresh the displayed state.</summary>
         void ProgressionChanged()
         {
             listRevision++;
             Refresh();
         }
+        /// <summary>Update the player progression menu once per rendered frame and refresh the identity actions.</summary>
         void Update()
         {
             if (!opened)
@@ -115,27 +119,33 @@ namespace PickleVerse.FrontEnd
                     CheckPendingHistoryReplays();
             }
         }
+        /// <summary>Open the profile.</summary>
         public void OpenProfile()
         {
             Open(View.Statistics);
         }
+        /// <summary>Open the missions.</summary>
         public void OpenMissions()
         {
             Open(View.Daily);
         }
+        /// <summary>Open the training progress.</summary>
         public void OpenTrainingProgress()
         {
             Open(View.Training);
         }
+        /// <summary>Open the career.</summary>
         public void OpenCareer()
         {
             Open(View.Career);
         }
+        /// <summary>Open the editor.</summary>
         public void OpenEditor()
         {
             if (ProgressionRuntime.DeveloperControls)
                 Open(View.Edit);
         }
+        /// <summary>Open the next.</summary>
         async void Open(View next)
         {
             GetComponent<OfflineSocialMenu>()?.Close();
@@ -155,6 +165,7 @@ namespace PickleVerse.FrontEnd
             if (detailPanel) detailPanel.gameObject.SetActive(false);
             int request = ++menuRequest;
             int accountVersion = AccountRuntime.Ensure().Account.SessionVersion;
+            // Check the current condition for the player progression menu.
             bool Current() => this && opened && menuRequest == request && AccountRuntime.Ensure().Account.SessionVersion == accountVersion;
             ResetHistoryReplayRequests(next == View.Career && AccountRuntime.Ensure().Account.IsSignedIn);
             if (next == View.Career) listRevision++;
@@ -175,6 +186,7 @@ namespace PickleVerse.FrontEnd
                     feedback.text = "Không tải được dữ liệu mới: " + error.Message;
             }
         }
+        /// <summary>Close the player progression menu and update object visibility.</summary>
         public void Close()
         {
             ResetHistoryReplayRequests(false);
@@ -196,6 +208,7 @@ namespace PickleVerse.FrontEnd
             if (EventSystem.current && priorSelection && priorSelection.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(priorSelection);
         }
+        /// <summary>Apply the safe area.</summary>
         void ApplySafeArea()
         {
             var area = PickleVerse.Settings.UiSafeArea.Area;
@@ -206,6 +219,7 @@ namespace PickleVerse.FrontEnd
             modalSafe.offsetMin = modalSafe.offsetMax = Vector2.zero;
             LayoutPresentation();
         }
+        /// <summary>Refresh the player progression menu state.</summary>
         public void Refresh()
         {
             if (!Application.isPlaying || !ProgressionRuntime.Exists)
@@ -219,6 +233,7 @@ namespace PickleVerse.FrontEnd
                 return;
             Render(player, engine);
         }
+        /// <summary>Render the p.</summary>
         void Render(PlayerProfile p, ProgressionEngine engine)
         {
             RefreshIdentityActions();
@@ -332,6 +347,7 @@ namespace PickleVerse.FrontEnd
             UpdateCountdown();
         }
         TMP_Text activeTime;
+        /// <summary>Build the statistics.</summary>
         void BuildStatistics(PlayerProfile p)
         {
             activeTime = Stat("Thời gian hoạt động", ProgressionRuntime.FormatTime(p.activeSeconds));
@@ -342,17 +358,20 @@ namespace PickleVerse.FrontEnd
             Stat("Chuỗi thắng dài nhất", p.lifetime.bestStreak + " trận");
             Stat("Chuỗi ngày chơi dài nhất", (p.dailyStreak?.best ?? 0) + " ngày");
         }
+        /// <summary>Refresh the statistics time.</summary>
         void RefreshStatisticsTime()
         {
             if (activeTime && ProgressionRuntime.Exists)
                 activeTime.text = ProgressionRuntime.FormatTime(ProgressionRuntime.Instance.Player.activeSeconds);
         }
+        /// <summary>Create the stat for player progression menu.</summary>
         TMP_Text Stat(string key, string value)
         {
             var row = Row("Stat", 62);
             Text("Label", row, key, 19, Muted, new Vector2(0, 0), new Vector2(.65f, 1), new Vector2(18, 0), new Vector2(-4, 0));
             return Text("Value", row, value, 21, White, new Vector2(.55f, 0), Vector2.one, new Vector2(0, 0), new Vector2(-18, 0), TextAlignmentOptions.MidlineRight);
         }
+        /// <summary>Add the progress row.</summary>
         void AddProgressRow(PlayerProfile p, ProgressionEngine engine, ProgressDefinition def)
         {
             var row = Row(def.id, 130);
@@ -367,6 +386,7 @@ namespace PickleVerse.FrontEnd
             claim.interactable = done && !claimed;
         }
         bool claiming;
+        /// <summary>Claim the player progression menu.</summary>
         async void Claim(string id)
         {
             if (claiming)
@@ -391,6 +411,7 @@ namespace PickleVerse.FrontEnd
             Canvas.ForceUpdateCanvases();
             scroll.verticalNormalizedPosition = position;
         }
+        /// <summary>Update the countdown.</summary>
         void UpdateCountdown()
         {
             if (view != View.Daily && view != View.Weekly || !countdown)
@@ -399,6 +420,7 @@ namespace PickleVerse.FrontEnd
             var remain = ProgressionEngine.NextReset(view == View.Daily ? ProgressScope.Daily : ProgressScope.Weekly, utc) - utc;
             countdown.text = $"RESET SAU  {(int)remain.TotalHours:00}:{remain.Minutes:00}:{remain.Seconds:00}";
         }
+        /// <summary>Add the history.</summary>
         void AddHistory(MatchResult result)
         {
             var row = Row("Match " + result.id, 112);
@@ -427,6 +449,7 @@ namespace PickleVerse.FrontEnd
             BindHistoryReplay(result, replayControl, replayLabel);
             button.onClick.AddListener(() => OpenMatchDetail(result));
         }
+        /// <summary>Play the history replay.</summary>
         void PlayHistoryReplay(MatchResult result)
         {
             float prior = scroll.verticalNormalizedPosition;
@@ -438,11 +461,13 @@ namespace PickleVerse.FrontEnd
             });
             PickleVerse.Shop.LobbyNavigation.OpenReplay();
         }
+        /// <summary>Add the message.</summary>
         void AddMessage(string heading, string body)
         {
             var row = Row("Empty", 96);
             Text("Message", row, heading + "\n<size=15><color=#A4B5CF>" + body + "</color></size>", 21, White, Vector2.zero, Vector2.one, new Vector2(24, 0), new Vector2(-24, 0), TextAlignmentOptions.Center);
         }
+        /// <summary>Restore the history.</summary>
         System.Collections.IEnumerator RestoreHistory(float position)
         {
             yield return null;
@@ -451,6 +476,7 @@ namespace PickleVerse.FrontEnd
             OpenCareer();
             scroll.verticalNormalizedPosition = position;
         }
+        /// <summary>Save the editor.</summary>
         void SaveEditor(bool switchId)
         {
             try
@@ -482,6 +508,7 @@ namespace PickleVerse.FrontEnd
                 feedback.text = e.Message;
             }
         }
+        /// <summary>Build the shell.</summary>
         public void BuildShell()
         {
             buildingShell = true;
@@ -555,6 +582,7 @@ namespace PickleVerse.FrontEnd
             modal.gameObject.SetActive(false);
             buildingShell = false;
         }
+        /// <summary>Build the edit form.</summary>
         void BuildEditForm()
         {
             editForm = Panel("EditForm", right, Surface);
@@ -569,6 +597,7 @@ namespace PickleVerse.FrontEnd
             ConfigureEditForm();
         }
         // Updates an existing scene shell too, without rebuilding other profile UI.
+        /// <summary>Configure the edit form.</summary>
         public void ConfigureEditForm()
         {
             PlaceEdit("Help", .04f, .89f, .96f, .99f);
@@ -588,6 +617,7 @@ namespace PickleVerse.FrontEnd
             PlaceEdit("Feedback", .04f, .01f, .96f, .13f);
             feedback.fontSize = 14;
         }
+        /// <summary>Return the number input for player progression menu.</summary>
         TMP_InputField NumberInput(string name, string label, string caption, float xMin, float xMax, int limit)
         {
             var heading = editForm.Find(label);
@@ -602,6 +632,7 @@ namespace PickleVerse.FrontEnd
             input.textComponent.fontSizeMax = 19;
             return input;
         }
+        /// <summary>Place the edit.</summary>
         void PlaceEdit(string name, float xMin, float yMin, float xMax, float yMax)
         {
             var rect = (RectTransform)editForm.Find(name);
@@ -609,6 +640,7 @@ namespace PickleVerse.FrontEnd
             rect.anchorMax = new Vector2(xMax, yMax);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
+        /// <summary>Return the input for player progression menu.</summary>
         TMP_InputField Input(string name, Transform parent, Vector2 min, Vector2 max, int limit)
         {
             var root = Panel(name, parent, Card, min, max);
@@ -626,15 +658,18 @@ namespace PickleVerse.FrontEnd
             input.customCaretColor = true;
             return input;
         }
+        /// <summary>Clear the rows.</summary>
         void ClearRows()
         {
             activeTime = null;
             Rows.ReleaseAll();
         }
+        /// <summary>Return the row for player progression menu.</summary>
         RectTransform Row(string name, float height)
         {
             return Rows.Take(name == "Empty" ? "Message" : name == "Insights" ? "Insights" : view == View.Statistics ? "Stat" : view == View.Career ? "History" : view == View.Training ? "Training" : "Mission", name, height);
         }
+        /// <summary>Create the layout RectTransform for player progression menu.</summary>
         public RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var rect = parent.Find(name) as RectTransform;
@@ -648,6 +683,7 @@ namespace PickleVerse.FrontEnd
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             return rect;
         }
+        /// <summary>Create the panel for player progression menu.</summary>
         public RectTransform Panel(string name, Transform parent, Color color, Vector2? min = null, Vector2? max = null)
         {
             var rect = Rect(name, parent, min ?? Vector2.zero, max ?? Vector2.one);
@@ -655,6 +691,7 @@ namespace PickleVerse.FrontEnd
             StylePanel(image, color);
             return rect;
         }
+        /// <summary>Add the list panel.</summary>
         internal RectTransform AddListPanel(string name, Transform parent, Color color, float height)
         {
             var row = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
@@ -663,6 +700,7 @@ namespace PickleVerse.FrontEnd
             row.GetComponent<LayoutElement>().preferredHeight = height;
             return (RectTransform)row.transform;
         }
+        /// <summary>Style the panel.</summary>
         void StylePanel(Image image, Color color)
         {
             image.color = color;
@@ -670,6 +708,7 @@ namespace PickleVerse.FrontEnd
             image.type = Image.Type.Sliced;
             image.raycastTarget = false;
         }
+        /// <summary>Create the text label for player progression menu.</summary>
         public TMP_Text Text(string name, Transform parent, string value, int size, Color color, Vector2 min, Vector2 max, Vector2 offsetMin, Vector2 offsetMax, TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft)
         {
             var rect = Rect(name, parent, min, max);
@@ -686,16 +725,19 @@ namespace PickleVerse.FrontEnd
             text.overflowMode = TextOverflowModes.Ellipsis;
             return text;
         }
+        /// <summary>Return the bar for player progression menu.</summary>
         Image Bar(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var track = Panel(name, parent, Ink, min, max);
             return Panel("Fill", track, Mint).GetComponent<Image>();
         }
+        /// <summary>Populate the image.</summary>
         static void Fill(Image image, float amount)
         {
             image.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(amount), 1);
             image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
         }
+        /// <summary>Create the button.</summary>
         public Button MakeButton(string name, Transform parent, string caption, UnityEngine.Events.UnityAction action, Vector2 min, Vector2 max, Color color, Color textColor, int fontSize)
         {
             var rect = Panel(name, parent, color, min, max);
@@ -710,7 +752,9 @@ namespace PickleVerse.FrontEnd
                 button.onClick.AddListener(action);
             return button;
         }
+        /// <summary>Return the text label for player progression menu.</summary>
         static TMP_Text Label(Button button) => button.GetComponentInChildren<TMP_Text>();
+        /// <summary>Apply the configured colors and presentation style to the progression button.</summary>
         static void StyleButton(Button button, Color color)
         {
             var colors = button.colors;
@@ -721,6 +765,7 @@ namespace PickleVerse.FrontEnd
             colors.disabledColor = new Color(.65f, .65f, .65f);
             button.colors = colors;
         }
+        /// <summary>Apply the lobby tab style for the selected or unselected state.</summary>
         static void Tab(Button button, bool selected)
         {
             PickleVerse.Settings.LobbyPanelStyle.Tab(button, selected);

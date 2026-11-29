@@ -11,6 +11,7 @@ namespace PickleVerse.EditorTools
     public sealed class DedicatedSceneProcessor : IProcessSceneWithReport
     {
         public int callbackOrder => 1000;
+        /// <summary>Handle the process scene callback and remove the temporary Unity objects immediately.</summary>
         public void OnProcessScene(Scene scene, BuildReport report)
         {
             if (report == null || report.summary.platform != BuildTarget.StandaloneLinux64 ||

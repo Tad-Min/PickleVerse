@@ -16,8 +16,11 @@ using UnityEngine.EventSystems;
 public static class MultiplayerPresentationValidation
 {
     static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+    /// <summary>Write the named member on the supplied object through reflection.</summary>
     static void Set(object obj,string property,object value)=>obj.GetType().GetProperty(property).GetSetMethod(true).Invoke(obj,new[]{value});
+    /// <summary>Adjust the court bootstrap when the multiplayer verification scene loads.</summary>
     static void Loaded(Scene s,LoadSceneMode mode){if(s.name=="MultiplayerCourt"){var b=UnityEngine.Object.FindAnyObjectByType<CourtBootstrap>();if(b)b.enabled=false;}}
+    /// <summary>Run the Editor checks for multiplayer presentation.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

@@ -4,21 +4,26 @@ using Presence = Entities.Game.LobbyPresence;
 using StoredInvitation = Entities.Game.StoredRoomInvitation;
 namespace Repositories.Caching;
 
+/// <summary>Stores room presence, join lookup, and pending room invitations in Redis.</summary>
 public sealed class LobbyRepository(IConnectionMultiplexer connection, RedisSettings settings)
 {
     IDatabase Redis => connection.GetDatabase();
+    /// <summary>Build a namespaced Redis key in the shared lobby hash slot.</summary>
     RedisKey Key(string value) => settings.KeyPrefix + "{lobby}:" + value;
+    /// <summary>Check whether the player's unexpired presence places them outside the lobby or in a room.</summary>
     public async Task<bool> ProfileBusy(Guid player, long now)
     {
         var presence = await Read<Presence>("presence:" + player.ToString("N"));
         return presence != null && presence.ExpiresAt > now &&
             (presence.Value.State != "lobby" || !string.IsNullOrEmpty(presence.Value.RoomCode));
     }
+    /// <summary>Deserialize a stored lobby value, returning null when the key has no data.</summary>
     public async Task<T?> Read<T>(string key) where T : class
     {
         var value = await Redis.StringGetAsync(Key(key));
         return value.IsNullOrEmpty ? null : GameJson.Read<T>(value.ToString());
     }
+    /// <summary>Decline pending invitations between the two players in either direction and clear their indexes.</summary>
     public async Task InvalidateInvitations(Guid first, Guid second)
     {
         await Redis.ScriptEvaluateAsync("""
@@ -41,7 +46,9 @@ public sealed class LobbyRepository(IConnectionMultiplexer connection, RedisSett
             """, [Key($"pair:{first:N}:{second:N}"), Key($"pair:{second:N}:{first:N}"),
                 Key($"inbox:{second:N}"), Key($"inbox:{first:N}")], [settings.KeyPrefix + "{lobby}:invite:"]);
     }
+    /// <summary>Store the player's lobby presence in Redis with its expiry.</summary>
     public Task StorePresence(Presence presence, int ttl) => Redis.StringSetAsync(Key("presence:" + presence.PlayerId), GameJson.Write(presence), TimeSpan.FromSeconds(ttl));
+    /// <summary>Register a room code unless another host still has valid presence for the room and session.</summary>
     public async Task<bool> RegisterRoom(Presence presence, long now, int ttl)
     {
             var registered = await Redis.ScriptEvaluateAsync("""
@@ -58,17 +65,20 @@ public sealed class LobbyRepository(IConnectionMultiplexer connection, RedisSett
                 """, [Key("room:" + presence.Value.RoomCode)], [settings.KeyPrefix + "{lobby}:presence:", presence.PlayerId, GameJson.Write(presence), ttl, now]);
         return (int)registered == 1;
     }
+    /// <summary>Remove expired inbox entries and return up to twenty indexed invitation IDs.</summary>
     public async Task<string[]> InvitationIds(Guid player, long now)
     {
         var key = Key("inbox:" + player.ToString("N"));
         await Redis.SortedSetRemoveRangeByScoreAsync(key, double.NegativeInfinity, now);
         return (await Redis.SortedSetRangeByRankAsync(key, 0, 19)).Select(v => v.ToString()).ToArray();
     }
+    /// <summary>Read the pending room invitation between the sender and recipient.</summary>
     public async Task<string?> PendingPair(Guid self, string target)
     {
         var value = await Redis.StringGetAsync(Key("pair:" + self.ToString("N") + ":" + target));
         return value.IsNullOrEmpty ? null : value.ToString();
     }
+    /// <summary>Store the invitation and its indexes, reusing a pending invitation and honoring inbox and resend limits.</summary>
     public async Task<string> StoreInvitation(Guid self, Guid target, StoredInvitation stored, long now, int ttl)
     {
         var invitation = stored.Value;
@@ -89,6 +99,10 @@ public sealed class LobbyRepository(IConnectionMultiplexer connection, RedisSett
             [settings.KeyPrefix + "{lobby}:invite:", GameJson.Write(stored), invitation.Id, now, ttl, invitation.ExpiresAt]);
         return result.ToString();
     }
+    /// <summary>
+    /// Update an unexpired invitation when the requested state is allowed or already applied, and remove it
+    /// from the inbox index.
+    /// </summary>
     public async Task<StoredInvitation?> Respond(Guid self, string id, string state, long now)
     {
         var inbox = Key("inbox:" + self.ToString("N"));

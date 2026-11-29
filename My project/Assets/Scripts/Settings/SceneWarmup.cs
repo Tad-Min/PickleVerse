@@ -10,6 +10,7 @@ namespace PickleVerse.Settings
         int count, index; float elapsed;
         public float Elapsed => elapsed;
         public float Progress => Mathf.Min(.95f, Mathf.Min(count / (float)frames.Length, elapsed / .8f));
+        /// <summary>Observe the scene warmup.</summary>
         public void Observe(float seconds)
         {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds <= 0)
@@ -19,6 +20,7 @@ namespace PickleVerse.Settings
             index = (index + 1) % frames.Length;
             count = Mathf.Min(frames.Length, count + 1);
         }
+        /// <summary>Check the ready condition for the preferred FPS.</summary>
         public bool Ready(int preferredFps)
         {
             if (count < frames.Length || elapsed < .8f)

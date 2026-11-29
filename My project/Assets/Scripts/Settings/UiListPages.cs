@@ -19,11 +19,13 @@ namespace PickleVerse.Settings
         readonly ScrollRect scroll;
         readonly RectTransform template;
         Page current;
+        /// <summary>Create the UI list pages from the supplied owner, initial.</summary>
         public UiListPages(ScrollRect owner, RectTransform initial)
         {
             scroll = owner;
             template = initial;
         }
+        /// <summary>Select the key.</summary>
         public Page Select(string key)
         {
             if (!pages.TryGetValue(key, out var page))
@@ -43,6 +45,7 @@ namespace PickleVerse.Settings
             }
             return page;
         }
+        /// <summary>Create the content.</summary>
         RectTransform CreateContent(string key)
         {
             var root = new GameObject("Content " + key, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter)).GetComponent<RectTransform>();

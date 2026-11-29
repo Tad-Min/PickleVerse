@@ -6,6 +6,7 @@ namespace PickleVerse.LocalMatch
     /// <summary>Shared shot targeting and net clearance for BotMatch and online matches.</summary>
     public static class ShotTrajectory
     {
+        /// <summary>Return the target for shot trajectory.</summary>
         public static Vector3 Target(MatchActor actor, ShotIntent shot, Vector3 ball, float serverX)
         {
             bool soft = shot.kind == ShotKind.Dink || shot.kind == ShotKind.Drop || shot.kind == ShotKind.Reset;
@@ -22,6 +23,7 @@ namespace PickleVerse.LocalMatch
             }
             return new Vector3(x, Court.BallRadius, -actor.end * depth);
         }
+        /// <summary>Launch the shot.</summary>
         public static Vector3 Launch(ShotIntent shot, Vector3 ball, Vector3 target)
         {
             bool soft = shot.kind == ShotKind.Dink || shot.kind == ShotKind.Drop || shot.kind == ShotKind.Reset;

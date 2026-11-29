@@ -14,12 +14,15 @@ using UnityEngine.SceneManagement;
 public static class SettingsValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the settings.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new InvalidOperationException(name);}
+    /// <summary>Wait for the ready.</summary>
     static async Task Wait(Func<bool> ready)
     {
         var until=DateTime.UtcNow.AddSeconds(10);
         while(!ready()){if(DateTime.UtcNow>until)throw new TimeoutException("Settings state timed out.");await Task.Delay(40);}
     }
+    /// <summary>Run the Editor checks for settings.</summary>
     public static async Task<object> Run()
     {
         checks.Clear();var saved=GameSettings.Current.Copy();var stored=PlayerPrefs.GetString(GameSettings.PreferenceKey,"");

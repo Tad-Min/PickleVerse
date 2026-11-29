@@ -14,11 +14,13 @@ namespace PickleVerse.Shop
         Color accentColor;
         bool? compact;
         bool stateOwned, stateEquipped;
+        /// <summary>Initialize the shop product card when Unity loads the component.</summary>
         void Awake()
         {
             PickleVerse.Settings.LobbyPanelStyle.SurfaceStyle((RectTransform)transform, true, true);
             PickleVerse.Settings.LobbyPanelStyle.Button(button);
         }
+        /// <summary>Update the shop product card after the frame's regular updates and update the compact.</summary>
         void LateUpdate()
         {
             bool narrow = ((RectTransform)transform).rect.height < 230;
@@ -42,12 +44,14 @@ namespace PickleVerse.Shop
             if (collectionMode)
                 SetState(stateOwned, stateEquipped);
         }
+        /// <summary>Place the r.</summary>
         static void Place(RectTransform r, float x, float y, float right, float top)
         {
             r.anchorMin = new Vector2(x, y);
             r.anchorMax = new Vector2(right, top);
             r.offsetMin = r.offsetMax = Vector2.zero;
         }
+        /// <summary>Bind the screen.</summary>
         public void Bind(ShopScreen screen, int index, bool owned)
         {
             Index = index;
@@ -63,10 +67,12 @@ namespace PickleVerse.Shop
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => screen.OpenProduct(Index));
         }
+        /// <summary>Set the owned flag.</summary>
         public void SetOwned(bool owned)
         {
             SetState(owned, false);
         }
+        /// <summary>Set the state flag.</summary>
         public void SetState(bool owned, bool equipped)
         {
             stateOwned = owned;
@@ -79,6 +85,7 @@ namespace PickleVerse.Shop
             accent.color = owned ? accentColor : new Color(.15f, .20f, .24f, 1);
             price.text = equipped ? "VỢT ĐÃ CHỌN" : owned ? "SẴN SÀNG THI ĐẤU" : "XEM TRƯỚC SKIN";
         }
+        /// <summary>Return the price for shop product card.</summary>
         public static string Price(PaddleOffer item)
         {
             if (!item.ForSale)

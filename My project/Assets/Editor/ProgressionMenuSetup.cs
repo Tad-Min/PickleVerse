@@ -14,6 +14,7 @@ namespace PickleVerse.EditorTools
 {
     public static class ProgressionMenuSetup
     {
+        /// <summary>Configure the progression menu.</summary>
         [MenuItem("PickleVerse/Progression/Configure Menu")]
         public static void Configure()
         {
@@ -63,6 +64,7 @@ namespace PickleVerse.EditorTools
             EditorUtility.SetDirty(menu); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             Debug.Log("Đã cấu hình Profile, Missions, Career và player cục bộ trên Menu.");
         }
+        /// <summary>Update the local rotation for progression menu setup.</summary>
         static void Clipboard(PlayerProgressionMenu menu,Transform parent)
         {
             var book=menu.Panel("Clipboard",parent,new Color(.94f,.97f,.96f),new Vector2(.38f,.48f),new Vector2(.62f,.93f)); book.localRotation=Quaternion.Euler(0,0,9);

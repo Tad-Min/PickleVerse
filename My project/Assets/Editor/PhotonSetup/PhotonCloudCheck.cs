@@ -17,6 +17,7 @@ namespace PickleVerse.Editor
             public string region,error;
         }
         public static Report Result { get; private set; }
+        /// <summary>Run the Photon cloud check.</summary>
         public static async Task RunAsync()
         {
             if(!Application.isPlaying)throw new InvalidOperationException("Enter Play mode first.");

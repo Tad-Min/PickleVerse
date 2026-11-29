@@ -5,6 +5,7 @@ namespace PickleVerse.Progression
 {
     public static class CurrencyPolicy
     {
+        /// <summary>Check the migrate condition for the player.</summary>
         public static bool Migrate(PlayerProfile player)
         {
             if (player.currencyVersion >= 1)
@@ -21,12 +22,14 @@ namespace PickleVerse.Progression
         int hitter = -1, stroke, acceptedStroke = -1;
         bool serve;
         readonly Dictionary<int, int> returns = new Dictionary<int, int>(), serves = new Dictionary<int, int>();
+        /// <summary>Launch the player.</summary>
         public void Launch(int player, bool isServe, int sequence)
         {
             hitter = player;
             serve = isServe;
             stroke = sequence;
         }
+        /// <summary>Accept the flight.</summary>
         public void AcceptFlight()
         {
             if (hitter < 0 || acceptedStroke == stroke)
@@ -35,12 +38,15 @@ namespace PickleVerse.Progression
             var counts = serve ? serves : returns;
             counts[hitter] = counts.TryGetValue(hitter, out var value) ? value + 1 : 1;
         }
+        /// <summary>Process new rally and update the hitter.</summary>
         public void NewRally()
         {
             hitter = -1;
             acceptedStroke = -1;
         }
+        /// <summary>Return the returns for stroke progress tracker.</summary>
         public int Returns(int player) => returns.TryGetValue(player, out var count) ? count : 0;
+        /// <summary>Return the serves for stroke progress tracker.</summary>
         public int Serves(int player) => serves.TryGetValue(player, out var count) ? count : 0;
     }
 

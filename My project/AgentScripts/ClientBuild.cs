@@ -7,6 +7,7 @@ using UnityEngine;
 
 public static class ClientBuild
 {
+    /// <summary>Build the now.</summary>
     public static string BuildNow()
     {
         if (EditorApplication.isPlaying || EditorApplication.isCompiling) throw new InvalidOperationException("Stop and compile the Editor first.");

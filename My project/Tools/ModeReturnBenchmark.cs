@@ -13,16 +13,21 @@ public sealed class ModeReturnProbe:MonoBehaviour
 {
     public bool record;
     public readonly List<float> samples=new List<float>();
+    /// <summary>Update the mode return probe once per rendered frame.</summary>
     void Update(){if(record)samples.Add(Time.unscaledDeltaTime*1000);}
 }
 public static class ModeReturnBenchmark
 {
+    /// <summary>Calculate the stats from the supplied state.</summary>
     static object Stats(List<float> frames)
     {var f=frames.OrderBy(x=>x).ToArray();return new{count=f.Length,meanMs=f.Average(),p95Ms=f[(int)((f.Length-1)*.95f)],maxMs=f.Last(),framesBelow50=f.Count(x=>x>20),framesBelow40=f.Count(x=>x>25)};}
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string name)
     {float end=Time.realtimeSinceStartup+10;while(SceneManager.GetActiveScene().name!=name||UnityEngine.Object.FindAnyObjectByType<LobbyNavigation>()?.Busy==true){if(Time.realtimeSinceStartup>end)throw new Exception("Scene transition timeout");await Task.Delay(10);}}
+    /// <summary>Sample the probe.</summary>
     static async Task<object> Sample(ModeReturnProbe probe)
     {probe.samples.Clear();probe.record=true;await Task.Delay(1200);probe.record=false;return Stats(probe.samples);}
+    /// <summary>Run the mode return and save the result.</summary>
     public static async Task<object> Run(string phase="before")
     {
         if(!Application.isPlaying)throw new Exception("Play first");

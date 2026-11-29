@@ -13,6 +13,7 @@ namespace PickleVerse.Services.Api
     {
         public long StatusCode { get; }
         public string Code { get; }
+        /// <summary>Create the API exception from the supplied status, message, code.</summary>
         public ApiException(long status, string message, string code = "") : base(message)
         {
             StatusCode = status;
@@ -23,6 +24,7 @@ namespace PickleVerse.Services.Api
     {
         public long StatusCode { get; }
         public string Body { get; }
+        /// <summary>Create the API HTTP response from the supplied status code, body.</summary>
         public ApiHttpResponse(long statusCode, string body)
         {
             StatusCode = statusCode;
@@ -31,6 +33,7 @@ namespace PickleVerse.Services.Api
     }
     public interface IApiTransport
     {
+        /// <summary>Send the method.</summary>
         Task<ApiHttpResponse> SendAsync(string method, string path, string json, string bearerToken, CancellationToken cancellation);
     }
     public sealed class ApiClient
@@ -43,10 +46,12 @@ namespace PickleVerse.Services.Api
             TypeNameHandling = TypeNameHandling.None,
             MaxDepth = 64
         };
+        /// <summary>Store the backend base URI and the HTTP transport used by API requests.</summary>
         public ApiClient(IApiTransport transport)
         {
             this.transport = transport ?? throw new ArgumentNullException(nameof(transport));
         }
+        /// <summary>Send the method.</summary>
         public async Task<T> SendAsync<T>(string method, string path, object body = null, string token = null, CancellationToken cancellation = default)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -74,6 +79,7 @@ namespace PickleVerse.Services.Api
                 throw new ApiException(response.StatusCode, "Dữ liệu máy chủ trả về không hợp lệ.", "invalid_response");
             }
         }
+        /// <summary>Read the server error envelope and construct an API exception with its status and message.</summary>
         public static ApiException ParseError(ApiHttpResponse response)
         {
             string message = response.StatusCode == 401 ? "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại."

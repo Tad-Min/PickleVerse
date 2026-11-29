@@ -7,6 +7,7 @@ using PickleVerse.Audio;
 
 public static class RecordAlignmentValidation
 {
+    /// <summary>Run the Editor checks for record alignment and save the result.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

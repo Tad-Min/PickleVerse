@@ -7,6 +7,7 @@ using UnityEngine;
 
 public static class StadiumCinematicValidation
 {
+    /// <summary>Run the Editor checks for stadium cinematic and save the result.</summary>
     public static object Run()
     {
         var match=UnityEngine.Object.FindAnyObjectByType<BotMatch>();if(!match)throw new Exception("Play BotMatch first.");
@@ -29,6 +30,7 @@ public static class StadiumCinematicValidation
         }
         finally{intro.Skip();match.enabled=enabled;}
     }
+    /// <summary>Capture the stadium cinematic and save the result.</summary>
     static void Capture(Camera camera,string name)
     {
         var texture=new RenderTexture(1280,720,24);var image=new Texture2D(1280,720,TextureFormat.RGB24,false);var old=camera.targetTexture;var active=RenderTexture.active;

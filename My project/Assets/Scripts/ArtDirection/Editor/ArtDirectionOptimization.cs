@@ -17,6 +17,7 @@ namespace PickleVerse.ArtDirection.Editor
         public const float AudienceLod0 = .8f, AudienceCull = .006f;   // LODGroup size ~3.4 m, QualitySettings.lodBias 2
         static readonly string[] AudiencePrefabs = { "Assets/Resources/Audience/Professional.prefab", "Assets/Resources/Audience/LowPoly.prefab" };
 
+        /// <summary>Apply the art direction optimization and load the asset at path.</summary>
         [MenuItem("PickleVerse/Art Direction/Apply measured optimisations")]
         public static string Apply()
         {

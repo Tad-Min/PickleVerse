@@ -13,6 +13,7 @@ using Newtonsoft.Json.Linq;
 
 public static class GameplayRegressionProbe
 {
+    /// <summary>Restore the build settings.</summary>
     public static string RestoreBuildSettings()
     {
         if (Application.isPlaying) throw new InvalidOperationException("Stop Play Mode first.");
@@ -24,6 +25,7 @@ public static class GameplayRegressionProbe
         AssetDatabase.SaveAssets();
         return "Restored baseline version and preloaded assets.";
     }
+    /// <summary>Calculate the presentation from the supplied state.</summary>
     public static async Task<string> Presentation()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required.");
@@ -107,6 +109,7 @@ public static class GameplayRegressionProbe
             foreach(var c in oldCameras)if(c)c.enabled=true;
         }
     }
+    /// <summary>Obtain the transport through ensure.</summary>
     public static async Task<string> Transport()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required.");
@@ -162,6 +165,7 @@ public static class GameplayRegressionProbe
             foreach(var s in sessions.AsEnumerable().Reverse()) await s.LeaveAsync();
         }
     }
+    /// <summary>Calculate the inspect from the supplied state.</summary>
     public static string Inspect()
     {
         var settings = Resources.Load<MultiplayerSettings>("MultiplayerSettings");

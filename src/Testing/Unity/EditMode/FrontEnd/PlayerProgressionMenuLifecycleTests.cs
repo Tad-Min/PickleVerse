@@ -10,6 +10,7 @@ namespace PickleVerse.Tests.FrontEnd
         GameObject host;
         PlayerProgressionMenu menu;
 
+        /// <summary>Prepare the scene objects and state for the player progression menu lifecycle test fixture.</summary>
         [SetUp]
         public void SetUp()
         {
@@ -19,9 +20,11 @@ namespace PickleVerse.Tests.FrontEnd
             menu=host.AddComponent<PlayerProgressionMenu>();
         }
 
+        /// <summary>Release the scene objects and state created by the player progression menu lifecycle test fixture.</summary>
         [TearDown]
         public void TearDown() { Object.DestroyImmediate(host); }
 
+        /// <summary>Verify that account gate can close before any modal exists.</summary>
         [Test]
         public void AccountGateCanCloseBeforeAnyModalExists()
         {
@@ -29,6 +32,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(menu.IsOpen,Is.False);
         }
 
+        /// <summary>Verify that account gate can close authored modal before presentation is attached.</summary>
         [Test]
         public void AccountGateCanCloseAuthoredModalBeforePresentationIsAttached()
         {
@@ -41,6 +45,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.DoesNotThrow(menu.Close);
         }
 
+        /// <summary>Verify that closing initialized modal disables its rendering and input.</summary>
         [Test]
         public void ClosingInitializedModalDisablesItsRenderingAndInput()
         {
@@ -55,6 +60,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(menu.modal.GetComponent<CanvasGroup>().interactable,Is.False);
         }
 
+        /// <summary>Verify that opaque modal keeps a clear only camera and restores the scene camera.</summary>
         [Test]
         public void OpaqueModalKeepsAClearOnlyCameraAndRestoresTheSceneCamera()
         {

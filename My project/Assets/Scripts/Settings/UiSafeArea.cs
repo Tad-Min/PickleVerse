@@ -7,15 +7,18 @@ namespace PickleVerse.Settings
         /// <summary>Screen.safeArea minus the desktop title bar. Use this for every UI layout.</summary>
         public static Rect Area => DesktopWindow.SafeArea;
         Rect last; Vector2 size; RectTransform target;
+        /// <summary>Activate the UI safe area when Unity enables the component and update the target.</summary>
         void OnEnable()
         {
             target = (RectTransform)transform;
             Apply();
         }
+        /// <summary>Update the UI safe area once per rendered frame.</summary>
         void Update()
         {
             Apply();
         }
+        /// <summary>Apply the UI safe area.</summary>
         void Apply()
         {
             var area = Area;

@@ -7,6 +7,7 @@ namespace PickleVerse.Audio
     public sealed class SfxLibrary : ScriptableObject
     {
         public AudioClip[] clips = new AudioClip[8];
+        /// <summary>Return the clip for SFX library.</summary>
         public AudioClip Clip(GameSfx sound) => clips[(int)sound];
     }
 }

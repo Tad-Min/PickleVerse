@@ -22,7 +22,9 @@ public static class VenueRefinementRenderProbe
     static readonly List<string> errors=new List<string>();
     static readonly FrameTiming[] timings=new FrameTiming[1];
     static MatchActor[] actors;static string stage;
+    /// <summary>Log the condition.</summary>
     static void Log(string condition,string trace,LogType type){if(type==LogType.Exception||type==LogType.Error||type==LogType.Assert)errors.Add(condition);}
+    /// <summary>Advance the venue refinement render probe state.</summary>
     static void Tick()
     {
         if(!Application.isPlaying||Time.frameCount==lastFrame)return;lastFrame=Time.frameCount;
@@ -36,21 +38,25 @@ public static class VenueRefinementRenderProbe
         FrameTimingManager.CaptureFrameTimings();
         if(FrameTimingManager.GetLatestTimings(1,timings)>0&&timings[0].gpuFrameTime>0)gpu.Add(timings[0].gpuFrameTime);
     }
+    /// <summary>Save the venue refinement render probe state.</summary>
     static void Save(string status,object extra=null)
     {
         File.WriteAllText(Path.Combine(Folder,stage+"-performance.json"),JsonConvert.SerializeObject(new{status,rows,errors,extra},Formatting.Indented));
     }
+    /// <summary>Start the label.</summary>
     public static object Start(string label)
     {
         if(!Application.isPlaying)throw new Exception("Enter the empty render scene in Play mode first.");
         if(task!=null&&!task.IsCompleted)throw new Exception("Probe already running");
         stage=label;rows.Clear();errors.Clear();task=Run();return new{started=true,path=Path.Combine(Folder,label+"-performance.json")};
     }
+    /// <summary>Calculate the summary from the supplied state.</summary>
     static object Summary(float[] data)
     {
         Array.Sort(data);if(data.Length<30)throw new Exception("Insufficient rendered frames");
         return new{frames=data.Length,meanFps=1000/data.Average(),medianMs=data[data.Length/2],p95Ms=data[(int)((data.Length-1)*.95)],maxMs=data.Last(),over16ms=data.Count(x=>x>1000f/60)};
     }
+    /// <summary>Run the venue refinement render probe and resolve its Unity component references.</summary>
     static async Task Run()
     {
         Save("running");var saved=JsonUtility.ToJson(GameSettings.Current);

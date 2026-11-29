@@ -18,6 +18,7 @@ namespace PickleVerse.FrontEnd
         bool savingIdentity;
         float identityNoticeUntil;
 
+        /// <summary>Configure the identity actions.</summary>
         void ConfigureIdentityActions()
         {
             copyIdentity = IdentityIcon("CopyPlayerId", ArenaGlyph.Copy, () =>
@@ -44,6 +45,7 @@ namespace PickleVerse.FrontEnd
             renameDialog.gameObject.SetActive(false);
             presentationSize = Vector2.zero; LayoutPresentation();
         }
+        /// <summary>Create the identity icon for player progression menu.</summary>
         Button IdentityIcon(string name, ArenaGlyph glyph, UnityEngine.Events.UnityAction action)
         {
             var button = MakeButton(name, left, "", action, new Vector2(.83f, .6f), new Vector2(.96f, .68f), Card, Mint, 12);
@@ -52,17 +54,20 @@ namespace PickleVerse.FrontEnd
             return button;
         }
         bool CanRename => AccountRuntime.Ensure().Account.IsSignedIn && (!MultiplayerApp.Instance || MultiplayerApp.Instance.CanChangeLocalProfile);
+        /// <summary>Refresh the identity actions.</summary>
         void RefreshIdentityActions()
         {
             if (renameIdentity) renameIdentity.interactable = !savingIdentity && CanRename;
             if (identityNotice && Time.unscaledTime >= identityNoticeUntil) identityNotice.text = "";
         }
+        /// <summary>Open the rename.</summary>
         void OpenRename()
         {
             if (!CanRename || savingIdentity) return;
             renameInput.SetTextWithoutNotify(AccountRuntime.Ensure().Account.Profile.PlayerName);
             renameError.text = ""; renameDialog.gameObject.SetActive(true); renameDialog.SetAsLastSibling(); renameInput.Select();
         }
+        /// <summary>Save the rename.</summary>
         async void SaveRename()
         {
             if (savingIdentity || !CanRename) return;

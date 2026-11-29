@@ -19,6 +19,7 @@ namespace PickleVerse.LocalMatch
         bool started;
         readonly Vector3[] corners = new Vector3[4];
 
+        /// <summary>Attach the panel.</summary>
         public static HudActorClearance Attach(GameObject panel, Func<Transform> actor)
         {
             if (!panel)
@@ -31,6 +32,7 @@ namespace PickleVerse.LocalMatch
             return clearance;
         }
 
+        /// <summary>Activate the HUD actor clearance when Unity enables the component and update the canvas.</summary>
         void OnEnable()
         {
             rect = (RectTransform)transform;
@@ -38,6 +40,7 @@ namespace PickleVerse.LocalMatch
             started = false;
         }
 
+        /// <summary>Deactivate the HUD actor clearance when Unity disables the component and update the anchored position.</summary>
         void OnDisable()
         {
             // Hide at home so the next cue starts from the layout position.
@@ -47,6 +50,7 @@ namespace PickleVerse.LocalMatch
             started = false;
         }
 
+        /// <summary>Update the HUD actor clearance after the frame's regular updates and update the started.</summary>
         void LateUpdate()
         {
             // Anything else that moved the panel (the HUD layout) defines a new home position.
@@ -59,6 +63,7 @@ namespace PickleVerse.LocalMatch
             rect.anchoredPosition = applied;
         }
 
+        /// <summary>Return the target for HUD actor clearance.</summary>
         float Target()
         {
             var body = actor?.Invoke();
@@ -83,6 +88,7 @@ namespace PickleVerse.LocalMatch
             return chosen / scale;
         }
 
+        /// <summary>Check the silhouette condition for the view.</summary>
         static bool Silhouette(Camera view, Vector3 feet, out Rect area)
         {
             area = default;

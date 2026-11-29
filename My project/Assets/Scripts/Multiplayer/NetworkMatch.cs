@@ -22,6 +22,7 @@ namespace PickleVerse.Multiplayer
         public double time;
         public ushort motionEpoch;
         public NetworkBool live, released;
+        /// <summary>Compare this ball frame with the supplied value for equality.</summary>
         public bool Equals(BallFrame o) => position == o.position && velocity == o.velocity && motionEpoch == o.motionEpoch && (bool)live == (bool)o.live && (bool)released == (bool)o.released && time == o.time;
     }
     public sealed partial class NetworkMatch : NetworkBehaviour, IPhotonMessageTarget
@@ -100,12 +101,15 @@ namespace PickleVerse.Multiplayer
         ushort ballMotionEpoch;
         double nextGameDeadline;
         int countdownSecond = -1;
+        /// <summary>Calculate the player end from the supplied state.</summary>
         public int PlayerEnd(int team) => (team == 0 ? -1 : 1) * (EndsSwapped ? -1 : 1);
+        /// <summary>Request that the match authority advance to the next game.</summary>
         public void RequestNextGame()
         {
             if (IsServer)
                 NextGame();
         }
+        /// <summary>Advance the court and rules to the next game when the match permits it.</summary>
         void NextGame()
         {
             if (!BetweenGames || Finished)
@@ -118,6 +122,10 @@ namespace PickleVerse.Multiplayer
             BeginRally();
         }
 
+        /// <summary>
+        /// Load the synchronized roster, initialize the rules and court presentation, and register the network
+        /// match.
+        /// </summary>
         public override void Spawned()
         {
             Instance = this;
@@ -143,6 +151,10 @@ namespace PickleVerse.Multiplayer
                 if (Finished) Send("request-results");
             }
         }
+        /// <summary>
+        /// Remove the match instance, unsubscribe from session events, and preserve pending result state before
+        /// cleanup.
+        /// </summary>
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             replay?.Finish(false);
@@ -160,10 +172,12 @@ namespace PickleVerse.Multiplayer
             if (aimMarker)
                 Destroy(aimMarker.gameObject);
         }
+        /// <summary>Set the roster.</summary>
         public void SetRoster(MatchRoster roster)
         {
             initialRoster = roster;
         }
+        /// <summary>Apply the environment.</summary>
         void ApplyEnvironment()
         {
             if (Roster == null)
@@ -175,6 +189,7 @@ namespace PickleVerse.Multiplayer
             if (environment && Roster != null)
                 environment.SelectForMatch(Roster.night);
         }
+        /// <summary>Create the ball presentation used in the multiplayer court.</summary>
         void BuildBall()
         {
             var settings = MultiplayerApp.Instance.Settings;
@@ -222,6 +237,7 @@ namespace PickleVerse.Multiplayer
             }
 #endif
         }
+        /// <summary>Spawn the players guarded.</summary>
         async void SpawnPlayersGuarded()
         {
             try { await SpawnPlayers(); }
@@ -233,6 +249,7 @@ namespace PickleVerse.Multiplayer
 #endif
             }
         }
+        /// <summary>Spawn the players.</summary>
         async Task SpawnPlayers()
         {
             var app = MultiplayerApp.Instance;
@@ -256,6 +273,7 @@ namespace PickleVerse.Multiplayer
             StartCoroutine(ClientCamera());
 #endif
         }
+        /// <summary>Calculate the spawn position for a roster seat on its assigned court end.</summary>
         Vector3 StartingPosition(int team, int index)
         {
             float facing = Rules.TeamFacing(team);
@@ -266,6 +284,7 @@ namespace PickleVerse.Multiplayer
             int right = Rules.courtRight[team];
             return new Vector3((index == right ? 1 : -1) * facing * 1.5f, 0, -facing * 4.2f);
         }
+        /// <summary>Set up the camera for the local player's network court view.</summary>
         IEnumerator ClientCamera()
         {
             // Scene preparation also removes the old lobby on takeover. Do not bind
@@ -318,10 +337,12 @@ namespace PickleVerse.Multiplayer
             if (Finished)
                 ResultChanged(false, true);
         }
+        /// <summary>Check whether the court scene is synchronized.</summary>
         bool IsCourtSceneSynchronized() =>
             IsSpawned && Runner && Runner.IsRunning && MultiplayerApp.Instance?.Match?.Runner == Runner &&
             Runner.SceneManager is PhotonSceneManager sceneManager && !sceneManager.IsBusy &&
             sceneManager.IsRunnerScene(gameObject.scene) && gameObject.scene.isLoaded;
+        /// <summary>Process court ready from and update the court prepared.</summary>
         void CourtReadyFrom(PlayerRef source)
         {
             if (Started || !MultiplayerApp.Instance.ClientIdentities.ContainsKey((ulong)source.RawEncoded))
@@ -333,6 +354,7 @@ namespace PickleVerse.Multiplayer
                 Debug.Log($"[Court] Ready from every player match={Roster.matchId} players={courtReady.Count}");
             }
         }
+        /// <summary>Record the revealed court state for the peer and advance the introduction when eligible.</summary>
         void CourtRevealedFrom(PlayerRef source)
         {
             if (Started || !CourtPrepared || !MultiplayerApp.Instance.ClientIdentities.ContainsKey((ulong)source.RawEncoded))
@@ -342,6 +364,7 @@ namespace PickleVerse.Multiplayer
             if (courtRevealed.Count == Roster.HumanCount && IntroStart < 0)
                 IntroStart = Runner.SimulationTime + .25;
         }
+        /// <summary>Start the changed.</summary>
         void StartChanged(bool old, bool started)
         {
             if (started)
@@ -350,6 +373,7 @@ namespace PickleVerse.Multiplayer
                 MultiplayerApp.Instance.MatchStarted();
             }
         }
+        /// <summary>Validate a swing request and schedule it against the current authoritative rally.</summary>
         public bool TrySwing(NetworkPlayer player, ShotIntent intent, string requestId = "")
         {
             if (!IsServer || !Started || Paused || Finished || BetweenGames || !player.Connected || player.Actor.Swinging)
@@ -380,6 +404,7 @@ namespace PickleVerse.Multiplayer
                 releasedServe = false;
             return true;
         }
+        /// <summary>Begin the authoritative rally and initialize the ball and participant state for the serve.</summary>
         void BeginRally()
         {
             ballMotionEpoch++;
@@ -412,6 +437,7 @@ namespace PickleVerse.Multiplayer
             serveDeadline = Time.realtimeSinceStartupAsDouble + 10;
             Publish();
         }
+        /// <summary>Advance the authoritative match tick, publish ball state, and reconcile expired player reservations.</summary>
         public override void FixedUpdateNetwork()
         {
             if (!IsSpawned || Body == null || IsServer && Rules == null)
@@ -452,6 +478,7 @@ namespace PickleVerse.Multiplayer
             Ball = new BallFrame { position = ballPosition, velocity = ballVelocity, live = Rules.live, released = releasedServe, time = Runner.SimulationTime, motionEpoch = ballMotionEpoch };
             Publish();
         }
+        /// <summary>Apply participant and bot inputs, move the ball, and advance authoritative rally and game state.</summary>
         void StepSimulation(float dt)
         {
             if (Finished)
@@ -660,6 +687,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Publish the network match.</summary>
         void Publish()
         {
             ScoreA = Rules.score[0];
@@ -676,6 +704,7 @@ namespace PickleVerse.Multiplayer
             if (!Finished)
                 Status = BetweenGames ? "Hết ván • đổi sân, tự tiếp tục ván kế tiếp." : Rules.live && Time.realtimeSinceStartupAsDouble < shotLabelUntil ? shotLabel : Rules.reason;
         }
+        /// <summary>Update replay and coaching capture and present the interpolated network ball after normal frame updates.</summary>
         void LateUpdate()
         {
             if (!IsSpawned) return;
@@ -748,6 +777,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Display the ball and shot presentation for an authoritative contact event.</summary>
         public void PresentContact(Vector3 position, Vector3 velocity, double time)
         {
             if (IsServer)
@@ -756,6 +786,7 @@ namespace PickleVerse.Multiplayer
             if (Body)
                 SetBallPosition(position);
         }
+        /// <summary>Apply the supplied position to the court ball.</summary>
         void SetBallPosition(Vector3 position)
         {
             // The ball is simulated with BallFlight, not PhysX. Publish both poses
@@ -763,6 +794,7 @@ namespace PickleVerse.Multiplayer
             Body.position = position;
             Body.transform.position = position;
         }
+        /// <summary>Hold a disconnected participant's roster seat for the permitted reconnect period.</summary>
         public void ReserveDisconnected(ulong client)
         {
             if (!IsServer || Finished)
@@ -781,6 +813,7 @@ namespace PickleVerse.Multiplayer
             app.RemoveClientIdentity(client);
             surrenderDesk?.Disconnected(id);
         }
+        /// <summary>Process player connected and unregister the stored entry.</summary>
         void PlayerConnected(ulong client)
         {
             if (!IsServer)
@@ -803,11 +836,13 @@ namespace PickleVerse.Multiplayer
                 Publish();
             }
         }
+        /// <summary>Request that the authoritative match process the local participant's departure.</summary>
         public void RequestLeave()
         {
             RecordLocalExit(true, "Chủ động rời trận");
             LeaveRpc();
         }
+        /// <summary>Record the active server participant who left so the match can resolve the departure.</summary>
         public void PlayerLeftSession(string id)
         {
             var player = Roster?.Find(id);
@@ -818,6 +853,7 @@ namespace PickleVerse.Multiplayer
                 Finish();
             }
         }
+        /// <summary>Leave the from.</summary>
         void LeaveFrom(PlayerRef source)
         {
             if (Finished)
@@ -829,6 +865,7 @@ namespace PickleVerse.Multiplayer
                 Finish();
             }
         }
+        /// <summary>End the authoritative match and publish the result for presentation and persistence.</summary>
         void Finish()
         {
             if (captureCoaching) coachingFinalPending = true;
@@ -843,6 +880,7 @@ namespace PickleVerse.Multiplayer
             Finished = true;
             AnnouncementRpc("KẾT THÚC TRẬN ĐẤU", Status.ToString(), (int)AnnouncementTone.Success, 2.1f);
         }
+        /// <summary>React to a confirmed match result and begin its local presentation.</summary>
         void ResultChanged(bool old, bool complete)
         {
             if (!complete)
@@ -861,6 +899,7 @@ namespace PickleVerse.Multiplayer
                 app.ShowResult(Roster.matchId, Status.ToString(), result, this);
             }
         }
+        /// <summary>Process sound effect and start the configured playback.</summary>
         void SoundEffect(int sound)
         {
 #if !UNITY_SERVER
@@ -872,6 +911,7 @@ namespace PickleVerse.Multiplayer
 
         // "Đội A phạm lỗi" means nothing to a player who does not know their team letter: show a red
         // "MẤT LƯỢT" call to the team that faulted and a green call to the team that benefits.
+        /// <summary>Format the rally announcement from the local player's team perspective.</summary>
         void PersonaliseRallyCall(ref string title, ref string detail, ref int tone, ref float duration)
         {
             if (detail == null)
@@ -891,6 +931,7 @@ namespace PickleVerse.Multiplayer
             duration = Mathf.Max(duration, RallyCall.Seconds);
         }
 
+        /// <summary>Normalize older rally messages and present the announcement from the local team's perspective.</summary>
         void AnnouncementEffect(string title, string detail, int tone, float duration)
         {
             // Protocol 18 servers from the previous release use these labels.

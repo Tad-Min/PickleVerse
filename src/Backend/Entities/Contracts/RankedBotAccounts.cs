@@ -14,6 +14,7 @@ namespace PickleVerse.Multiplayer
             "64a7c55b33a6434bb191e25067af69e1", "9034cf523f5347e2a043265d3eed515b",
             "09da8e832ab64fe6a55a7d6dfcab469a", "ace8686c10d54d63a8d1cd10a1980afa"
         });
+        /// <summary>Check whether the supplied account ID belongs to the configured ranked bots.</summary>
         public static bool Contains(string id)
         {
             if (!Guid.TryParse(id, out var parsed))

@@ -43,8 +43,10 @@ namespace PickleVerse.ArtDirection.Editor
             public float gradient;
         }
 
+        /// <summary>Return the hex for art direction material standards.</summary>
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
 
+        /// <summary>Return the specs for art direction material standards.</summary>
         public static IEnumerable<Spec> Specs()
         {
             // ---- Sunset District venue (Menu, BotMatch, MultiplayerCourt): vertex-tinted, palette from the GLB colours.
@@ -93,12 +95,14 @@ namespace PickleVerse.ArtDirection.Editor
                 yield return Character(Audience + name + ".mat");
         }
 
+        /// <summary>Create the spec for art direction material standards.</summary>
         public static Spec Character(string path) => new Spec
         {
             path = path, set = Set.None, setBase = false, setNormal = false, setMask = false,
             smoothness = .32f, wrap = .38f, rim = .32f, rimPower = 3.5f, edge = .04f, shadowTint = .9f,
         };
 
+        /// <summary>Apply the art direction material standards and save the edited assets.</summary>
         [MenuItem("PickleVerse/Art Direction/Apply material standards")]
         public static string Apply()
         {
@@ -118,8 +122,10 @@ namespace PickleVerse.ArtDirection.Editor
             return report.ToString();
         }
 
+        /// <summary>Calculate the t from the supplied state.</summary>
         public static Texture2D T(Set set, string map) => set == Set.None ? null : AssetDatabase.LoadAssetAtPath<Texture2D>($"{Tex}/{set}/T_{set}_{map}.png");
 
+        /// <summary>Convert the m.</summary>
         public static void Convert(Material m, Shader shader, Spec s)
         {
             // Read the URP / Sunset values that carry over before the shader switch.
@@ -200,8 +206,10 @@ namespace PickleVerse.ArtDirection.Editor
             EditorUtility.SetDirty(m);
         }
 
+        /// <summary>Toggle the m.</summary>
         static void Toggle(Material m, string property, string keyword, Object on) => Toggle(m, property, keyword, on != null);
 
+        /// <summary>Toggle the m.</summary>
         static void Toggle(Material m, string property, string keyword, bool on)
         {
             m.SetFloat(property, on ? 1 : 0);
@@ -249,6 +257,7 @@ namespace PickleVerse.ArtDirection.Editor
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                 bool normal = path.EndsWith("_Normal.png"), mask = path.EndsWith("_Mask.png") || path.EndsWith("T_WorldDetail.png");
                 bool changed = false;
+                // Set the current.
                 void Set<T>(T current, T wanted, System.Action<T> apply) { if (!EqualityComparer<T>.Default.Equals(current, wanted)) { apply(wanted); changed = true; } }
                 Set(importer.textureType, normal ? TextureImporterType.NormalMap : TextureImporterType.Default, v => importer.textureType = v);
                 Set(importer.sRGBTexture, !(normal || mask), v => importer.sRGBTexture = v);

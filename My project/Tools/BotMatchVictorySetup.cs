@@ -14,6 +14,7 @@ public static class BotMatchVictorySetup
     const string Content="Assets/LocalMatchContent/Victory";
     static readonly Color Gold=new Color(.95f,.81f,.49f),Navy=new Color(.055f,.08f,.12f);
     static TMP_FontAsset font;
+    /// <summary>Set up bot match victory in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play before editing BotMatch.");
@@ -68,6 +69,7 @@ public static class BotMatchVictorySetup
         return new{scene=scene.path,clips=new[]{victory.femaleWin.name,victory.maleSuperSaiyan.name,victory.maleClap.name},buttons=new[]{replay.onClick.GetPersistentMethodName(0),mode.onClick.GetPersistentMethodName(0)},hiddenHud= victory.gameplayHud.Length};
     }
 
+    /// <summary>Return the player results for bot match victory setup.</summary>
     public static object PlayerResults()
     {
         if(Application.isPlaying)throw new Exception("Stop Play before editing the result UI.");
@@ -83,6 +85,7 @@ public static class BotMatchVictorySetup
         return new{scene=scene.path,win="Thắng",loss="Thua",alwaysLocalPlayer=true};
     }
 
+    /// <summary>Configure the result styles.</summary>
     static void ConfigureResultStyles(BotMatchVictory victory,RectTransform root)
     {
         victory.winTitleMaterial=AssetDatabase.LoadAssetAtPath<Material>(Content+"/Winner Gold.mat");
@@ -98,7 +101,9 @@ public static class BotMatchVictorySetup
         victory.winnerTitle.text="Thắng";victory.winnerTitle.fontSharedMaterial=victory.winTitleMaterial;
         if(victory.sheenText)victory.sheenText.GetComponent<TMP_Text>().text="Thắng";
     }
+    /// <summary>Return the clip for bot match victory setup.</summary>
     static AnimationClip Clip(string gender,string name){var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/LocalMatchContent/Clips/"+gender+"/"+name+".anim");if(!clip)throw new Exception("Missing "+name);return clip;}
+    /// <summary>Style the button.</summary>
     static void StyleButton(UnityEngine.UI.Button button,Vector2 min,Vector2 max,string value,bool primary)
     {
         Place((RectTransform)button.transform,min,max);var image=button.GetComponent<UnityEngine.UI.Image>();image.color=Color.white;image.raycastTarget=true;
@@ -107,10 +112,13 @@ public static class BotMatchVictorySetup
         var focus=Rect("Focus Edge",button.transform);Place(focus,new Vector2(.1f,.015f),new Vector2(.9f,.04f));var edge=focus.GetComponent<UnityEngine.UI.Image>();if(!edge)edge=focus.gameObject.AddComponent<UnityEngine.UI.Image>();edge.color=new Color(Gold.r,Gold.g,Gold.b,0);edge.raycastTarget=false;
         var motion=button.GetComponent<UiButtonMotion>();if(!motion)motion=button.gameObject.AddComponent<UiButtonMotion>();motion.focus=edge;
     }
+    /// <summary>Create the text label for bot match victory setup.</summary>
     static TMP_Text Label(string name,Transform parent,string text,Vector2 min,Vector2 max,float size,Color color)
     {
         var rect=Rect(name,parent);Place(rect,min,max);var label=rect.GetComponent<TextMeshProUGUI>();if(!label)label=rect.gameObject.AddComponent<TextMeshProUGUI>();label.font=font;label.text=text;label.fontSize=size;label.color=color;label.alignment=TextAlignmentOptions.Center;label.raycastTarget=false;return label;
     }
+    /// <summary>Create the layout RectTransform for bot match victory setup.</summary>
     static RectTransform Rect(string name,Transform parent){var old=parent.Find(name);var rect=old?(RectTransform)old:new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();if(!old)rect.SetParent(parent,false);rect.gameObject.layer=5;return rect;}
+    /// <summary>Place the rect.</summary>
     static void Place(RectTransform rect,Vector2 min,Vector2 max){rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;}
 }

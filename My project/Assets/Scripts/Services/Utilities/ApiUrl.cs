@@ -4,6 +4,7 @@ namespace PickleVerse.Services.Utilities
 {
     public static class ApiUrl
     {
+        /// <summary>Build the base URL.</summary>
         public static string Build(string baseUrl, string path, bool development, bool allowRemoteHttpInDevelopment = false)
         {
             if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var root) ||

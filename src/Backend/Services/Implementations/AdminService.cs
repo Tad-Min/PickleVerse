@@ -18,6 +18,7 @@ namespace Services.Implementations
         private readonly ILogger<AdminService> _logger;
         private readonly IContentService _content;
 
+        /// <summary>Uses persisted account, match, and content data to implement administrative actions.</summary>
         public AdminService(IUnitOfWork unitOfWork, ILogger<AdminService> logger, IContentService content)
         {
             _unitOfWork = unitOfWork;
@@ -25,6 +26,7 @@ namespace Services.Implementations
             _content = content;
         }
 
+        /// <summary>Read a page of user accounts with the role and profile details needed by administrators.</summary>
         public async Task<List<AdminUserDto>> GetUsersAsync(string? search, UserStatus? status, int page = 1, int pageSize = 20)
         {
             try
@@ -52,6 +54,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Assign the requested role to the target account.</summary>
         public async Task<bool> AssignRoleAsync(Guid actor, Guid userId, int roleId)
         {
             try
@@ -88,9 +91,11 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Reset the player's Elo and refresh the corresponding leaderboard data.</summary>
         public Task<bool> ResetPlayerEloAsync(Guid playerId, int defaultElo = 100) =>
             throw new AppException("Hãy dùng chức năng đặt lại tiến trình có bước xem trước tác động.", System.Net.HttpStatusCode.Gone);
 
+        /// <summary>Mark the target account's email as verified through an administrative action.</summary>
         public async Task<bool> ManualVerifyUserEmailAsync(Guid userId)
         {
             try
@@ -116,6 +121,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Create a mission from its configured objective, target, and reward.</summary>
         public async Task<int> CreateMissionAsync(CreateMissionRequest request)
         {
             if (request.Type is not ("DAILY" or "WEEKLY") || request.Target < 1 || request.Target > 100000
@@ -144,6 +150,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Read recent matches with the participant and score details needed for administration.</summary>
         public async Task<List<MatchItemDto>> GetRecentMatchesAsync(int limit = 50)
         {
             try
@@ -174,6 +181,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Read the player reports available for moderation.</summary>
         public async Task<List<AdminReportDto>> GetReportsAsync(ReportStatus? status)
         {
             try

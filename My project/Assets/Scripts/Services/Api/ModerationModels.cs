@@ -6,7 +6,7 @@ using Newtonsoft.Json.Converters;
 namespace PickleVerse.Services.Api
 {
     public sealed class WireStatusConverter : StringEnumConverter
-    { public WireStatusConverter() { AllowIntegerValues = false; } }
+    { /* Create the wire status converter with its initial state. */ public WireStatusConverter() { AllowIntegerValues = false; } }
     [JsonConverter(typeof(WireStatusConverter))]
     public enum SessionAccessScope { [EnumMember(Value = "game")] Game, [EnumMember(Value = "appeals")] Appeals }
     [JsonConverter(typeof(WireStatusConverter))]

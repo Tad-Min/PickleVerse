@@ -13,6 +13,7 @@ namespace PickleVerse.Settings
                 SetVerticesDirty();
             }
         }
+        /// <summary>Generate the UI mesh for the UI pulse graphic.</summary>
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();

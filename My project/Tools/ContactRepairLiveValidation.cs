@@ -24,7 +24,9 @@ public sealed class ContactRepairDriver : MonoBehaviour
     public Keyboard keyboard;
     bool issued;
     int trial=-1,heldFrame;
+    /// <summary>Reset the trial.</summary>
     public void ResetTrial(){issued=false;trial=-1;mask=0;heldFrame=-1;}
+    /// <summary>Update the contact repair driver once per rendered frame and update the trial.</summary>
     void Update()
     {
         if(training)
@@ -56,6 +58,7 @@ public sealed class ContactRepairDriver : MonoBehaviour
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys.ToArray()));InputSystem.Update();keyboard.MakeCurrent();
         }
     }
+    /// <summary>Deactivate the contact repair driver when Unity disables the component and update the touch shot mask.</summary>
     void OnDisable(){if(bot)bot.TouchShotMask=0;if(training){training.TouchShotMask=0;training.TouchMovement=Vector2.zero;}if(tutorial)tutorial.TouchShotMask=0;}
 }
 
@@ -65,13 +68,21 @@ public static class ContactRepairLiveValidation
     static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     static Task running;
     static bool keyboardOnly;
+    /// <summary>Save the contact repair live validation state and write the result to disk.</summary>
     static void Save(string name,object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene){var op=SceneManager.LoadSceneAsync(scene);while(!op.isDone)await Task.Delay(20);await Task.Delay(200);}
+    /// <summary>Wait for the requested number of rendered frames before continuing the probe.</summary>
     static async Task Frames(int count){int end=Time.frameCount+count;while(Time.frameCount<end)await Task.Delay(4);}
+    /// <summary>Wait for the ready.</summary>
     static async Task<bool> Wait(Func<bool> ready,float seconds){var end=DateTime.UtcNow.AddSeconds(seconds);while(!ready()&&DateTime.UtcNow<end)await Task.Delay(8);return ready();}
+    /// <summary>Start the contact repair live validation.</summary>
     public static object Start(){running=Run();return new{started=true};}
+    /// <summary>Return the keyboard start for contact repair live validation.</summary>
     public static object KeyboardStart(){keyboardOnly=true;running=Run();return new{started=true};}
+    /// <summary>Return the smash start for contact repair live validation.</summary>
     public static object SmashStart(){running=Smash();return new{started=true};}
+    /// <summary>Attach the required component for contact repair live validation.</summary>
     static async Task Smash()
     {
         var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="SmashContactQA"+Guid.NewGuid().ToString("N").Substring(0,8);ContactRepairDriver driver=null;
@@ -91,8 +102,10 @@ public static class ContactRepairLiveValidation
             string root=Path.Combine(Application.persistentDataPath,"LocalPlayers");foreach(string suffix in new[]{".json",".json.bak",".lock"}){string path=Path.Combine(root,qa+suffix);if(File.Exists(path))File.Delete(path);}
         }
     }
+    /// <summary>Report the contact repair live validation.</summary>
     static void Report(object value)=>Save(keyboardOnly?"keyboard":"live",value);
-    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> values=new Dictionary<string,int>();public int Read(string k)=>values.TryGetValue(k,out var v)?v:0;public void Write(string k,int v){values[k]=v;}}
+    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> values=new Dictionary<string,int>();/* Read the k. */ public int Read(string k)=>values.TryGetValue(k,out var v)?v:0;/* Write the k. */ public void Write(string k,int v){values[k]=v;}}
+    /// <summary>Run the Editor checks for contact repair live.</summary>
     static async Task Run()
     {
         Report(new{status="running",stage="BotMatch"});

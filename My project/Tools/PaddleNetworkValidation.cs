@@ -12,9 +12,11 @@ using PickleVerse.Multiplayer;
 
 public static class PaddleNetworkValidation
 {
-    sealed class Memory:IEconomyStorage{public string json;public string Read()=>json;public void Write(string value){json=value;}}
+    sealed class Memory:IEconomyStorage{public string json;/* Read the memory. */ public string Read()=>json;/* Write the memory. */ public void Write(string value){json=value;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the paddle network.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Run the Editor checks for paddle network.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();var real=PlayerEconomy.Service;

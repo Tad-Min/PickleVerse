@@ -7,6 +7,7 @@ namespace PickleVerse.LocalMatch
     {
         public ShotKind kind;
         public bool power, cross;
+        /// <summary>Create the shot intent from the supplied kind, power, cross.</summary>
         public ShotIntent(ShotKind kind, bool power = false, bool cross = false)
         {
             this.kind = kind;
@@ -18,7 +19,9 @@ namespace PickleVerse.LocalMatch
         public float ContactDelay => kind == ShotKind.Serve ? .8f : kind == ShotKind.Dink ? .367f : kind == ShotKind.Drop ? .533f : kind == ShotKind.Smash ? .5f : BeforeBounce ? .233f : .433f;
         public float Duration => kind == ShotKind.Serve ? 1.5f : kind == ShotKind.Dink ? .8f : kind == ShotKind.Drop ? 1.2f : BeforeBounce ? .6f : 1f;
         static readonly string[] Names = { "Đánh bạt", "Bóng ngắn", "Vô lê", "Bỏ nhỏ", "Đập bóng", "Hãm bóng", "Giao bóng" };
+        /// <summary>Return the name for shot intent.</summary>
         public static string Name(ShotKind kind) => Names[(int)kind];
+        /// <summary>Convert the supplied shot intent to string.</summary>
         public override string ToString() => Name(kind) + (power ? " + lực" : "") + (cross ? " chéo" : "");
     }
     // Bits: J=1 K=2 L=4 U=8 I=16. Commit once, on first base-key release.
@@ -35,6 +38,7 @@ namespace PickleVerse.LocalMatch
         public double? PressedAt { get; private set; }
         public double? ReleasedAt { get; private set; }
         public int ObservedMask { get; private set; }
+        /// <summary>Cancel the shot input.</summary>
         public void Cancel()
         {
             bases = 0;
@@ -45,6 +49,7 @@ namespace PickleVerse.LocalMatch
             Selection = SelectionKeys = "";
             SelectionMask = 0;
         }
+        /// <summary>Advance the shot input state.</summary>
         public bool Tick(int mask, bool cancel, bool serve, out ShotIntent intent, double? observedTime = null, bool blocked = false)
         {
             intent = default;
@@ -106,6 +111,7 @@ namespace PickleVerse.LocalMatch
             Feedback = "";
             return true;
         }
+        /// <summary>Count the shot input.</summary>
         static int Count(int v)
         {
             int n = 0;
@@ -116,6 +122,7 @@ namespace PickleVerse.LocalMatch
             }
             return n;
         }
+        /// <summary>Return the keys for shot input.</summary>
         public static string Keys(int mask)
         {
             string text = "";
@@ -125,6 +132,7 @@ namespace PickleVerse.LocalMatch
                     text += (text.Length == 0 ? "" : " + ") + names[i];
             return text;
         }
+        /// <summary>Resolve the m.</summary>
         static bool Resolve(int b, int m, bool serve, out ShotIntent intent)
         {
             intent = default;

@@ -6,6 +6,7 @@ namespace Repositories.Context;
 
 public partial class PickleVerseContext
 {
+    /// <summary>Configure conversions between C# status enums and SQL values.</summary>
     static void ConfigureStatusMappings(ModelBuilder model)
     {
         model.Entity<User>().Property(e => e.Status)

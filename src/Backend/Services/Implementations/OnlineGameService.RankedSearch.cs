@@ -7,6 +7,7 @@ namespace Services.Implementations;
 public sealed partial class OnlineGameService
 {
     long Milliseconds => new DateTimeOffset(Now).ToUnixTimeMilliseconds();
+    /// <summary>Validate the players and create or resume their ranked matchmaking entry.</summary>
     public async Task<RankedSearchTicket> BeginRankedSearch(Guid id, RankedSearchRequest request)
     {
         if (request.SearchId == Guid.Empty || request.Mode is not (PlayMode.Singles or PlayMode.Doubles) || request.Protocol < 0
@@ -53,6 +54,7 @@ public sealed partial class OnlineGameService
         await tx.CommitAsync();
         return await PollRankedSearch(id, new() { SearchId = request.SearchId });
     }
+    /// <summary>Build the search ticket with its state, room availability, and time remaining before bot fallback.</summary>
     async Task<RankedSearchTicket> QueueTicket(QueueEntry e) => new()
     {
         roomReady = await matchmaking.RoomReady(e),
@@ -64,6 +66,7 @@ public sealed partial class OnlineGameService
         region = e.region,
         roster = e.roster
     };
+    /// <summary>Refresh the ranked search and form a match if compatible players are available.</summary>
     public async Task<RankedSearchTicket> PollRankedSearch(Guid id, RankedSearchRequest request)
     {
         var entry = await matchmaking.Get(id, request.SearchId, false);
@@ -108,6 +111,7 @@ public sealed partial class OnlineGameService
         var teams = new Dictionary<string, int> { [own[0].entry.group] = 0 };
         int cap = entry.mode;
         long fallbackAt = now - settings.Matchmaking.BotFallbackSeconds * 1000L;
+        // Try eligible groups recursively until the available roster slots can be filled.
         bool Fill(int at, int a, int b, int target)
         {
             if (a + b == target)
@@ -198,12 +202,14 @@ public sealed partial class OnlineGameService
         await matchmaking.Compare(seats.Select(x => x.raw).ToArray(), seats.Select(x => x.entry).ToArray());
         return await QueueTicket(await matchmaking.Get(id, request.SearchId, false));
     }
+    /// <summary>Publish the assigned matchmaking room and return the refreshed search ticket.</summary>
     public async Task<RankedSearchTicket> PublishRankedRoom(Guid id, RankedSearchRequest request)
     {
         var entry = await matchmaking.Get(id, request.SearchId, false);
         await matchmaking.PublishRoom(entry);
         return await QueueTicket(entry);
     }
+    /// <summary>Cancel a ranked search and reconcile any pending assignment or reservation.</summary>
     public async Task<RankedSearchTicket> CancelRankedSearch(Guid id, RankedSearchRequest request)
     {
         for (int attempt = 0; attempt < 8; attempt++)
@@ -228,6 +234,7 @@ public sealed partial class OnlineGameService
         }
         throw Conflict("Lượt tìm trận đang thay đổi. Vui lòng thử hủy lại.");
     }
+    /// <summary>Assign a bot to the ranked search after its fallback delay and eligibility checks.</summary>
     public async Task<RoomMember> AssignRankedBot(Guid id, RankedBotRequest request)
     {
         if (request.SearchId == Guid.Empty || request.MatchId == Guid.Empty || string.IsNullOrWhiteSpace(request.Session) || request.Session.Length > 100)

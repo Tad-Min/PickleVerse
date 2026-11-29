@@ -12,6 +12,7 @@ namespace PickleVerse.Settings
         public ArenaGlyph glyph;
         [Range(.025f, .12f)]
         public float stroke = .065f;
+        /// <summary>Set the glyph.</summary>
         public void SetGlyph(ArenaGlyph value)
         {
             if (glyph == value)
@@ -19,6 +20,7 @@ namespace PickleVerse.Settings
             glyph = value;
             SetVerticesDirty();
         }
+        /// <summary>Generate the UI mesh for the UI line icon.</summary>
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -104,19 +106,23 @@ namespace PickleVerse.Settings
                     break;
             }
         }
+        /// <summary>Draw a triangular icon facing the requested direction.</summary>
         void Triangle(VertexHelper m, bool left)
         {
             float sign = left ? -1 : 1;
             Poly(m, new[] { new Vector2(-.4f * sign, .65f), new Vector2(.5f * sign, 0), new Vector2(-.4f * sign, -.65f) }, true);
         }
+        /// <summary>Append a diamond centered at the supplied icon coordinates.</summary>
         void Diamond(VertexHelper m, float x, float y, float radius)
         {
             Poly(m, new[] { new Vector2(x, y + radius), new Vector2(x + radius, y), new Vector2(x, y - radius), new Vector2(x - radius, y) }, true);
         }
+        /// <summary>Draw a full circular icon around the supplied center and radius.</summary>
         void Circle(VertexHelper m, float x, float y, float radius)
         {
             Arc(m, x, y, radius, 0, 360);
         }
+        /// <summary>Approximate the requested circular arc with connected line segments.</summary>
         void Arc(VertexHelper m, float x, float y, float radius, float from, float to)
         {
             for (int i = 0; i < 40; i++)
@@ -125,6 +131,7 @@ namespace PickleVerse.Settings
                 Line(m, x + radius * Mathf.Cos(a), y + radius * Mathf.Sin(a), x + radius * Mathf.Cos(b), y + radius * Mathf.Sin(b));
             }
         }
+        /// <summary>Connect the supplied icon points and close the outline when requested.</summary>
         void Poly(VertexHelper m, Vector2[] points, bool closed)
         {
             for (int i = 1; i < points.Length; i++)
@@ -132,6 +139,7 @@ namespace PickleVerse.Settings
             if (closed)
                 Line(m, points[points.Length - 1].x, points[points.Length - 1].y, points[0].x, points[0].y);
         }
+        /// <summary>Add a scaled line segment to the icon mesh.</summary>
         void Line(VertexHelper m, float ax, float ay, float bx, float by)
         {
             var r = rectTransform.rect;

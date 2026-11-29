@@ -24,30 +24,38 @@ public static class VenueRefinementPresentationChecks
     static readonly List<float> frames=new List<float>();
     static Task task;static bool record;static int lastFrame;
     static BotMatch manual;static Action visual;
+    /// <summary>Save the venue refinement presentation checks state.</summary>
     static void Save(string status,object extra=null)=>File.WriteAllText(Folder+"/presentation-validation.json",JsonConvert.SerializeObject(new{status,checks,performance,errors,extra},Formatting.Indented));
+    /// <summary>Check the passed.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Log the trace.</summary>
     static void Log(string text,string trace,LogType type){if(type==LogType.Error||type==LogType.Assert||type==LogType.Exception)errors.Add(text);}
+    /// <summary>Configure the bot match components when the verification scene loads.</summary>
     static void Loaded(Scene s,LoadSceneMode mode)
     {
         if(s.name=="BotMatch")foreach(var root in s.GetRootGameObjects())foreach(var m in root.GetComponentsInChildren<BotMatch>(true)){m.enabled=false;if(m.opening)m.opening.enabled=false;}
     }
+    /// <summary>Advance the venue refinement presentation checks state.</summary>
     static void Tick()
     {
         if(!Application.isPlaying||Time.frameCount==lastFrame)return;lastFrame=Time.frameCount;
         if(manual){manual.StepSimulation(Mathf.Min(Time.deltaTime,.04f),Vector2.zero,false);visual?.Invoke();}
         if(record)frames.Add(Time.unscaledDeltaTime*1000);
     }
+    /// <summary>Sample the scene.</summary>
     static async Task Sample(string scene,string variant,int ms=6000)
     {
         await Task.Delay(1500);frames.Clear();record=true;await Task.Delay(ms);record=false;
         var values=frames.OrderBy(v=>v).ToArray();Check(scene+" "+variant+" produces rendered frames",values.Length>=60);
         performance.Add(new{scene,variant,frames=values.Length,meanFps=1000/values.Average(),p95Ms=values[(int)((values.Length-1)*.95)],maxMs=values.Last(),width=Screen.width,height=Screen.height});Save("running");
     }
+    /// <summary>Release its Unity objects for venue refinement presentation checks.</summary>
     static async Task Picture(string name)
     {
         await Task.Delay(100);var image=ScreenCapture.CaptureScreenshotAsTexture();
         File.WriteAllBytes(Folder+"/Live-"+name+".png",image.EncodeToPNG());UnityEngine.Object.Destroy(image);
     }
+    /// <summary>Advance the deterministic singles rules fixture until the specified player wins.</summary>
     static void Win(SinglesRules rules,int winner,int end)
     {
         for(int i=0;i<60&&rules.Winner<0;i++)
@@ -56,12 +64,14 @@ public static class VenueRefinementPresentationChecks
         }
         if(rules.Winner!=winner)throw new Exception("Local presentation score fixture failed");
     }
+    /// <summary>Start the venue refinement presentation checks.</summary>
     public static object Start()
     {
         if(!Application.isPlaying)throw new Exception("Enter isolated Play mode");
         if(task!=null&&!task.IsCompleted)throw new Exception("Already running");
         checks.Clear();performance.Clear();errors.Clear();task=Run();return new{started=true,report=Folder+"/presentation-validation.json"};
     }
+    /// <summary>Run the venue refinement presentation checks and release its Unity objects.</summary>
     static async Task Run()
     {
         Save("running");string saved=JsonUtility.ToJson(GameSettings.Current);

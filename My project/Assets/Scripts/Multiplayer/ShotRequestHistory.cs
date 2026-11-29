@@ -10,7 +10,9 @@ namespace PickleVerse.Multiplayer
         readonly HashSet<string> seen = new HashSet<string>();
         readonly Queue<string> order = new Queue<string>();
         public string Current { get; private set; }
+        /// <summary>Check the contains condition for the shot request history.</summary>
         public bool Contains(string id) => id != null && seen.Contains(id);
+        /// <summary>Add the shot request history and unregister the stored entry.</summary>
         public bool Add(string id)
         {
             if (!Guid.TryParseExact(id, "N", out _) || !seen.Add(id)) return false;
@@ -19,12 +21,14 @@ namespace PickleVerse.Multiplayer
             Current = id;
             return true;
         }
+        /// <summary>Reject the current.</summary>
         public bool RejectCurrent(string id)
         {
             if (id == null || Current != id) return false;
             Current = null;
             return true;
         }
+        /// <summary>Clear the shot request history state.</summary>
         public void Clear() { seen.Clear(); order.Clear(); Current = null; }
     }
 }

@@ -37,6 +37,7 @@ namespace PickleVerse.LocalMatch.Editor
         static bool released, pressed;
         static float pressedAt;
         static bool oldBackground;
+        /// <summary>Begin the server.</summary>
         public static string Begin(int server, float hold, string name)
         {
             if (!EditorApplication.isPlaying)
@@ -62,6 +63,7 @@ namespace PickleVerse.LocalMatch.Editor
             EditorApplication.update += Tick;
             return output;
         }
+        /// <summary>Advance the serve frame probe state and write the result to disk.</summary>
         static void Tick()
         {
             if (!match || report == null)
@@ -108,6 +110,7 @@ namespace PickleVerse.LocalMatch.Editor
                 Stop();
             }
         }
+        /// <summary>Stop the serve frame probe.</summary>
         static void Stop()
         {
             EditorApplication.update -= Tick;

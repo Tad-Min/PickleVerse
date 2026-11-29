@@ -25,10 +25,12 @@ namespace PickleVerse.FrontEnd
         public event Action Connected;
         public bool Ready => ready && socket?.State == WebSocketState.Open;
 
+        /// <summary>Create the social lobby connection with its initial state.</summary>
         public SocialLobbyConnection()
         {
             stop = lifetime.Token;
         }
+        /// <summary>Run the social lobby connection.</summary>
         public async Task Run()
         {
             while (!stop.IsCancellationRequested)
@@ -60,6 +62,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Receive the loop.</summary>
         async Task ReceiveLoop(ClientWebSocket connection)
         {
             var bytes = new byte[4096];
@@ -101,6 +104,7 @@ namespace PickleVerse.FrontEnd
                 }
             }
         }
+        /// <summary>Publish the presence.</summary>
         async Task PublishPresence(ClientWebSocket connection)
         {
             try
@@ -113,6 +117,7 @@ namespace PickleVerse.FrontEnd
             }
             catch { if (connection == socket) connection.Abort(); }
         }
+        /// <summary>Invoke the target.</summary>
         public async Task Invoke(string target, params object[] arguments)
         {
             if (!Ready) throw new InvalidOperationException("Đang kết nối dịch vụ thì thầm.");
@@ -129,6 +134,7 @@ namespace PickleVerse.FrontEnd
             }
             finally { pending.Remove(id); }
         }
+        /// <summary>Send the JSON.</summary>
         async Task Send(string json, CancellationToken cancellation)
         {
             var connection = socket;
@@ -140,6 +146,7 @@ namespace PickleVerse.FrontEnd
             }
             finally { sendLock.Release(); }
         }
+        /// <summary>Release the resources owned by the social lobby connection.</summary>
         public void Dispose()
         {
             lifetime.Cancel();

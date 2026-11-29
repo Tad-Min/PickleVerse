@@ -6,6 +6,7 @@ namespace PickleVerse.Shop
         public const string NotSold = "NGỪNG BÁN";
         public readonly bool tokenpad, elite;
         public readonly string tokenpadLabel, eliteLabel;
+        /// <summary>Create the shop buy buttons from the supplied offer, owned.</summary>
         public ShopBuyButtons(PaddleOffer offer, bool owned)
         {
             tokenpad = !owned && offer.tokenpadPrice > 0;
@@ -13,6 +14,7 @@ namespace PickleVerse.Shop
             tokenpadLabel = "MUA • " + offer.tokenpadPrice.ToString("N0") + " TOKENPAD";
             eliteLabel = owned ? "ĐÃ SỞ HỮU" : offer.ForSale ? "MUA • " + offer.elitePrice.ToString("N0") + " ELITE TOKEN" : NotSold;
         }
+        /// <summary>Check whether the offer allows buy.</summary>
         public static bool CanBuy(PaddleOffer offer, PlayerEconomyState wallet, ShopCurrency currency) =>
             !wallet.Owns(offer.id) && offer.Price(currency) > 0 && wallet.Balance(currency) >= offer.Price(currency);
 

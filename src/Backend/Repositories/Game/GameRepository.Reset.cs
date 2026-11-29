@@ -6,7 +6,9 @@ namespace Repositories.Game;
 
 public sealed partial class GameRepository
 {
+    /// <summary>Check whether the account is active and has the Admin role.</summary>
     public Task<bool> IsAdmin(Guid id) => db.Users.AnyAsync(u => u.Userid == id && u.Status == UserStatus.Active && u.Role.Rolename == "Admin");
+    /// <summary>Read the player data affected by the requested progress reset.</summary>
     public async Task<ProgressResetPreview?> ResetPreview(Guid player)
     {
         var profile = await db.Playerprofiles.AsNoTracking().SingleOrDefaultAsync(p => p.Userid == player);
@@ -19,7 +21,9 @@ public sealed partial class GameRepository
             MissionRecords = await db.Playermissions.CountAsync(p => p.Playerid == player),
             AchievementRecords = await db.Playerachievements.CountAsync(p => p.Playerid == player) };
     }
+    /// <summary>Track an audit record for an administrative operation.</summary>
     public void AddAudit(AdminAuditRecord record) => db.AdminAudits.Add(record);
+    /// <summary>Clear recorded learning progress and coaching data, and mark existing training sessions as no longer current.</summary>
     public async Task ResetLearning(Guid player)
     {
         await db.Playerlessondrills.Where(p => p.Playerid == player).ExecuteDeleteAsync();
@@ -30,11 +34,13 @@ public sealed partial class GameRepository
             .ExecuteUpdateAsync(s => s.SetProperty(j => j.State, "failed").SetProperty(j => j.LastError, "Progress reset")
                 .SetProperty(j => j.LeaseToken, (Guid?)null).SetProperty(j => j.LeaseUntil, (DateTime?)null));
     }
+    /// <summary>Reset mission progress, mission streaks, and achievement progress while preserving existing reward claims.</summary>
     public async Task ResetMissions(Guid player)
     {
         await db.Playermissions.Where(p => p.Playerid == player).ExecuteUpdateAsync(s => s.SetProperty(p => p.Progress, 0).SetProperty(p => p.CurrentStreak, 0));
         await db.Playerachievements.Where(p => p.Playerid == player).ExecuteUpdateAsync(s => s.SetProperty(p => p.Progress, 0));
     }
+    /// <summary>Remove the player's non-default cosmetics and ensure the default paddle is owned and equipped.</summary>
     public async Task ResetCosmetics(Guid player)
     {
         await db.Playercosmetics.Where(p => p.Playerid == player && p.Cosmetic.Itemcode != "paddle.default").ExecuteDeleteAsync();

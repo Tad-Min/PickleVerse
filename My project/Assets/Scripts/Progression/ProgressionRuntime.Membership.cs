@@ -20,12 +20,16 @@ namespace PickleVerse.Progression
         public bool HasMembership => IsAuthenticated && Snapshot.hasMembership;
         public MembershipOffer CurrentMembership => IsAuthenticated && membershipSession == account.SessionVersion ? membershipOffer : null;
 
+        /// <summary>Process discover membership and update the discover membership.</summary>
         public void DiscoverMembership() => discoverMembership = true;
+        /// <summary>Read the membership.</summary>
         public Task<MembershipOffer> ReadMembershipAsync(CancellationToken cancellation = default) =>
             RequestMembership("GET", MembershipRoute, cancellation);
+        /// <summary>Calculate the checkout membership from the supplied state.</summary>
         public Task<MembershipOffer> CheckoutMembershipAsync(CancellationToken cancellation = default) =>
             RequestMembership("POST", MembershipRoute + "/checkout", cancellation);
 
+        /// <summary>Request the membership.</summary>
         async Task<MembershipOffer> RequestMembership(string method, string route, CancellationToken cancellation)
         {
             if (!IsAuthenticated) throw new InvalidOperationException("Đăng nhập để xem gói thành viên.");
@@ -55,12 +59,14 @@ namespace PickleVerse.Progression
             finally { membershipRequests.Release(); }
         }
 
+        /// <summary>Check the membership session.</summary>
         void CheckMembershipSession(int session)
         {
             if (!this || !IsAuthenticated || session != account.SessionVersion)
                 throw new OperationCanceledException("Phiên đăng nhập đã thay đổi.");
         }
 
+        /// <summary>Advance the membership.</summary>
         void TickMembership()
         {
             if (checkingMembership || !IsAuthenticated || !Application.isFocused) return;
@@ -74,6 +80,7 @@ namespace PickleVerse.Progression
             _ = PollMembership(reconcile);
         }
 
+        /// <summary>Poll the membership.</summary>
         async Task PollMembership(bool reconcile)
         {
             checkingMembership = true;
@@ -87,6 +94,7 @@ namespace PickleVerse.Progression
             finally { checkingMembership = false; }
         }
 
+        /// <summary>Handle application focus changes for the progression runtime and update the next membership check.</summary>
         void OnApplicationFocus(bool focused)
         {
             if (!focused) return;

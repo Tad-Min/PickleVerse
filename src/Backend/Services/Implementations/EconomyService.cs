@@ -16,12 +16,14 @@ namespace Services.Implementations
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<EconomyService> _logger;
 
+        /// <summary>Uses the unit of work to read balances and apply legacy purchases and equipment changes.</summary>
         public EconomyService(IUnitOfWork unitOfWork, ILogger<EconomyService> logger)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;
         }
 
+        /// <summary>Read the player's balances by currency.</summary>
         public async Task<List<CurrencyDto>> GetCurrenciesBalanceAsync(Guid playerId)
         {
             try
@@ -51,6 +53,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Read the shop items and prices needed to render the requested catalog.</summary>
         public async Task<List<CosmeticShopItemDto>> GetShopItemsAsync(Guid playerId, string? type)
         {
             try
@@ -83,6 +86,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Purchase a shop item using the chosen currency after checking its price and the available balance.</summary>
         public async Task<(bool Success, string Message)> BuyCosmeticAsync(Guid playerId, int cosmeticId)
         {
             try
@@ -105,11 +109,11 @@ namespace Services.Implementations
                     throw new BadRequestException("Số dư tiền tệ không đủ để mua vật phẩm này.");
                 }
 
-                // Trừ tiền
+                // Deduct the purchase price from the player balance.
                 playerCurrency.Amount -= cosmetic.Price;
                 await _unitOfWork.Economy.UpdatePlayerCurrencyAsync(playerCurrency);
 
-                // Thêm vào kho đồ
+                // Add the purchased cosmetic to the player inventory.
                 var newPlayerCosmetic = new Playercosmetic
                 {
                     Playerid = playerId,
@@ -133,6 +137,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Read the player's owned cosmetics and equipped item.</summary>
         public async Task<List<PlayerCosmeticDto>> GetMyCosmeticsAsync(Guid playerId)
         {
             try
@@ -155,6 +160,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Equip an owned cosmetic for the player.</summary>
         public async Task<(bool Success, string Message)> EquipCosmeticAsync(Guid playerId, int cosmeticId, bool equip)
         {
             try

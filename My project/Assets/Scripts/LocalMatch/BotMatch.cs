@@ -53,6 +53,7 @@ namespace PickleVerse.LocalMatch
         public bool TouchServing => Phase == MatchPhase.PreServe && Rules != null && Rules.Server == 0;
         public bool TouchShotsEnabled => !Paused && !SettingsOverlay.IsOpen && !SettingsOverlay.Loading && !SceneLoading.IsBlocking &&
             (Phase == MatchPhase.Rally || TouchServing);
+        /// <summary>Commit the touch shot.</summary>
         public void CommitTouchShot(int mask)
         {
             if (!TouchShotsEnabled)
@@ -62,12 +63,18 @@ namespace PickleVerse.LocalMatch
             TickInput(mask);
             TickInput(mask & 24);
         }
+        /// <summary>Return the actor for bot match.</summary>
         public MatchActor Actor(int id) => id == 0 ? human : bot;
 
+        /// <summary>Initialize the local match before its scene starts playing.</summary>
         void Awake()
         {
             InitializeMatch();
         }
+        /// <summary>
+        /// Read the launch settings, apply the match environment, and begin the opening sequence or prepare the
+        /// first serve.
+        /// </summary>
         async void Start()
         {
             try
@@ -84,11 +91,16 @@ namespace PickleVerse.LocalMatch
                 if (!opening || !opening.Play())
                     PreparePoint();
         }
+        /// <summary>Initialize the rules and actors if Play Mode enables the match before its state exists.</summary>
         void OnEnable()
         {
             if (Application.isPlaying && Rules == null)
                 InitializeMatch();
         }
+        /// <summary>
+        /// Reset local match statistics, initialize both actors and their paddles, and prepare the court
+        /// presentation.
+        /// </summary>
         void InitializeMatch()
         {
             StadiumAudience.Restart(gameObject.scene);
@@ -118,6 +130,7 @@ namespace PickleVerse.LocalMatch
                 hud.Bind(this);
             BeginProgressionMatch();
         }
+        /// <summary>Read local controls, handle settings and presentation shortcuts, and advance the match simulation.</summary>
         void Update()
         {
             if (Application.isPlaying && (startingProgression || progressionResult == null))
@@ -177,6 +190,7 @@ namespace PickleVerse.LocalMatch
             }
             UpdateVisuals();
         }
+        /// <summary>Process the selected shot input and cancel or commit it according to the current match phase.</summary>
         public void TickInput(int mask, bool cancel = false)
         {
             bool serve = Phase == MatchPhase.PreServe && Rules.Server == 0;
@@ -194,6 +208,7 @@ namespace PickleVerse.LocalMatch
                 hud?.announcements?.Enqueue("TỔ HỢP KHÔNG HỢP LỆ", input.Feedback, AnnouncementTone.Fault);
             }
         }
+        /// <summary>Accept an actor's requested shot when the local match can execute it.</summary>
         public bool RequestShot(int id, ShotIntent intent)
         {
             bool serving = Phase == MatchPhase.PreServe && id == Rules.Server;
@@ -217,6 +232,7 @@ namespace PickleVerse.LocalMatch
             }
             return began;
         }
+        /// <summary>Advance actors, bot decisions, ball motion, and rally state on the local simulation timestep.</summary>
         public void StepSimulation(float dt, Vector2 humanMovement, bool running)
         {
             if (Paused || Phase == MatchPhase.Intro || Phase == MatchPhase.Cinematic || Phase == MatchPhase.MatchOver)
@@ -363,6 +379,7 @@ namespace PickleVerse.LocalMatch
             else if (Phase == MatchPhase.BetweenGames && !Announcements && phaseTime >= 3.4f)
                 Continue();
         }
+        /// <summary>Test an actor's paddle against the ball, apply the rally rules, and resolve a hit or fault.</summary>
         void TryContact(MatchActor actor, Vector3 previous)
         {
             if (!actor.ContactActive || Rules.ExpectedHitter != actor.playerId || BallPosition.z * actor.end <= .05f)
@@ -395,6 +412,7 @@ namespace PickleVerse.LocalMatch
             if (actor.playerId == 0)
                 ShotFeedback = shot + " • " + (actor.LastContactGrade == HitGrade.Perfect ? "Hoàn hảo" : "Tốt");
         }
+        /// <summary>Choose a shot target for the actor's side of the court and current shot intent.</summary>
         public Vector3 ShotTarget(MatchActor actor, ShotIntent shot)
         {
             float serverX = (Rules.Points[Rules.Server] % 2 == 0 ? 1 : -1) * -Actor(Rules.Server).end;
@@ -409,6 +427,7 @@ namespace PickleVerse.LocalMatch
             }
             return new Vector3(x, Court.BallRadius, -actor.end * depth);
         }
+        /// <summary>Launch the actor.</summary>
         void Launch(MatchActor actor, ShotIntent shot)
         {
             replay?.Event(shot.kind == ShotKind.Serve ? "Serve" : "Hit", actor.playerId + ":" + shot.kind);
@@ -416,6 +435,7 @@ namespace PickleVerse.LocalMatch
             progressStrokes.Launch(actor.playerId, shot.kind == ShotKind.Serve, Rules.Stroke);
             BallVelocity = ShotTrajectory.Launch(shot, BallPosition, target);
         }
+        /// <summary>Project the ball's future path to find a reachable contact point on the selected side.</summary>
         public bool PredictContact(int end, bool requireBounce, out Vector3 point, out float delay, float height = .85f, bool beforeBounce = false)
         {
             Vector3 p = BallPosition, v = BallVelocity;
@@ -447,6 +467,7 @@ namespace PickleVerse.LocalMatch
             delay = 0;
             return false;
         }
+        /// <summary>Check whether an actor's momentum after a volley causes a kitchen fault.</summary>
         void CheckMomentum()
         {
             foreach (var actor in new[] { human, bot })
@@ -465,6 +486,7 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Move the rally into its fault presentation and settlement phase.</summary>
         void BeginFault()
         {
             if (Phase == MatchPhase.Settling)
@@ -487,6 +509,7 @@ namespace PickleVerse.LocalMatch
             Message = FaultText(Rules.LastFault) + " • " + (Rules.FaultPlayer == 0 ? "Bạn" : "Bot") + " phạm lỗi";
             pendingQuickTip = PickleVerse.Progression.QuickCoachingRules.RallyTip(Rules.FaultPlayer == 0, Rules.LastFault.ToString());
         }
+        /// <summary>Commit the rally result and advance the local match toward the next point, game, or match summary.</summary>
         void FinishRally()
         {
             int loser = Rules.FaultPlayer;
@@ -541,6 +564,7 @@ namespace PickleVerse.LocalMatch
         }
         MatchAnnouncements Announcements => hud ? hud.announcements : null;
         bool AnnouncementBusy => Announcements && Announcements.Busy;
+        /// <summary>Prepare both actors and the presentation for a change of court ends.</summary>
         void StageEndChange(bool nextGame)
         {
             if (Phase != MatchPhase.BetweenGames && Phase != MatchPhase.BetweenPoints)
@@ -562,6 +586,7 @@ namespace PickleVerse.LocalMatch
             if (camera && camera.TryGetComponent<MatchCamera>(out var follow))
                 follow.SnapToPlayer();
         }
+        /// <summary>Complete the change of ends and prepare play to resume.</summary>
         void FinishEndChange()
         {
             if (Phase != MatchPhase.BetweenGames && Phase != MatchPhase.BetweenPoints)
@@ -570,6 +595,7 @@ namespace PickleVerse.LocalMatch
             ServeElapsed = phaseTime = 0;
             accumulator = 0;
         }
+        /// <summary>Reset ball and actor state for the next serve.</summary>
         void PreparePoint()
         {
             pendingQuickTip = null;
@@ -601,12 +627,14 @@ namespace PickleVerse.LocalMatch
                 ballTrail.Clear();
             }
         }
+        /// <summary>Swap the local actors' court ends.</summary>
         void SwapEnds()
         {
             human.end *= -1;
             bot.end *= -1;
             replay?.Event("EndChange");
         }
+        /// <summary>Advance from the current between-point or between-game break.</summary>
         public void Continue()
         {
             if (Paused)
@@ -625,6 +653,7 @@ namespace PickleVerse.LocalMatch
                 FinishEndChange();
             }
         }
+        /// <summary>Reset match state and prepare a fresh local match.</summary>
         public async void Restart()
         {
             if (startingProgression || progressionNavigation)
@@ -680,11 +709,13 @@ namespace PickleVerse.LocalMatch
             }
         }
         bool restartIntro, progressionNavigation;
+        /// <summary>Restart the local match with its opening presentation enabled.</summary>
         public void RestartWithIntro()
         {
             restartIntro = true;
             Restart();
         }
+        /// <summary>Pause the normal match presentation while a cinematic is active.</summary>
         public void BeginCinematic()
         {
             Announcements?.Clear();
@@ -696,11 +727,13 @@ namespace PickleVerse.LocalMatch
             TouchMovement = Vector2.zero;
             TouchRun = false;
         }
+        /// <summary>Resume the local presentation after the cinematic ends.</summary>
         public void EndCinematic()
         {
             PreparePoint();
             UpdateVisuals();
         }
+        /// <summary>Toggle the pause.</summary>
         public void TogglePause()
         {
             Paused = !Paused;
@@ -710,6 +743,7 @@ namespace PickleVerse.LocalMatch
             if (Paused)
                 SfxPlayer.StopAll();
         }
+        /// <summary>Apply the selected bot difficulty to the local match.</summary>
         public void SetDifficulty(int level)
         {
             int difficulty = Mathf.Clamp(level, 0, 3);
@@ -719,11 +753,13 @@ namespace PickleVerse.LocalMatch
         public bool IsGameplay => true;
         public bool IsPaused => Paused;
         public bool CanSignOut => false;
+        /// <summary>Set whether the bot match is paused.</summary>
         public void SetPaused(bool paused)
         {
             if (Paused != paused)
                 TogglePause();
         }
+        /// <summary>Handle local match departure and return to the menu.</summary>
         public async void LeaveToMenu()
         {
             if (progressionNavigation)
@@ -750,7 +786,9 @@ namespace PickleVerse.LocalMatch
                 progressionNavigation = false;
             }
         }
+        /// <summary>Complete the settings host callback. Account sign-out is handled outside the bot match.</summary>
         public System.Threading.Tasks.Task SignOutAsync() => System.Threading.Tasks.Task.CompletedTask;
+        /// <summary>Handle application focus changes for the bot match and cancel its pending work.</summary>
         void OnApplicationFocus(bool focus)
         {
             focused = focus;
@@ -758,6 +796,7 @@ namespace PickleVerse.LocalMatch
             TouchShotMask = 0;
             TouchMovement = Vector2.zero;
         }
+        /// <summary>Present the current local match state on the actors, ball, and HUD.</summary>
         void UpdateVisuals()
         {
             bool flying = (Phase == MatchPhase.Rally && Rules.Live || Phase == MatchPhase.PreServe && releasedServe) && BallPosition.y > Court.BallRadius + .02f && BallVelocity.sqrMagnitude > .04f;
@@ -795,15 +834,19 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Serialize current local match scores, rally statistics, and presentation state for a diagnostic snapshot.</summary>
         public string Snapshot() => JsonUtility.ToJson(new MatchSnapshot { phase = Phase.ToString(), score = Rules.Points[0] + "-" + Rules.Points[1], games = Rules.Games[0] + "-" + Rules.Games[1], hits = TotalHits, rallies = TotalRallies, longest = LongestRally, ball = BallPosition, humanClip = human.CurrentClip, botClip = bot.CurrentClip, message = Message });
         [Serializable]
         struct MatchSnapshot { public string phase, score, games, humanClip, botClip, message; public int hits, rallies, longest; public Vector3 ball; }
+        /// <summary>Convert a Unity position to the coordinates used by the court rules.</summary>
         static CourtPoint ToPoint(Vector3 p) => new CourtPoint(p.x, p.y, p.z);
+        /// <summary>Calculate the shortest distance from a point to a line segment.</summary>
         static float DistanceSegment(Vector3 a, Vector3 b, Vector3 p)
         {
             Vector3 d = b - a;
             return Vector3.Distance(p, a + d * Mathf.Clamp01(Vector3.Dot(p - a, d) / Mathf.Max(.000001f, d.sqrMagnitude)));
         }
+        /// <summary>Map a local match fault to its Vietnamese display label.</summary>
         public static string FaultText(Fault fault)
         {
             switch (fault)

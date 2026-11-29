@@ -17,6 +17,7 @@ public static class HomeCharacterSelectionSetup
     static Material glass, tab, selected;
     static readonly Color Gold = new Color(.91f,.80f,.63f), Muted = new Color(.65f,.70f,.80f);
 
+    /// <summary>Set up home character selection in the Unity project.</summary>
     public static object Run()
     {
         if (Application.isPlaying) throw new InvalidOperationException("Stop Play before updating Menu.");
@@ -88,6 +89,7 @@ public static class HomeCharacterSelectionSetup
     }
 
     // Targeted layout update: keep both button instances and their existing callbacks.
+    /// <summary>Return the compact UI for home character selection setup.</summary>
     public static object CompactUI()
     {
         if (Application.isPlaying) throw new InvalidOperationException("Stop Play before updating Menu.");
@@ -104,6 +106,7 @@ public static class HomeCharacterSelectionSetup
         return new { scene=scene.path, size="78 x 94", position="right center", labels=new[]{"NỮ","NAM"} };
     }
 
+    /// <summary>Apply the compact layout.</summary>
     static void ApplyCompactLayout(HomeLobbyPresentation lobby)
     {
         var panel = (RectTransform)lobby.femaleButton.transform.parent;
@@ -124,6 +127,7 @@ public static class HomeCharacterSelectionSetup
         lobby.maleButton.navigation=maleNavigation;
     }
 
+    /// <summary>Place the button.</summary>
     static void PlaceButton(UnityEngine.UI.Button button,float bottom,float top)
     {
         var r=(RectTransform)button.transform;r.anchorMin=new Vector2(0,bottom);r.anchorMax=new Vector2(1,top);
@@ -131,23 +135,27 @@ public static class HomeCharacterSelectionSetup
         button.GetComponentInChildren<TMP_Text>().fontSize=16;
     }
 
+    /// <summary>Return the clip for home character selection setup.</summary>
     static AnimationClip Clip(string gender, string name)
     {
         var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/LocalMatchContent/Clips/" + gender + "/" + name + ".anim");
         if (!clip) throw new InvalidOperationException("Missing animation: " + gender + "/" + name);
         return clip;
     }
+    /// <summary>Wire the button.</summary>
     static void Wire(UnityEngine.UI.Button button, UnityEngine.Events.UnityAction action)
     {
         for (int i = button.onClick.GetPersistentEventCount()-1; i >= 0; i--) UnityEventTools.RemovePersistentListener(button.onClick, i);
         UnityEventTools.AddPersistentListener(button.onClick, action);
     }
+    /// <summary>Return the selection for home character selection setup.</summary>
     static UnityEngine.UI.Image Selection(UnityEngine.UI.Button button)
     {
         var r = Rect("Selected", button.transform, 0,0,1,1);
         var image = Background(r, selected); r.SetAsFirstSibling();
         return image;
     }
+    /// <summary>Create the button for home character selection setup.</summary>
     static UnityEngine.UI.Button Button(string name, Transform parent, string text, float x, float y, float right, float top)
     {
         var r = Rect(name,parent,x,y,right,top); var image = Background(r, tab); image.raycastTarget = true;
@@ -161,6 +169,7 @@ public static class HomeCharacterSelectionSetup
         if (name == "Select Female") label.color = Gold;
         return button;
     }
+    /// <summary>Create the text label for home character selection setup.</summary>
     static TMP_Text Label(string name, Transform parent, string text, float x, float y, float right, float top, float size, Color color, TextAlignmentOptions alignment)
     {
         var r = Rect(name,parent,x,y,right,top); var label = r.GetComponent<TextMeshProUGUI>() ?? r.gameObject.AddComponent<TextMeshProUGUI>();
@@ -168,12 +177,14 @@ public static class HomeCharacterSelectionSetup
         label.alignment = alignment; label.raycastTarget = false; label.textWrappingMode = TextWrappingModes.NoWrap;
         return label;
     }
+    /// <summary>Create the background for home character selection setup.</summary>
     static UnityEngine.UI.Image Background(RectTransform r, Material material)
     {
         var image = r.GetComponent<UnityEngine.UI.Image>() ?? r.gameObject.AddComponent<UnityEngine.UI.Image>();
         image.material = material; image.color = Color.white; image.raycastTarget = false;
         return image;
     }
+    /// <summary>Create the layout RectTransform for home character selection setup.</summary>
     static RectTransform Rect(string name, Transform parent, float x, float y, float right, float top)
     {
         var old = parent.Find(name); var r = old ? (RectTransform)old : new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();

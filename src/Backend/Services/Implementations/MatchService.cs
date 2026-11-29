@@ -18,14 +18,17 @@ namespace Services.Implementations
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        /// <summary>Builds participant match history and applies player reporting rules.</summary>
         public MatchService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
 
+        /// <summary>Return HTTP 410 for the retired endpoint so clients submit through the authenticated match flow.</summary>
         public Task<Guid> FinishMatchAsync(FinishMatchRequest request)
             => throw new Entities.Exceptions.AppException("Dùng API trận đấu đã xác thực để hoàn tất trận.", System.Net.HttpStatusCode.Gone);
 
+        /// <summary>Read the player's completed matches with game wins and available replay links.</summary>
         public async Task<List<MatchItemDto>> GetMyMatchHistoryAsync(Guid playerId, int take = 20)
         {
             var matches = await _unitOfWork.Matches.GetPlayerMatchesAsync(playerId, take);
@@ -53,6 +56,7 @@ namespace Services.Implementations
             return result;
         }
 
+        /// <summary>List the real players eligible to be reported from the caller's completed match.</summary>
         public async Task<List<ReportTargetDto>> ReportTargets(Guid player, Guid id)
         {
             var match = await _unitOfWork.Matches.GetMatchByIdAsync(id);
@@ -62,9 +66,11 @@ namespace Services.Implementations
                 .Select(p => new ReportTargetDto { PlayerId = p.Playerid, PlayerName = p.Player.Playername, Team = p.Team }).ToList();
         }
 
+        /// <summary>Check whether the viewer can report the specified participant.</summary>
         static bool CanReport(Guid viewer, Gamematchplayer seat) => seat.Playerid != viewer && seat.Finalizedat != null
             && !RankedBotAccounts.Contains(seat.Playerid.ToString("N"));
 
+        /// <summary>Read a completed match from the participant's perspective, including its roster and scores.</summary>
         public async Task<MatchDetail> Detail(Guid player, Guid id)
         {
             var match = await _unitOfWork.Game.Match(m => m.Matchid == id && m.Status == Entities.Enums.MatchStatus.Finished
@@ -93,6 +99,7 @@ namespace Services.Implementations
                 wins.teamA, wins.teamB, own.Endreason, games, players);
         }
 
+        /// <summary>Record a report about another eligible participant in a completed match.</summary>
         public async Task<bool> ReportPlayerAsync(Guid reporterId, ReportPlayerRequest request)
         {
             if (request.Reason == null || request.Reason.Trim().Length < 3 || request.Reason.Trim().Length > 254)

@@ -14,14 +14,20 @@ public static class BotMatchVictoryValidation
 {
     static readonly List<object> checks=new List<object>();
     static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+    /// <summary>Check the bot match victory.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Refresh the match HUD explicitly during the Editor validation.</summary>
     static void Hud(BotMatch m){typeof(MatchHud).GetMethod("Update",Hidden).Invoke(m.hud,null);}
+    /// <summary>Return the pose for bot match victory validation.</summary>
     static Quaternion[] Pose(MatchActor actor)=>actor.visual.GetComponentsInChildren<Transform>().Where(t=>t.name.StartsWith("mixamorig:")).Select(t=>t.localRotation).ToArray();
+    /// <summary>Check the changed condition for the bot match victory validation.</summary>
     static bool Changed(Quaternion[] a,Quaternion[] b)=>a.Zip(b,(x,y)=>Quaternion.Angle(x,y)).Any(x=>x>.1f);
+    /// <summary>Reset the bot match victory validation state.</summary>
     static void Reset(BotMatch m,int server)
     {
         typeof(BotMatch).GetField("initialServer",Hidden).SetValue(m,server);m.Restart();m.autoPlayer=true;
     }
+    /// <summary>Finish the m.</summary>
     static void Finish(BotMatch m,int winner,int end)
     {
         Reset(m,winner);
@@ -30,6 +36,7 @@ public static class BotMatchVictoryValidation
         m.Rules.Games[winner]=1;m.Rules.Points[winner]=10;m.Rules.Fail(1-winner,Fault.Out);
         typeof(BotMatch).GetMethod("FinishRally",Hidden).Invoke(m,null);Hud(m);
     }
+    /// <summary>Click the button.</summary>
     static void Click(UnityEngine.UI.Button button)
     {
         Canvas.ForceUpdateCanvases();var canvas=button.GetComponentInParent<Canvas>();var r=(RectTransform)button.transform;
@@ -39,6 +46,7 @@ public static class BotMatchVictoryValidation
         Check(button.name+" receives UI clicks",hits.Count>0&&hits[0].gameObject==button.gameObject);
         ExecuteEvents.Execute(button.gameObject,data,ExecuteEvents.pointerClickHandler);
     }
+    /// <summary>Run the Editor checks for bot match victory.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play BotMatch first.");checks.Clear();

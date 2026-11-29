@@ -16,15 +16,21 @@ public static class HitGradeValidation
 {
     const string Folder="../UnityWork/HitGrades20261019";
     static Task running;
+    /// <summary>Save the hit grade validation state and write the result to disk.</summary>
     static void Save(string name,object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Start the hit grade validation.</summary>
     public static object Start(){running=Run();return new{started=true};}
+    /// <summary>Return the visual start for hit grade validation.</summary>
     public static object VisualStart(){running=Visual();return new{started=true};}
+    /// <summary>Load the hit grade validation and load the target scene asynchronously.</summary>
     static async Task Load(string name)
     {
         var task=SceneManager.LoadSceneAsync(name);while(!task.isDone)await Task.Delay(30);await Task.Delay(250);
     }
+    /// <summary>Wait for the presentation to settle before writing its screenshot.</summary>
     static async Task Picture(string name)
     {await Task.Delay(60);ScreenCapture.CaptureScreenshot(Path.GetFullPath(Folder+"/"+name+".png"));await Task.Delay(150);}
+    /// <summary>Resolve its Unity component references for hit grade validation.</summary>
     static async Task Visual()
     {
         var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="HitVisualQA"+Guid.NewGuid().ToString("N").Substring(0,10);
@@ -59,6 +65,7 @@ public static class HitGradeValidation
             string root=Path.Combine(Application.persistentDataPath,"LocalPlayers");foreach(string suffix in new[]{".json",".json.bak",".lock"}){string file=Path.Combine(root,qa+suffix);if(File.Exists(file))File.Delete(file);}
         }
     }
+    /// <summary>Run the Editor checks for hit grade.</summary>
     static async Task Run()
     {
         Save("runtime",new{status="running"});

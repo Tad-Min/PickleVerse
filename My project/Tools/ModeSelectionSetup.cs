@@ -22,6 +22,7 @@ public static class ModeSelectionSetup
     static TMP_FontAsset font;
     static readonly Color Ink = Hex("0B1823"), Surface = Hex("152B35"), Light = Hex("EFF7F5"), Muted = Hex("A3B9C1"), Lime = Hex("C9F573"), Mint = Hex("73DCC4");
 
+    /// <summary>Build the mode selection.</summary>
     public static object Build()
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play before authoring scenes.");
@@ -66,8 +67,10 @@ public static class ModeSelectionSetup
         return new {scene=ScenePath,modeCards=3,botDifficulties=3,environments=2,menuWired=true};
     }
 
+    /// <summary>Return the repair build lists for mode selection setup.</summary>
     public static string RepairBuildLists() { UpdateBuildLists(); return "Build scene paths and GUIDs updated through BuildProfile.scenes."; }
 
+    /// <summary>Build the modes.</summary>
     static void BuildModes(RectTransform root,ModeSelectionMenu ui,Texture2D day)
     {
         var page=Rect("ModePage",root,new Vector2(.055f,.175f),new Vector2(.945f,.71f));page.gameObject.AddComponent<CanvasGroup>();ui.modePage=page.gameObject;
@@ -88,6 +91,7 @@ public static class ModeSelectionSetup
         Label("Pending",training.transform,"Đang chuẩn bị",new Vector2(.065f,.05f),new Vector2(.94f,.15f),18,Muted,TextAlignmentOptions.Left);
     }
 
+    /// <summary>Create the mode card for mode selection setup.</summary>
     static UnityEngine.UI.Button ModeCard(string name,Transform parent,bool active,string title,string description,string tag)
     {
         var b=Button(name,parent,Vector2.zero,Vector2.one,Surface);b.interactable=active;
@@ -99,6 +103,7 @@ public static class ModeSelectionSetup
         return b;
     }
 
+    /// <summary>Build the bot.</summary>
     static void BuildBot(RectTransform root,ModeSelectionMenu ui,Texture2D day,Texture2D night)
     {
         var page=Rect("BotSetupPage",root,new Vector2(.055f,.16f),new Vector2(.945f,.71f));page.gameObject.AddComponent<CanvasGroup>();ui.botPage=page.gameObject;
@@ -143,6 +148,7 @@ public static class ModeSelectionSetup
         page.gameObject.SetActive(false);
     }
 
+    /// <summary>Create the choice for mode selection setup.</summary>
     static UnityEngine.UI.Button Choice(string name,Transform parent,string label)
     {
         var button=Button(name,parent,Vector2.zero,Vector2.one,Surface);
@@ -150,6 +156,7 @@ public static class ModeSelectionSetup
         return button;
     }
 
+    /// <summary>Update the bot HUD.</summary>
     static void UpdateBotHud()
     {
         var scene=EditorSceneManager.OpenScene(BotPath,OpenSceneMode.Single);
@@ -168,6 +175,7 @@ public static class ModeSelectionSetup
         EditorUtility.SetDirty(hud);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
     }
 
+    /// <summary>Update the build lists.</summary>
     static void UpdateBuildLists()
     {
         var entry=new[]{MenuPath,ScenePath,BotPath};
@@ -179,6 +187,7 @@ public static class ModeSelectionSetup
         EditorUtility.SetDirty(profile);AssetDatabase.SaveAssetIfDirty(profile);
     }
 
+    /// <summary>Verify the menu.</summary>
     static void VerifyMenu()
     {
         var scene=EditorSceneManager.OpenScene(MenuPath,OpenSceneMode.Single);
@@ -186,6 +195,7 @@ public static class ModeSelectionSetup
         if(button.onClick.GetPersistentEventCount()<1 || button.onClick.GetPersistentMethodName(0)!="Play")throw new InvalidOperationException("Home Play listener is missing.");
     }
 
+    /// <summary>Return the preview for mode selection setup.</summary>
     static Texture2D Preview(string name)
     {
         string path=Content+"/Artwork/BotCourt_"+name+".png";
@@ -193,6 +203,7 @@ public static class ModeSelectionSetup
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
+    /// <summary>Create the font.</summary>
     static TMP_FontAsset CreateFont()
     {
         const string path=Content+"/Mode Vietnamese Font.asset";Directory.CreateDirectory(Content);AssetDatabase.Refresh();
@@ -207,6 +218,7 @@ public static class ModeSelectionSetup
         return asset;
     }
 
+    /// <summary>Process court icon and resolve its Unity component references.</summary>
     static void CourtIcon(Transform parent,Vector2 min,Vector2 max,bool multiplayer)
     {
         var art=Block("Illustration",parent,min,max,Hex("10242E"));
@@ -224,21 +236,25 @@ public static class ModeSelectionSetup
         if(!multiplayer)Label("Target",court,"+",new Vector2(.12f,.54f),new Vector2(.32f,.86f),30,Lime,TextAlignmentOptions.Center,FontStyles.Bold);
     }
 
+    /// <summary>Create the mode card badge and its label inside the supplied bounds.</summary>
     static void Badge(string name,Transform parent,string text,Vector2 min,Vector2 max,Color background,Color foreground)
     {
         var badge=Block(name,parent,min,max,background);Label("Label",badge,text,Vector2.zero,Vector2.one,13,foreground,TextAlignmentOptions.Center,FontStyles.Bold);
     }
 
+    /// <summary>Create the layout RectTransform for mode selection setup.</summary>
     static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
     {
         var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;return rect;
     }
 
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,Vector2 min,Vector2 max,Color color)
     {
         var rect=Rect(name,parent,min,max);var image=rect.gameObject.AddComponent<UnityEngine.UI.Image>();image.color=color;image.raycastTarget=false;return rect;
     }
 
+    /// <summary>Return the picture for mode selection setup.</summary>
     static UnityEngine.UI.RawImage Picture(string name,Transform parent,Texture texture,Vector2 min,Vector2 max)
     {
         var frame=Rect(name+"Frame",parent,min,max);frame.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
@@ -246,11 +262,13 @@ public static class ModeSelectionSetup
         var fit=rect.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();fit.aspectMode=UnityEngine.UI.AspectRatioFitter.AspectMode.EnvelopeParent;fit.aspectRatio=(float)texture.width/texture.height;return image;
     }
 
+    /// <summary>Create the text label for mode selection setup.</summary>
     static TMP_Text Label(string name,Transform parent,string value,Vector2 min,Vector2 max,float size,Color color,TextAlignmentOptions alignment,FontStyles style=FontStyles.Normal)
     {
         var rect=Rect(name,parent,min,max);var label=rect.gameObject.AddComponent<TextMeshProUGUI>();label.font=font;label.text=value;label.fontSize=size;label.color=color;label.alignment=alignment;label.fontStyle=style;label.raycastTarget=false;return label;
     }
 
+    /// <summary>Create the button for mode selection setup.</summary>
     static UnityEngine.UI.Button Button(string name,Transform parent,Vector2 min,Vector2 max,Color background)
     {
         var rect=Block(name,parent,min,max,background);rect.GetComponent<UnityEngine.UI.Image>().raycastTarget=true;
@@ -258,5 +276,6 @@ public static class ModeSelectionSetup
         var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.15f,1.15f,1.15f);colors.selectedColor=new Color(1.10f,1.10f,1.10f);colors.pressedColor=new Color(.85f,.92f,.90f);colors.disabledColor=Color.white;colors.fadeDuration=.12f;button.colors=colors;return button;
     }
 
+    /// <summary>Return the hex for mode selection setup.</summary>
     static Color Hex(string value){ColorUtility.TryParseHtmlString("#"+value,out var color);return color;}
 }

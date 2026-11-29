@@ -17,13 +17,18 @@ namespace PickleVerse.EditorTools
     {
         public static string Status { get; private set; }="Chưa triển khai";
         const string Folder="Assets/Settings/Multiplayer/Cloud";
+        /// <summary>Deploy the selected general multiplayer configuration.</summary>
         [MenuItem("PickleVerse/Multiplayer/Deploy Test Configuration")]
         public static async void Deploy() { await DeployAsync(); }
+        /// <summary>Deploy the selected general multiplayer configuration.</summary>
         public static async Task DeployAsync()
         { await DeploySelectedAsync(false); }
+        /// <summary>Deploy the selected multiplayer configuration with ranked matchmaking included.</summary>
         [MenuItem("PickleVerse/Multiplayer/Deploy Ranked 1v1 Test Configuration")]
         public static async void DeployRanked() { await DeployRankedAsync(); }
+        /// <summary>Deploy the selected multiplayer configuration with ranked matchmaking included.</summary>
         public static Task DeployRankedAsync() => DeploySelectedAsync(true);
+        /// <summary>Process deploy selected and refresh the displayed state.</summary>
         static async Task DeploySelectedAsync(bool rankedOnly)
         {
             try
@@ -44,6 +49,7 @@ namespace PickleVerse.EditorTools
             }
             catch(Exception e) { Status="Triển khai test thất bại: "+e.GetBaseException().Message; Debug.LogWarning(Status); }
         }
+        /// <summary>Write the configs.</summary>
         public static void WriteConfigs()
         {
             Directory.CreateDirectory(Folder);
@@ -81,6 +87,7 @@ namespace PickleVerse.EditorTools
             }
             File.WriteAllText(Folder+"/PickleVerseTest.mme",new JObject { ["$schema"]="https://ugs-config-schemas.unity3d.com/v1/matchmaker/matchmaker-environment-config.schema.json",["enabled"]=true,["defaultQueueName"]="PickleVerse-1v1" }.ToString());
         }
+        /// <summary>Create the test environment.</summary>
         static async Task CreateTestEnvironmentAsync(IEnvironmentsApi api)
         {
             // The public editor environment API does not expose creation. Reuse its authenticated generated client.

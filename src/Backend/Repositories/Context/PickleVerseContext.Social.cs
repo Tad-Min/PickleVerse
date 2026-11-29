@@ -5,6 +5,7 @@ namespace Repositories.Context;
 
 public partial class PickleVerseContext
 {
+    /// <summary>Map posts, media, likes, comments, conversations, and messages.</summary>
     static void ConfigureSocial(ModelBuilder modelBuilder)
     {
         var media = modelBuilder.Entity<SocialMedia>().ToTable("socialmedia");

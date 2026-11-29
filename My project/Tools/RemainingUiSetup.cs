@@ -10,6 +10,7 @@ using PickleVerse.Shop;
 
 public static class RemainingUiSetup
 {
+    /// <summary>Set up remaining UI in the Unity project.</summary>
     public static object Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play before authoring");

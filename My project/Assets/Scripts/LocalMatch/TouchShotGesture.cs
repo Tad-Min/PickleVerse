@@ -6,6 +6,7 @@ namespace PickleVerse.LocalMatch
     {
         bool TouchShotsEnabled { get; }
         bool TouchServing { get; }
+        /// <summary>Commit the touch shot.</summary>
         void CommitTouchShot(int mask);
     }
 
@@ -25,6 +26,7 @@ namespace PickleVerse.LocalMatch
             (BaseMask == 1 ? 5 : BaseMask == 2 ? 3 : 6) : BaseMask |
             (Direction == TouchShotDirection.Left ? 16 : Direction == TouchShotDirection.Right ? 8 : 0);
 
+        /// <summary>Begin the pointer.</summary>
         public bool Begin(int pointer, int baseMask)
         {
             if (Active || (baseMask != 1 && baseMask != 2 && baseMask != 4))
@@ -35,6 +37,7 @@ namespace PickleVerse.LocalMatch
             Progress = 0;
             return true;
         }
+        /// <summary>Move the pointer.</summary>
         public void Move(int pointer, Vector2 delta, bool serving = false)
         {
             if (pointer != Pointer || !Active)
@@ -54,6 +57,7 @@ namespace PickleVerse.LocalMatch
             // During a serve an upward flick remains a serve, never an illegal smash.
             Direction = serving && next == TouchShotDirection.Up ? TouchShotDirection.Center : next;
         }
+        /// <summary>Release the pointer.</summary>
         public bool Release(int pointer, out int mask)
         {
             mask = 0;
@@ -63,6 +67,7 @@ namespace PickleVerse.LocalMatch
             Cancel();
             return mask != 0;
         }
+        /// <summary>Cancel the touch shot gesture.</summary>
         public void Cancel()
         {
             Pointer = NoPointer;
@@ -70,6 +75,7 @@ namespace PickleVerse.LocalMatch
             Direction = TouchShotDirection.Center;
             Progress = 0;
         }
+        /// <summary>Return the hint for touch shot gesture.</summary>
         public static string Hint(int mask)
         {
             switch (mask)

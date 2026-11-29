@@ -30,6 +30,7 @@ namespace PickleVerse.FrontEnd
         bool busy, activated;
         string error;
 
+        /// <summary>Show the locked.</summary>
         public static void Show(bool locked = false)
         {
             if (FrontEndModalInput.IsOpen || SceneLoading.IsBlocking || SettingsOverlay.IsOpen) return;
@@ -39,6 +40,7 @@ namespace PickleVerse.FrontEnd
             panel.Build(locked);
         }
 
+        /// <summary>Build the locked.</summary>
         void Build(bool locked)
         {
             runtime = ProgressionRuntime.Instance;
@@ -88,6 +90,7 @@ namespace PickleVerse.FrontEnd
             if (runtime && runtime.IsAuthenticated) _ = Read();
         }
 
+        /// <summary>Create the benefit for membership panel.</summary>
         static TMP_Text Benefit(RectTransform parent, string text, int row)
         {
             float bottom = row / 3f, top = (row + 1) / 3f;
@@ -99,6 +102,7 @@ namespace PickleVerse.FrontEnd
             return label;
         }
 
+        /// <summary>Render the current state of the membership panel and update the interactable.</summary>
         void Render()
         {
             if (!this || !notice || !action) return;
@@ -129,6 +133,7 @@ namespace PickleVerse.FrontEnd
                 pending ? "Hoàn tất tại PayOS rồi quay lại game để cập nhật." : "");
         }
 
+        /// <summary>Read the membership panel.</summary>
         async Task Read()
         {
             busy = true;
@@ -140,6 +145,7 @@ namespace PickleVerse.FrontEnd
             finally { busy = false; Render(); }
         }
 
+        /// <summary>Buy the membership panel.</summary>
         async Task Buy()
         {
             if (busy || !Supported || !runtime || !runtime.IsAuthenticated || runtime.HasMembership) return;
@@ -163,12 +169,14 @@ namespace PickleVerse.FrontEnd
             finally { busy = false; Render(); }
         }
 
+        /// <summary>Update the membership panel once per rendered frame and release its Unity objects.</summary>
         void Update()
         {
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Destroy(gameObject);
             else Fit();
         }
 
+        /// <summary>Fit the membership panel.</summary>
         void Fit()
         {
             if (!safeArea || safeArea.rect.width < 1 || safeArea.rect.height < 1) return;
@@ -176,6 +184,7 @@ namespace PickleVerse.FrontEnd
             if (!Mathf.Approximately(card.localScale.x, scale)) card.localScale = Vector3.one * scale;
         }
 
+        /// <summary>Clean up the membership panel when Unity destroys the component and cancel its pending work.</summary>
         void OnDestroy()
         {
             ProgressionRuntime.MembershipChanged -= Render;

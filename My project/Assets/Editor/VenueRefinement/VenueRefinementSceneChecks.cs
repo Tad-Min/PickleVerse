@@ -13,12 +13,15 @@ using Newtonsoft.Json;
 public static class VenueRefinementSceneChecks
 {
     static readonly string Work=Path.GetFullPath("../BlenderWork/VenueRefinement20261025");
+    /// <summary>Return the original for venue refinement scene checks.</summary>
     static string Original()=>SceneManager.GetActiveScene().path;
+    /// <summary>Restore the venue refinement scene checks state.</summary>
     static void Restore(string path)
     {
         if(string.IsNullOrEmpty(path))EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         else EditorSceneManager.OpenScene(path);
     }
+    /// <summary>Validate the scenes.</summary>
     public static object ValidateScenes()
     {
         if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new Exception("Clean Edit mode required");
@@ -49,6 +52,7 @@ public static class VenueRefinementSceneChecks
         }
         finally{Restore(previous);}
     }
+    /// <summary>Remove the temporary Unity objects immediately for venue refinement scene checks.</summary>
     static void Shot(Camera camera,string name,int width=1280,int height=720,string output=null)
     {
         var target=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32);var old=camera.targetTexture;var active=RenderTexture.active;
@@ -56,6 +60,7 @@ public static class VenueRefinementSceneChecks
         try{camera.targetTexture=target;camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,width,height),0,0);image.Apply();File.WriteAllBytes(output??(Work+"/"+name+".png"),image.EncodeToPNG());}
         finally{camera.targetTexture=old;RenderTexture.active=active;RenderTexture.ReleaseTemporary(target);UnityEngine.Object.DestroyImmediate(image);}
     }
+    /// <summary>Update the selection previews.</summary>
     public static object UpdateSelectionPreviews()
     {
         if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new Exception("Clean Edit mode required");
@@ -81,6 +86,7 @@ public static class VenueRefinementSceneChecks
         }
         finally{Restore(previous);}
     }
+    /// <summary>Return the pictures for venue refinement scene checks.</summary>
     public static object Pictures()
     {
         if(EditorApplication.isPlaying||SceneManager.GetActiveScene().isDirty)throw new Exception("Clean Edit mode required");

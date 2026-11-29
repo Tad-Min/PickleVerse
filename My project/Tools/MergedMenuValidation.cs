@@ -14,11 +14,13 @@ using UnityEngine.SceneManagement;
 public static class MergedMenuValidation
 {
     static readonly List<object> checks = new List<object>();
+    /// <summary>Check the merged menu.</summary>
     static void Check(string name, bool passed)
     {
         checks.Add(new { name, passed });
         if (!passed) throw new InvalidOperationException(name);
     }
+    /// <summary>Click the button.</summary>
     static async Task Click(UnityEngine.UI.Button button, Transform hitTarget = null)
     {
         Canvas.ForceUpdateCanvases();
@@ -37,6 +39,7 @@ public static class MergedMenuValidation
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
         await Task.Delay(100);
     }
+    /// <summary>Run the Editor checks for merged menu.</summary>
     public static async Task<object> Run()
     {
         if (!Application.isPlaying || SceneManager.GetActiveScene().name != "Menu")

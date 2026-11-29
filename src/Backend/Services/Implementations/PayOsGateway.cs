@@ -12,12 +12,14 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Sends payment requests and verifies webhook data through the configured PayOS integration.</summary>
 public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings settings) : IPayOsGateway
 {
     public const string ClientName = "payos-membership";
     static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
     const string PaymentRequests = "v2/payment-requests";
 
+    /// <summary>Create a signed PayOS payment link for the membership order.</summary>
     public async Task<PayOsCheckout> Create(long orderCode, int amount, DateTime expiresAt, CancellationToken cancellation)
     {
         const string description = "PKVTV";
@@ -43,6 +45,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         return new(linkId, url);
     }
 
+    /// <summary>Query PayOS for the current status of a payment order.</summary>
     public async Task<PayOsPayment> Read(long orderCode, CancellationToken cancellation)
     {
         var payment = await Send(HttpMethod.Get, PaymentRequests + "/" + orderCode.ToString(Invariant), null, cancellation);
@@ -55,6 +58,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         return new(orderCode, id, (int)amount, (int)paid, (int)remaining, Text(payment, "status"));
     }
 
+    /// <summary>Verify the PayOS webhook signature before reading the payment notification.</summary>
     public PayOsNotification? VerifyWebhook(JsonElement body)
     {
         RequireEnabled();
@@ -68,6 +72,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         return code > 0 && ValidLinkId(linkId) ? new(code, linkId) : null;
     }
 
+    /// <summary>Send an authenticated PayOS request and validate the provider's response.</summary>
     async Task<JsonElement> Send(HttpMethod method, string path, object? body, CancellationToken cancellation)
     {
         RequireEnabled();
@@ -91,21 +96,28 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         catch (JsonException) { throw InvalidResponse(); }
     }
 
+    /// <summary>Reject requests while PayOS integration is disabled.</summary>
     void RequireEnabled()
     {
         if (!settings.Enabled) throw new AppException("Thanh toán PayOS hiện chưa khả dụng.", HttpStatusCode.ServiceUnavailable);
     }
 
+    /// <summary>Create the service-unavailable error used when PayOS cannot be reached or used.</summary>
     static AppException Unavailable() => new("Chưa kết nối được PayOS. Vui lòng thử lại.", HttpStatusCode.ServiceUnavailable);
+    /// <summary>Create the gateway error for malformed or inconsistent PayOS data.</summary>
     static AppException InvalidResponse() => new("Không xác minh được dữ liệu đơn thanh toán từ PayOS.", HttpStatusCode.BadGateway);
+    /// <summary>Check whether the returned PayOS payment link identifier has the expected format.</summary>
     static bool ValidLinkId(string value) => value.Length is > 0 and <= 64 && value.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
+    /// <summary>Check that the checkout URL points to the expected PayOS HTTPS origin.</summary>
     static bool ValidCheckoutUrl(string value, string linkId) =>
         value.Length <= 512 && Uri.TryCreate(value, UriKind.Absolute, out var url) &&
         url.Scheme == Uri.UriSchemeHttps && url.IdnHost == "pay.payos.vn" && url.IsDefaultPort &&
         url.UserInfo.Length == 0 && url.Fragment.Length == 0 &&
         url.AbsolutePath.TrimEnd('/') == "/web/" + linkId;
 
+    /// <summary>Compute the signature for the canonical PayOS request fields.</summary>
     byte[] Sign(string query) => HMACSHA256.HashData(Encoding.UTF8.GetBytes(settings.ChecksumKey), Encoding.UTF8.GetBytes(query));
+    /// <summary>Compare the supplied PayOS signature against the expected signature.</summary>
     bool Verify(JsonElement data, string hex)
     {
         if (data.ValueKind != JsonValueKind.Object || hex.Length != 64) return false;
@@ -119,6 +131,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         catch (FormatException) { return false; }
     }
 
+    /// <summary>Collect and sort the webhook data fields used to verify its signature.</summary>
     static bool CollectFields(JsonElement obj, string prefix, SortedDictionary<string, string> fields)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -134,6 +147,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         return true;
     }
 
+    /// <summary>Convert a JSON value into the canonical string used for PayOS signing.</summary>
     static string QueryValue(JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Null) return "";
@@ -150,6 +164,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
+    /// <summary>Write nested JSON objects with properties in deterministic order for signature verification.</summary>
     static void WriteSorted(Utf8JsonWriter writer, JsonElement value)
     {
         if (value.ValueKind == JsonValueKind.Array)
@@ -170,13 +185,16 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
         }
         else value.WriteTo(writer);
     }
+    /// <summary>Retrieve a property from the PayOS response object when present.</summary>
     static bool TryProperty(JsonElement value, string name, out JsonElement property)
     {
         property = default;
         return value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out property);
     }
+    /// <summary>Read a string field from PayOS JSON or return the supplied default.</summary>
     static string Text(JsonElement value, string name) =>
         TryProperty(value, name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
+    /// <summary>Read a numeric value from a payable order or payment payload.</summary>
     static long Number(JsonElement value, string name) =>
         TryProperty(value, name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt64(out var number) ? number : -1;
 }

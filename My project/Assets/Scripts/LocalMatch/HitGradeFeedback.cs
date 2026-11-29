@@ -19,6 +19,7 @@ namespace PickleVerse.LocalMatch
         public bool Visible => root && root.activeSelf;
         public string Caption => label ? label.text : "";
 
+        /// <summary>Prepare the hit grade feedback.</summary>
         public void Prepare()
         {
             if (root)
@@ -33,6 +34,7 @@ namespace PickleVerse.LocalMatch
             Clear();
         }
 
+        /// <summary>Build the hit grade feedback and resolve its Unity component references.</summary>
         void Build()
         {
             TMP_FontAsset font = null;
@@ -70,6 +72,7 @@ namespace PickleVerse.LocalMatch
             label.fontSharedMaterial = textMaterial;
             announcements = FindObjectsByType<MatchAnnouncements>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         }
+        /// <summary>Show the grade.</summary>
         public void Show(HitGrade grade)
         {
             if (grade == HitGrade.None)
@@ -86,10 +89,12 @@ namespace PickleVerse.LocalMatch
             label.ForceMeshUpdate();
             Render();
         }
+        /// <summary>Update the hit grade feedback once per rendered frame.</summary>
         void Update()
         {
             Advance(Time.deltaTime);
         }
+        /// <summary>Advance the hit grade feedback state.</summary>
         public void Advance(float dt)
         {
             if (!Visible)
@@ -102,6 +107,7 @@ namespace PickleVerse.LocalMatch
             }
             Render();
         }
+        /// <summary>Render the current state of the hit grade feedback and update the vertex data.</summary>
         void Render()
         {
             // Referee/lesson banners take priority over this short contact cue.
@@ -140,17 +146,20 @@ namespace PickleVerse.LocalMatch
             }
             label.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
         }
+        /// <summary>Clear the hit grade feedback state and update object visibility.</summary>
         public void Clear()
         {
             if (root)
                 root.SetActive(false);
             enabled = false;
         }
+        /// <summary>Deactivate the hit grade feedback when Unity disables the component and update object visibility.</summary>
         void OnDisable()
         {
             if (root)
                 root.SetActive(false);
         }
+        /// <summary>Clean up the hit grade feedback when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (root)

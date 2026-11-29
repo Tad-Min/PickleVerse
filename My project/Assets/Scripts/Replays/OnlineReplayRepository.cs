@@ -12,21 +12,28 @@ namespace PickleVerse.Replays
 {
     public interface IOnlineReplayRepository : IReplayRepository
     {
+        /// <summary>Read the replay metadata.</summary>
         Task<ReplayMetadata> ReadAsync(string player, string match);
+        /// <summary>Save the online replay repository state.</summary>
         Task SaveAsync(ReplayMetadata metadata);
+        /// <summary>Write the chunk.</summary>
         Task WriteChunkAsync(ReplayMetadata metadata, ReplayChunk chunk);
+        /// <summary>Read the chunk.</summary>
         Task<ReplayChunk> ReadChunkAsync(ReplayMetadata metadata, ReplayChunkInfo chunk);
+        /// <summary>Refresh the online replay repository state.</summary>
         Task RefreshAsync();
     }
     /// <summary>Only transient metadata is cached. Recording chunks are uploaded to the authenticated API.</summary>
     public sealed class OnlineReplayRepository : IOnlineReplayRepository
     {
         readonly long? socialPost;
+        /// <summary>Create the online replay repository from the supplied social post.</summary>
         public OnlineReplayRepository(long? socialPost = null) => this.socialPost = socialPost;
         readonly Dictionary<string, ReplayMetadata> headers = new Dictionary<string, ReplayMetadata>();
         (string Match, bool Ready)? latestFinalization;
         int session = -1;
         AccountService Account => AccountRuntime.Ensure().Account;
+        /// <summary>Update the latest finalization for online replay repository.</summary>
         void Guard(string player)
         {
             if (!Account.IsSignedIn || Account.Profile.UserId.ToString("N") != player)
@@ -38,24 +45,30 @@ namespace PickleVerse.Replays
                 session = Account.SessionVersion;
             }
         }
+        /// <summary>Calculate the route from the supplied state.</summary>
         string Route(string match) => socialPost.HasValue ? $"api/Game/social/posts/{socialPost}/replay"
             : "api/Game/replays/" + Guid.Parse(match).ToString("N");
+        /// <summary>Read the replay metadata.</summary>
         public ReplayMetadata Read(string player, string match)
         {
             Guard(player);
             return headers.TryGetValue(match, out var value) ? value : null;
         }
+        /// <summary>Record the finalization.</summary>
         public void RecordFinalization(string player, string match, bool ready)
         {
             Guard(player);
             latestFinalization = (match, ready);
         }
+        /// <summary>Return the finalized availability for online replay repository.</summary>
         public bool? FinalizedAvailability(string player, string match)
         {
             Guard(player);
             return latestFinalization?.Match == match ? latestFinalization.Value.Ready : (bool?)null;
         }
+        /// <summary>Refresh the online replay repository state.</summary>
         public Task RefreshAsync() => RefreshAsync(default);
+        /// <summary>Refresh the online replay repository state.</summary>
         public async Task RefreshAsync(CancellationToken cancellation)
         {
             Guard(Account.Profile?.UserId.ToString("N"));
@@ -67,7 +80,9 @@ namespace PickleVerse.Replays
             foreach (var metadata in list)
                 headers[metadata.matchId] = metadata;
         }
+        /// <summary>Read the replay metadata.</summary>
         public Task<ReplayMetadata> ReadAsync(string player, string match) => ReadAsync(player, match, default);
+        /// <summary>Read the replay metadata.</summary>
         public async Task<ReplayMetadata> ReadAsync(string player, string match, CancellationToken cancellation)
         {
             Guard(player);
@@ -77,6 +92,7 @@ namespace PickleVerse.Replays
             if (requestedSession == Account.SessionVersion) headers[match] = metadata;
             return metadata;
         }
+        /// <summary>Save the online replay repository state.</summary>
         public async Task SaveAsync(ReplayMetadata metadata)
         {
             Guard(metadata.playerId);
@@ -88,6 +104,7 @@ namespace PickleVerse.Replays
             metadata.complete = saved.complete;
         }
         sealed class ChunkData { public string data; }
+        /// <summary>Write the chunk.</summary>
         public async Task WriteChunkAsync(ReplayMetadata metadata, ReplayChunk chunk)
         {
             if (chunk.frames.Count == 0)
@@ -112,6 +129,7 @@ namespace PickleVerse.Replays
             metadata.duration = info.end;
             headers[metadata.matchId] = metadata;
         }
+        /// <summary>Read the chunk.</summary>
         public async Task<ReplayChunk> ReadChunkAsync(ReplayMetadata metadata, ReplayChunkInfo info)
         {
             Guard(Account.Profile?.UserId.ToString("N"));
@@ -130,6 +148,7 @@ namespace PickleVerse.Replays
                 throw new InvalidDataException("Snapshot replay không hợp lệ.");
             return chunk;
         }
+        /// <summary>Retry the command.</summary>
         static async Task<T> Retry<T>(Func<Task<T>> command)
         {
             for (int attempt = 0; ; attempt++)
@@ -145,9 +164,13 @@ namespace PickleVerse.Replays
             }
         }
         // Synchronous file adapters remain available for isolated format tests only.
+        /// <summary>Save the online replay repository state.</summary>
         public void Save(ReplayMetadata metadata) => throw new InvalidOperationException("Await SaveAsync for online replays.");
+        /// <summary>Write the chunk.</summary>
         public void WriteChunk(ReplayMetadata metadata, ReplayChunk chunk) => throw new InvalidOperationException("Await WriteChunkAsync for online replays.");
+        /// <summary>Read the chunk.</summary>
         public ReplayChunk ReadChunk(ReplayMetadata metadata, ReplayChunkInfo info) => throw new InvalidOperationException("Await ReadChunkAsync for online replays.");
+        /// <summary>Recover the and prune.</summary>
         public void RecoverAndPrune(string player, IEnumerable<string> retained)
         {
             Guard(player);

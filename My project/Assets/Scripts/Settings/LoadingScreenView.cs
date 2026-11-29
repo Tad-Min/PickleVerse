@@ -24,6 +24,7 @@ namespace PickleVerse.Settings
         CinematicArtwork currentMotion, nextMotion;
         bool preparingNext;
         float fadeAge = -1;
+        /// <summary>Initialize the loading screen view when Unity loads the component and retain it across scene changes.</summary>
         void Awake()
         {
             if (Application.isPlaying)
@@ -32,6 +33,7 @@ namespace PickleVerse.Settings
                 SceneLoading.Attach(this);
             }
         }
+        /// <summary>Begin the scene.</summary>
         public void Begin(string scene)
         {
             age = changeTime = 0;
@@ -55,12 +57,14 @@ namespace PickleVerse.Settings
             UpdateLayout();
             RenderProgress();
         }
+        /// <summary>Set the progress.</summary>
         public void SetProgress(float value, string message)
         {
             TargetProgress = Mathf.Max(TargetProgress, Mathf.Clamp01(value));
             if (status.text != message)
                 status.text = message;
         }
+        /// <summary>Update the loading screen view once per rendered frame and stop the active operation.</summary>
         void Update()
         {
             age += Time.unscaledDeltaTime;
@@ -97,6 +101,7 @@ namespace PickleVerse.Settings
                     caption.text = pictureCaptions[picture];
             }
         }
+        /// <summary>Keep the loading artwork underneath its foreground controls.</summary>
         void KeepArtworkBehindContent()
         {
             var parent = artwork.rectTransform.parent;
@@ -111,6 +116,7 @@ namespace PickleVerse.Settings
             artwork.rectTransform.SetParent(layer, false);
             nextArtwork.rectTransform.SetParent(layer, false);
         }
+        /// <summary>Play the artwork.</summary>
         void PlayArtwork(RawImage image, CinematicArtwork motion, int index)
         {
             var poster = pictures.Length > index ? pictures[index] : null;
@@ -119,6 +125,7 @@ namespace PickleVerse.Settings
             else image.texture = poster;
             Crop(image);
         }
+        /// <summary>Render the progress.</summary>
         void RenderProgress()
         {
             int number = TargetProgress >= 1 && DisplayedProgress >= .9999f ? 100 : Mathf.Min(99, Mathf.FloorToInt(DisplayedProgress * 100));
@@ -140,6 +147,7 @@ namespace PickleVerse.Settings
                 }
             }
         }
+        /// <summary>Update the layout.</summary>
         void UpdateLayout()
         {
             lastWidth = Screen.width;
@@ -147,6 +155,7 @@ namespace PickleVerse.Settings
             Crop(artwork);
             Crop(nextArtwork);
         }
+        /// <summary>Update the uv rect for loading screen view.</summary>
         static void Crop(RawImage image)
         {
             if (!image || !image.texture)

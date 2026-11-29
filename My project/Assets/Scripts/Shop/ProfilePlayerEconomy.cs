@@ -11,11 +11,13 @@ namespace PickleVerse.Shop
     {
         readonly Func<PlayerProfile> player;
         readonly Action<Action<PlayerProfile>> transaction;
+        /// <summary>Create the profile economy storage from the supplied player, transaction.</summary>
         public ProfileEconomyStorage(Func<PlayerProfile> player, Action<Action<PlayerProfile>> transaction)
         {
             this.player = player;
             this.transaction = transaction;
         }
+        /// <summary>Read the profile economy storage.</summary>
         public string Read()
         {
             var p = player();
@@ -26,6 +28,7 @@ namespace PickleVerse.Shop
             state.elite = p.gems;
             return JsonUtility.ToJson(state);
         }
+        /// <summary>Write the JSON.</summary>
         public void Write(string json)
         {
             var next = JsonUtility.FromJson<PlayerEconomyState>(json);
@@ -36,6 +39,7 @@ namespace PickleVerse.Shop
                 p.shopData = json;
             });
         }
+        /// <summary>Import the legacy.</summary>
         public static bool ImportLegacy(PlayerProfile player, PlayerEconomyState legacy)
         {
             if (legacy == null || !string.IsNullOrEmpty(player.shopData))
@@ -55,6 +59,7 @@ namespace PickleVerse.Shop
         readonly ProgressionRuntime runtime;
         readonly ProfileEconomyStorage storage;
         public event Action<PlayerEconomyState> Changed;
+        /// <summary>Create the profile player economy from the supplied catalog, runtime.</summary>
         public ProfilePlayerEconomy(ShopCatalog catalog, ProgressionRuntime runtime)
         {
             this.catalog = catalog;
@@ -65,6 +70,7 @@ namespace PickleVerse.Shop
             storage = new ProfileEconomyStorage(() => runtime.Player, runtime.UpdateWallet);
             ProgressionRuntime.Changed += ProfileChanged;
         }
+        /// <summary>Import the legacy wallet.</summary>
         void ImportLegacyWallet()
         {
             if (!string.IsNullOrEmpty(runtime.Player.shopData))
@@ -87,16 +93,23 @@ namespace PickleVerse.Shop
                 runtime.UpdateWallet(p => ProfileEconomyStorage.ImportLegacy(p, legacy));
             }
         }
+        /// <summary>Create the local player economy for profile player economy.</summary>
         LocalPlayerEconomy Current() => new LocalPlayerEconomy(catalog, storage);
+        /// <summary>Read the player economy state.</summary>
         public Task<PlayerEconomyState> ReadAsync() => Current().ReadAsync();
+        /// <summary>Return the purchase for profile player economy.</summary>
         public Task<PurchaseResult> PurchaseAsync(string itemId, ShopCurrency currency, string requestId) => Current().PurchaseAsync(itemId, currency, requestId);
+        /// <summary>Equip the paddle.</summary>
         public Task<EquipStatus> EquipPaddleAsync(string itemId) => Current().EquipPaddleAsync(itemId);
+        /// <summary>Grant the match reward.</summary>
         public Task<bool> GrantMatchRewardAsync(string matchId, bool online, bool won) => Current().GrantMatchRewardAsync(matchId, online, won);
+        /// <summary>Publish the latest wallet state when the active player profile changes.</summary>
         void ProfileChanged()
         {
             if (runtime)
                 Changed?.Invoke(Current().ReadAsync().Result);
         }
+        /// <summary>Release the resources owned by the profile player economy.</summary>
         public void Dispose()
         {
             ProgressionRuntime.Changed -= ProfileChanged;

@@ -15,11 +15,14 @@ namespace PickleVerse.Settings
             || Preview
 #endif
             ;
+        /// <summary>Scale the ceiling.</summary>
         public static float ScaleCeiling(int width, int height)
         {
             return Mathf.Min(1, 1280f / Mathf.Max(1, Mathf.Max(width, height)), 720f / Mathf.Max(1, Mathf.Min(width, height)));
         }
+        /// <summary>Calculate the frame rate from the supplied state.</summary>
         public static int FrameRate(int requested) => Enabled ? Mathf.Min(60, requested) : requested;
+        /// <summary>Configure the p.</summary>
         public static void Configure(UniversalRenderPipelineAsset p)
         {
             // 2x MSAA resolves on-tile on mobile GPUs; it keeps court lines, fences and the net crisp and
@@ -35,6 +38,7 @@ namespace PickleVerse.Settings
             // Keep the authored white stadium illumination; only extra shadow passes are removed.
             p.maxAdditionalLightsCount = Mathf.Min(p.maxAdditionalLightsCount, 4);
         }
+        /// <summary>Set the shadow features.</summary>
         internal static void SetShadowFeatures(UniversalRenderPipelineAsset p, bool soft, bool additional)
         {
             if (p.supportsSoftShadows == soft && p.supportsAdditionalLightShadows == additional)
@@ -58,6 +62,7 @@ namespace PickleVerse.Settings
         int originalFps, originalVsync, originalMaximumLOD;
         float originalVolume;
 
+        /// <summary>Reset the settings runtime static state at the start of a new play session and update the instance.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -70,6 +75,7 @@ namespace PickleVerse.Settings
             GameSettings.Reload();
             EffectsVolume = GameSettings.Current.effects;
         }
+        /// <summary>Attach the required component for settings runtime.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
         {
@@ -81,6 +87,7 @@ namespace PickleVerse.Settings
             DontDestroyOnLoad(go);
 #endif
         }
+        /// <summary>Initialize the settings runtime when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (instance && instance != this)
@@ -103,6 +110,7 @@ namespace PickleVerse.Settings
             }
             Apply(GameSettings.Current);
         }
+        /// <summary>Apply the data.</summary>
         public static void Apply(SettingsData data)
         {
             AudioListener.volume = data.master;
@@ -112,6 +120,7 @@ namespace PickleVerse.Settings
             ApplyGraphics(data);
             DesktopWindow.Apply(data);
         }
+        /// <summary>Apply the frame rate.</summary>
         public static void ApplyFrameRate(SettingsData data)
         {
             if (backgroundThrottle)
@@ -124,6 +133,7 @@ namespace PickleVerse.Settings
             Application.targetFrameRate = MobileRenderPolicy.FrameRate(data.fps);
             QualitySettings.vSyncCount = data.vsync && !Application.isMobilePlatform ? 1 : 0;
         }
+        /// <summary>Set the background throttle flag.</summary>
         public static void SetBackgroundThrottle(bool minimized)
         {
             if (backgroundThrottle == minimized)
@@ -131,6 +141,7 @@ namespace PickleVerse.Settings
             backgroundThrottle = minimized;
             ApplyFrameRate(GameSettings.Current);
         }
+        /// <summary>Apply the graphics.</summary>
         static void ApplyGraphics(SettingsData data)
         {
             if (!instance || !instance.runtimePipeline)
@@ -167,6 +178,7 @@ namespace PickleVerse.Settings
                 }
             }
         }
+        /// <summary>Set the presentation scale.</summary>
         public static void SetPresentationScale(Object owner, float scale, int msaaCeiling = 0)
         {
             if (!owner)
@@ -176,6 +188,7 @@ namespace PickleVerse.Settings
             presentationMsaa = msaaCeiling;
             ApplyGraphics(GameSettings.Current);
         }
+        /// <summary>Release the presentation scale.</summary>
         public static void ReleasePresentationScale(Object owner)
         {
             if (presentationOwner != owner)
@@ -184,6 +197,7 @@ namespace PickleVerse.Settings
             presentationMsaa = 0;
             ApplyGraphics(GameSettings.Current);
         }
+        /// <summary>Clean up the settings runtime when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (instance != this)

@@ -79,6 +79,7 @@ namespace PickleVerse.FrontEnd
         [Serializable] sealed class Friend { public Guid id; public string name, relationship; }
         [Serializable] sealed class Playback { public string path; }
 
+        /// <summary>Bind the source.</summary>
         public void Bind(OfflineSocialMenu source)
         {
             friends = source;
@@ -87,6 +88,7 @@ namespace PickleVerse.FrontEnd
             Account.Changed += AccountChanged;
         }
 
+        /// <summary>Update the social lobby menu once per rendered frame and stop the live.</summary>
         void Update()
         {
             if (!friends) return;
@@ -106,6 +108,7 @@ namespace PickleVerse.FrontEnd
             if (opened) PickleVerse.Multiplayer.MatchPresentationUi.SafeArea((RectTransform)safe.transform);
         }
 
+        /// <summary>Stop the live.</summary>
         void StopLive()
         {
             if (live == null) return;
@@ -115,6 +118,7 @@ namespace PickleVerse.FrontEnd
             live = null;
             whispersReceived.Clear();
         }
+        /// <summary>Handle the account changed event and stop the live.</summary>
         void AccountChanged()
         {
             if (liveSession != Account.SessionVersion || !Account.IsSignedIn || Account.IsRestricted)
@@ -123,6 +127,7 @@ namespace PickleVerse.FrontEnd
                 Close();
             }
         }
+        /// <summary>Clean up the social lobby menu when Unity destroys the component and cancel its pending work.</summary>
         void OnDestroy()
         {
             if (AccountRuntime.Instance) Account.Changed -= AccountChanged;
@@ -133,12 +138,14 @@ namespace PickleVerse.FrontEnd
             FrontEndModalInput.Release(this);
             if (root) Destroy(root.gameObject);
         }
+        /// <summary>Deactivate the social lobby menu when Unity disables the component and stop the live.</summary>
         void OnDisable()
         {
             StopLive();
             Close();
         }
 
+        /// <summary>Handle the live message callback and refresh the direct.</summary>
         void OnLiveMessage(string method, JArray args)
         {
             if (args == null || args.Count != 1) return;
@@ -162,11 +169,13 @@ namespace PickleVerse.FrontEnd
             else if (view == ScreenView.Whispers) OpenWhispers();
             else feedback.text = "Thì thầm mới từ " + message.sender;
         }
+        /// <summary>Add the whisper.</summary>
         void AddWhisper(Whisper message)
         {
             if (whispersReceived.Count == 50) whispersReceived.RemoveAt(0);
             whispersReceived.Add(message);
         }
+        /// <summary>Refresh the direct.</summary>
         void RefreshDirect()
         {
             if (!opened) return;
@@ -174,6 +183,7 @@ namespace PickleVerse.FrontEnd
             else if (view == ScreenView.Direct && !whispers) _ = LoadMessages(reset: true);
         }
 
+        /// <summary>Build the social lobby menu and resolve its Unity component references.</summary>
         void Build()
         {
             root = ui.Panel("LobbySocial", friends.modal.parent, new Color(0,0,0,.83f));
@@ -207,6 +217,7 @@ namespace PickleVerse.FrontEnd
             editor = ui.Rect("Composer", window, new Vector2(.035f,.083f), new Vector2(.965f,.18f));
         }
 
+        /// <summary>Open the screen.</summary>
         bool Open(ScreenView screen, string title)
         {
             if (!Account.IsSignedIn) return false;
@@ -244,6 +255,7 @@ namespace PickleVerse.FrontEnd
             }
             return true;
         }
+        /// <summary>Close the social lobby menu and cancel its pending work.</summary>
         void Close()
         {
             if (!opened) return;
@@ -254,6 +266,7 @@ namespace PickleVerse.FrontEnd
             if (home) home.interactable = originalHome;
             FrontEndModalInput.Release(this);
         }
+        /// <summary>Clear the social lobby menu state.</summary>
         static void Clear(Transform container)
         {
             for (int i = container.childCount - 1; i >= 0; i--)
@@ -264,6 +277,7 @@ namespace PickleVerse.FrontEnd
                 Destroy(child.gameObject);
             }
         }
+        /// <summary>Create the text label for social lobby menu.</summary>
         TMP_Text Label(string name, Transform parent, string value, int size, Color color,
             float left, float bottom, float right, float top)
         {
@@ -271,26 +285,35 @@ namespace PickleVerse.FrontEnd
             label.richText = false;
             return label;
         }
+        /// <summary>Create the action for social lobby menu.</summary>
         Button Action(string name, Transform parent, string text, UnityEngine.Events.UnityAction action,
             float left, float bottom, float right, float top, bool primary = false)
             => ui.MakeButton(name, parent, text, action, new Vector2(left,bottom), new Vector2(right,top),
                 primary ? Mint : Card, primary ? Ink : White, 18);
+        /// <summary>Return the row for social lobby menu.</summary>
         RectTransform Row(string name, float height) => ui.AddListPanel(name, rows, Card, height);
+        /// <summary>Add an informational row to the social view.</summary>
         void Info(string text) => Label("Info", Row("InfoRow", 50), text, 19, Muted, .02f,0,.98f,1);
+        /// <summary>Add a pagination button that hides its row after requesting the next page.</summary>
         void More(UnityEngine.Events.UnityAction load)
         {
             var row = Row("MoreRow", 55);
             Action("More", row, "Xem thêm", () => { row.gameObject.SetActive(false); Destroy(row.gameObject); load(); }, 0,0,1,1);
         }
+        /// <summary>Update the vertical normalized position for social lobby menu.</summary>
         void Top()
         {
             LayoutRebuilder.ForceRebuildLayoutImmediate(rows);
             scroll.verticalNormalizedPosition = 1;
         }
+        /// <summary>Calculate the cursor from the supplied state.</summary>
         static string Cursor(long? before) => before.HasValue ? "?before=" + before.Value.ToString(CultureInfo.InvariantCulture) : "";
+        /// <summary>Read the path.</summary>
         Task<T> Get<T>(string path, CancellationToken token) => Account.SendAuthorizedAsync<T>("GET", Base + path, cancellation: token);
+        /// <summary>Send the method.</summary>
         Task<T> Send<T>(string method, string path, object body, CancellationToken token)
             => Account.SendAuthorizedAsync<T>(method, Base + path, body, token);
+        /// <summary>Run the action.</summary>
         async Task Run(Func<CancellationToken, Task> action)
         {
             if (submitting) return;

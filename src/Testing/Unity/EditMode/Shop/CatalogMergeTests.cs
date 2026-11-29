@@ -8,6 +8,7 @@ namespace PickleVerse.Tests
 {
     public sealed class CatalogMergeTests
     {
+        /// <summary>Return the catalog for catalog merge test fixture.</summary>
         static ShopCatalog Catalog()
         {
             var catalog = ScriptableObject.CreateInstance<ShopCatalog>();
@@ -17,6 +18,7 @@ namespace PickleVerse.Tests
 
         // An administrator adds "paddle.new" in the CMS, or the server sells a skin of a newer build: every other
         // player must still load the profile and the shop.
+        /// <summary>Verify that items without a model in this build are skipped.</summary>
         [Test]
         public void ItemsWithoutAModelInThisBuildAreSkipped()
         {
@@ -32,6 +34,7 @@ namespace PickleVerse.Tests
             Assert.That(catalog.paddles[0].elitePrice, Is.EqualTo(800));
         }
 
+        /// <summary>Verify that items the server does not sell are hidden.</summary>
         [Test]
         public void ItemsTheServerDoesNotSellAreHidden()
         {
@@ -41,6 +44,7 @@ namespace PickleVerse.Tests
         }
 
         // The game ships a skin before it is sold; an admin publishes it while players are online.
+        /// <summary>Verify behavior for a skin published later appears without restarting the game in the catalog merge.</summary>
         [Test]
         public void ASkinPublishedLaterAppearsWithoutRestartingTheGame()
         {

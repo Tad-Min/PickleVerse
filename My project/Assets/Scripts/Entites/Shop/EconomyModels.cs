@@ -15,7 +15,9 @@ namespace PickleVerse.Shop
         public string equippedPaddle = EconomyIds.DefaultPaddleId;
         public List<string> owned = new List<string>(), rewardedMatches = new List<string>();
         public List<PurchaseRecord> purchases = new List<PurchaseRecord>();
+        /// <summary>Return the balance for player economy state.</summary>
         public long Balance(ShopCurrency currency) => currency == ShopCurrency.Tokenpad ? tokenpad : elite;
+        /// <summary>Check the owns condition for the item ID.</summary>
         public bool Owns(string itemId) => itemId == EconomyIds.DefaultPaddleId || owned.Contains(itemId);
     }
     public enum PurchaseStatus { Success, AlreadyOwned, InsufficientFunds, NotAllowed, InvalidItem, InvalidRequest }

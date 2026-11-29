@@ -15,10 +15,12 @@ namespace PickleVerse.LocalMatch
         readonly List<Saved> saved = new List<Saved>();
         readonly IMatchTouchShotReceiver receiver;
         int lesson = -1;
+        /// <summary>Create the mobile touch HUD from the supplied receiver.</summary>
         public MobileTouchHud(IMatchTouchShotReceiver receiver)
         {
             this.receiver = receiver;
         }
+        /// <summary>Update the offset min for mobile touch HUD.</summary>
         void Remember(RectTransform rect)
         {
             if (!rect)
@@ -28,6 +30,7 @@ namespace PickleVerse.LocalMatch
                     return;
             saved.Add(new Saved { rect = rect, min = rect.anchorMin, max = rect.anchorMax, offsetMin = rect.offsetMin, offsetMax = rect.offsetMax, visible = rect.gameObject.activeSelf });
         }
+        /// <summary>Place the r.</summary>
         void Place(RectTransform r, float left, float bottom, float right, float top)
         {
             if (!r)
@@ -37,6 +40,7 @@ namespace PickleVerse.LocalMatch
             r.anchorMax = new Vector2(right, top);
             r.offsetMin = r.offsetMax = Vector2.zero;
         }
+        /// <summary>Hide the r.</summary>
         void Hide(RectTransform r)
         {
             if (r)
@@ -45,11 +49,13 @@ namespace PickleVerse.LocalMatch
                 r.gameObject.SetActive(false);
             }
         }
+        /// <summary>Place the side cue opposite the dominant touch controls.</summary>
         void SideCue(RectTransform r, float bottom, float top)
         {
             bool left = PickleVerse.Settings.GameSettings.Current.leftHanded;
             Place(r, left ? .77f : .025f, bottom, left ? .975f : .23f, top);
         }
+        /// <summary>Apply the mobile touch HUD.</summary>
         public void Apply()
         {
             if (receiver is TrainingDirector training)
@@ -77,11 +83,13 @@ namespace PickleVerse.LocalMatch
                 else SideCue((RectTransform)hud.keyPanel.transform, .48f, .69f);
             }
         }
+        /// <summary>Poll the mobile touch HUD.</summary>
         public void Poll()
         {
             if (receiver is TutorialDirector t && t.LessonIndex != lesson)
                 Apply();
         }
+        /// <summary>Restore the mobile touch HUD state and update object visibility.</summary>
         public void Restore()
         {
             foreach (var s in saved)

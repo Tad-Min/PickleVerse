@@ -20,8 +20,11 @@ public static class LobbyUiValidation
     const string Root="../UnityWork/LobbyRefresh20261016/",Qa="LobbyUiQA20261016";
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.FlattenHierarchy;
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the lobby UI.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Save the lobby UI validation state and write the result to disk.</summary>
     static void Save(string name,object result){File.WriteAllText(Root+name+".json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));}
+    /// <summary>Prepare the lobby UI validation and write the result to disk.</summary>
     public static object Prepare()
     {
         if(!Application.isPlaying)throw new Exception("Play Menu.");
@@ -29,6 +32,7 @@ public static class LobbyUiValidation
         if(r.Player.id!=Qa){File.WriteAllText(Root+"original-profile.txt",r.Player.id);r.SwitchPlayer(Qa,"Người chơi");}
         return new{qa=r.Player.id==Qa};
     }
+    /// <summary>Click the button.</summary>
     static async Task Click(Button button)
     {
         Canvas.ForceUpdateCanvases();
@@ -39,6 +43,7 @@ public static class LobbyUiValidation
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,data,ExecuteEvents.pointerClickHandler);
         await Task.Delay(90);
     }
+    /// <summary>Wait for the scene.</summary>
     static async Task WaitScene(string scene)
     {
         var until=DateTime.UtcNow.AddSeconds(15);
@@ -46,8 +51,10 @@ public static class LobbyUiValidation
         {if(DateTime.UtcNow>until)throw new TimeoutException(scene);await Task.Delay(50);}
         await Task.Delay(150);
     }
+    /// <summary>Capture the lobby UI and save the result.</summary>
     static async Task Capture(string name)
     {ScreenCapture.CaptureScreenshot(Path.GetFullPath(Root+name+".png"));await Task.Delay(180);}
+    /// <summary>Obtain the flow through clear.</summary>
     public static async Task<object> Flow()
     {
         checks.Clear();var shell=UnityEngine.Object.FindAnyObjectByType<HomeMenuShell>();var ui=shell.GetComponent<PlayerProgressionMenu>();var social=shell.social;
@@ -85,12 +92,15 @@ public static class LobbyUiValidation
         }
         finally{Save("flow",checks);ui.Close();social.Close();}
     }
+    /// <summary>Check the inside condition for the child.</summary>
     static bool Inside(RectTransform child,RectTransform parent)
     {
         var corners=new Vector3[4];child.GetWorldCorners(corners);var rect=parent.rect;
         return corners.All(c=>{var p=parent.InverseTransformPoint(c);return p.x>=rect.xMin-.5f&&p.x<=rect.xMax+.5f&&p.y>=rect.yMin-.5f&&p.y<=rect.yMax+.5f;});
     }
+    /// <summary>Return the screen rect for lobby UI validation.</summary>
     static Rect ScreenRect(RectTransform r){var c=new Vector3[4];r.GetWorldCorners(c);return Rect.MinMaxRect(c.Min(v=>v.x),c.Min(v=>v.y),c.Max(v=>v.x),c.Max(v=>v.y));}
+    /// <summary>Obtain the layout through clear.</summary>
     public static async Task<object> Layout()
     {
         checks.Clear();var shell=UnityEngine.Object.FindAnyObjectByType<HomeMenuShell>();var social=shell.social;
@@ -148,6 +158,7 @@ public static class LobbyUiValidation
             shell.editorPreviewDpi=0;view.Repaint();if(touch!=null)InputSystem.RemoveDevice(touch);Save("layout",checks);
         }
     }
+    /// <summary>Return the budget for lobby UI validation.</summary>
     public static object Budget()
     {
         var shell=UnityEngine.Object.FindAnyObjectByType<HomeMenuShell>();var actions=new List<Action>();
@@ -160,6 +171,7 @@ public static class LobbyUiValidation
         var texture=shell.theme.panel.texture;var result=new{iterations=10000,components=actions.Count,milliseconds=timer.Elapsed.TotalMilliseconds,managedBytes=bytes,textureBytes=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(texture),textureWidth=texture.width,textureHeight=texture.height,format=texture.format.ToString(),renderTextureComponents=shell.GetComponentsInChildren<UnityEngine.UI.RawImage>(true).Length};
         Save("budget",result);return result;
     }
+    /// <summary>Obtain the contact pose through find any object by type.</summary>
     public static async Task<object> ContactPose()
     {
         var shell=UnityEngine.Object.FindAnyObjectByType<HomeMenuShell>();bool prior=shell.enabled;
@@ -167,6 +179,7 @@ public static class LobbyUiValidation
         try{shell.Play();shell.AdvancePlay(.17f);await Capture("play-contact-pose");return new{paddleX=shell.paddle.anchoredPosition.x,ballX=shell.ball.anchoredPosition.x,flash=shell.flash.color.a};}
         finally{typeof(HomeMenuShell).GetMethod("ResetPlay",Flags).Invoke(shell,null);shell.enabled=prior;}
     }
+    /// <summary>Restore the lobby UI validation state.</summary>
     public static async Task<object> Restore()
     {
         if(SceneManager.GetActiveScene().name!="Menu"){LobbyNavigation.ReturnToLobby();await WaitScene("Menu");}

@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 using PickleVerse.Settings;
 public static class AnimeUiIdleBudget
 {
+ /// <summary>Run the anime UI idle budget and save the result.</summary>
  public static async Task<object> Run()
  {
   if(!Application.isPlaying)throw new Exception("Play first");SceneManager.LoadScene("ModeSelection");await Task.Delay(700);

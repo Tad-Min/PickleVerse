@@ -12,6 +12,7 @@ namespace PickleVerse.Settings
         readonly List<RectTransform> active = new List<RectTransform>();
         public int CreatedCount { get; private set; }
         public int ActiveCount => active.Count;
+        /// <summary>Release the all.</summary>
         public void ReleaseAll()
         {
             foreach (var row in active)
@@ -23,6 +24,7 @@ namespace PickleVerse.Settings
             active.Clear();
             cursors.Clear();
         }
+        /// <summary>Create the take for UI row pool.</summary>
         public RectTransform Take(string shape, string name, float height)
         {
             if (!shapes.TryGetValue(shape, out var list))

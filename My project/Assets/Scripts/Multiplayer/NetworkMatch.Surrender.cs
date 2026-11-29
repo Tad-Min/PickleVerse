@@ -29,16 +29,19 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Request a surrender vote when the local participant may surrender.</summary>
         public void AskToSurrender()
         {
             if (CanSurrender)
                 Send(SurrenderAsk);
         }
+        /// <summary>Agree the to surrender.</summary>
         public void AgreeToSurrender()
         {
             if (CanSurrender)
                 Send(SurrenderAgree);
         }
+        /// <summary>Decline the to surrender.</summary>
         public void RefuseToSurrender()
         {
             if (CanSurrender)
@@ -61,6 +64,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Send the to player.</summary>
         void SendToPlayer(string id, string kind, params object[] values)
         {
             foreach (var entry in MultiplayerApp.Instance.ClientIdentities)
@@ -68,6 +72,7 @@ namespace PickleVerse.Multiplayer
                     PhotonSession.Find(Runner).Send(PlayerRef.FromEncoded((int)entry.Key), Object, kind, values);
         }
 
+        /// <summary>Map the sending peer to an active participant and pass its surrender request to the vote state.</summary>
         void SurrenderFrom(PlayerRef source, string kind)
         {
             if (!Started || Finished || !MultiplayerApp.Instance.ClientIdentities.TryGetValue((ulong)source.RawEncoded, out var id))
@@ -80,6 +85,7 @@ namespace PickleVerse.Multiplayer
                 Desk.Refuse(id);
         }
 
+        /// <summary>Process surrender team and update the surrendered.</summary>
         void SurrenderTeam(int team, string[] ids)
         {
             if (Finished)
@@ -94,6 +100,7 @@ namespace PickleVerse.Multiplayer
             Finish();
         }
 
+        /// <summary>Receive the surrender.</summary>
         void ReceiveSurrender(string kind, JArray a)
         {
             if (a.Count != 3)

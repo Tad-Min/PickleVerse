@@ -19,12 +19,17 @@ namespace PickleVerse.ArtDirection
         /// <summary>Emission multiplier for a night weight (pure, unit-tested).</summary>
         public static float Multiplier(float dayValue, float nightValue, float nightWeight) => Mathf.Lerp(dayValue, nightValue, Mathf.Clamp01(nightWeight));
 
+        /// <summary>
+        /// Initialize the atmosphere night response when Unity loads the component and resolve its Unity
+        /// component references.
+        /// </summary>
         void Awake()
         {
             system = GetComponent<ParticleSystem>();
             baseRate = system.emission.rateOverTimeMultiplier;
         }
 
+        /// <summary>Update the atmosphere night response once per rendered frame and update the next check.</summary>
         void Update()
         {
             if (Time.unscaledTime < nextCheck)

@@ -85,6 +85,7 @@ namespace PickleVerse.ArtDirection
             return new Vector2(start * scale, end * scale);
         }
 
+        /// <summary>Apply the focus.</summary>
         void ApplyFocus(float amount)
         {
             focus = amount;
@@ -97,6 +98,7 @@ namespace PickleVerse.ArtDirection
 
         // Depth of field runs in its own volume: its mode cannot blend, so it is faded through its distances. Both volumes use
         // runtime copies; the project's Look_Cinematic asset is never written.
+        /// <summary>Set the up focus.</summary>
         void SetUpFocus()
         {
             if (!cinematicVolume.sharedProfile || !cinematicVolume.profile.TryGet<DepthOfField>(out var authored)) return;
@@ -110,6 +112,7 @@ namespace PickleVerse.ArtDirection
             ApplyFocus(0);
         }
 
+        /// <summary>Start the art direction runtime and retain it across scene changes.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -124,6 +127,7 @@ namespace PickleVerse.ArtDirection
 #endif
         }
 
+        /// <summary>Initialize the art direction runtime when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (Instance && Instance != this) { Destroy(this); return; }
@@ -150,8 +154,10 @@ namespace PickleVerse.ArtDirection
             Refresh(true);
         }
 
+        /// <summary>Handle the active scene changed callback and refresh the displayed state.</summary>
         void OnActiveSceneChanged(Scene previous, Scene next) => Refresh(true);
 
+        /// <summary>Create the volume.</summary>
         Volume CreateVolume(string name, float priority)
         {
             var go = new GameObject(name);
@@ -163,6 +169,7 @@ namespace PickleVerse.ArtDirection
             return volume;
         }
 
+        /// <summary>Refresh the art direction runtime state.</summary>
         void Refresh(bool force)
         {
             var scene = LookScene(SceneManager.GetActiveScene().name, heldScene);
@@ -204,6 +211,7 @@ namespace PickleVerse.ArtDirection
                 Shader.SetGlobalFloat(LookOnId, 0);
         }
 
+        /// <summary>Spawn the atmosphere.</summary>
         void SpawnAtmosphere(GameObject prefab)
         {
             if (atmosphere && atmosphere.scene == SceneManager.GetActiveScene() && atmosphere.name == (prefab ? prefab.name : null))
@@ -218,6 +226,7 @@ namespace PickleVerse.ArtDirection
             SceneManager.MoveGameObjectToScene(atmosphere, SceneManager.GetActiveScene());
         }
 
+        /// <summary>Set the ssao flag.</summary>
         void SetSsao(bool on)
         {
             foreach (var pair in ssaoOriginal)
@@ -225,6 +234,7 @@ namespace PickleVerse.ArtDirection
                     pair.Key.SetActive(on && pair.Value);
         }
 
+        /// <summary>Handle the begin camera callback and update the render post processing.</summary>
         void OnBeginCamera(ScriptableRenderContext context, Camera camera)
         {
             if (Current == null || camera.cameraType != CameraType.Game || camera.targetTexture)
@@ -241,6 +251,7 @@ namespace PickleVerse.ArtDirection
             data.antialiasingQuality = AntialiasingQuality.Medium;
         }
 
+        /// <summary>Update the art direction runtime after the frame's regular updates and refresh the displayed state.</summary>
         void LateUpdate()
         {
             Refresh(false);
@@ -256,6 +267,7 @@ namespace PickleVerse.ArtDirection
                 ApplyFocus(Mathf.MoveTowards(focus, focusTarget, dt / FocusSeconds));
         }
 
+        /// <summary>Clean up the art direction runtime when Unity destroys the component and update object visibility.</summary>
         void OnDestroy()
         {
             if (Instance != this)

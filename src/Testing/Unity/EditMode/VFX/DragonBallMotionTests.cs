@@ -11,6 +11,7 @@ namespace PickleVerse.Tests.VFX
         DragonBallMotion motion;
         MeshRenderer body;
 
+        /// <summary>Prepare the scene objects and state for the dragon ball motion test fixture.</summary>
         [SetUp]
         public void SetUp()
         {
@@ -24,9 +25,11 @@ namespace PickleVerse.Tests.VFX
             motion.renderers = new Renderer[] { body };
         }
 
+        /// <summary>Release the scene objects and state created by the dragon ball motion test fixture.</summary>
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(ball);
 
+        /// <summary>Advance the from.</summary>
         void Fly(float from, float to, float step = .1f)
         {
             for (float z = from; z <= to + 1e-4f; z += step)
@@ -36,6 +39,7 @@ namespace PickleVerse.Tests.VFX
             }
         }
 
+        /// <summary>Verify behavior for the dragon weaves on a sine wave in the dragon ball motion.</summary>
         [Test]
         public void TheDragonWeavesOnASineWave()
         {
@@ -45,6 +49,7 @@ namespace PickleVerse.Tests.VFX
                 Assert.That(DragonBallMotion.WaveOffset(flown - x, flown, a, wavelength, ramp), Is.EqualTo(a * Mathf.Sin(2 * Mathf.PI * x / wavelength)).Within(1e-4f), "x=" + x);
         }
 
+        /// <summary>Verify that the wave starts on the paddle and ends on the ball.</summary>
         [Test]
         public void TheWaveStartsOnThePaddleAndEndsOnTheBall()
         {
@@ -55,6 +60,7 @@ namespace PickleVerse.Tests.VFX
                 Assert.That(Mathf.Abs(DragonBallMotion.WaveOffset(b, 5, .2f, 1.1f, .75f)), Is.LessThanOrEqualTo(.2f + 1e-5f));
         }
 
+        /// <summary>Verify that the dragon follows the path the ball flew.</summary>
         [Test]
         public void TheDragonFollowsThePathTheBallFlew()
         {
@@ -71,6 +77,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(wave.Any(w => Vector3.Dot(w, wave[0]) < 0), "swings to both sides of the path");
         }
 
+        /// <summary>Verify that the dragon shows only while its paddle owns the shot.</summary>
         [Test]
         public void TheDragonShowsOnlyWhileItsPaddleOwnsTheShot()
         {
@@ -88,6 +95,7 @@ namespace PickleVerse.Tests.VFX
             Assert.IsFalse(body.enabled);
         }
 
+        /// <summary>Verify that every contact starts a new flight.</summary>
         [Test]
         public void EveryContactStartsANewFlight()
         {
@@ -104,6 +112,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(motion.Flown, Is.LessThan(.1f));
         }
 
+        /// <summary>Verify that the wave stays above the court.</summary>
         [Test]
         public void TheWaveStaysAboveTheCourt()
         {

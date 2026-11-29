@@ -9,15 +9,18 @@ namespace PickleVerse.LocalMatch
         float reaction, cooldown;
         int seenStroke = -1;
         readonly System.Random random;
+        /// <summary>Create the local bot from the supplied seed.</summary>
         public LocalBot(int seed)
         {
             random = new System.Random(seed);
         }
+        /// <summary>Reset the local bot state.</summary>
         public void Reset()
         {
             seenStroke = -1;
             reaction = cooldown = 0;
         }
+        /// <summary>Advance the local bot state.</summary>
         public void Step(BotMatch match, MatchActor actor, float dt, out Vector2 move, out bool run)
         {
             move = Vector2.zero;

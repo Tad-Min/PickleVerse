@@ -21,6 +21,7 @@ namespace PickleVerse.EditorTools
     public static class PlayMultiplayerIntegration
     {
         const string Folder = "Assets/Prefabs/Multiplayer/BotMatch";
+        /// <summary>Synchronize the HUD from bot match.</summary>
         [MenuItem("PickleVerse/Multiplayer/Sync all HUD from BotMatch")]
         public static void SyncHudFromBotMatch()
         {
@@ -44,6 +45,7 @@ namespace PickleVerse.EditorTools
                 if(!courtLoaded)EditorSceneManager.CloseScene(court,true);
             }
         }
+        /// <summary>Synchronize the HUD.</summary>
         static void SyncHud(Scene source,Scene court)
         {
             var original=source.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MatchHud>(true)).Single();
@@ -85,6 +87,7 @@ namespace PickleVerse.EditorTools
             if (oldContinue) Object.DestroyImmediate(oldContinue.gameObject);
             ui.restartButton=Find<UnityEngine.UI.Button>(canvas.transform,"MatchDialog/Restart");ui.modeButton=Find<UnityEngine.UI.Button>(canvas.transform,"MatchDialog/ChooseMode");
             foreach(var b in canvas.GetComponentsInChildren<UnityEngine.UI.Button>(true))ClearCalls(b);
+            // Wire the path.
             void Wire(string path,UnityEngine.Events.UnityAction action){UnityEditor.Events.UnityEventTools.AddPersistentListener(Find<UnityEngine.UI.Button>(canvas.transform,path).onClick,action);}
             Wire("Settings",ui.OpenSettings);Wire("Help",ui.ToggleHelp);Wire("ControlsHelp/CloseHelp",ui.ToggleHelp);
             Wire("MatchDialog/Restart",ui.ReturnToRoom);Wire("MatchDialog/ChooseMode",ui.ChooseMode);
@@ -113,6 +116,7 @@ namespace PickleVerse.EditorTools
             EditorUtility.SetDirty(ui.resultScreen);
             EditorUtility.SetDirty(ui);EditorUtility.SetDirty(announcements);
         }
+        /// <summary>Copy the HUD node.</summary>
         static void CopyHudNode(Transform source,Transform target,Dictionary<Object,Object> objects)
         {
             target.name=source.name;target.gameObject.SetActive(source.gameObject.activeSelf);
@@ -143,6 +147,7 @@ namespace PickleVerse.EditorTools
                 CopyHudNode(child,copy,objects);copy.SetSiblingIndex(index++);
             }
         }
+        /// <summary>Synchronize the court and players.</summary>
         [MenuItem("PickleVerse/Multiplayer/Sync court and players from BotMatch")]
         public static void SyncCourtAndPlayers()
         {
@@ -184,6 +189,7 @@ namespace PickleVerse.EditorTools
             }
         }
 
+        /// <summary>Synchronize the environment.</summary>
         static void SyncEnvironment(Scene source, Scene court)
         {
             SceneManager.SetActiveScene(source);
@@ -233,6 +239,7 @@ namespace PickleVerse.EditorTools
             else RenderSettings.sun = arena.GetComponentsInChildren<Light>(true).FirstOrDefault(l => l.type == LightType.Directional);
         }
 
+        /// <summary>Integrate the play multiplayer integration and save the scene.</summary>
         [MenuItem("PickleVerse/Multiplayer/Integrate PlayMultiplayer and BotMatch")]
         public static void Integrate()
         {
@@ -260,10 +267,13 @@ namespace PickleVerse.EditorTools
             SceneManager.SetActiveScene(room);
             Debug.Log("PlayMultiplayer wired; BotMatch actors/court shared; multiplayer build scenes synchronized.");
         }
+        /// <summary>Open the path.</summary>
         static Scene Open(string path)
         { var scene = SceneManager.GetSceneByPath(path); return scene.IsValid() && scene.isLoaded ? scene : EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); }
+        /// <summary>Find the root.</summary>
         static T Find<T>(Transform root, string path) where T : Component
         { var t = root.Find(path); if (!t || !t.GetComponent<T>()) throw new InvalidOperationException("Missing " + path + " / " + typeof(T).Name); return t.GetComponent<T>(); }
+        /// <summary>Wire the room.</summary>
         static void WireRoom(Scene scene)
         {
             var canvas = scene.GetRootGameObjects().Single(g => g.name == "Canvas").transform;
@@ -304,6 +314,7 @@ namespace PickleVerse.EditorTools
             p.roomCode.gameObject.SetActive(false); p.copy.gameObject.SetActive(false); p.matchTime.text = "00:00";
             EditorUtility.SetDirty(p); EditorSceneManager.MarkSceneDirty(scene);
         }
+        /// <summary>Return the slot for play multiplayer integration.</summary>
         static RoomPlayerSlot Slot(Transform root, TMP_Text template, UnityEngine.UI.Button kickTemplate)
         {
             var name = root.Find("TxtName")?.GetComponent<TMP_Text>();
@@ -314,19 +325,23 @@ namespace PickleVerse.EditorTools
             if (kick) kick.gameObject.SetActive(false);
             return new RoomPlayerSlot { name = name, kick = kick };
         }
+        /// <summary>Clear the calls.</summary>
         static void ClearCalls(UnityEngine.UI.Button button)
         { if (!button) return; while (button.onClick.GetPersistentEventCount() > 0) UnityEditor.Events.UnityEventTools.RemovePersistentListener(button.onClick, 0); }
+        /// <summary>Save the actor.</summary>
         static GameObject SaveActor(MatchActor actor, string name)
         {
             var clone = Object.Instantiate(actor.gameObject); clone.name = name;
             clone.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var result = PrefabUtility.SaveAsPrefabAsset(clone, Folder + "/" + name + ".prefab"); Object.DestroyImmediate(clone); return result;
         }
+        /// <summary>Save the object.</summary>
         static GameObject SaveObject(GameObject source, string name)
         {
             var clone = Object.Instantiate(source); clone.name = name; clone.transform.position = Vector3.zero;
             var result = PrefabUtility.SaveAsPrefabAsset(clone, Folder + "/" + name + ".prefab"); Object.DestroyImmediate(clone); return result;
         }
+        /// <summary>Integrate the court.</summary>
         static void IntegrateCourt(Scene source, BotMatch bot)
         {
             var court = Open(MultiplayerSceneConfiguration.CourtPath);
@@ -341,6 +356,7 @@ namespace PickleVerse.EditorTools
             SyncHud(source,court);
             EditorSceneManager.SaveScene(court); EditorSceneManager.CloseScene(court, true);
         }
+        /// <summary>Configure the build scenes.</summary>
         public static void ConfigureBuildScenes()
         {
             var required = new[] { MultiplayerSceneConfiguration.RoomPath, MultiplayerSceneConfiguration.CourtPath, "Assets/Scenes/UI/Menu.unity", "Assets/Scenes/BotMatch.unity", "Assets/Scenes/UI/Settings.unity", "Assets/Scenes/UI/ModeSelection.unity" };
@@ -353,6 +369,7 @@ namespace PickleVerse.EditorTools
             MultiplayerSceneSetup.ConfigureScenes();
             PlayerSettings.runInBackground = true;
         }
+        /// <summary>Wire the menu.</summary>
         static void WireMenu()
         {
             var scene = Open("Assets/Scenes/UI/Menu.unity");

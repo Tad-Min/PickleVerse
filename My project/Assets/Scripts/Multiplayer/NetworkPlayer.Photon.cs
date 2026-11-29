@@ -6,13 +6,17 @@ namespace PickleVerse.Multiplayer
 {
     public sealed partial class NetworkPlayer
     {
+        /// <summary>Send the kind.</summary>
         void Send(string kind, params object[] values) => PhotonSession.Find(Runner).Send(Object.StateAuthority, Object, kind, values);
+        /// <summary>Broadcast the kind.</summary>
         void Broadcast(string kind, params object[] values)
         {
             foreach (var peer in Runner.ActivePlayers)
                 PhotonSession.Find(Runner).Send(peer, Object, kind, values);
         }
+        /// <summary>Create the vector3 for network player.</summary>
         static Vector3 V(JArray a, int i) => new Vector3(a[i].Value<float>(), a[i + 1].Value<float>(), a[i + 2].Value<float>());
+        /// <summary>Receive the Photon message.</summary>
         public void ReceivePhotonMessage(PlayerRef source, string kind, string payload)
         {
             var a = JArray.Parse(payload);
@@ -43,12 +47,19 @@ namespace PickleVerse.Multiplayer
                 poseEvents.Enqueue((double.NegativeInfinity, _ => Actor.Reaction(won, matchOver)));
             }
         }
+        /// <summary>Handle the shot server RPC on the receiving peer.</summary>
         void ShotServerRpc(int kind, bool attack, bool cross, Vector2 axes, bool run, string requestId, int epoch) => Send("shot", kind, attack, cross, axes.x, axes.y, run, requestId, epoch);
+        /// <summary>Handle the reject shot client RPC on the receiving peer.</summary>
         void RejectShotClientRpc(string requestId, int epoch) => PhotonSession.Find(Runner).Send(ControllerPeer, Object, "shot-rejected", new object[] { requestId, epoch });
+        /// <summary>Handle the teleport client RPC on the receiving peer.</summary>
         void TeleportClientRpc(Vector3 p, uint sequence, int end) => Broadcast("teleport", p.x, p.y, p.z, sequence, end);
+        /// <summary>Handle the swing client RPC on the receiving peer.</summary>
         void SwingClientRpc(int kind, bool attack, bool cross, Vector3 p, float delay, double time, string requestId, int epoch) => Broadcast("swing", kind, attack, cross, p.x, p.y, p.z, delay, time, requestId, epoch);
+        /// <summary>Handle the contact client RPC on the receiving peer.</summary>
         void ContactClientRpc(bool volley, Vector3 p, bool successful, Vector3 velocity, double time, byte grade, string requestId, int epoch) => Broadcast("contact", volley, p.x, p.y, p.z, successful, velocity.x, velocity.y, velocity.z, time, grade, requestId, epoch);
+        /// <summary>Handle the split-step client RPC on the receiving peer.</summary>
         void SplitStepClientRpc() => Broadcast("split");
+        /// <summary>Handle the react client RPC on the receiving peer.</summary>
         void ReactClientRpc(bool won, bool over) => Broadcast("react", won, over);
     }
 }

@@ -12,13 +12,16 @@ public static class MovementBlendValidation
 {
     const string Root="../UnityWork/MovingStrike/",Qa="MovingStrikeQA20261015";
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the movement blend.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Prepare the movement blend validation and write the result to disk.</summary>
     public static object Prepare()
     {
         var r=ProgressionRuntime.Instance;Directory.CreateDirectory(Root);
         if(r.Player.id!=Qa){File.WriteAllText(Root+"original-profile.txt",r.Player.id);r.SwitchPlayer(Qa,"Moving Strike QA");}
         return new{qa=r.Player.id==Qa};
     }
+    /// <summary>Return the movement for movement blend validation.</summary>
     static Vector2 Movement(int pattern,int tick,int ticks,int end)
     {
         int change=Mathf.Max(2,ticks/3);
@@ -28,6 +31,7 @@ public static class MovementBlendValidation
             tick<change?Vector2.up:Vector2.down;
         return local*-end;
     }
+    /// <summary>Run the Editor checks for movement blend.</summary>
     public static object Run()
     {
         if(!Application.isPlaying)throw new Exception("Play Menu first");checks.Clear();
@@ -119,7 +123,9 @@ public static class MovementBlendValidation
         }
         finally{File.WriteAllText(Root+"rig-validation.json",Newtonsoft.Json.JsonConvert.SerializeObject(new{checks,maxTurnAngle,maxContactError,bytes,milliseconds},Newtonsoft.Json.Formatting.Indented));}
     }
+    /// <summary>Obtain the training through load scene.</summary>
     public static async Task<object> Training(){SceneManager.LoadScene("Training");await Task.Delay(250);return "Training ready";}
+    /// <summary>Restore the movement blend validation state and load the target scene.</summary>
     public static async Task<object> Restore()
     {
         SceneManager.LoadScene("Menu");await Task.Delay(200);

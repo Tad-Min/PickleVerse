@@ -17,6 +17,7 @@ namespace PickleVerse.LocalMatch.Editor
         const string ScenePath = "Assets/Scenes/BotMatch.unity";
         const float CenterHeight = .8636f, EdgeHeight = .9144f;
 
+        /// <summary>Create the GameObject.</summary>
         public static GameObject Create(Transform parent)
         {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(Source);
@@ -65,7 +66,9 @@ namespace PickleVerse.LocalMatch.Editor
             instance.name = "Court";
             return instance;
         }
+        /// <summary>Return the part for bot match court builder.</summary>
         static MeshFilter Part(GameObject court, string name) => court.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == name);
+        /// <summary>Save the mesh.</summary>
         static Mesh SaveMesh(Mesh mesh, string name)
         {
             string path = Folder + "/" + name;
@@ -87,6 +90,7 @@ namespace PickleVerse.LocalMatch.Editor
             AssetDatabase.SaveAssetIfDirty(mesh);
             return mesh;
         }
+        /// <summary>Return the lines for bot match court builder.</summary>
         static Mesh Lines()
         {
             var vertices = new List<Vector3>();
@@ -106,6 +110,7 @@ namespace PickleVerse.LocalMatch.Editor
             mesh.RecalculateBounds();
             return mesh;
         }
+        /// <summary>Append the vertices and triangles for a rectangular court surface.</summary>
         static void Quad(List<Vector3> v, List<int> t, float x, float z, float width, float length)
         {
             int i = v.Count;
@@ -118,6 +123,7 @@ namespace PickleVerse.LocalMatch.Editor
         }
         // Keep the source grid intact. Its highest wire meets the bottom of the
         // white tape at the sidelines; the tape defines the regulation sag profile.
+        /// <summary>Return the net for bot match court builder.</summary>
         static Mesh Net(Mesh source)
         {
             var mesh = UnityEngine.Object.Instantiate(source);
@@ -133,6 +139,7 @@ namespace PickleVerse.LocalMatch.Editor
             mesh.RecalculateBounds();
             return mesh;
         }
+        /// <summary>Return the tape for bot match court builder.</summary>
         static Mesh Tape()
         {
             float[] x = { -Court.NetHalfSpan, -Court.HalfWidth, 0, Court.HalfWidth, Court.NetHalfSpan };
@@ -158,6 +165,7 @@ namespace PickleVerse.LocalMatch.Editor
             mesh.RecalculateBounds();
             return mesh;
         }
+        /// <summary>Restore the bot match court builder state and save the scene.</summary>
         [MenuItem("PickleVerse/Restore court in BotMatch")]
         public static void Restore()
         {

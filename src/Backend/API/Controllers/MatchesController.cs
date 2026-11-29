@@ -1,5 +1,4 @@
 using System;
-using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,17 +13,13 @@ namespace API.Controllers
     {
         private readonly IMatchService _matchService;
 
+        /// <summary>Use the match service to read history and enforce reporting eligibility.</summary>
         public MatchesController(IMatchService matchService)
         {
             _matchService = matchService;
         }
 
-        private Guid GetCurrentUserId()
-        {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return Guid.TryParse(claim, out var id) ? id : Guid.Empty;
-        }
-
+        /// <summary>Return HTTP 410 for the retired client-reported match completion endpoint.</summary>
         [Authorize]
         [HttpPost("finish")]
         [Obsolete("Use a server-created match and its validated completion endpoint.")]
@@ -33,28 +28,32 @@ namespace API.Controllers
             return StatusCode(410, new { message = "API cho client tự ghi Elo đã ngừng sử dụng. Hãy hoàn tất trận đã được cấp mã qua api/Game." });
         }
 
+        /// <summary>Read the player's completed matches with game wins and available replay links.</summary>
         [Authorize]
         [HttpGet("my-history")]
         public async Task<IActionResult> GetMyMatchHistory([FromQuery] int pageSize = 20)
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             var history = await _matchService.GetMyMatchHistoryAsync(userId, pageSize);
             return Ok(history);
         }
 
+        /// <summary>Return the completed match details available to the signed-in player.</summary>
         [Authorize]
         [HttpGet("{id:guid}")]
-        public Task<MatchDetail> Detail(Guid id) => _matchService.Detail(GetCurrentUserId(), id);
+        public Task<MatchDetail> Detail(Guid id) => _matchService.Detail(User.GetPlayerIdOrEmpty(), id);
 
+        /// <summary>List the real players eligible to be reported from the caller's completed match.</summary>
         [Authorize]
         [HttpGet("{id:guid}/report-targets")]
-        public Task<System.Collections.Generic.List<ReportTargetDto>> ReportTargets(Guid id) => _matchService.ReportTargets(GetCurrentUserId(), id);
+        public Task<System.Collections.Generic.List<ReportTargetDto>> ReportTargets(Guid id) => _matchService.ReportTargets(User.GetPlayerIdOrEmpty(), id);
 
+        /// <summary>Record a report about another eligible participant in a completed match.</summary>
         [Authorize]
         [HttpPost("report")]
         public async Task<IActionResult> ReportPlayer([FromBody] ReportPlayerRequest request)
         {
-            var reporterId = GetCurrentUserId();
+            var reporterId = User.GetPlayerIdOrEmpty();
             var success = await _matchService.ReportPlayerAsync(reporterId, request);
             if (!success)
                 return BadRequest(new { message = "Gửi báo cáo tố cáo thất bại." });

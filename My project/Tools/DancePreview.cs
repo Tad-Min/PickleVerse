@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 
 public static class DancePreview
 {
+    /// <summary>Run the dance preview and save the result.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Edit Mode preview only");

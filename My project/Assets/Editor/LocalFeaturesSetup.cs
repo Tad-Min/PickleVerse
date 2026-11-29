@@ -24,6 +24,7 @@ namespace PickleVerse.EditorTools
         const string GraphPath="Assets/Resources/BhTree/Bot Behavior.asset";
         public const string ReplayPath="Assets/Scenes/Replay.unity";
         const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
+        /// <summary>Set up the local features.</summary>
         [MenuItem("PickleVerse/Features/Setup")]
         public static void Setup()
         {
@@ -40,6 +41,7 @@ namespace PickleVerse.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("Local features setup: BhTree graph, replay visuals, Replay scene, multiplayer back and fourth bot choice.");
         }
+        /// <summary>Save the scene for local features setup.</summary>
         static void Edit(string path,Action<Scene> edit)
         {
             var previous=SceneManager.GetActiveScene();var scene=SceneManager.GetSceneByPath(path);bool opened=!scene.isLoaded;
@@ -49,8 +51,11 @@ namespace PickleVerse.EditorTools
             try{SceneManager.SetActiveScene(scene);edit(scene);if(!EditorSceneManager.SaveScene(scene))throw new IOException("Không lưu được "+path);}
             finally{if(opened)EditorSceneManager.CloseScene(scene,true);if(previous.isLoaded)SceneManager.SetActiveScene(previous);}
         }
+        /// <summary>Return the component for local features setup.</summary>
         static T Component<T>(Scene scene) where T:Component => scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
+        /// <summary>Clear the local features setup state.</summary>
         static void Clear(Button button){while(button.onClick.GetPersistentEventCount()>0)UnityEventTools.RemovePersistentListener(button.onClick,0);}
+        /// <summary>Configure the room.</summary>
         public static void ConfigureRoom(Scene scene)
         {
             var p=Component<PlayMultiplayerPresenter>(scene);var canvas=p.GetComponentInParent<Canvas>()??Component<Canvas>(scene);
@@ -64,6 +69,7 @@ namespace PickleVerse.EditorTools
             var text=error.GetComponent<TMP_Text>();text.font=p.roomType.font;text.fontSize=22;text.alignment=TextAlignmentOptions.Center;text.color=new Color(1,.62f,.48f);text.text="";text.raycastTarget=false;p.navigationError=text;
             EditorUtility.SetDirty(p);
         }
+        /// <summary>Configure the modes.</summary>
         static void ConfigureModes(Scene scene)
         {
             var m=Component<ModeSelectionMenu>(scene);if(m.difficultyButtons.Length==4)return;
@@ -73,11 +79,13 @@ namespace PickleVerse.EditorTools
             foreach(var b in m.difficultyButtons){var layout=b.GetComponent<LayoutElement>();if(layout){layout.minWidth=0;layout.preferredWidth=-1;layout.flexibleWidth=1;}}
             EditorUtility.SetDirty(m);
         }
+        /// <summary>Strip the go.</summary>
         static void Strip(GameObject go)
         {
             foreach(var c in go.GetComponentsInChildren<Component>(true))
                 if(c&&(c is MonoBehaviour||c is Collider||c is Rigidbody||c is Animator||c is Animation||c is AudioSource||c is AudioListener||c is TrailRenderer))Object.DestroyImmediate(c);
         }
+        /// <summary>Build the replay assets.</summary>
         public static void BuildReplayAssets(Scene source)
         {
             Directory.CreateDirectory("Assets/Resources/ReplayActors");Directory.CreateDirectory("Assets/Resources/ReplayEquipment");AssetDatabase.Refresh();
@@ -112,8 +120,11 @@ namespace PickleVerse.EditorTools
         }
         // Unity Behavior 1.0.16 authoring models are internal. Keep all version-specific
         // authoring access here; runtime and game rules use the public package API.
+        /// <summary>Compute the type for the supplied local features setup.</summary>
         static Type TypeOf(string name)=>TypeCache.GetTypesDerivedFrom<object>().First(t=>t.FullName==name);
+        /// <summary>Read the named member on the supplied object through reflection.</summary>
         static object Get(object obj,string name)=>obj.GetType().GetProperty(name,Flags)?.GetValue(obj)??obj.GetType().GetField(name,Flags)?.GetValue(obj);
+        /// <summary>Build the graph.</summary>
         public static void BuildGraph()
         {
             var existing=AssetDatabase.LoadMainAssetAtPath(GraphPath);
@@ -125,14 +136,17 @@ namespace PickleVerse.EditorTools
             author.GetType().GetMethod("EnsureAssetHasBlackboard",Flags).Invoke(author,null);
             var registry=TypeOf("Unity.Behavior.NodeRegistry");var info=registry.GetMethod("GetInfo",Flags);
             var create=author.GetType().GetMethod("CreateNode",Flags);
+            // Return the node for local features setup.
             object Node(string runtime,string model,Vector2 position,object port=null)
             {var nodeInfo=info.Invoke(null,new object[]{TypeOf(runtime)});if(nodeInfo==null)throw new InvalidOperationException("Node chưa đăng ký: "+runtime);return create.Invoke(author,new object[]{TypeOf(model),position,port,new[]{nodeInfo}});}
+            // Return the output for local features setup.
             object Output(object model)=>((IEnumerable)Get(model,"OutputPortModels")).Cast<object>().First();
             var start=Node("Unity.Behavior.Start","Unity.Behavior.StartNodeModel",new Vector2(700,0));start.GetType().GetField("Repeat",Flags).SetValue(start,false);
             var selector=Node("Unity.Behavior.SelectorComposite","Unity.Behavior.CompositeNodeModel",new Vector2(700,140),Output(start));
             string[] actions={"BhWait","BhServe","BhSmash","BhReset","BhDrop","BhDink","BhVolley","BhDrive","BhRecover"};
             for(int i=0;i<actions.Length;i++)Node("PickleVerse.LocalMatch."+actions[i],"Unity.Behavior.ActionNodeModel",new Vector2(i*250,380),Output(selector));
             var blackboard=Get(author,"Blackboard");var variables=(IList)Get(blackboard,"Variables");
+            // Create a typed variable model for the Unity Behavior graph through reflection.
             void Variable(string name,Type type){var value=Activator.CreateInstance(TypeOf("Unity.Behavior.GraphFramework.TypedVariableModel`1").MakeGenericType(type));value.GetType().GetField("Name",Flags).SetValue(value,name);variables.Add(value);}
             foreach(string name in new[]{"BallPosition","BallVelocity","BotPosition","HumanPosition","ContactPoint"})Variable(name,typeof(Vector3));
             foreach(string name in new[]{"Elo","Stroke","Bounces","Server","ExpectedHitter"})Variable(name,typeof(int));
@@ -141,6 +155,7 @@ namespace PickleVerse.EditorTools
             foreach(string name in new[]{"ContactDelay","Cooldown","SimulationTime"})Variable(name,typeof(float));
             EditorUtility.SetDirty(author);RebuildBlackboard(blackboard);author.GetType().GetMethod("BuildRuntimeGraph",Flags).Invoke(author,new object[]{true});AssetDatabase.SaveAssets();
         }
+        /// <summary>Rebuild the blackboard.</summary>
         static void RebuildBlackboard(object blackboard){blackboard.GetType().GetMethod("SetAssetDirty",Flags).Invoke(blackboard,null);}
     }
 }

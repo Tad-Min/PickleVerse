@@ -18,7 +18,9 @@ public static class ProgressionUiValidation
 {
     static readonly List<object> checks=new List<object>();
     public static string Status="Idle";
+    /// <summary>Check the passed.</summary>
     static void Check(string name,bool passed) { checks.Add(new{name,passed}); if(!passed) throw new InvalidOperationException(name); }
+    /// <summary>Set the Game View to the requested dimensions for the UI validation.</summary>
     public static void Resolution(int width,int height)
     {
         var assembly=typeof(Editor).Assembly; const BindingFlags flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
@@ -30,6 +32,7 @@ public static class ProgressionUiValidation
         var viewType=assembly.GetType("UnityEditor.GameView"); var window=EditorWindow.GetWindow(viewType);
         viewType.GetProperty("selectedSizeIndex",flags).SetValue(window,index); window.Focus(); window.Repaint();
     }
+    /// <summary>Process layout check and resolve its Unity component references.</summary>
     static void LayoutCheck(PlayerProgressionMenu ui,string name)
     {
         Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(ui.content);
@@ -40,6 +43,7 @@ public static class ProgressionUiValidation
         var canvas=ui.GetComponent<Canvas>(); var corners=new Vector3[4]; ui.window.GetWorldCorners(corners);
         Check(name+" safe bounds",corners.Select(p=>RectTransformUtility.WorldToScreenPoint(canvas.worldCamera,p)).All(p=>p.x>=-1&&p.y>=-1&&p.x<=Screen.width+1&&p.y<=Screen.height+1));
     }
+    /// <summary>Process scroll check and update the vertical normalized position.</summary>
     static void ScrollCheck(PlayerProgressionMenu ui,string name)
     {
         ui.scroll.verticalNormalizedPosition=0; Canvas.ForceUpdateCanvases();
@@ -48,6 +52,7 @@ public static class ProgressionUiValidation
         Check(name+" final row reachable by scrolling",bounds.min.y>=visible.yMin-1&&bounds.max.y<=visible.yMax+1);
         ui.scroll.verticalNormalizedPosition=1;
     }
+    /// <summary>Click the name tag.</summary>
     static async Task ClickNameTag(PlayerProgressionMenu ui,RectTransform area,string name)
     {
         ui.Close();
@@ -66,6 +71,7 @@ public static class ProgressionUiValidation
         InputSystem.QueueStateEvent(mouse,new MouseState {position=point}); await Task.Delay(150);
         Check(name+" mouse click opens Profile",ui.modal.gameObject.activeSelf && ui.title.text=="HỒ SƠ");
     }
+    /// <summary>Run the progression UI validation and resolve its Unity component references.</summary>
     public static async Task Run()
     {
         checks.Clear(); Status="Running";

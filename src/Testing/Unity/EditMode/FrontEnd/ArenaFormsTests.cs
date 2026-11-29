@@ -14,6 +14,7 @@ namespace PickleVerse.Tests.FrontEnd
         readonly List<Object> created = new List<Object>();
         Transform parent;
 
+        /// <summary>Prepare the scene objects and state for the arena forms test fixture.</summary>
         [SetUp]
         public void SetUp()
         {
@@ -22,6 +23,7 @@ namespace PickleVerse.Tests.FrontEnd
             parent = canvas.transform;
         }
 
+        /// <summary>Release the scene objects and state created by the arena forms test fixture.</summary>
         [TearDown]
         public void TearDown()
         {
@@ -31,6 +33,7 @@ namespace PickleVerse.Tests.FrontEnd
             created.Clear();
         }
 
+        /// <summary>Verify that canvas uses the authored reference layout.</summary>
         [Test]
         public void CanvasUsesTheAuthoredReferenceLayout()
         {
@@ -40,6 +43,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(parent.GetComponent<Canvas>().sortingOrder, Is.EqualTo(10));
         }
 
+        /// <summary>Verify that type scale stays readable on phones.</summary>
         [Test]
         public void TypeScaleStaysReadableOnPhones()
         {
@@ -51,6 +55,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(ArenaForms.TitleSize, Is.GreaterThan(ArenaForms.HeadingSize));
         }
 
+        /// <summary>Verify that labels use the theme font and never block clicks.</summary>
         [Test]
         public void LabelsUseTheThemeFontAndNeverBlockClicks()
         {
@@ -61,6 +66,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(label.fontSize, Is.EqualTo(ArenaForms.BodySize));
         }
 
+        /// <summary>Verify that action runs its callback and carries an icon.</summary>
         [Test]
         public void ActionRunsItsCallbackAndCarriesAnIcon()
         {
@@ -75,6 +81,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(button.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("Đồng bộ"));
         }
 
+        /// <summary>Verify that action without callback has no listeners.</summary>
         [Test]
         public void ActionWithoutCallbackHasNoListeners()
         {
@@ -84,6 +91,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(button.GetComponentInChildren<UiLineIcon>(true), Is.Null);
         }
 
+        /// <summary>Verify that secondary choice keeps a muted caption under its title.</summary>
         [Test]
         public void SecondaryChoiceKeepsAMutedCaptionUnderItsTitle()
         {
@@ -95,6 +103,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(title.fontSize, Is.GreaterThan(caption.fontSize));
         }
 
+        /// <summary>Verify that primary choice uses dark ink on the champagne surface.</summary>
         [Test]
         public void PrimaryChoiceUsesDarkInkOnTheChampagneSurface()
         {
@@ -103,6 +112,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(title.color, Is.EqualTo(ScreenUiTheme.Ink));
         }
 
+        /// <summary>Verify that input is multiline limited and has a readable placeholder.</summary>
         [Test]
         public void InputIsMultilineLimitedAndHasAReadablePlaceholder()
         {
@@ -117,6 +127,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(hint.color.a, Is.GreaterThanOrEqualTo(.75f), "Placeholder text must stay legible on dark glass.");
         }
 
+        /// <summary>Verify behavior for scroll text scrolls vertically only in the arena forms.</summary>
         [Test]
         public void ScrollTextScrollsVerticallyOnly()
         {
@@ -127,6 +138,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(text.textWrappingMode, Is.EqualTo(TextWrappingModes.Normal));
         }
 
+        /// <summary>Verify behavior for set and show only touch changed state in the arena forms.</summary>
         [Test]
         public void SetAndShowOnlyTouchChangedState()
         {
@@ -144,6 +156,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.DoesNotThrow(() => ArenaForms.Show(null, true));
         }
 
+        /// <summary>Verify behavior for new glyphs draw geometry in the arena forms.</summary>
         [TestCase(ArenaGlyph.Shield)]
         [TestCase(ArenaGlyph.Sync)]
         [TestCase(ArenaGlyph.CloudOff)]
@@ -163,6 +176,7 @@ namespace PickleVerse.Tests.FrontEnd
 
     public sealed class TrainingAccessBannerTests
     {
+        /// <summary>Verify that offline without pending work explains local save.</summary>
         [Test]
         public void OfflineWithoutPendingWorkExplainsLocalSave()
         {
@@ -174,6 +188,7 @@ namespace PickleVerse.Tests.FrontEnd
             StringAssert.Contains("đăng nhập để đồng bộ", text.detail);
         }
 
+        /// <summary>Verify that offline with pending work counts it.</summary>
         [Test]
         public void OfflineWithPendingWorkCountsIt()
         {
@@ -182,6 +197,7 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(text.glyph, Is.EqualTo(ArenaGlyph.CloudOff));
         }
 
+        /// <summary>Verify that signed-in with pending work offers sync.</summary>
         [Test]
         public void SignedInWithPendingWorkOffersSync()
         {
@@ -193,6 +209,7 @@ namespace PickleVerse.Tests.FrontEnd
             StringAssert.StartsWith("2 mục chờ xác nhận", text.detail);
         }
 
+        /// <summary>Verify that settled state shows the last message or a default.</summary>
         [Test]
         public void SettledStateShowsTheLastMessageOrADefault()
         {

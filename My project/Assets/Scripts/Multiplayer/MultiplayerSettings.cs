@@ -10,7 +10,9 @@ namespace PickleVerse.Multiplayer
         public float reconnectSeconds = 30;
         public GameObject playerPrefab, matchPrefab;
         public GameObject dedicatedPlayerPrefab, dedicatedMatchPrefab;
+        /// <summary>Return the player prefab for multiplayer settings.</summary>
         public GameObject PlayerPrefab(bool dedicated) => dedicated ? dedicatedPlayerPrefab : playerPrefab;
+        /// <summary>Return the match prefab for multiplayer settings.</summary>
         public GameObject MatchPrefab(bool dedicated) => dedicated ? dedicatedMatchPrefab : matchPrefab;
         public GameObject maleActorPrefab, femaleActorPrefab, ballVisualPrefab;
         public GameObject landingMarkerPrefab, aimMarkerPrefab;

@@ -60,6 +60,7 @@ namespace PickleVerse.LocalMatch
             Shader.SetGlobalColor(SkyHorizonId, Color.Lerp(new Color(.98f, .70f, .50f), new Color(.05f, .06f, .09f), night));
         }
 
+        /// <summary>Deactivate the stadium environment when Unity disables the component.</summary>
         void OnDisable()
         {
             // The mask belongs to this venue; another venue or scene must not inherit its shadows or pools.
@@ -69,6 +70,7 @@ namespace PickleVerse.LocalMatch
                 Shader.SetGlobalFloat(NightLightsOnId, 0);
             }
         }
+        /// <summary>Return the keep camera inside for stadium environment.</summary>
         public Vector3 KeepCameraInside(Vector3 position)
         {
             if (position.y < 4 && courtsideCameraLimits.x > 0 && courtsideCameraLimits.y > 0)
@@ -128,6 +130,7 @@ namespace PickleVerse.LocalMatch
                     light.colorTemperature = 6500;
                 }
         }
+        /// <summary>Apply the night.</summary>
         public void ApplyNight(float night, bool force = false, float minimumCourtIllumination = 0)
         {
             if (force)
@@ -191,6 +194,7 @@ namespace PickleVerse.LocalMatch
             }
             previousRoof = roof;
         }
+        /// <summary>Handle the draw gizmos selected callback and update the color.</summary>
         void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.cyan;

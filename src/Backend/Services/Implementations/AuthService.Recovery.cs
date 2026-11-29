@@ -11,9 +11,11 @@ namespace Services.Implementations;
 
 public sealed partial class AuthService
 {
+    /// <summary>Compute the stored password reset verifier for the account, challenge, and submitted code.</summary>
     string RecoveryHash(Guid user, Guid challenge, string token) => Convert.ToHexString(HMACSHA256.HashData(
         Encoding.UTF8.GetBytes(SigningKey), Encoding.UTF8.GetBytes($"password-reset:{user:D}:{challenge:D}:{token}")));
 
+    /// <summary>Check that the authentication version and access scope still agree with the account state.</summary>
     public async Task<bool> ValidateSessionAsync(Guid userId, int version, string scope = "game")
     {
         if (scope is not ("game" or "appeals") || PickleVerse.Multiplayer.RankedBotAccounts.Contains(userId.ToString("N"))) return false;
@@ -26,6 +28,7 @@ public sealed partial class AuthService
         await unitOfWork.SaveChangesAsync(); await tx.CommitAsync(); return valid;
     }
 
+    /// <summary>Synchronize an account's stored restriction with the active moderation record.</summary>
     async Task ReconcileRestriction(Entities.Models.User user)
     {
         if (!await unitOfWork.Game.HasSanctionHistory(user.Userid)) return;
@@ -35,6 +38,7 @@ public sealed partial class AuthService
         await unitOfWork.Users.RevokeAllRefreshTokensAsync(user.Userid);
     }
 
+    /// <summary>Request a password reset code with the same public response for known and unknown email addresses.</summary>
     public async Task<ResendOtpResponse> ForgotPasswordAsync(ForgotPasswordRequest request)
     {
         var started = Stopwatch.StartNew();
@@ -78,11 +82,13 @@ public sealed partial class AuthService
         }
     }
 
+    /// <summary>Verify the one-time reset code, change the password, and revoke prior sessions.</summary>
     public async Task ResetPasswordAsync(ResetPasswordRequest request)
     {
         if (request.Password.Length is < 6 or > 128 || request.Password != request.ConfirmPassword)
             throw new AppException("Mật khẩu cần từ 6 đến 128 ký tự và xác nhận phải khớp.", HttpStatusCode.BadRequest);
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
+        // Create the generic failure used for an invalid password reset challenge.
         static AppException Invalid() => new("Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.", HttpStatusCode.BadRequest);
         if (user == null) throw Invalid();
         await unitOfWork.BeginTransactionAsync();

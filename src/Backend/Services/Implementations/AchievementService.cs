@@ -13,11 +13,13 @@ namespace Services.Implementations
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        /// <summary>Uses the unit of work to read achievement state and process legacy progress and rewards.</summary>
         public AchievementService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
 
+        /// <summary>Read the player's achievement progress and reward claim status.</summary>
         public async Task<List<AchievementDto>> GetMyAchievementsAsync(Guid playerId)
         {
             var achievements = await _unitOfWork.Achievements.GetAllAchievementsAsync();
@@ -46,6 +48,7 @@ namespace Services.Implementations
             return result;
         }
 
+        /// <summary>Add to an unclaimed achievement's progress or create the player's progress row.</summary>
         public async Task<bool> IncrementProgressAsync(Guid playerId, int achievementId, int amount = 1)
         {
             var pa = await _unitOfWork.Achievements.GetPlayerAchievementAsync(playerId, achievementId);
@@ -71,6 +74,7 @@ namespace Services.Implementations
             return true;
         }
 
+        /// <summary>Validate the achievement claim and grant its reward when eligible.</summary>
         public async Task<(bool Success, string Message, int ExpGained)> ClaimRewardAsync(Guid playerId, int achievementId)
         {
             var achievement = await _unitOfWork.Achievements.GetByIdAsync(achievementId);

@@ -20,6 +20,7 @@ namespace PickleVerse.LocalMatch.Editor
         const string Content = "Assets/LocalMatchContent";
         static TMP_FontAsset font;
         static Color ink = new Color(.035f, .085f, .12f, .94f), mint = new Color(.4f, .92f, .77f), amber = new Color(1f, .72f, .4f);
+        /// <summary>Build the bot match scene builder.</summary>
         [MenuItem("PickleVerse/Create or rebuild BotMatch scene")]
         public static void Build()
         {
@@ -115,6 +116,7 @@ namespace PickleVerse.LocalMatch.Editor
                 SceneView.lastActiveSceneView.Frame(new Bounds(Vector3.zero, new Vector3(18, 6, 24)), false);
             Debug.Log("BotMatch built: official metre court, female player, male local bot, gameplay animations, HUD and touch controls.");
         }
+        /// <summary>Create the model for bot match scene builder.</summary>
         static GameObject Model(string path, string name, Transform parent)
         {
             if (path.Contains("female/PKV_Idle_Ready"))
@@ -140,6 +142,7 @@ namespace PickleVerse.LocalMatch.Editor
                 UnityEngine.Object.DestroyImmediate(collider);
             return instance;
         }
+        /// <summary>Create the actor.</summary>
         static MatchActor CreateActor(string gender, int id, int end)
         {
             var actor = new GameObject(id == 0 ? "Player / Female" : "Bot / Male").AddComponent<MatchActor>();
@@ -236,6 +239,7 @@ namespace PickleVerse.LocalMatch.Editor
             idle.SampleAnimation(visual, 0);
             return actor;
         }
+        /// <summary>Return the material for bot match scene builder.</summary>
         static Material Material(string name, Color color)
         {
             string path = Content + "/Materials/" + name + ".mat";
@@ -249,6 +253,7 @@ namespace PickleVerse.LocalMatch.Editor
             material.SetFloat("_Smoothness", .12f);
             return material;
         }
+        /// <summary>Create the primitive for bot match scene builder.</summary>
         static GameObject Primitive(string name, PrimitiveType type, Vector3 position, Vector3 scale, Color color, Transform parent)
         {
             var go = GameObject.CreatePrimitive(type);
@@ -260,11 +265,13 @@ namespace PickleVerse.LocalMatch.Editor
             go.GetComponent<Renderer>().sharedMaterial = Material(name, color);
             return go;
         }
+        /// <summary>Create the disc for bot match scene builder.</summary>
         static Transform Disc(string name, float width, Color color, Transform parent)
         {
             var disc = Primitive(name, PrimitiveType.Cylinder, new Vector3(0, .015f, 0), new Vector3(width, .004f, width), color, parent);
             return disc.transform;
         }
+        /// <summary>Load the font.</summary>
         static TMP_FontAsset LoadFont()
         {
             string sourcePath = Content + "/Arial.ttf", path = Content + "/Match Vietnamese Font.asset";
@@ -298,6 +305,7 @@ namespace PickleVerse.LocalMatch.Editor
             }
             return result;
         }
+        /// <summary>Attach the required component for bot match scene builder.</summary>
         static void Banner(string value, Vector3 position, float rotation, Transform parent)
         {
             Primitive("SponsorBoard", PrimitiveType.Cube, position, new Vector3(8f, 1.35f, .12f), new Color(.035f, .10f, .14f), parent);
@@ -312,6 +320,7 @@ namespace PickleVerse.LocalMatch.Editor
             text.alignment = TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta = new Vector2(7.5f, 1f);
         }
+        /// <summary>Create the layout RectTransform for bot match scene builder.</summary>
         static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -322,6 +331,7 @@ namespace PickleVerse.LocalMatch.Editor
             rect.sizeDelta = size;
             return rect;
         }
+        /// <summary>Create the panel for bot match scene builder.</summary>
         static RectTransform Panel(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, Color color)
         {
             var rect = Rect(name, parent, anchor, pivot, position, size);
@@ -330,6 +340,7 @@ namespace PickleVerse.LocalMatch.Editor
             image.raycastTarget = false;
             return rect;
         }
+        /// <summary>Create the text label for bot match scene builder.</summary>
         static TMP_Text Text(string name, Transform parent, string value, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, float sizeText = 20, TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
             var rect = Rect(name, parent, anchor, pivot, position, size);
@@ -343,6 +354,7 @@ namespace PickleVerse.LocalMatch.Editor
             text.raycastTarget = false;
             return text;
         }
+        /// <summary>Create the button for bot match scene builder.</summary>
         static Button Button(string name, Transform parent, string label, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction action)
         {
             var rect = Panel(name, parent, anchor, pivot, position, size, new Color(.10f, .29f, .32f, .98f));
@@ -356,6 +368,7 @@ namespace PickleVerse.LocalMatch.Editor
             Text("Label", rect, label, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, size - Vector2.one * 8, 18);
             return button;
         }
+        /// <summary>Build the HUD.</summary>
         static void BuildHud(BotMatch match)
         {
             var canvasObject = new GameObject("Match HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -433,6 +446,7 @@ namespace PickleVerse.LocalMatch.Editor
         sealed class Clip { public string name; public Channel[] channels; }
         [Serializable]
         sealed class Channel { public string path, kind, interpolation; public float[] times, values; }
+        /// <summary>Create the animation clip.</summary>
         public static AnimationClip Create(string gender, string name, string output)
         {
             // Data was read directly from GLB buffers by extract_animation_data.py.

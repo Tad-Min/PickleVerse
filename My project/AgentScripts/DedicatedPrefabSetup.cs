@@ -7,10 +7,12 @@ using UnityEngine;
 
 public static class DedicatedPrefabSetup
 {
+    /// <summary>Apply the dedicated prefab setup and mark the edited asset as dirty.</summary>
     public static string Apply()
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play Mode before authoring prefabs.");
         var settings = Resources.Load<MultiplayerSettings>("MultiplayerSettings");
+        // Copy the source.
         GameObject Copy(GameObject source, string target)
         {
             if (!AssetDatabase.LoadAssetAtPath<GameObject>(target) && !AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), target))

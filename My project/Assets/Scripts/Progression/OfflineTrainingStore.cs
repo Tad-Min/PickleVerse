@@ -66,6 +66,7 @@ namespace PickleVerse.Progression
         public int CompletedCount => data.pending.Count(e => e.completed);
         public int CommandCount => data.commands.Count;
         public IReadOnlyList<OfflineTrainingFailure> Rejected => data.rejected;
+        /// <summary>Create the offline training store from the supplied directory, owner.</summary>
         public OfflineTrainingStore(string directory, string owner)
         {
             Guid parsed;
@@ -78,9 +79,12 @@ namespace PickleVerse.Progression
             else if (TryRead(path + ".bak", out loaded)) { data = loaded; RecoveryNotice = "Đã khôi phục dữ liệu ngoại tuyến từ bản dự phòng."; }
             else if (File.Exists(path)) RecoveryNotice = "Chưa đọc được dữ liệu ngoại tuyến. Bản lỗi vẫn được giữ để kiểm tra.";
         }
+        /// <summary>Copy the offline training store and serialize the result to JSON.</summary>
         public static T Copy<T>(T value) => JsonConvert.DeserializeObject<T>(JsonConvert.SerializeObject(value));
+        /// <summary>Return the checksum for offline training store.</summary>
         static string Checksum(string text)
         { using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "").ToLowerInvariant(); }
+        /// <summary>Attempt to read the file and report whether it succeeds.</summary>
         bool TryRead(string file, out OfflineTrainingData value)
         {
             value = null;
@@ -97,6 +101,7 @@ namespace PickleVerse.Progression
             }
             catch (Exception error) when (error is IOException || error is JsonException || error is UnauthorizedAccessException) { return false; }
         }
+        /// <summary>Persist the offline training store and serialize the result to JSON.</summary>
         void Persist()
         {
             string payload = JsonConvert.SerializeObject(data);
@@ -113,6 +118,7 @@ namespace PickleVerse.Progression
             }
             else File.Move(temp, path);
         }
+        /// <summary>Confirm the snapshot.</summary>
         public void Confirm(OnlineGameSnapshot snapshot)
         {
             if (snapshot == null || snapshot.player == null || snapshot.player.id != Owner || snapshot.catalog == null || snapshot.catalog.contentSchemaVersion < 2)
@@ -120,7 +126,9 @@ namespace PickleVerse.Progression
             if (data.confirmed != null && snapshot.revision < data.confirmed.revision) return;
             data.confirmed = Copy(snapshot); Persist();
         }
+        /// <summary>Check the contains condition for the attempt.</summary>
         public bool Contains(string attempt) => data.pending.Any(e => e.attempt.id == attempt);
+        /// <summary>Project the online game snapshot.</summary>
         public OnlineGameSnapshot Project()
         {
             if (!HasConfirmed) throw new InvalidOperationException("Hãy đăng nhập có mạng ít nhất một lần trước khi luyện tập ngoại tuyến.");
@@ -151,6 +159,7 @@ namespace PickleVerse.Progression
             }
             return snapshot;
         }
+        /// <summary>Start the code.</summary>
         public OnlineGameSnapshot Start(string code, bool retry)
         {
             var projected = Project();
@@ -166,6 +175,7 @@ namespace PickleVerse.Progression
             data.pending.Add(new OfflineTrainingEntry { attempt = Copy(attempt), lessons = Copy(data.confirmed.catalog.lessons) });
             Persist(); return Project();
         }
+        /// <summary>Save the offline training store state.</summary>
         public OnlineGameSnapshot Save(TrainingAttempt attempt, bool completed)
         {
             if (attempt == null || attempt.playerId != Owner) throw new InvalidOperationException("Lượt tập không thuộc hồ sơ ngoại tuyến.");
@@ -181,7 +191,9 @@ namespace PickleVerse.Progression
             if (entry.completed) return Project();
             entry.attempt = Copy(attempt); entry.completed = completed; Persist(); return Project();
         }
+        /// <summary>Upload the batch.</summary>
         public List<TrainingAttempt> UploadBatch() => data.pending.Where(e => e.completed).Take(50).Select(e => Copy(e.attempt)).ToList();
+        /// <summary>Accept the online training sync result.</summary>
         public void Accept(OnlineTrainingSyncResult result)
         {
             if (result?.snapshot?.player?.id != Owner || result.receipts == null) throw new InvalidOperationException("Kết quả đồng bộ không thuộc tài khoản.");
@@ -196,7 +208,9 @@ namespace PickleVerse.Progression
             if (result.snapshot.revision >= data.confirmed.revision) data.confirmed = Copy(result.snapshot);
             Persist();
         }
+        /// <summary>Return the commands for offline training store.</summary>
         public List<OfflineBasicCommand> Commands() => data.commands.Select(Copy).ToList();
+        /// <summary>Queue the kind.</summary>
         public OnlineGameSnapshot Queue(OfflineCommandKind kind, string requestId, int step = 0)
         {
             if (!Enum.IsDefined(typeof(OfflineCommandKind), kind) || requestId == null || requestId.Length < 8 || requestId.Length > 64) throw new ArgumentException("Lệnh ngoại tuyến không hợp lệ.");
@@ -205,6 +219,7 @@ namespace PickleVerse.Progression
             if (!data.commands.Any(c => c.requestId == requestId)) data.commands.Add(new OfflineBasicCommand { kind = kind, requestId = requestId, step = step });
             Persist(); return Project();
         }
+        /// <summary>Accept the command.</summary>
         public void AcceptCommand(string requestId, OnlineGameSnapshot snapshot, string rejection = null)
         {
             if (snapshot?.player?.id != Owner) throw new InvalidOperationException("Kết quả đồng bộ không thuộc tài khoản.");
@@ -215,6 +230,7 @@ namespace PickleVerse.Progression
             if (snapshot.revision >= data.confirmed.revision) data.confirmed = Copy(snapshot);
             Persist();
         }
+        /// <summary>Release the resources owned by the offline training store.</summary>
         public void Dispose() => lease.Dispose();
     }
 }

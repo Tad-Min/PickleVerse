@@ -8,6 +8,7 @@ using TMPro;
 using PickleVerse.Progression;
 public static class MatchHudCleanup
 {
+    /// <summary>Run the match HUD cleanup.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");

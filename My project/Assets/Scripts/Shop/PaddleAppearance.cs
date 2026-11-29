@@ -11,8 +11,10 @@ namespace PickleVerse.Shop
         GameObject skin;
         public string CurrentId { get; private set; } = ShopCatalog.DefaultPaddleId;
         public GameObject SkinVisual => skin;
+        /// <summary>Attach the paddle.</summary>
         public static PaddleAppearance Attach(GameObject paddle)
             => paddle.GetComponent<PaddleAppearance>() ?? paddle.AddComponent<PaddleAppearance>();
+        /// <summary>Cache the paddle appearance.</summary>
         void Cache()
         {
             if (originals != null)
@@ -22,6 +24,7 @@ namespace PickleVerse.Shop
             for (int i = 0; i < originals.Length; i++)
                 originalEnabled[i] = originals[i].enabled;
         }
+        /// <summary>Apply the paddle appearance and update object visibility.</summary>
         public void Apply(string id)
         {
             Cache();

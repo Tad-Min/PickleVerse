@@ -20,6 +20,7 @@ namespace PickleVerse.FrontEnd
 
         public static TMP_FontAsset Font => ScreenUiTheme.Current && ScreenUiTheme.Current.font ? ScreenUiTheme.Current.font : TMP_Settings.defaultFontAsset;
 
+        /// <summary>Create the canvas for arena forms.</summary>
         public static GameObject Canvas(string name, int order)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -33,6 +34,7 @@ namespace PickleVerse.FrontEnd
             return go;
         }
 
+        /// <summary>Create the layout RectTransform for arena forms.</summary>
         public static RectTransform Rect(string name, Transform parent)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -94,6 +96,7 @@ namespace PickleVerse.FrontEnd
             return rect;
         }
 
+        /// <summary>Create the text label for arena forms.</summary>
         public static TMP_Text Label(string name, Transform parent, string value, float size, Color colour,
             TextAlignmentOptions align = TextAlignmentOptions.Left, bool wrap = false)
         {
@@ -111,6 +114,7 @@ namespace PickleVerse.FrontEnd
             return text;
         }
 
+        /// <summary>Return the icon for arena forms.</summary>
         public static UiLineIcon Icon(string name, Transform parent, ArenaGlyph glyph, Color colour, float stroke = .08f)
         {
             var icon = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(UiLineIcon)).GetComponent<UiLineIcon>();
@@ -255,6 +259,7 @@ namespace PickleVerse.FrontEnd
                 text.text = value;
         }
 
+        /// <summary>Show the target.</summary>
         public static void Show(Component target, bool visible)
         {
             if (target && target.gameObject.activeSelf != visible)

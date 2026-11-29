@@ -16,30 +16,36 @@ namespace PickleVerse.FrontEnd
         public UIGradient hoverGradient;
         public Outline hoverOutline;
         bool hovered;
+        /// <summary>Activate the equip button behavior when Unity enables the component and update the visuals.</summary>
         void OnEnable()
         {
             hovered = false;
             UpdateVisuals();
         }
+        /// <summary>Deactivate the equip button behavior when Unity disables the component and update the hovered.</summary>
         void OnDisable()
         {
             hovered = false;
         }
+        /// <summary>Set the state.</summary>
         public void SetState(EquipState state)
         {
             currentState = state;
             UpdateVisuals();
         }
+        /// <summary>Handle the pointer entering the control and update the visuals.</summary>
         public void OnPointerEnter(PointerEventData eventData)
         {
             hovered = true;
             UpdateVisuals();
         }
+        /// <summary>Handle the pointer leaving the control and update the visuals.</summary>
         public void OnPointerExit(PointerEventData eventData)
         {
             hovered = false;
             UpdateVisuals();
         }
+        /// <summary>Update the visuals.</summary>
         void UpdateVisuals()
         {
             if (!button)

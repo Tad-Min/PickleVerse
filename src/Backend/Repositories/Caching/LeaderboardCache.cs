@@ -8,6 +8,10 @@ public sealed class LeaderboardCache(IConnectionMultiplexer connection, RedisSet
 {
     readonly IDatabase redis = connection.GetDatabase();
     string Prefix => settings.KeyPrefix + "{leaderboard}:";
+    /// <summary>
+    /// Reuse a valid leaderboard snapshot or rebuild it from PostgreSQL and publish it if the cache epoch
+    /// remains current.
+    /// </summary>
     public async Task<string> Snapshot(GameRepository data)
     {
         var cached = await redis.StringGetAsync(Prefix + "current");
@@ -33,15 +37,20 @@ public sealed class LeaderboardCache(IConnectionMultiplexer connection, RedisSet
         }
         return key;
     }
+    /// <summary>Read the leaderboard positions for the requested players.</summary>
     public async Task<List<(Guid id, int position)>> Ranks(string key, Guid[] candidates)
     {
         var ranks = await Task.WhenAll(candidates.Select(id => redis.SortedSetRankAsync(key, id.ToString("N"))));
         return candidates.Select((id, i) => (id, rank: ranks[i])).Where(x => x.rank.HasValue)
             .Select(x => (x.id, position: checked((int)x.rank!.Value + 1))).OrderBy(x => x.position).ToList();
     }
+    /// <summary>Read the highest-ranked entries from the active leaderboard.</summary>
     public async Task<Guid[]> Top(string key, int count) => (await redis.SortedSetRangeByRankAsync(key, 0, count - 1))
         .Where(x => x != "~empty").Select(x => Guid.Parse(x.ToString())).ToArray();
+    /// <summary>Return the player's one-based leaderboard position, or zero when the player is absent.</summary>
     public async Task<int> Rank(string key, Guid id) => (int)((await redis.SortedSetRankAsync(key, id.ToString("N"))) + 1 ?? 0);
+    /// <summary>Count sorted leaderboard entries excluding the empty-cache sentinel.</summary>
     public async Task<int> Count(string key) => (int)Math.Max(0, await redis.SortedSetLengthAsync(key) - 1);
+    /// <summary>Invalidate the Redis leaderboard so a later read rebuilds it from PostgreSQL.</summary>
     public async Task Invalidate() => await redis.ScriptEvaluateAsync("redis.call('INCR',KEYS[1]);redis.call('DEL',KEYS[2]);return 1", [Prefix + "epoch", Prefix + "current"]);
 }

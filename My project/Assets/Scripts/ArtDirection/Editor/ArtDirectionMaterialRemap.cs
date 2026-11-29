@@ -25,6 +25,7 @@ namespace PickleVerse.ArtDirection.Editor
             public float smoothnessFromRoughness = -1;
         }
 
+        /// <summary>Return the rules for art direction material remap.</summary>
         static IEnumerable<Rule> Rules()
         {
             var character = ArtDirectionMaterialStandards.Character(null);
@@ -57,6 +58,7 @@ namespace PickleVerse.ArtDirection.Editor
             yield return new Rule { source = arena, materialName = "EN_BlueSeats", output = "M_Arena_BlueSeats", keepBase = false, keepNormal = false, spec = new ArtDirectionMaterialStandards.Spec { set = ArtDirectionMaterialStandards.Set.Fabric, smoothness = .6f, normalScale = .15f, edge = .3f, rim = .12f, wrap = .3f } };
         }
 
+        /// <summary>Run the art direction material remap.</summary>
         [MenuItem("PickleVerse/Art Direction/Remap imported materials")]
         public static string Run()
         {
@@ -103,6 +105,7 @@ namespace PickleVerse.ArtDirection.Editor
         /// <summary>Translucent fabrics (the arena's membrane roof) let diffuse skylight through: no hard shadow.</summary>
         static readonly string[] Translucent = { "EN_IvoryMembrane" };
 
+        /// <summary>Swap the renderers.</summary>
         static int Swap(IEnumerable<Renderer> renderers, Dictionary<Material, Material> map)
         {
             int n = 0;
@@ -124,6 +127,7 @@ namespace PickleVerse.ArtDirection.Editor
             return n;
         }
 
+        /// <summary>Build the materials.</summary>
         static Dictionary<Material, Material> BuildMaterials(StringBuilder report)
         {
             Directory.CreateDirectory(Root);

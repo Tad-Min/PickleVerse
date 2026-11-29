@@ -12,12 +12,14 @@ public sealed class GameCatalogService : IGameCatalogService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ServerSettings settings;
 
+    /// <summary>Loads game settings and content into the versioned catalog used by clients.</summary>
     public GameCatalogService(IUnitOfWork unitOfWork, ServerSettings settings)
     {
         _unitOfWork = unitOfWork;
         this.settings = settings;
     }
 
+    /// <summary>Load published content and validated gameplay settings for the current game catalog.</summary>
     public async Task<GameCatalog> Load()
     {
         var catalog = settings.CreateCatalog();

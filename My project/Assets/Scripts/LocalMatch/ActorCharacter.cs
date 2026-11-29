@@ -64,6 +64,7 @@ namespace PickleVerse.LocalMatch
             b.IsFemale = aFemale;
         }
 
+        /// <summary>Move the part.</summary>
         static void Move(Transform part, Transform from, Transform to)
         {
             if (!part || !part.IsChildOf(from))

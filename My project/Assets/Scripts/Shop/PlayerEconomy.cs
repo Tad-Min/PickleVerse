@@ -5,12 +5,14 @@ using UnityEngine;
 
 namespace PickleVerse.Shop
 {
-    public static class EconomyModelExtensions { public static PlayerEconomyState Copy(this PlayerEconomyState state) => JsonUtility.FromJson<PlayerEconomyState>(JsonUtility.ToJson(state)); }
-    public interface IEconomyStorage { string Read(); void Write(string json); }
+    public static class EconomyModelExtensions { /* Copy the state. */ public static PlayerEconomyState Copy(this PlayerEconomyState state) => JsonUtility.FromJson<PlayerEconomyState>(JsonUtility.ToJson(state)); }
+    public interface IEconomyStorage { /* Read the economy storage. */ string Read(); /* Write the JSON. */ void Write(string json); }
     public sealed class LocalEconomyStorage : IEconomyStorage
     {
         public const string Key = "PKV.Economy.Demo.v1";
+        /// <summary>Read the local economy storage.</summary>
         public string Read() => PlayerPrefs.GetString(Key, "");
+        /// <summary>Write the JSON.</summary>
         public void Write(string json)
         {
             PlayerPrefs.SetString(Key, json);
@@ -20,9 +22,13 @@ namespace PickleVerse.Shop
     public interface IPlayerEconomy
     {
         event Action<PlayerEconomyState> Changed;
+        /// <summary>Read the player economy state.</summary>
         Task<PlayerEconomyState> ReadAsync();
+        /// <summary>Return the purchase for player economy.</summary>
         Task<PurchaseResult> PurchaseAsync(string itemId, ShopCurrency currency, string requestId);
+        /// <summary>Equip the paddle.</summary>
         Task<EquipStatus> EquipPaddleAsync(string itemId);
+        /// <summary>Grant the match reward.</summary>
         Task<bool> GrantMatchRewardAsync(string matchId, bool online, bool won);
     }
     /// <summary>Local prototype adapter. Replace it with a server-backed adapter without changing UI.</summary>
@@ -30,6 +36,7 @@ namespace PickleVerse.Shop
     {
         readonly ShopCatalog catalog; readonly IEconomyStorage storage; PlayerEconomyState state;
         public event Action<PlayerEconomyState> Changed;
+        /// <summary>Create the local player economy from the supplied catalog, storage.</summary>
         public LocalPlayerEconomy(ShopCatalog catalog, IEconomyStorage storage)
         {
             this.catalog = catalog;
@@ -58,7 +65,9 @@ namespace PickleVerse.Shop
                 (state.equippedPaddle != ShopCatalog.DefaultPaddleId && catalog.Find(state.equippedPaddle) == null))
                 state.equippedPaddle = ShopCatalog.DefaultPaddleId;
         }
+        /// <summary>Read the player economy state.</summary>
         public Task<PlayerEconomyState> ReadAsync() => Task.FromResult(state.Copy());
+        /// <summary>Equip the paddle.</summary>
         public Task<EquipStatus> EquipPaddleAsync(string itemId)
         {
             if (itemId != ShopCatalog.DefaultPaddleId && catalog.Find(itemId) == null)
@@ -72,6 +81,7 @@ namespace PickleVerse.Shop
             Commit(next);
             return Task.FromResult(EquipStatus.Success);
         }
+        /// <summary>Obtain the purchase result through find.</summary>
         public Task<PurchaseResult> PurchaseAsync(string itemId, ShopCurrency currency, string requestId)
         {
             var offer = catalog.Find(itemId);
@@ -102,6 +112,7 @@ namespace PickleVerse.Shop
             }
             return Task.FromResult(new PurchaseResult { status = status, wallet = state.Copy() });
         }
+        /// <summary>Grant the match reward.</summary>
         public Task<bool> GrantMatchRewardAsync(string matchId, bool online, bool won)
         {
             if (string.IsNullOrWhiteSpace(matchId) || state.rewardedMatches.Contains(matchId))
@@ -115,7 +126,9 @@ namespace PickleVerse.Shop
             Commit(next);
             return Task.FromResult(true);
         }
+        /// <summary>Save the local player economy state.</summary>
         void Save() => storage.Write(JsonUtility.ToJson(state));
+        /// <summary>Commit the local player economy state.</summary>
         void Commit(PlayerEconomyState next)
         {
             storage.Write(JsonUtility.ToJson(next));
@@ -128,10 +141,12 @@ namespace PickleVerse.Shop
         static IPlayerEconomy service; static ShopCatalog catalog;
         public static ShopCatalog Catalog => catalog ? catalog : catalog = UnityEngine.Object.Instantiate(Resources.Load<ShopCatalog>("Shop/Shop Catalog"));
         public static IPlayerEconomy Service => service ?? (service = new OnlinePlayerEconomy());
+        /// <summary>Configure the provider.</summary>
         public static void Configure(IPlayerEconomy provider)
         {
             service = provider;
         }
+        /// <summary>Reset the player economy state and release its resources.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -139,6 +154,7 @@ namespace PickleVerse.Shop
             service = null;
             catalog = null;
         }
+        /// <summary>Ask the active economy service to grant the match reward and log any failure.</summary>
         public static async void Reward(string matchId, bool online, bool won)
         {
             try
@@ -154,9 +170,13 @@ namespace PickleVerse.Shop
     public sealed class UnavailableOnlineEconomy : IPlayerEconomy
     {
         public event Action<PlayerEconomyState> Changed { add { } remove { } }
+        /// <summary>Read the player economy state.</summary>
         public Task<PlayerEconomyState> ReadAsync() => Task.FromResult(new PlayerEconomyState());
+        /// <summary>Obtain the purchase result through from exception.</summary>
         public Task<PurchaseResult> PurchaseAsync(string itemId, ShopCurrency currency, string requestId) => Task.FromException<PurchaseResult>(new InvalidOperationException("Cửa hàng chưa sẵn sàng."));
+        /// <summary>Equip the paddle.</summary>
         public Task<EquipStatus> EquipPaddleAsync(string itemId) => Task.FromException<EquipStatus>(new InvalidOperationException("Bộ sưu tập chưa sẵn sàng."));
+        /// <summary>Grant the match reward.</summary>
         public Task<bool> GrantMatchRewardAsync(string matchId, bool online, bool won) => Task.FromResult(false);
     }
 }

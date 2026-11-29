@@ -14,13 +14,16 @@ public sealed class PhotonSceneIdentityTests
     GameObject owner;
     PhotonSceneManager manager;
 
+    /// <summary>Prepare the scene objects and state for the Photon scene identity test fixture.</summary>
     [SetUp] public void SetUp()
     {
         owner = new GameObject("Scene identity test");
         manager = owner.AddComponent<PhotonSceneManager>();
     }
+    /// <summary>Release the scene objects and state created by the Photon scene identity test fixture.</summary>
     [TearDown] public void TearDown() => Object.DestroyImmediate(owner);
 
+    /// <summary>Verify that network scenes use canonical paths.</summary>
     [TestCase(MultiplayerSceneConfiguration.LobbyPath, "PhotonLobby")]
     [TestCase(MultiplayerSceneConfiguration.CourtPath, "MultiplayerCourt")]
     public void NetworkScenesUseCanonicalPaths(string path, string name)
@@ -31,11 +34,13 @@ public sealed class PhotonSceneIdentityTests
         Assert.That(expected.IsIndex, Is.False);
     }
 
+    /// <summary>Verify that missing scene is not mapped to an unrelated scene.</summary>
     [Test] public void MissingSceneIsNotMappedToAnUnrelatedScene()
     {
         Assert.That(manager.GetSceneRef("Assets/Scenes/DoesNotExist.unity"), Is.EqualTo(SceneRef.None));
     }
 
+    /// <summary>Verify that entering court removes frontend scenes and preserves network and loading scenes.</summary>
     [TestCase("Menu", true)]
     [TestCase("ModeSelection", true)]
     [TestCase("PlayMultiplayer", true)]
@@ -53,6 +58,10 @@ public sealed class PhotonSceneIdentityTests
         Assert.That(PhotonSceneManager.IsFrontEndScene(name, "PlayMultiplayer"), Is.EqualTo(remove));
     }
 
+    /// <summary>
+    /// Verify behavior for custom room cleanup also recognizes the normal menu and room in the Photon scene
+    /// identity.
+    /// </summary>
     [Test] public void CustomRoomCleanupAlsoRecognizesTheNormalMenuAndRoom()
     {
         foreach (string name in new[] { "Menu", "ModeSelection", "PlayMultiplayer", "Custom Room" })
@@ -60,11 +69,13 @@ public sealed class PhotonSceneIdentityTests
         Assert.That(PhotonSceneManager.IsFrontEndScene("MultiplayerCourt", "Custom Room"), Is.False);
     }
 
+    /// <summary>Verify that missing court cannot start frontend cleanup.</summary>
     [Test] public void MissingCourtCannotStartFrontendCleanup()
     {
         Assert.That(PhotonSceneManager.PrepareCourtScene(default, "PlayMultiplayer", () => true).MoveNext(), Is.False);
     }
 
+    /// <summary>Verify that court remains busy during post load and releases the gate on cancellation.</summary>
     [TestCase(MultiplayerSceneConfiguration.CourtPath, true)]
     [TestCase(MultiplayerSceneConfiguration.LobbyPath, false)]
     public void CourtRemainsBusyDuringPostLoadAndReleasesTheGateOnCancellation(string path, bool busy)
@@ -80,6 +91,10 @@ public sealed class PhotonSceneIdentityTests
         Assert.That(manager.IsBusy, Is.False, "Cancelling the scene load must not leave a stuck loading gate.");
     }
 
+    /// <summary>
+    /// Verify behavior for Windows and global layouts resolve the same network scene identity in the Photon
+    /// scene identity.
+    /// </summary>
     [Test] public void WindowsAndGlobalLayoutsResolveTheSameNetworkSceneIdentity()
     {
         var profile = AssetDatabase.LoadAssetAtPath<BuildProfile>("Assets/Settings/BuildProfiles/MultiplayerWindows.asset");
@@ -99,6 +114,7 @@ public sealed class PhotonSceneIdentityTests
         }
     }
 
+    /// <summary>Verify that court and lobby cannot resolve to settings or replay.</summary>
     [Test] public void CourtAndLobbyCannotResolveToSettingsOrReplay()
     {
         foreach (var path in new[] { MultiplayerSceneConfiguration.LobbyPath, MultiplayerSceneConfiguration.CourtPath })
@@ -109,6 +125,10 @@ public sealed class PhotonSceneIdentityTests
         }
     }
 
+    /// <summary>
+    /// Verify behavior for network version separates legacy clients without mutating saved settings in the
+    /// Photon scene identity.
+    /// </summary>
     [Test] public void NetworkVersionSeparatesLegacyClientsWithoutMutatingSavedSettings()
     {
         var saved = Fusion.Photon.Realtime.PhotonAppSettings.Global.AppSettings.AppVersion;

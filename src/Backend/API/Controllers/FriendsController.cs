@@ -1,5 +1,4 @@
 using System;
-using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,59 +14,59 @@ namespace API.Controllers
     {
         private readonly IFriendService _friendService;
 
+        /// <summary>Use the friend service for relationship requests and blocks.</summary>
         public FriendsController(IFriendService friendService)
         {
             _friendService = friendService;
         }
 
-        private Guid GetCurrentUserId()
-        {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return Guid.TryParse(claim, out var id) ? id : Guid.Empty;
-        }
-
+        /// <summary>Create a friend request from the sender to an eligible recipient.</summary>
         [HttpPost("request")]
         public async Task<IActionResult> SendFriendRequest([FromBody] SendFriendRequestDto request)
         {
-            var senderId = GetCurrentUserId();
+            var senderId = User.GetPlayerIdOrEmpty();
             var success = await _friendService.SendFriendRequestAsync(senderId, request.ReceiverId);
             if (!success)
                 return BadRequest(new { message = "Gửi lời mời kết bạn thất bại (đã kết bạn hoặc người này bị chặn)." });
             return Ok(new { message = "Đã gửi lời mời kết bạn!" });
         }
 
+        /// <summary>Accept or decline a pending friend request and establish the friendship when accepted.</summary>
         [HttpPost("respond")]
         public async Task<IActionResult> RespondFriendRequest([FromBody] RespondFriendRequestDto request)
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             var success = await _friendService.RespondFriendRequestAsync(userId, request);
             if (!success)
                 return BadRequest(new { message = "Xử lý yêu cầu kết bạn thất bại." });
             return Ok(new { message = request.Accept ? "Đã chấp nhận lời mời kết bạn!" : "Đã từ chối lời mời kết bạn." });
         }
 
+        /// <summary>Read the current player's friends and their profile details.</summary>
         [HttpGet]
         public async Task<IActionResult> GetFriends()
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             var list = await _friendService.GetFriendsListAsync(userId);
             return Ok(list);
         }
 
+        /// <summary>Remove the friendship between the current player and the specified account.</summary>
         [HttpDelete("{friendId}")]
         public async Task<IActionResult> RemoveFriend(Guid friendId)
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             var success = await _friendService.UnfriendAsync(userId, friendId);
             if (!success)
                 return BadRequest(new { message = "Hủy kết bạn thất bại." });
             return Ok(new { message = "Đã hủy kết bạn thành công." });
         }
 
+        /// <summary>Block interactions with the selected account and update related friend state.</summary>
         [HttpPost("block/{targetUserId}")]
         public async Task<IActionResult> BlockUser(Guid targetUserId)
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             var success = await _friendService.BlockUserAsync(userId, targetUserId);
             if (!success)
                 return BadRequest(new { message = "Chặn người dùng thất bại." });

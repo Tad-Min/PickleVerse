@@ -11,12 +11,17 @@ namespace PickleVerse.Services
     // Opt-in development-build verification. Credentials are read from an ignored fixture, never logged.
     public sealed class AccountSmokeRunner : MonoBehaviour
     {
+        /// <summary>Start the account smoke runner and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-pkvAccountSmoke") >= 0)
                 new GameObject("Account Smoke Check").AddComponent<AccountSmokeRunner>();
         }
+        /// <summary>
+        /// Start the account smoke runner after Unity has initialized the scene and send the request using the
+        /// active session.
+        /// </summary>
         async void Start()
         {
             var args = Environment.GetCommandLineArgs();

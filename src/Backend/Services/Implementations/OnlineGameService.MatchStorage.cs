@@ -4,6 +4,7 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    /// <summary>Write the final outcome and per-seat statistics to a participant record.</summary>
     async Task FinalizeParticipant(Guid player,MatchResult result)
     {
         var match=Guid.Parse(result.id);var now=Now;
@@ -12,6 +13,7 @@ public sealed partial class OnlineGameService
         if(count!=1)throw Conflict("Kết quả của người tham gia đã được xử lý hoặc không tồn tại.");
     }
 
+    /// <summary>Record the final status and completion time of the match.</summary>
     async Task FinalizeMatch(Guid match)
     {
         var now=Now;
@@ -19,6 +21,7 @@ public sealed partial class OnlineGameService
         if(count!=1)throw Conflict("Trận đã kết thúc hoặc đã bị hủy.");
     }
 
+    /// <summary>Store the participant's reported result for later reconciliation.</summary>
     async Task SaveSubmittedResult(Guid match,Guid player,MatchResult result,DateTime at) =>
         await _unitOfWork.Game.SaveSubmittedResult(match, player, result.validReturns, result.validServes, at);
 }

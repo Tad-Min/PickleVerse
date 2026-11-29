@@ -7,6 +7,7 @@ namespace PickleVerse.Tests
 {
     public sealed class EquippedPaddleLifecycleTests
     {
+        /// <summary>Verify that lobby paddle can enable before authenticated inventory is ready.</summary>
         [Test]
         public void LobbyPaddleCanEnableBeforeAuthenticatedInventoryIsReady()
         {

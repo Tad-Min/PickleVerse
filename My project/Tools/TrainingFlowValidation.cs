@@ -13,8 +13,11 @@ using UnityEngine.SceneManagement;
 public static class TrainingFlowValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the training flow.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Wait for the target training scene to become active.</summary>
     static async Task Scene(string name){float until=Time.realtimeSinceStartup+20;while(SceneManager.GetActiveScene().name!=name){if(Time.realtimeSinceStartup>until)throw new Exception("Scene timeout "+name);await Task.Delay(40);}await Task.Delay(250);}
+    /// <summary>Run the Editor checks for training flow.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();

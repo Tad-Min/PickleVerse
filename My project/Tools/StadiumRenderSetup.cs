@@ -11,6 +11,7 @@ using PickleVerse.LocalMatch;
 public static class StadiumRenderSetup
 {
     const string Prefab="Assets/LocalMatchContent/StadiumEnhanced/PlayableStadium.prefab";
+    /// <summary>Configure the stadium render.</summary>
     public static void Configure(StadiumEnvironment env)
     {
         env.ConfigureFixtureGroups();
@@ -21,6 +22,7 @@ public static class StadiumRenderSetup
         }
         env.ApplyNight(0);EditorUtility.SetDirty(env);
     }
+    /// <summary>Calculate the materials from the supplied state.</summary>
     public static object Materials()
     {
         var model=AssetDatabase.LoadAssetAtPath<GameObject>(StadiumEnvironment.SourceAsset);
@@ -40,6 +42,7 @@ public static class StadiumRenderSetup
         }
         return changed;
     }
+    /// <summary>Return the normal map for stadium render setup.</summary>
     static Texture2D NormalMap(Texture source,string name,float strength)
     {
         // glTF normal textures contain raw RGB normals. Unity's built-in shader expects importer packing.
@@ -57,6 +60,7 @@ public static class StadiumRenderSetup
         AssetDatabase.ImportAsset(path);var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureType=TextureImporterType.NormalMap;importer.sRGBTexture=false;importer.mipmapEnabled=true;importer.maxTextureSize=1024;importer.textureCompression=TextureImporterCompression.Compressed;importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
+    /// <summary>Set up stadium render in the Unity project.</summary>
     public static object Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play first");

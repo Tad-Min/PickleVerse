@@ -13,13 +13,17 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Coordinates worker leases, admission, match results, telemetry, and replay uploads.</summary>
 public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepository leases, ServerSettings settings,
     IDedicatedMatchResults game, IHybridCoachingService coaching, IMatchReplayService replays,
     ILogger<DedicatedServerService>? logger = null) : IDedicatedServerService
 {
+    /// <summary>Validate the configured service credential for access to the Dedicated worker API.</summary>
     public bool Authenticate(string key) => settings.Dedicated.Enabled && key.Length == settings.Dedicated.ServiceKey.Length &&
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(settings.Dedicated.ServiceKey));
+    /// <summary>Create a Dedicated orchestration error with its HTTP status and message.</summary>
     static AppException Error(string text, HttpStatusCode code = HttpStatusCode.Conflict) => new(text, code);
+    /// <summary>List Dedicated matches with their current allocation and operation state.</summary>
     public async Task<List<Entities.DTOs.LiveMatchDto>> LiveMatches()
     {
         var output = new List<Entities.DTOs.LiveMatchDto>();
@@ -32,12 +36,14 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
                 StopOperation = await unit.Game.DedicatedOperation(match.Matchid) });
         return output;
     }
+    /// <summary>Verify that the worker owns the current lease before performing a match operation.</summary>
     async Task<DedicatedAllocation> Guard(string lease, string worker)
     {
         var allocation = await leases.ReadLease(lease, worker);
         if (allocation == null) throw Error("Phiên máy chủ đã hết hiệu lực.", HttpStatusCode.Gone);
         return allocation;
     }
+    /// <summary>Issue a Dedicated connection ticket for the authenticated player in the allocated match.</summary>
     public async Task<DedicatedTicket> Ticket(Guid player, DedicatedCommand request, int authVersion)
     {
         if (!await unit.Users.IsAuthVersionValidAsync(player, authVersion))
@@ -67,12 +73,14 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
         }
         return ticket;
     }
+    /// <summary>Offer an available match allocation to a compatible Dedicated worker.</summary>
     public Task<DedicatedAllocation?> Poll(string workerId, int protocol)
     {
         if (!Guid.TryParseExact(workerId, "N", out _)) throw Error("Mã worker không hợp lệ.", HttpStatusCode.BadRequest);
         if (protocol != settings.Dedicated.Protocol) throw Error("Phiên bản máy chủ thi đấu không khớp.");
         return leases.Poll(workerId, settings.Dedicated.LeaseSeconds);
     }
+    /// <summary>Refresh a worker lease and return the current match state and any pending operation.</summary>
     public async Task<DedicatedHeartbeat> Renew(DedicatedCommand request, bool ready, string worker)
     {
         var allocation = await Guard(request.LeaseId, worker);
@@ -109,6 +117,7 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
         reply.Reason = op.Reason;
         return reply;
     }
+    /// <summary>Acknowledge an outstanding operation using the matching lease and operation identifier.</summary>
     public async Task Acknowledge(DedicatedCommand request, string worker)
     {
         var allocation = await Guard(request.LeaseId, worker);
@@ -118,6 +127,7 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
         await game.InterruptDedicated(op.MatchId);
         await unit.Game.AcknowledgeOperation(op.OperationId, request.LeaseId, DateTime.UtcNow);
     }
+    /// <summary>Confirm that the player's session and membership allow admission to the Dedicated match.</summary>
     public async Task AuthorizeAdmission(DedicatedAdmissionCommand request, string worker)
     {
         var allocation = await Guard(request.LeaseId, worker);
@@ -126,18 +136,21 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
             || !await unit.Users.IsAuthVersionValidAsync(request.PlayerId, request.AuthVersion))
             throw Error("Quyền vào trận không còn hiệu lực.", HttpStatusCode.Forbidden);
     }
+    /// <summary>Validate lease ownership and commit the Dedicated match results.</summary>
     public async Task Complete(DedicatedCompletion request, string worker)
     {
         var allocation = await Guard(request.LeaseId, worker);
         await game.CompleteDedicated(Guid.Parse(allocation.MatchId), request.Results, request.ReplayChunkCount);
         await leases.Renew(allocation.LeaseId, worker, DedicatedAllocationStatus.Finishing, settings.Dedicated.LeaseSeconds);
     }
+    /// <summary>Release the allocation owned by the worker and reconcile the match when necessary.</summary>
     public async Task Release(DedicatedCommand request, string worker)
     {
         var allocation = await leases.Release(request.LeaseId, worker);
         if (allocation != null)
             await game.InterruptDedicated(Guid.Parse(allocation.MatchId));
     }
+    /// <summary>Find and interrupt Dedicated matches with expired allocations or startup reservations.</summary>
     public async Task InterruptExpired()
     {
         foreach (var match in await unit.Game.PendingStops()) await game.InterruptDedicated(match);
@@ -149,6 +162,7 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
             if (await leases.ReadMatch(match.ToString("N")) == null && !await leases.IsWaiting(match.ToString("N")))
                 await game.InterruptDedicated(match);
     }
+    /// <summary>Validate the worker lease and pass match telemetry to the coaching service.</summary>
     public async Task<TelemetryReceipt> Telemetry(string lease, TelemetryBatch batch, string worker)
     {
         var allocation = await Guard(lease, worker);
@@ -156,12 +170,14 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
             !allocation.Roster.members.Any(m => m.id == batch.playerId && !m.bot)) throw Error("Telemetry không thuộc trận được cấp.", HttpStatusCode.Forbidden);
         return await coaching.Ingest(player, batch, true);
     }
+    /// <summary>Resolve the match and authorized replay writer from the worker's lease.</summary>
     async Task<(Guid writer, Guid match)> ReplayAccess(string lease, string worker)
     {
         var allocation = await Guard(lease, worker); var match = Guid.Parse(allocation.MatchId);
         var record = await unit.Game.Match(m => m.Matchid == match) ?? throw Error("Không tìm thấy trận.");
         return (record.Gamematchplayers.Single(p => p.Isreplaywriter).Playerid, match);
     }
+    /// <summary>Save the metadata for a replay recorded by the Dedicated worker.</summary>
     public async Task<ReplayMetadata> SaveReplay(string lease, ReplayMetadata metadata, string worker)
     {
         var access = await ReplayAccess(lease, worker);
@@ -169,8 +185,10 @@ public sealed class DedicatedServerService(IUnitOfWork unit, DedicatedLeaseRepos
         metadata.playerId = access.writer.ToString("N");
         return await replays.Save(access.writer, access.match, metadata, true);
     }
+    /// <summary>Upload and verify a replay chunk submitted by the Dedicated worker.</summary>
     public async Task<ReplayChunkInfo> UploadReplay(string lease, int index, ReplayChunkUpload chunk, string worker)
     { var access = await ReplayAccess(lease, worker); return await replays.Upload(access.writer, access.match, index, chunk, true); }
+    /// <summary>Upload a batch of replay chunks and record the completion flag when supplied.</summary>
     public async Task<ReplayBatchReceipt> UploadReplayBatch(string lease, ReplayChunkBatchUpload batch, string worker)
     {
         var allocation = await Guard(lease, worker);

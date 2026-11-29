@@ -9,9 +9,11 @@ namespace PickleVerse.Multiplayer
         /// <summary>Lowest Elo of each rank, in the order of <see cref="EloPolicy.Rank"/>.</summary>
         public static readonly int[] RankFloors = { EloPolicy.Minimum, 500, 1000, 2000, 3500, 5000, 7000 };
 
+        /// <summary>Choose the summary title for the local player's match outcome.</summary>
         public static string Title(MatchResult r) => r.outcome == MatchOutcome.Won ? "CHIẾN THẮNG"
             : r.outcome == MatchOutcome.Lost ? "THẤT BẠI" : "TRẬN ĐẤU GIÁN ĐOẠN";
 
+        /// <summary>Return the completed games for match summary format.</summary>
         public static int CompletedGames(MatchResult r) => r.scores?.Count(g => g != null && g.completed) ?? 0;
 
         /// <summary>Online matches are best of three; the server only accepts a played-out result with two games won.</summary>
@@ -39,12 +41,15 @@ namespace PickleVerse.Multiplayer
             return (r.outcome == MatchOutcome.Won ? "Thắng " : "Thua ") + r.gamesWon + "–" + r.gamesLost + " sau " + games + " ván";
         }
 
+        /// <summary>Calculate the signed from the supplied state.</summary>
         public static string Signed(int value) => value > 0 ? "+" + value : value.ToString();
 
+        /// <summary>Calculate the Elo line from the supplied state.</summary>
         public static string EloLine(MatchResult r, int currentElo) => r.Ranked
             ? $"{r.ownElo:N0} → {r.ownElo + r.eloDelta:N0} Elo"
             : r.kind == MatchKind.Custom ? "Phòng riêng không tính Elo" : $"{currentElo:N0} Elo · chế độ này không đổi Elo";
 
+        /// <summary>Return the rank tier for match summary format.</summary>
         public static int RankTier(int elo)
         {
             int tier = 0;
@@ -71,6 +76,7 @@ namespace PickleVerse.Multiplayer
             return elo <= low ? 0 : elo >= high ? 1 : (elo - low) / (high - low);
         }
 
+        /// <summary>Return the rank note for match summary format.</summary>
         public static string RankNote(int elo)
         {
             var next = NextRankElo(elo);
@@ -83,8 +89,10 @@ namespace PickleVerse.Multiplayer
         public static int RankShift(MatchResult r) => r.Ranked
             ? System.Math.Sign(RankTier(r.ownElo + r.eloDelta) - RankTier(r.ownElo)) : 0;
 
+        /// <summary>Calculate the game chip from the supplied state.</summary>
         public static string GameChip(GameScore g) => g.own + "–" + g.opponent + (g.completed ? "" : " · dở");
 
+        /// <summary>Calculate the ratio from the supplied state.</summary>
         public static float Ratio(long value, long total) => total <= 0 ? 0 : value <= 0 ? 0 : value >= total ? 1 : (float)value / total;
     }
 }

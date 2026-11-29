@@ -1,5 +1,4 @@
 using System;
-using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,31 +15,28 @@ namespace API.Controllers
         private readonly IAchievementService _achievementService;
         private readonly Services.Interfaces.IOnlineGameService _game;
 
+        /// <summary>Use the achievement and game services to serve progress and reward claims.</summary>
         public AchievementsController(IAchievementService achievementService, Services.Interfaces.IOnlineGameService game)
         {
             _achievementService = achievementService;
             _game = game;
         }
 
-        private Guid GetCurrentUserId()
-        {
-            var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return Guid.TryParse(claim, out var id) ? id : Guid.Empty;
-        }
-
+        /// <summary>Read the player's achievement progress and reward claim status.</summary>
         [HttpGet]
         public async Task<IActionResult> GetMyAchievements()
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             await _game.Read(userId);
             var list = await _achievementService.GetMyAchievementsAsync(userId);
             return Ok(list);
         }
 
+        /// <summary>Claim an achievement reward through the numeric ID used by legacy clients.</summary>
         [HttpPost("{achievementId}/claim")]
         public async Task<IActionResult> ClaimReward(int achievementId)
         {
-            var userId = GetCurrentUserId();
+            var userId = User.GetPlayerIdOrEmpty();
             return Ok(await _game.LegacyClaim(userId, achievementId, true, Request.Headers["Idempotency-Key"].FirstOrDefault() ?? Guid.NewGuid().ToString("N")));
         }
     }

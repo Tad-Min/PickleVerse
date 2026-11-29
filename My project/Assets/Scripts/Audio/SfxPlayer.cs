@@ -20,6 +20,7 @@ namespace PickleVerse.Audio
         public static int[] PlayCounts { get; private set; } = new int[8];
         public static bool Ready => instance && instance.library;
 
+        /// <summary>Reset the SFX player static state at the start of a new play session and update the instance.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -27,6 +28,7 @@ namespace PickleVerse.Audio
             PlayCounts = new int[8];
             Emitted = null;
         }
+        /// <summary>Attach the required component for SFX player.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
         {
@@ -36,6 +38,7 @@ namespace PickleVerse.Audio
             root.AddComponent<SfxPlayer>();
             DontDestroyOnLoad(root);
         }
+        /// <summary>Initialize the SFX player when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (instance && instance != this)
@@ -75,9 +78,13 @@ namespace PickleVerse.Audio
             SettingsRuntime.AudioLevelsChanged += LevelsChanged;
             SceneManager.activeSceneChanged += SceneChanged;
         }
+        /// <summary>Check the global condition for the sound.</summary>
         static bool Global(GameSfx sound) => sound == GameSfx.Countdown || sound == GameSfx.FaultWhistle || sound == GameSfx.GameWhistle;
+        /// <summary>Return the gain for SFX player.</summary>
         static float Gain(GameSfx sound) => sound == GameSfx.Footstep ? .42f : sound == GameSfx.ShoeSkid ? .65f : sound == GameSfx.Countdown ? .28f : sound == GameSfx.GameWhistle ? .6f : sound == GameSfx.FaultWhistle ? .8f : .9f;
+        /// <summary>Return the priority for SFX player.</summary>
         static int Priority(GameSfx sound) => Global(sound) ? 32 : sound == GameSfx.Footstep || sound == GameSfx.ShoeSkid ? 180 : 64;
+        /// <summary>Play the sound.</summary>
         public static void Play(GameSfx sound, Vector3 position = default)
         {
             if (!instance || instance.sources == null || !instance.library)
@@ -87,6 +94,7 @@ namespace PickleVerse.Audio
                 return;
             instance.Emit(sound, position, clip);
         }
+        /// <summary>Emit the sound.</summary>
         void Emit(GameSfx sound, Vector3 position, AudioClip clip)
         {
             if (sound == GameSfx.FaultWhistle || sound == GameSfx.GameWhistle)
@@ -122,6 +130,7 @@ namespace PickleVerse.Audio
             PlayCounts[(int)sound]++;
             Emitted?.Invoke(sound, position);
         }
+        /// <summary>Stop the sound.</summary>
         public static void Stop(GameSfx sound)
         {
             if (instance?.sources == null)
@@ -130,6 +139,7 @@ namespace PickleVerse.Audio
                 if (instance.playing[i] == sound)
                     instance.sources[i].Stop();
         }
+        /// <summary>Stop the all.</summary>
         public static void StopAll()
         {
             if (instance?.sources == null)
@@ -138,6 +148,7 @@ namespace PickleVerse.Audio
                 if (source)
                     source.Stop();
         }
+        /// <summary>Apply the latest sound-effects volume to the audio source.</summary>
         void LevelsChanged(float master, float music, float effects)
         {
             if (sources == null)
@@ -145,15 +156,18 @@ namespace PickleVerse.Audio
             for (int i = 0; i < sources.Length; i++)
                 sources[i].volume = gains[i] * effects;
         }
+        /// <summary>Handle the scene changed event and stop the all.</summary>
         void SceneChanged(Scene prior, Scene next)
         {
             StopAll();
         }
+        /// <summary>Handle application focus changes for the SFX player and stop the all.</summary>
         void OnApplicationFocus(bool focused)
         {
             if (!focused)
                 StopAll();
         }
+        /// <summary>Clean up the SFX player when Unity destroys the component and update the audio levels changed.</summary>
         void OnDestroy()
         {
             if (instance != this)

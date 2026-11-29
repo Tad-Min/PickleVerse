@@ -38,6 +38,7 @@ namespace PickleVerse.Multiplayer
         sealed class ServerApiFailure : IOException
         {
             public readonly long Status;
+            /// <summary>Create the server API failure from the supplied status.</summary>
             public ServerApiFailure(long status) : base("Server API returned HTTP " + status) => Status = status;
             public bool IsTransient => Status == 0 || Status >= 500;
         }
@@ -52,8 +53,10 @@ namespace PickleVerse.Multiplayer
         public LocalReplayRepository Replays { get; private set; }
         public string ReplayWriter => job.replayWriter;
         public bool TelemetryEnabled => job?.telemetryEnabled == true;
+        /// <summary>Start the dedicated worker and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() => new GameObject("Dedicated Worker").AddComponent<DedicatedWorker>();
+        /// <summary>Initialize the dedicated worker when Unity loads the component and retain it across scene changes.</summary>
         void Awake()
         {
             Instance = this; DontDestroyOnLoad(gameObject); Application.runInBackground = true; Application.targetFrameRate = 60;
@@ -64,14 +67,18 @@ namespace PickleVerse.Multiplayer
             if (serviceKey.Length < 32) { Debug.LogError("[Dedicated] Missing PKV_GAME_SERVER_KEY."); Application.Quit(78); return; }
             _ = Loop();
         }
+        /// <summary>Record the player.</summary>
         public void Record(string player, ShotTelemetry shot)
         {
             if (job == null || !job.roster.members.Any(m => m.id == player && !m.bot)) return;
             if (!telemetry.TryGetValue(player, out var target)) telemetry[player] = target = new CoachingSession { playerId = player, sessionId = job.matchId, sessionType = "match", gameVersion = Services.MultiplayerSceneConfiguration.Release };
             if (target.shots.Count < 100000) target.shots.Add(shot);
         }
+        /// <summary>Submit the results.</summary>
         public void SubmitResults(string json) { if (job != null && results == null) results = json; }
+        /// <summary>Update the fenced for dedicated worker.</summary>
         public void Abort() => fenced = true;
+        /// <summary>Resolve its Unity component references for dedicated worker.</summary>
         async Task Loop()
         {
             while (!stopping)
@@ -146,6 +153,7 @@ namespace PickleVerse.Multiplayer
                     int replayChunks = await replayUpload;
                     if (fenced || stopping) throw new InvalidOperationException("Lease lost before result submission.");
                     var completed = JArray.Parse(results);
+                    // Commit the result.
                     Task CommitResult(int count) => Retry(() => Post<JToken>("complete",
                         new { LeaseId = job.leaseId, Results = completed, ReplayChunkCount = count }));
                     try { await CommitResult(replayChunks); }
@@ -194,12 +202,14 @@ namespace PickleVerse.Multiplayer
                 await Task.Delay(1000);
             }
         }
+        /// <summary>Return the claims for dedicated worker.</summary>
         DedicatedAdmission.Claims Claims(byte[] token)
         {
             if (job == null) return null;
             var claims = DedicatedAdmission.Verify(token, serviceKey, job.matchId, job.leaseId, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             return claims != null && !usedNonces.Contains(claims.nonce) && job.roster.members.Any(m => m.id == claims.playerId && !m.bot) ? claims : null;
         }
+        /// <summary>Release the owned resource for dedicated worker.</summary>
         async Task Admit(Fusion.NetworkRunner runner, Fusion.PlayerRef peer, DedicatedAdmission.Claims claims, string lease, SemaphoreSlim gate)
         {
             await gate.WaitAsync();
@@ -226,7 +236,9 @@ namespace PickleVerse.Multiplayer
             }
             finally { gate.Release(); }
         }
+        /// <summary>Create the command for dedicated worker.</summary>
         object Command() => new { LeaseId = job.leaseId, MatchId = job.matchId };
+        /// <summary>Shut down the network runner for dedicated worker.</summary>
         async Task Heartbeat(string lease)
         {
             const double renewalWindowSeconds = 24;
@@ -260,6 +272,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Expire the sessions.</summary>
         void ExpireSessions(HeartbeatReply reply)
         {
             if (reply?.expiredSessions == null || !session?.Runner) return;
@@ -274,6 +287,7 @@ namespace PickleVerse.Multiplayer
                 Debug.Log($"[Dedicated] Expired login disconnected match={job.matchId} player={current.Player}");
             }
         }
+        /// <summary>Handle the operation.</summary>
         async Task HandleOperation(HeartbeatReply reply)
         {
             if (job == null || string.IsNullOrEmpty(reply?.stopOperationId) || fenced || handlingStop) return;
@@ -284,11 +298,13 @@ namespace PickleVerse.Multiplayer
             await Task.Delay(1500);
             fenced = true;
         }
+        /// <summary>Mark the healthy.</summary>
         static Task MarkHealthy() => Task.Run(() =>
         {
             try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "pickleverse-worker-alive"), "alive"); }
             catch (IOException) { }
         });
+        /// <summary>Upload the replay.</summary>
         async Task<int> UploadReplay(Allocation allocation, Task recordingFinished, CancellationToken cancellation)
         {
             string route = allocation.leaseId + "/replay";
@@ -356,6 +372,7 @@ namespace PickleVerse.Multiplayer
             }
             return 0;
         }
+        /// <summary>Obtain the post replay through post.</summary>
         async Task<T> PostReplay<T>(string route, object body, CancellationToken cancellation)
         {
             for (int attempt = 0; ; attempt++)
@@ -372,6 +389,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Retry the action.</summary>
         async Task<T> Retry<T>(Func<Task<T>> action)
         {
             for (int attempt = 0; ; attempt++)
@@ -380,6 +398,7 @@ namespace PickleVerse.Multiplayer
                 catch when (attempt < 4 && !fenced) { await Task.Delay(1000 * (attempt + 1)); }
             }
         }
+        /// <summary>Obtain the post through throw if cancellation requested.</summary>
         async Task<T> Post<T>(string route, object body, int timeout = 15, CancellationToken cancellation = default)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -407,6 +426,7 @@ namespace PickleVerse.Multiplayer
                 return data == null || data.Type == JTokenType.Null ? default : data.ToObject<T>();
             }
         }
+        /// <summary>Finalize the dedicated worker before the application exits and update the stopping.</summary>
         void OnApplicationQuit() => stopping = true;
     }
 }

@@ -17,11 +17,13 @@ namespace PickleVerse.Settings
         Button stay, leave;
         bool quitting;
 
+        /// <summary>Reset the game exit prompt static state at the start of a new play session and update the instance.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             instance = null;
         }
+        /// <summary>Show the game exit prompt and retain it across scene changes.</summary>
         public static void Show()
         {
             if (!instance)
@@ -33,12 +35,14 @@ namespace PickleVerse.Settings
             }
             instance.Open();
         }
+        /// <summary>Hide the game exit prompt.</summary>
         public static void Hide()
         {
             if (instance)
                 instance.Close();
         }
 
+        /// <summary>Open the game exit prompt and update object visibility.</summary>
         void Open()
         {
             if (IsOpen)
@@ -58,6 +62,7 @@ namespace PickleVerse.Settings
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(stay.gameObject);
         }
+        /// <summary>Close the game exit prompt and update object visibility.</summary>
         void Close()
         {
             if (!root || quitting)
@@ -68,6 +73,7 @@ namespace PickleVerse.Settings
                 Destroy(events);
             events = null;
         }
+        /// <summary>Confirm the game exit prompt.</summary>
         void Confirm()
         {
             if (quitting)
@@ -77,6 +83,7 @@ namespace PickleVerse.Settings
             stay.interactable = leave.interactable = false;
             GameExit.Quit();
         }
+        /// <summary>Update the game exit prompt once per rendered frame.</summary>
         void Update()
         {
             if (!IsOpen || quitting)
@@ -89,6 +96,7 @@ namespace PickleVerse.Settings
                 Close();
         }
 
+        /// <summary>Build the game exit prompt and attach the required component.</summary>
         void Build()
         {
             var theme = ScreenUiTheme.Current;
@@ -140,6 +148,7 @@ namespace PickleVerse.Settings
             leave.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = stay };
             root.SetActive(false);
         }
+        /// <summary>Create the text label for game exit prompt.</summary>
         static TMP_Text Text(string name, Transform parent, string value, float size, Color colour, ScreenUiTheme theme)
         {
             var text = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
@@ -154,6 +163,7 @@ namespace PickleVerse.Settings
             text.raycastTarget = false;
             return text;
         }
+        /// <summary>Create the prompt button for game exit prompt.</summary>
         static Button PromptButton(string name, Transform parent, string label, bool primary, Vector2 position, ScreenUiTheme theme)
         {
             var rect = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<RectTransform>();
@@ -169,6 +179,7 @@ namespace PickleVerse.Settings
                 rect.GetComponent<Image>().color = primary ? ScreenUiTheme.Gold : LobbyPanelStyle.Card;
             return button;
         }
+        /// <summary>Place the r.</summary>
         static void Place(RectTransform r, Vector2 anchor, Vector2 position, Vector2 size)
         {
             r.anchorMin = r.anchorMax = anchor;
@@ -176,6 +187,7 @@ namespace PickleVerse.Settings
             r.anchoredPosition = position;
             r.sizeDelta = size;
         }
+        /// <summary>Clean up the game exit prompt when Unity destroys the component and release the owned resource.</summary>
         void OnDestroy()
         {
             if (instance == this)

@@ -17,6 +17,7 @@ namespace PickleVerse.Shop
         Color originalBackground;
         bool initialized, showing;
         public bool Showing => showing;
+        /// <summary>Initialize the shop detail presentation.</summary>
         void Initialize()
         {
             if (initialized)
@@ -29,6 +30,7 @@ namespace PickleVerse.Shop
             originalMask = uiCamera.cullingMask;
             originalBackground = uiCamera.backgroundColor;
         }
+        /// <summary>Show the shop detail presentation and update object visibility.</summary>
         public void Show()
         {
             Initialize();
@@ -45,6 +47,7 @@ namespace PickleVerse.Shop
             screen.preview.ResetView();
             showing = true;
         }
+        /// <summary>Hide the shop detail presentation and update object visibility.</summary>
         public void Hide()
         {
             Initialize();

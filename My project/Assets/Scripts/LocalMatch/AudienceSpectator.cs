@@ -30,6 +30,7 @@ namespace PickleVerse.LocalMatch
         AudienceEmotion pending;
         const float BlendSeconds = .24f;
 
+        /// <summary>Initialize the audience spectator and start the configured playback.</summary>
         public void Initialize()
         {
             DisposeGraph();
@@ -50,16 +51,20 @@ namespace PickleVerse.LocalMatch
             graph.Play(); EvaluatePose();
         }
 
+        /// <summary>Calculate the fraction from the supplied state.</summary>
         static float Fraction(int value) => ((uint)(value * 747796405 + 2891336453) % 10007) / 10007f;
+        /// <summary>Create the animation clip playable.</summary>
         AnimationClipPlayable Create(AnimationClip clip)
         {
             var player = AnimationClipPlayable.Create(graph, clip);
             player.SetApplyFootIK(false); player.SetApplyPlayableIK(false); player.SetSpeed(0);
             return player;
         }
+        /// <summary>Return the clip for audience spectator.</summary>
         AnimationClip Clip(AudienceEmotion mood) => mood == AudienceEmotion.Pointing ? pointing :
             mood == AudienceEmotion.Disappointed ? disappointed : mood == AudienceEmotion.Angry ? angry : cheering;
 
+        /// <summary>Update the pending state for audience spectator.</summary>
         public void React(int winningTeam, bool pointAwarded, bool matchFinished)
         {
             if (winningTeam < 0 || winningTeam > 1 || (!pointAwarded && !matchFinished)) return;
@@ -69,6 +74,7 @@ namespace PickleVerse.LocalMatch
             delay = .08f + Fraction(variation * 19 + 31) * .48f;
         }
 
+        /// <summary>Change the mood.</summary>
         void Change(AudienceEmotion mood)
         {
             int next = 1 - current;
@@ -83,6 +89,7 @@ namespace PickleVerse.LocalMatch
             current = next; fade = 0; Emotion = mood;
         }
 
+        /// <summary>Advance the audience spectator state.</summary>
         public void Step(float dt, bool evaluate)
         {
             if (!graph.IsValid()) return;
@@ -100,6 +107,7 @@ namespace PickleVerse.LocalMatch
             if (evaluate) EvaluatePose();
         }
 
+        /// <summary>Evaluate the pose.</summary>
         void EvaluatePose()
         {
             for (int i = 0; i < 2; i++) if (players[i].IsValid())
@@ -112,8 +120,11 @@ namespace PickleVerse.LocalMatch
             // actual chair instead of allowing a gesture to slide into the aisle.
             visual.position += transform.TransformPoint(new Vector3(0, .095f, 0)) - pelvis.position;
         }
+        /// <summary>Release the resources owned by the audience spectator.</summary>
         public void DisposeGraph() { if (graph.IsValid()) graph.Destroy(); }
+        /// <summary>Deactivate the audience spectator when Unity disables the component.</summary>
         void OnDisable() => DisposeGraph();
+        /// <summary>Clean up the audience spectator when Unity destroys the component.</summary>
         void OnDestroy() => DisposeGraph();
     }
 }

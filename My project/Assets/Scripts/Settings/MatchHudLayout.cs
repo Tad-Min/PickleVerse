@@ -8,8 +8,10 @@ namespace PickleVerse.Settings
     {
         public RectTransform scoreboard, notice, settings, help, leave, returnToRoom, technique;
         public TMPro.TMP_Text settingsKey, helpKey;
+        /// <summary>Refresh the keys.</summary>
         public void RefreshKeys()
         {
+            // Return the name for match HUD layout.
             string Name(GameAction action)
             {
                 string name = GameSettings.KeyName(GameSettings.Current.KeyFor(action));
@@ -22,16 +24,22 @@ namespace PickleVerse.Settings
         }
         Canvas canvas; Rect last; Vector2 size; float lastScale; bool refreshText;
         TMPro.TMP_Text[] labels;
+        /// <summary>
+        /// Activate the match HUD layout when Unity enables the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void OnEnable()
         {
             canvas = GetComponent<Canvas>();
             size = Vector2.zero;
             Apply();
         }
+        /// <summary>Update the match HUD layout once per rendered frame.</summary>
         void Update()
         {
             Apply();
         }
+        /// <summary>Update the match HUD layout after the frame's regular updates and update the refresh text.</summary>
         void LateUpdate()
         {
             if (!refreshText || !scoreboard)
@@ -50,6 +58,7 @@ namespace PickleVerse.Settings
                     text.ForceMeshUpdate();
                 }
         }
+        /// <summary>Apply the match HUD layout and resolve its Unity component references.</summary>
         void Apply()
         {
             var screen = new Vector2(Screen.width, Screen.height);
@@ -65,6 +74,7 @@ namespace PickleVerse.Settings
             refreshText = true;
             ApplyInsets(area.xMin / scale, (screen.x - area.xMax) / scale, (screen.y - area.yMax) / scale, area.yMin / scale);
         }
+        /// <summary>Apply the insets.</summary>
         public void ApplyInsets(float left, float right, float top, float bottom)
         {
             Place(scoreboard, left + 18, -top - 18);
@@ -75,6 +85,7 @@ namespace PickleVerse.Settings
             Place(returnToRoom, -right - 18, -top - 116);
             Place(technique, 0, bottom + 18);
         }
+        /// <summary>Place the rect.</summary>
         static void Place(RectTransform rect, float x, float y)
         {
             if (rect)

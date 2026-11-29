@@ -48,6 +48,7 @@ namespace PickleVerse.FrontEnd
         UnityEngine.UI.Button membershipButton;
         TMP_Text membershipLabel;
 #endif
+        /// <summary>Initialize the home menu shell when Unity loads the component and resolve its Unity component references.</summary>
         void Awake()
         {
             canvas = GetComponent<Canvas>();
@@ -77,6 +78,7 @@ namespace PickleVerse.FrontEnd
             baseBall = ball.anchoredPosition;
             ApplyLayout(true);
         }
+        /// <summary>Update the home menu shell after the frame's regular updates and apply the layout.</summary>
         void LateUpdate()
         {
             ApplyLayout(false);
@@ -92,6 +94,7 @@ namespace PickleVerse.FrontEnd
             if (playing)
                 AdvancePlay(Time.unscaledDeltaTime);
         }
+        /// <summary>Activate the home menu shell when Unity enables the component and update the menu layout requested.</summary>
         void OnEnable()
         {
             ProgressionRuntime.Instance?.DiscoverMembership();
@@ -101,11 +104,13 @@ namespace PickleVerse.FrontEnd
             if (music)
                 ArrangeMusicWidget(music);
         }
+        /// <summary>Deactivate the home menu shell when Unity disables the component and reset the play.</summary>
         void OnDisable()
         {
             PickleVerse.Audio.MusicUI.MenuLayoutRequested -= ArrangeMusicWidget;
             ResetPlay();
         }
+        /// <summary>Play the home menu shell.</summary>
         public void Play()
         {
             if (playing || FrontEndModalInput.IsOpen || SettingsOverlay.IsOpen || SettingsOverlay.Loading || LobbyNavigation.IsBusy)
@@ -114,6 +119,7 @@ namespace PickleVerse.FrontEnd
             animationTime = 0;
             playButton.interactable = false;
         }
+        /// <summary>Advance the play.</summary>
         public void AdvancePlay(float dt)
         {
             if (!playing)
@@ -138,6 +144,7 @@ namespace PickleVerse.FrontEnd
                     LobbyNavigation.OpenModes();
             }
         }
+        /// <summary>Reset the play.</summary>
         void ResetPlay()
         {
             playing = false;
@@ -158,10 +165,12 @@ namespace PickleVerse.FrontEnd
                 flash.color = c;
             }
         }
+        /// <summary>Return the dp units for home menu shell.</summary>
         public static float DpUnits(float dpi, float pixelHeight, float canvasScale)
         {
             return (dpi >= 100 && dpi <= 1000 ? dpi / 160f : pixelHeight / 360f) / Mathf.Max(.01f, canvasScale);
         }
+        /// <summary>Lay out the lobby controls for the current screen size and input mode.</summary>
         void ApplyLayout(bool force)
         {
             if (!safe || Screen.width <= 0 || Screen.height <= 0)
@@ -262,7 +271,8 @@ namespace PickleVerse.FrontEnd
             playTitle.rectTransform.offsetMin = playTitle.rectTransform.offsetMax = Vector2.zero;
             playTitle.fontSize = Mathf.Max(23, 18 * dp);
             playTitle.fontSizeMax = playTitle.fontSize;
-            playHint.gameObject.SetActive(!touch);
+            if (playHint)
+                playHint.gameObject.SetActive(!touch);
             foreach (var label in nav.GetComponentsInChildren<TMP_Text>(true))
             {
                 label.fontSize = Mathf.Max(12, 12 * dp);
@@ -297,6 +307,7 @@ namespace PickleVerse.FrontEnd
                 ArrangeMusicWidget(music);
             social?.ConfigureDrawerLayout();
         }
+        /// <summary>Process arrange music widget and update the music.</summary>
         public void ArrangeMusicWidget(PickleVerse.Audio.MusicUI widget)
         {
             music = widget;
@@ -312,6 +323,7 @@ namespace PickleVerse.FrontEnd
             widget.mini.pivot = Vector2.zero;
             widget.mini.anchoredPosition = new Vector2(Mathf.Clamp(localLeft.x - bounds.xMin, 0, Mathf.Max(0, bounds.width - widget.mini.rect.width)), localTop.y - bounds.yMin + 12);
         }
+        /// <summary>Place the r.</summary>
         static void Place(RectTransform r, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
             r.anchorMin = r.anchorMax = anchor;

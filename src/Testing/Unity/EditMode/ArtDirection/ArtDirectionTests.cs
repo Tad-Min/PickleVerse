@@ -18,6 +18,7 @@ namespace PickleVerse.ArtDirection.Tests
 
         static ArtDirectionLooks Looks => AssetDatabase.LoadAssetAtPath<ArtDirectionLooks>(LooksPath);
 
+        /// <summary>Verify that quality tier follows preset and mobile.</summary>
         [TestCase(0, false, 0)]
         [TestCase(1, false, 1)]
         [TestCase(2, false, 2)]
@@ -27,6 +28,7 @@ namespace PickleVerse.ArtDirection.Tests
         public void QualityTierFollowsPresetAndMobile(int graphics, bool mobile, int expected) =>
             Assert.AreEqual(expected, ArtDirectionRuntime.QualityTier(graphics, mobile));
 
+        /// <summary>Verify that post antialiasing only when msaa is off.</summary>
         [Test]
         public void PostAntialiasingOnlyWhenMsaaIsOff()
         {
@@ -36,6 +38,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.AreEqual(AntialiasingMode.None, ArtDirectionRuntime.PostAntialiasing(0, 1));
         }
 
+        /// <summary>Verify behavior for atmosphere fades with night weight in the art direction.</summary>
         [Test]
         public void AtmosphereFadesWithNightWeight()
         {
@@ -45,6 +48,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.AreEqual(.12f, AtmosphereNightResponse.Multiplier(1, .12f, 3), 1e-5);
         }
 
+        /// <summary>Verify that every three dimensional scene has a look.</summary>
         [TestCase("Menu", "Sunset District")]
         [TestCase("BotMatch", "Sunset District")]
         [TestCase("MultiplayerCourt", "Sunset District")]
@@ -62,6 +66,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.IsNotNull(found.profile);
         }
 
+        /// <summary>Verify that UI scenes are never tonemapped.</summary>
         [TestCase("Login")]
         [TestCase("Loading")]
         [TestCase("ModeSelection")]
@@ -71,6 +76,7 @@ namespace PickleVerse.ArtDirection.Tests
         [TestCase(null)]
         public void UiScenesAreNeverTonemapped(string scene) => Assert.IsNull(Looks.Find(scene));
 
+        /// <summary>Verify that looks use neutral tonemapping and restrained effects.</summary>
         [Test]
         public void LooksUseNeutralTonemappingAndRestrainedEffects()
         {
@@ -91,6 +97,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.AreEqual(0f, low.intensity.value);
         }
 
+        /// <summary>Return the depth of field profile for art direction test fixture.</summary>
         static VolumeProfile DepthOfFieldProfile(DepthOfFieldMode mode, bool active = true)
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -100,6 +107,10 @@ namespace PickleVerse.ArtDirection.Tests
             return profile;
         }
 
+        /// <summary>
+        /// Verify behavior for depth of field shaders follow the profiles not the build machine in the art
+        /// direction.
+        /// </summary>
         [Test]
         public void DepthOfFieldShadersFollowTheProfilesNotTheBuildMachine()
         {
@@ -108,6 +119,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.That(DepthOfFieldVariantKeeper.UsedShaders(new[] { DepthOfFieldProfile(DepthOfFieldMode.Off), DepthOfFieldProfile(DepthOfFieldMode.Gaussian, false), null }), Is.Empty);
         }
 
+        /// <summary>Verify that focus fades without a pop and ends at the authored distances.</summary>
         [Test]
         public void FocusFadesWithoutAPopAndEndsAtTheAuthoredDistances()
         {
@@ -125,6 +137,7 @@ namespace PickleVerse.ArtDirection.Tests
             }
         }
 
+        /// <summary>Verify that player builds keep the cinematic depth of field.</summary>
         [Test]
         public void PlayerBuildsKeepTheCinematicDepthOfField()
         {
@@ -137,6 +150,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.IsTrue(keeper.CanRemoveVariant(Shader.Find("Universal Render Pipeline/Lit"), default, default), "never vetoes other shaders");
         }
 
+        /// <summary>Verify behavior for warm key and cool shadow palette in the art direction.</summary>
         [Test]
         public void WarmKeyAndCoolShadowPalette()
         {
@@ -147,6 +161,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.Greater(MatchEnvironmentLighting.ArenaSkylight.eulerAngles.x, 45f, "arena key comes from above the membrane roof");
         }
 
+        /// <summary>Verify behavior for stylized lit shader compiles for the batcher in the art direction.</summary>
         [Test]
         public void StylizedLitShaderCompilesForTheBatcher()
         {
@@ -157,6 +172,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.AreEqual(5, shader.passCount, "ForwardLit, ShadowCaster, DepthOnly, DepthNormals, Meta");
         }
 
+        /// <summary>Verify that standard material sets are complete.</summary>
         [Test]
         public void StandardMaterialSetsAreComplete()
         {
@@ -179,6 +195,7 @@ namespace PickleVerse.ArtDirection.Tests
             }
         }
 
+        /// <summary>Verify that court feature matches the rules court.</summary>
         [Test]
         public void CourtFeatureMatchesTheRulesCourt()
         {
@@ -195,6 +212,7 @@ namespace PickleVerse.ArtDirection.Tests
             }
         }
 
+        /// <summary>Verify that audience uses its light model at gameplay distance.</summary>
         [Test]
         public void AudienceUsesItsLightModelAtGameplayDistance()
         {
@@ -208,6 +226,7 @@ namespace PickleVerse.ArtDirection.Tests
                 Assert.IsTrue(lods[1].renderers.OfType<SkinnedMeshRenderer>().All(r => r.quality == SkinQuality.Bone2), g.name);
             }
         }
+        /// <summary>Verify that online venues use the match look and keep it for the result.</summary>
         [Test]
         public void OnlineVenuesUseTheMatchLookAndKeepItForTheResult()
         {
@@ -221,6 +240,7 @@ namespace PickleVerse.ArtDirection.Tests
             Assert.AreEqual("BotMatch", ArtDirectionRuntime.LookScene("BotMatch", ""));
         }
 
+        /// <summary>Verify that multiplayer court has an active sun.</summary>
         [Test]
         public void MultiplayerCourtHasAnActiveSun()
         {

@@ -8,9 +8,12 @@ namespace PickleVerse.Replays
     {
         public string MatchId { get; }
         public string Code { get; }
+        /// <summary>Create the replay web link from the supplied match, code.</summary>
         ReplayWebLink(string match, string code) { MatchId = match; Code = code; }
+        /// <summary>Check whether the replay web link matches the token condition.</summary>
         public static bool IsToken(string value) => value != null && value.Length == 64 &&
             value.All(c => c >= '0' && c <= '9' || c >= 'a' && c <= 'f');
+        /// <summary>Attempt to parse the link and report whether it succeeds.</summary>
         public static bool TryParse(string value, out ReplayWebLink link)
         {
             link = null;

@@ -20,14 +20,22 @@ public static class HitGradeOnlineValidation
     static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     static Task task;
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the hit grade online.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Save the hit grade online validation state and write the result to disk.</summary>
     static void Save(string name,object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Write the named member on the supplied object through reflection.</summary>
     static void Set(object target,string property,object value)=>target.GetType().GetProperty(property).GetSetMethod(true).Invoke(target,new[]{value});
+    /// <summary>Select the many for hit grade online validation.</summary>
     static void Loaded(Scene scene,LoadSceneMode mode)
     {foreach(var b in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MonoBehaviour>(true)))if(b is CourtBootstrap)b.enabled=false;}
+    /// <summary>Load the hit grade online validation and load the target scene asynchronously.</summary>
     static async Task Load(string name){var op=SceneManager.LoadSceneAsync(name);while(!op.isDone)await Task.Delay(30);await Task.Delay(250);}
+    /// <summary>Wait for the condition.</summary>
     static async Task Wait(Func<bool> condition){var limit=DateTime.UtcNow.AddSeconds(20);while(!condition()){if(DateTime.UtcNow>limit)throw new Exception("Timed out");await Task.Delay(80);}}
+    /// <summary>Start the hit grade online validation.</summary>
     public static object Start(){checks.Clear();task=Run();return new{started=true};}
+    /// <summary>Run the Editor checks for hit grade online.</summary>
     static async Task Run()
     {
         Save("online",new{status="running"});var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="HitOnlineQA"+Guid.NewGuid().ToString("N").Substring(0,10);

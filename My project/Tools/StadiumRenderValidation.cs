@@ -14,8 +14,10 @@ using PickleVerse.LocalMatch;
 
 public static class StadiumRenderValidation
 {
+    /// <summary>Adjust the court bootstrap when the multiplayer verification scene loads.</summary>
     static void Loaded(Scene scene,LoadSceneMode mode)
     {if(scene.name=="MultiplayerCourt"){var b=UnityEngine.Object.FindAnyObjectByType<PickleVerse.Multiplayer.CourtBootstrap>();if(b)b.enabled=false;}}
+    /// <summary>Run the Editor checks for stadium render.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

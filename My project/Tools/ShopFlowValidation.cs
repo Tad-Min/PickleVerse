@@ -13,10 +13,13 @@ using UnityEngine.SceneManagement;
 
 public static class ShopFlowValidation
 {
-    sealed class Memory : IEconomyStorage {public string data=JsonUtility.ToJson(new PlayerEconomyState{tokenpad=1000,elite=1000});public string Read()=>data;public void Write(string json){data=json;}}
+    sealed class Memory : IEconomyStorage {public string data=JsonUtility.ToJson(new PlayerEconomyState{tokenpad=1000,elite=1000});/* Read the memory. */ public string Read()=>data;/* Write the JSON. */ public void Write(string json){data=json;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the shop flow.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Wait for the ready.</summary>
     static async Task Wait(Func<bool> ready){var until=DateTime.UtcNow.AddSeconds(10);while(!ready()){if(DateTime.UtcNow>until)throw new TimeoutException();await Task.Delay(40);}await Task.Delay(100);}
+    /// <summary>Run the Editor checks for shop flow.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();var original=PlayerEconomy.Service;

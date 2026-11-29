@@ -16,6 +16,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
     private readonly HybridAiSettings settings;
     private readonly TimeProvider clock;
 
+    /// <summary>Validates telemetry and assembles the context used to request an AI analysis.</summary>
     public HybridCoachingService(IUnitOfWork unitOfWork, IGameCatalogService catalogs, HybridAiSettings settings, TimeProvider clock)
     {
         _unitOfWork = unitOfWork;
@@ -24,9 +25,13 @@ public sealed class HybridCoachingService : IHybridCoachingService
         this.clock = clock;
     }
 
+    /// <summary>Create a bad-request error for invalid coaching input.</summary>
     static AppException Invalid(string message) => new(message, HttpStatusCode.BadRequest);
+    /// <summary>Create a conflict error when stored telemetry disagrees with the submitted data.</summary>
     static AppException Conflict(string message) => new(message, HttpStatusCode.Conflict);
+    /// <summary>Calculate a stable digest for comparing serialized telemetry payloads.</summary>
     static string Digest(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    /// <summary>Validate the structure, identity, and measured values of a submitted telemetry batch.</summary>
     public static void Validate(Guid player, TelemetryBatch batch)
     {
         if (!Guid.TryParse(batch.playerId, out var owner) || owner != player)
@@ -38,7 +43,9 @@ public sealed class HybridCoachingService : IHybridCoachingService
             throw Invalid("Gói telemetry không hợp lệ.");
         foreach (var shot in batch.shots)
         {
+            // Check that optional spatial data contains exactly three finite values.
             bool Vector(float[]? v) => v == null || v.Length == 3 && v.All(float.IsFinite);
+            // Check that an optional shot timestamp is finite and nonnegative.
             bool Timestamp(double? v) => v == null || double.IsFinite(v.Value) && v.Value >= 0;
             if (shot == null || string.IsNullOrWhiteSpace(shot.shotId) || shot.shotId.Length > 100 || shot.sequence < 0 || shot.rally < 0
                 || shot.gameNumber is < 1 or > 3 || batch.sessionType == "training" && shot.gameNumber.HasValue
@@ -56,11 +63,13 @@ public sealed class HybridCoachingService : IHybridCoachingService
         if (Encoding.UTF8.GetByteCount(HybridJson.Write(batch)) > 1024 * 1024)
             throw new AppException("Gói telemetry vượt 1 MiB.", HttpStatusCode.RequestEntityTooLarge);
     }
+    /// <summary>Authorize a completed session's telemetry, persist its parts, and queue analysis when the batch is complete.</summary>
     public async Task<TelemetryReceipt> Ingest(Guid player, TelemetryBatch batch, bool trustedServer = false)
     {
         if (!trustedServer && batch.sessionType == "match" && Guid.TryParse(batch.sessionId, out var matchId) && await _unitOfWork.Game.IsDedicated(matchId))
             throw new AppException("Telemetry trận dedicated do máy chủ gửi.", HttpStatusCode.Forbidden);
         var timer=System.Diagnostics.Stopwatch.StartNew();double stagePrevious=0;
+        // Run the next ingestion step under its named timing measurement.
         void Stage(string name) {double now=timer.Elapsed.TotalMilliseconds;HybridAiMetrics.IngestStageMs.Record(now-stagePrevious,new KeyValuePair<string,object?>("stage",name));stagePrevious=now;}
         if (!settings.IngestEnabled) throw new AppException("Telemetry đang tắt.", HttpStatusCode.ServiceUnavailable);
         Validate(player, batch);
@@ -114,6 +123,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
         Stage("commit");
         return new() { batchId = batch.batchId, acceptedParts = received, status = received == batch.partCount ? "queued" : "receiving" };
     }
+    /// <summary>Return the analysis and recommendation state for the player or a specified session.</summary>
     public async Task<CoachingSummary> Summary(Guid player, Guid? sessionId = null, string sessionType = "match")
     {
         if (sessionId.HasValue)
@@ -143,6 +153,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
         }
         return summary;
     }
+    /// <summary>Map the current coaching recommendations into the legacy drill response.</summary>
     public async Task<Entities.DTOs.RecommendationResponse> LegacyRecommendation(Guid player)
     {
         var summary = await Summary(player);
@@ -161,6 +172,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
         }
         return result;
     }
+    /// <summary>Assemble the AI request from stored shots, player history, and the applicable game catalog.</summary>
     public async Task<string> BuildRequest(Guid batch)
     {
         var session = await _unitOfWork.Game.TelemetryBatch(batch) ?? throw Invalid("Missing telemetry session.");

@@ -15,18 +15,25 @@ using Services.Configuration;
 
 namespace Services.Implementations;
 
+/// <summary>Coordinates credentials, profile creation, email verification, and versioned login sessions.</summary>
 public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService profiles,
     IConfiguration configuration, IEmailSender emailSender, TimeProvider clock, ServerSettings settings,
     Services.Workers.PasswordRecoveryMailQueue? recoveryMail = null) : IAuthService
 {
     string SigningKey => configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is required.");
     DateTime UtcNow => clock.GetUtcNow().UtcDateTime;
+    /// <summary>Trim and lowercase the email before account lookup.</summary>
     static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    /// <summary>Check active status for accounts outside the ranked bot roster.</summary>
     static bool Active(User user) => !PickleVerse.Multiplayer.RankedBotAccounts.Contains(user.Userid.ToString("N")) && user.Status == UserStatus.Active;
+    /// <summary>Convert a refresh token into its stored hash for lookup and comparison.</summary>
     static string HashRefreshToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    /// <summary>Create an unsuccessful authentication response with a client-facing code and message.</summary>
     static AuthResponse Failure(string message, string code) => new() { Message = message, Code = code };
+    /// <summary>Generate the fallback display name for a newly registered player.</summary>
     static string DefaultPlayerName() => "player" + RandomNumberGenerator.GetHexString(12, lowercase: true);
 
+    /// <summary>Create the account, initialize the player profile, and issue an email verification code.</summary>
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
@@ -92,6 +99,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         };
     }
 
+    /// <summary>Create a verification record with the OTP verifier and expiry.</summary>
     Verificationemail NewVerification(User user, string code) => new()
     {
         Userid = user.Userid,
@@ -102,6 +110,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         Isverified = false
     };
 
+    /// <summary>Verify an email address using the account's current one-time code.</summary>
     public async Task<bool> VerifyEmailAsync(VerifyEmailRequest request)
     {
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
@@ -131,6 +140,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         }
     }
 
+    /// <summary>Request a replacement email verification code subject to the resend limit.</summary>
     public async Task<ResendOtpResponse> ResendOtpAsync(ResendOtpRequest request)
     {
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
@@ -167,12 +177,14 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         return OtpReceipt();
     }
 
+    /// <summary>Return the OTP lifetime and resend cooldown after a request.</summary>
     ResendOtpResponse OtpReceipt() => new()
     {
         OtpLifetimeMinutes = settings.Otp.LifetimeMinutes,
         OtpResendCooldownSeconds = settings.Otp.ResendCooldownSeconds
     };
 
+    /// <summary>Check the credentials and issue a session for an eligible account.</summary>
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
     {
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
@@ -197,6 +209,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         catch { await unitOfWork.RollbackTransactionAsync(); throw; }
     }
 
+    /// <summary>Check whether the account can sign in and return its failure response when ineligible.</summary>
     async Task<AuthResponse?> RejectIneligibleUserAsync(User user)
     {
         if (PickleVerse.Multiplayer.RankedBotAccounts.Contains(user.Userid.ToString("N")))
@@ -207,6 +220,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
             ? Failure("Email chưa được xác thực. Hãy nhập OTP hoặc yêu cầu gửi lại mã.", "email_not_verified") : null;
     }
 
+    /// <summary>Exchange an eligible refresh token for a renewed authentication session.</summary>
     public async Task<AuthResponse> RefreshTokenAsync(RefreshTokenRequest request)
     {
         var hash = HashRefreshToken(request.RefreshToken);
@@ -243,6 +257,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         }
     }
 
+    /// <summary>Revoke the requested login session while preserving a newer session for the same account.</summary>
     public async Task<bool> LogoutAsync(Guid userId, string refreshToken)
     {
         await unitOfWork.BeginTransactionAsync();
@@ -264,6 +279,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         catch { await unitOfWork.RollbackTransactionAsync(); throw; }
     }
 
+    /// <summary>Generate a new refresh token and prepare the hashed record for storage.</summary>
     (string Raw, Refreshtoken Entity) NewRefreshToken(Guid userId)
     {
         string raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
@@ -271,6 +287,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         { Userid = userId, Tokenhash = HashRefreshToken(raw), Createdat = UtcNow, Expiresat = UtcNow.AddDays(settings.Authentication.RefreshTokenDays) });
     }
 
+    /// <summary>Build the sign-in response with tokens, profile, and the account's permitted access scope.</summary>
     async Task<AuthResponse> SignedInAsync(User user, string refreshToken) => new()
     {
         Success = true,
@@ -281,6 +298,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         Profile = await profiles.GetMyProfileAsync(user.Userid)
     };
 
+    /// <summary>Issue an expiring access token with the player's identity, role, session version, and scope.</summary>
     string GenerateJwtToken(User user)
     {
         var claims = new[]

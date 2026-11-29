@@ -11,10 +11,13 @@ using UnityEditor;
 
 public static class CollectionValidation
 {
-    sealed class Memory:IEconomyStorage { public string json;public string Read()=>json;public void Write(string value){json=value;} }
+    sealed class Memory:IEconomyStorage { public string json;/* Read the memory. */ public string Read()=>json;/* Write the memory. */ public void Write(string value){json=value;} }
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the collection.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene){SceneManager.LoadScene(scene);await Task.Delay(300);Canvas.ForceUpdateCanvases();}
+    /// <summary>Run the Editor checks for collection.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();

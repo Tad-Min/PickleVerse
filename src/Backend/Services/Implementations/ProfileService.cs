@@ -22,6 +22,7 @@ namespace Services.Implementations
         readonly Repositories.Caching.RedisGameState? matchmaking;
         readonly Services.Configuration.ServerSettings settings;
         readonly TimeProvider clock;
+        /// <summary>Loads and updates player profiles with access to leaderboard and match state.</summary>
         public ProfileService(IUnitOfWork unitOfWork, ILogger<ProfileService> logger, Services.Configuration.ServerSettings settings, TimeProvider clock, LeaderboardCache? leaderboard = null,
             Repositories.Caching.LobbyRepository? lobby = null, Repositories.Caching.RedisGameState? matchmaking = null)
         {
@@ -32,6 +33,7 @@ namespace Services.Implementations
             this.settings = settings; this.clock = clock;
         }
 
+        /// <summary>Read the current player's profile.</summary>
         public async Task<PlayerProfileResponse?> GetMyProfileAsync(Guid userId)
         {
             try
@@ -49,6 +51,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Read a player profile by its account UUID.</summary>
         public async Task<PlayerProfileResponse?> GetProfileByIdAsync(Guid playerId)
         {
             try
@@ -66,6 +69,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Apply the eligible profile changes to the target player.</summary>
         public async Task<bool> UpdateProfileAsync(Guid userId, UpdateProfileRequest request)
         {
             try
@@ -121,6 +125,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Handle legacy play-time sync requests without accepting client-reported totals.</summary>
         public async Task<bool> SyncTimePlayedAsync(Guid userId, long playedSeconds)
         {
             try
@@ -150,6 +155,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Read the highest-ranked players from the leaderboard.</summary>
         public async Task<List<PlayerProfileResponse>> GetLeaderboardAsync(int top = 50)
         {
             try
@@ -179,6 +185,7 @@ namespace Services.Implementations
             }
         }
 
+        /// <summary>Map a player profile and its account fields to the public profile response.</summary>
         private static PlayerProfileResponse MapToResponse(Playerprofile p)
         {
             var totalMatches = p.Wincount + p.Losecount;

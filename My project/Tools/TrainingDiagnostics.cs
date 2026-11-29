@@ -8,11 +8,13 @@ using UnityEngine;
 
 public static class TrainingDiagnostics
 {
+    /// <summary>Return the all for training diagnostics.</summary>
     public static object All()
     {
         var results=TrainingCurriculum.Lessons.Select(d=>Run(d.id)).ToArray();
         return new{count=results.Length,results};
     }
+    /// <summary>Run the training and save the result.</summary>
     public static object Run(string lessonId="drive")
     {
         if(!Application.isPlaying)throw new Exception("Play Training first.");

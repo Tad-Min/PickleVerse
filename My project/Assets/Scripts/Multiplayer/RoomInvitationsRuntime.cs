@@ -33,11 +33,13 @@ namespace PickleVerse.Multiplayer
         TMP_Text sender, details, feedback, timer;
         UnityEngine.UI.Button accept, decline;
 
+        /// <summary>Reset the room invitations runtime state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             Instance = null;
         }
+        /// <summary>Start the room invitations runtime and resolve its Unity component references.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -47,6 +49,7 @@ namespace PickleVerse.Multiplayer
                 account.gameObject.AddComponent<RoomInvitationsRuntime>();
 #endif
         }
+        /// <summary>Initialize the room invitations runtime when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (Instance && Instance != this)
@@ -62,6 +65,7 @@ namespace PickleVerse.Multiplayer
             SceneManager.sceneLoaded += SceneLoaded;
             AccountChanged();
         }
+        /// <summary>Handle the account changed event and update object visibility.</summary>
         void AccountChanged()
         {
             sessionId = Guid.NewGuid().ToString("N");
@@ -73,15 +77,18 @@ namespace PickleVerse.Multiplayer
             if (root)
                 root.gameObject.SetActive(false);
         }
+        /// <summary>Refresh the player's room invitation presence after a scene loads.</summary>
         void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
             RoomPresenceChanged();
         }
+        /// <summary>Handle the room presence changed event and update the next poll.</summary>
         internal void RoomPresenceChanged()
         {
             presenceRevision++;
             nextPoll = 0;
         }
+        /// <summary>Clean up the room invitations runtime when Unity destroys the component and cancel its pending work.</summary>
         void OnDestroy()
         {
             if (account != null)
@@ -92,6 +99,7 @@ namespace PickleVerse.Multiplayer
             if (Instance == this)
                 Instance = null;
         }
+        /// <summary>Check whether the scene matches the lobby scene condition.</summary>
         public static bool IsLobbyScene(string scene) => scene == "Menu" || scene == "ModeSelection" || scene == "PlayMultiplayer";
         internal bool Responding => responding;
         public bool Available
@@ -104,6 +112,7 @@ namespace PickleVerse.Multiplayer
                 return !app || !app.Busy && !app.Searching && (app.State == FlowState.Menu || app.State == FlowState.WaitingRoom);
             }
         }
+        /// <summary>Return the presence for room invitations runtime.</summary>
         LobbyPresenceRequest Presence()
         {
             var app = MultiplayerApp.Instance;
@@ -124,6 +133,7 @@ namespace PickleVerse.Multiplayer
                 Members = room == null ? Array.Empty<string>() : app.Members().Select(m => m.id).ToArray()
             };
         }
+        /// <summary>Publish the now.</summary>
         public async Task PublishNowAsync()
         {
             await publication.WaitAsync(lifetime.Token);
@@ -148,6 +158,7 @@ namespace PickleVerse.Multiplayer
                 publication.Release();
             }
         }
+        /// <summary>Poll the room invitations runtime.</summary>
         async Task Poll()
         {
             polling = true;
@@ -166,6 +177,7 @@ namespace PickleVerse.Multiplayer
                 polling = false;
             }
         }
+        /// <summary>Update the room invitations runtime once per rendered frame and update object visibility.</summary>
         void Update()
         {
             if (account == null) return;
@@ -196,6 +208,7 @@ namespace PickleVerse.Multiplayer
             accept.interactable = decline.interactable = !responding;
             accept.GetComponentInChildren<TMP_Text>().text = responding ? "ĐANG VÀO PHÒNG…" : joinFailed ? "THỬ LẠI" : "CHẤP NHẬN";
         }
+        /// <summary>Build the room invitations runtime and attach the required component.</summary>
         void Build()
         {
             var font = ScreenUiTheme.Current ? ScreenUiTheme.Current.font : TMP_Settings.defaultFontAsset;
@@ -228,6 +241,7 @@ namespace PickleVerse.Multiplayer
             accept.onClick.AddListener(() => _ = RespondAsync(true));
             decline.onClick.AddListener(() => _ = RespondAsync(false));
         }
+        /// <summary>Respond the accepted.</summary>
         public async Task RespondAsync(bool accepted)
         {
             if (responding || Current == null || FrontEndModalInput.IsOpen)
@@ -277,6 +291,7 @@ namespace PickleVerse.Multiplayer
                 responding = joining = false;
             }
         }
+        /// <summary>Join the invitation.</summary>
         async Task JoinAsync(RoomInvitation invitation)
         {
             var app = MultiplayerApp.Instance;

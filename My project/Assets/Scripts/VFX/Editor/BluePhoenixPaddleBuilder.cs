@@ -22,6 +22,7 @@ namespace PickleVerse.VFX.Editor
         /// <summary>The Blender front (-y) arrives as +z; the shop camera looks along +z, so the paddle turns to face it.</summary>
         const float FrontYaw = 180;
 
+        /// <summary>Build the blue phoenix paddle builder.</summary>
         [MenuItem("PickleVerse/Shop/Rebuild Blue Phoenix paddle")]
         public static string Build()
         {
@@ -45,6 +46,7 @@ namespace PickleVerse.VFX.Editor
             Debug.Log("[BluePhoenix] " + PaddleSkinVfxBuilder.BuildBluePhoenixEffect());
         }
 
+        /// <summary>Return the texture for blue phoenix paddle builder.</summary>
         static Texture2D Texture(string name, bool normal, bool linear, int max)
         {
             string path = Models + "/" + name + ".png";
@@ -67,6 +69,7 @@ namespace PickleVerse.VFX.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        /// <summary>Return the material for blue phoenix paddle builder.</summary>
         static Material Material(string name, string part)
         {
             string path = Materials + "/" + name + ".mat";
@@ -87,6 +90,7 @@ namespace PickleVerse.VFX.Editor
             return material;
         }
 
+        /// <summary>Return the model for blue phoenix paddle builder.</summary>
         static GameObject Model()
         {
             string path = Models + "/BluePhoenixPaddle.fbx";
@@ -135,6 +139,7 @@ namespace PickleVerse.VFX.Editor
             return prefab;
         }
 
+        /// <summary>Save the replay.</summary>
         static void SaveReplay(GameObject gameplay)
         {
             var clone = Object.Instantiate(gameplay);
@@ -143,6 +148,7 @@ namespace PickleVerse.VFX.Editor
             Object.DestroyImmediate(clone);
         }
 
+        /// <summary>Return the thumbnail sprite for blue phoenix paddle builder.</summary>
         static Sprite ThumbnailSprite()
         {
             if (!File.Exists(Thumbnail))
@@ -154,6 +160,7 @@ namespace PickleVerse.VFX.Editor
             return AssetDatabase.LoadAllAssetsAtPath(Thumbnail).OfType<Sprite>().FirstOrDefault();
         }
 
+        /// <summary>Mark the edited asset as dirty for blue phoenix paddle builder.</summary>
         static void Offer(GameObject preview, GameObject gameplay, Sprite sprite)
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ShopCatalog>(CatalogPath);

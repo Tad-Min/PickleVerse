@@ -15,6 +15,7 @@ namespace PickleVerse.Audio
         sealed class Reading { public string sound; public float peak, firstObservedMs; }
         [Serializable]
         sealed class Result { public bool passed; public int dspBuffer, buffers, rate; public Reading[] readings; }
+        /// <summary>Start the check.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartCheck()
         {
@@ -27,6 +28,7 @@ namespace PickleVerse.Audio
             DontDestroyOnLoad(root);
             root.AddComponent<SfxDeviceCheck>().report = arg.Substring("--pkv-sfx-report=".Length);
         }
+        /// <summary>Start the SFX device check after Unity has initialized the scene and start the configured playback.</summary>
         IEnumerator Start()
         {
             yield return new WaitForSecondsRealtime(1);

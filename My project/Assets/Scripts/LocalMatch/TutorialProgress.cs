@@ -5,10 +5,11 @@ using PickleVerse.Progression;
 
 namespace PickleVerse.LocalMatch
 {
-    public interface ITutorialProgressStore { int Read(string key); void Write(string key, int value); }
+    public interface ITutorialProgressStore { /* Read the key. */ int Read(string key); /* Write the key. */ void Write(string key, int value); }
     public sealed class LocalTutorialProgressStore : ITutorialProgressStore
     {
-        public int Read(string key) => PlayerPrefs.GetInt(key, 0); public void Write(string key, int value)
+        /// <summary>Read the key.</summary>
+        public int Read(string key) => PlayerPrefs.GetInt(key, 0); /* Write the key. */ public void Write(string key, int value)
         {
             PlayerPrefs.SetInt(key, value);
             PlayerPrefs.Save();
@@ -18,6 +19,7 @@ namespace PickleVerse.LocalMatch
     {
         public const string CompletedKey = "PKV.Tutorial.Basic.Completed.v1", SkippedKey = "PKV.Tutorial.Basic.Skipped.v1";
         static ITutorialProgressStore storage;
+        /// <summary>Read the completed.</summary>
         static bool Read(bool completed)
         {
             if (storage != null)
@@ -29,6 +31,7 @@ namespace PickleVerse.LocalMatch
         }
         public static bool NeedsIntroduction => !Read(true) && !Read(false);
         public static bool Completed => Read(true);
+        /// <summary>Write the completed.</summary>
         static Task WriteAsync(bool completed)
         {
             if (storage != null)
@@ -38,25 +41,31 @@ namespace PickleVerse.LocalMatch
             }
             return ProgressionRuntime.Instance.SetTutorialAsync(completed ? "completed" : "skipped", Guid.NewGuid().ToString("N"));
         }
+        /// <summary>Complete the tutorial progress.</summary>
         public static Task CompleteAsync() => WriteAsync(true);
+        /// <summary>Skip the tutorial progress.</summary>
         public static Task SkipAsync() => WriteAsync(false);
         // Kept for explicitly configured test adapters; runtime callers await the online command.
+        /// <summary>Complete the tutorial progress.</summary>
         public static void Complete()
         {
             if (storage == null)
                 throw new InvalidOperationException("Use CompleteAsync for online progress.");
             storage.Write(CompletedKey, 1);
         }
+        /// <summary>Skip the tutorial progress.</summary>
         public static void Skip()
         {
             if (storage == null)
                 throw new InvalidOperationException("Use SkipAsync for online progress.");
             storage.Write(SkippedKey, 1);
         }
+        /// <summary>Configure the adapter.</summary>
         public static void Configure(ITutorialProgressStore adapter)
         {
             storage = adapter;
         }
+        /// <summary>Reset the tutorial progress state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {

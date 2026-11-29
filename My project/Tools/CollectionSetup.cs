@@ -11,7 +11,9 @@ using PickleVerse.Shop;
 public static class CollectionSetup
 {
     const string ScenePath="Assets/Scenes/Collection.unity";
+    /// <summary>Place the transform.</summary>
     static void Place(Transform t,Vector2 min,Vector2 max){var r=(RectTransform)t;r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;}
+    /// <summary>Apply the collection setup and instantiate the configured prefab.</summary>
     public static object Apply()
     {
         if(Application.isPlaying)throw new InvalidOperationException("Stop Play first.");
@@ -54,6 +56,7 @@ public static class CollectionSetup
         catalog=AssetDatabase.LoadAssetAtPath<ShopCatalog>("Assets/Resources/Shop/Shop Catalog.asset");
         return new{scene=ScenePath,skins=catalog.CollectionItems.Select(p=>p.id).ToArray(),defaultSource="Assets/Models/Paddle/Paddle.glb"};
     }
+    /// <summary>Create the gameplay for collection setup.</summary>
     static GameObject Gameplay(PaddleOffer offer)
     {
         var root=new GameObject(offer.title+" Gameplay");var model=(GameObject)PrefabUtility.InstantiatePrefab(offer.previewPrefab,root.transform);
@@ -62,6 +65,7 @@ public static class CollectionSetup
         model.transform.localPosition=new Vector3(0,0,-.12f);model.transform.localRotation=Quaternion.Euler(-90,0,0);model.transform.localScale=Vector3.one*1.21f;
         var prefab=PrefabUtility.SaveAsPrefabAsset(root,"Assets/ShopContent/Prefabs/"+offer.title+"Gameplay.prefab");UnityEngine.Object.DestroyImmediate(root);return prefab;
     }
+    /// <summary>Return the thumbnail for collection setup.</summary>
     static Sprite Thumbnail(ShopScreen ui,GameObject prefab)
     {
         var preview=ui.preview;var camera=preview.previewCamera;foreach(var cached in preview.models)if(cached)cached.SetActive(false);
@@ -74,6 +78,7 @@ public static class CollectionSetup
         for(int i=0;i<preview.models.Length;i++)if(preview.models[i])preview.models[i].SetActive(i==0);
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
+    /// <summary>Wire the menu.</summary>
     static void WireMenu()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity");EditorSceneManager.SaveScene(scene,"../UnityWork/Collection/Menu.before.unity",true);
@@ -92,6 +97,7 @@ public static class CollectionSetup
         light.transform.position=paddle.transform.position+new Vector3(-.3f,1.0f,-.35f);light.type=LightType.Point;light.range=1.8f;light.intensity=1.2f;light.color=new Color(1,.94f,.81f);light.shadows=LightShadows.None;
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
     }
+    /// <summary>Register the scene.</summary>
     static void RegisterScene()
     {
         if(!EditorBuildSettings.scenes.Any(s=>s.path==ScenePath))EditorBuildSettings.scenes=EditorBuildSettings.scenes.Concat(new[]{new EditorBuildSettingsScene(ScenePath,true)}).ToArray();

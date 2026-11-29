@@ -7,6 +7,7 @@ using PickleVerse.LocalMatch;
 
 public static class ShotFeelVisualValidation
 {
+    /// <summary>Capture the shot feel visual and save the result.</summary>
     static void Capture(Camera camera,string path)
     {
         var old=camera.targetTexture;var active=RenderTexture.active;
@@ -14,6 +15,7 @@ public static class ShotFeelVisualValidation
         try{camera.targetTexture=rt;camera.Render();RenderTexture.active=rt;image.ReadPixels(new Rect(0,0,1280,720),0,0);image.Apply();File.WriteAllBytes(path,image.EncodeToPNG());}
         finally{camera.targetTexture=old;RenderTexture.active=active;UnityEngine.Object.DestroyImmediate(image);rt.Release();UnityEngine.Object.DestroyImmediate(rt);}
     }
+    /// <summary>Run the Editor checks for shot feel visual.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying||PickleVerse.Progression.ProgressionRuntime.Instance.Player.id!="ShotFeelQA20261015")throw new Exception("QA Play required");

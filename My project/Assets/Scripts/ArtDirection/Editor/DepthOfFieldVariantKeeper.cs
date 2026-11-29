@@ -22,6 +22,7 @@ namespace PickleVerse.ArtDirection.Editor
         public bool active => true;
 
         // A variant is removed only when every stripper agrees, so this one answers "yes" for every other shader.
+        /// <summary>Check whether the shader allows remove variant.</summary>
         public bool CanRemoveVariant(Shader shader, ShaderSnippetData shaderVariant, ShaderCompilerData shaderCompilerData)
         {
             kept ??= UsedShaders(ProjectProfiles());
@@ -44,6 +45,7 @@ namespace PickleVerse.ArtDirection.Editor
             return used;
         }
 
+        /// <summary>Project the profiles.</summary>
         static IEnumerable<VolumeProfile> ProjectProfiles()
         {
             foreach (var guid in AssetDatabase.FindAssets("t:VolumeProfile", new[] { "Assets" }))

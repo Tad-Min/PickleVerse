@@ -17,7 +17,9 @@ namespace PickleVerse.Multiplayer
         public uint Acknowledged { get; private set; }
         float remaining;
         MovementInputFrame active;
+        /// <summary>Reset the movement input playback state.</summary>
         public void Reset(uint sequence) { Acknowledged = sequence; remaining = 0; }
+        /// <summary>Check the take condition for the budget.</summary>
         public bool Take(float budget, float duration, Func<uint, MovementInputFrame?> read,
             out MovementInputFrame input, out float seconds)
         {

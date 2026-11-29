@@ -5,6 +5,7 @@ namespace PickleVerse.Settings
     public sealed class LoadingShade : MaskableGraphic
     {
         public Color bottom = new Color(.025f, .04f, .075f, .98f), top = new Color(.025f, .04f, .075f, 0);
+        /// <summary>Generate the UI mesh for the loading shade.</summary>
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();

@@ -8,12 +8,17 @@ namespace PickleVerse.Replays
         public Light sun;
         public Light[] poles, roofs;
         public Renderer[] poleEmitters, roofEmitters;
+        /// <summary>
+        /// Initialize the replay environment when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             // Replay uses the same presentation budget as a match; overlay controls stay sharp.
             if (!GetComponent<PickleVerse.Settings.MatchRenderBudget>())
                 gameObject.AddComponent<PickleVerse.Settings.MatchRenderBudget>();
         }
+        /// <summary>Apply the night.</summary>
         public void Apply(bool night)
         {
             RenderSettings.skybox = night ? nightSky : daySky;

@@ -34,6 +34,7 @@ namespace PickleVerse.Settings
         UnityEngine.UI.Button[] displayChoices = Array.Empty<UnityEngine.UI.Button>(), sizeChoices = Array.Empty<UnityEngine.UI.Button>();
         Vector2Int[] windowSizes = Array.Empty<Vector2Int>();
 
+        /// <summary>Initialize the settings screen when Unity loads the component and resolve its Unity component references.</summary>
         void Awake()
         {
             SettingsOverlay.AttachStandalone();
@@ -136,6 +137,7 @@ namespace PickleVerse.Settings
             ApplySafeArea();
         }
 
+        /// <summary>Configure the touch controls.</summary>
         void ConfigureTouchControls()
         {
             string[] names = { "DI CHUYỂN", "DRIVE", "DINK", "VOLLEY", "CHẠY" };
@@ -163,11 +165,13 @@ namespace PickleVerse.Settings
             }
         }
 
+        /// <summary>Start the settings screen after Unity has initialized the scene.</summary>
         void Start()
         {
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(tabs[0].gameObject);
         }
+        /// <summary>Update the settings screen once per rendered frame and apply the safe area.</summary>
         void Update()
         {
             ApplySafeArea();
@@ -197,6 +201,7 @@ namespace PickleVerse.Settings
             }
         }
 
+        /// <summary>Show the tab.</summary>
         public void ShowTab(int tab)
         {
             if (operation || Capturing)
@@ -207,39 +212,47 @@ namespace PickleVerse.Settings
                 Tint(tabs[i], i == tab);
             }
         }
+        /// <summary>Show the keyboard.</summary>
         public void ShowKeyboard(bool keyboard)
         {
             keyboardPage.SetActive(keyboard);
             touchPage.SetActive(!keyboard);
         }
+        /// <summary>Show the keyboard control settings.</summary>
         public void Keyboard()
         {
             ShowKeyboard(true);
         }
+        /// <summary>Show the touch control settings.</summary>
         public void Touch()
         {
             ShowKeyboard(false);
         }
+        /// <summary>Set the preset.</summary>
         public void SetPreset(int preset)
         {
             Draft.SetPreset(preset);
             Changed(true);
         }
+        /// <summary>Set the FPS.</summary>
         public void SetFps(int fps)
         {
             Draft.fps = fps;
             Changed(true);
         }
+        /// <summary>Set the aa.</summary>
         public void SetAa(int aa)
         {
             Draft.msaa = aa;
             Changed(true);
         }
+        /// <summary>Set the disPlay Mode.</summary>
         public void SetDisplayMode(int mode)
         {
             Draft.displayMode = mode;
             Changed(true);
         }
+        /// <summary>Set the window size.</summary>
         public void SetWindowSize(int index)
         {
             if (index < 0 || index >= windowSizes.Length)
@@ -250,11 +263,13 @@ namespace PickleVerse.Settings
                 Draft.displayMode = (int)DisplayMode.Windowed;
             Changed(true);
         }
+        /// <summary>Show the appropriate quit confirmation for the lobby or active game.</summary>
         public void QuitGame()
         {
             bool game = SettingsOverlay.Host?.IsGameplay ?? false;
             Confirm("Thoát PickleVerse?" + (game ? " Bạn sẽ rời trận đang chơi." : "") + (Dirty ? " Các thay đổi chưa áp dụng sẽ không được lưu." : ""), GameExit.Quit);
         }
+        /// <summary>Set the slider.</summary>
         public void SetSlider(int index, float value)
         {
             if (refreshing)
@@ -262,6 +277,7 @@ namespace PickleVerse.Settings
             switch (index) { case 0: Draft.master = value; break; case 1: Draft.music = value; break; case 2: Draft.effects = value; break; case 3: Draft.renderScale = value; break; case 4: Draft.touchScale = value; break; case 5: Draft.touchOpacity = value; break; case 6: Draft.deadzone = value; break; case 7: Draft.sprintThreshold = value; break; }
             Changed(index < 4);
         }
+        /// <summary>Refresh the displayed state for settings screen.</summary>
         void Changed(bool preview)
         {
             Dirty = true;
@@ -271,6 +287,7 @@ namespace PickleVerse.Settings
             Refresh();
         }
 
+        /// <summary>Begin the binding.</summary>
         public void BeginBinding(int action)
         {
             if (action == (int)GameAction.Settings || operation)
@@ -283,6 +300,7 @@ namespace PickleVerse.Settings
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(null);
         }
+        /// <summary>Attempt to assign the key and report whether it succeeds.</summary>
         public bool TryAssignKey(Key key)
         {
             if (bindingAction < 0)
@@ -296,11 +314,13 @@ namespace PickleVerse.Settings
             Changed(false);
             return true;
         }
+        /// <summary>Cancel the binding.</summary>
         public void CancelBinding()
         {
             bindingAction = -1;
             captureOverlay.SetActive(false);
         }
+        /// <summary>Move the touch.</summary>
         public void MoveTouch(int index, Vector2 position)
         {
             if (Draft.leftHanded)
@@ -308,6 +328,7 @@ namespace PickleVerse.Settings
             Draft.touchPositions[index] = new Vector2(Mathf.Clamp(position.x, .05f, .95f), Mathf.Clamp(position.y, .06f, .78f));
             Changed(false);
         }
+        /// <summary>Apply the settings screen and refresh the displayed state.</summary>
         public void Apply()
         {
             CancelBinding();
@@ -318,6 +339,7 @@ namespace PickleVerse.Settings
             status.text = "Đã áp dụng và lưu";
             Refresh();
         }
+        /// <summary>Restore the defaults.</summary>
         public void RestoreDefaults()
         {
             Confirm("Khôi phục toàn bộ cài đặt mặc định? Bạn có thể kiểm tra lại trước khi Áp dụng.", () =>
@@ -326,6 +348,7 @@ namespace PickleVerse.Settings
                 Changed(true);
             });
         }
+        /// <summary>Restore the controls.</summary>
         public void RestoreControls()
         {
             var d = SettingsData.Defaults();
@@ -338,6 +361,7 @@ namespace PickleVerse.Settings
             Draft.leftHanded = false;
             Changed(false);
         }
+        /// <summary>Refresh the displayed state for settings screen.</summary>
         public void Discard()
         {
             Draft = baseline.Copy();
@@ -345,6 +369,7 @@ namespace PickleVerse.Settings
             Dirty = false;
             Refresh();
         }
+        /// <summary>Request the close.</summary>
         public void RequestClose()
         {
             if (operation)
@@ -357,6 +382,7 @@ namespace PickleVerse.Settings
                 });
             else SettingsOverlay.Close();
         }
+        /// <summary>Resume the settings screen.</summary>
         public void Resume()
         {
             if (Dirty)
@@ -367,6 +393,7 @@ namespace PickleVerse.Settings
                 });
             else SettingsOverlay.Close(true);
         }
+        /// <summary>Leave the match.</summary>
         public void LeaveMatch()
         {
             var message = SettingsOverlay.Host is ISettingsLeaveConfirmation context ? context.LeaveConfirmation : "Rời trận đấu máy? Trận đang chơi sẽ kết thúc và bạn trở về đại sảnh.";
@@ -376,10 +403,12 @@ namespace PickleVerse.Settings
                 SettingsOverlay.Host?.LeaveToMenu();
             });
         }
+        /// <summary>Sign out of the active account through the current scene's session flow.</summary>
         public void SignOut()
         {
             Confirm("Đăng xuất tài khoản và trở về màn hình đăng nhập?", SignOutConfirmed);
         }
+        /// <summary>Process sign out confirmed and update the operation.</summary>
         async void SignOutConfirmed()
         {
             operation = true;
@@ -398,6 +427,7 @@ namespace PickleVerse.Settings
                 operation = false;
             }
         }
+        /// <summary>Confirm the message.</summary>
         void Confirm(string message, Action action)
         {
             CancelBinding();
@@ -406,6 +436,7 @@ namespace PickleVerse.Settings
             confirmOverlay.SetActive(true);
             confirmOverlay.transform.SetAsLastSibling();
         }
+        /// <summary>Accept the confirm.</summary>
         public void AcceptConfirm()
         {
             var action = confirmed;
@@ -413,12 +444,14 @@ namespace PickleVerse.Settings
             confirmOverlay.SetActive(false);
             action?.Invoke();
         }
+        /// <summary>Cancel the confirm.</summary>
         public void CancelConfirm()
         {
             confirmed = null;
             confirmOverlay.SetActive(false);
         }
 
+        /// <summary>Refresh the settings screen state and refresh the displayed state.</summary>
         void Refresh()
         {
             refreshing = true;
@@ -455,6 +488,7 @@ namespace PickleVerse.Settings
             refreshing = false;
         }
         // Desktop-only "Khung hình" tab built from the graphics page so it inherits the scene's styling.
+        /// <summary>Add the display tab.</summary>
         void AddDisplayTab()
         {
             if (!(DesktopWindow.Supported || Application.isEditor) || tabs.Length != 4 || pages.Length != 4)
@@ -526,6 +560,7 @@ namespace PickleVerse.Settings
             Place(hint.rectTransform, 0, .02f, 1, .26f);
             pages = pages.Append(page).ToArray();
         }
+        /// <summary>Create the choice button for settings screen.</summary>
         static UnityEngine.UI.Button ChoiceButton(UnityEngine.UI.Button prototype, Transform parent, string name, string text, int column, float bottom, float top)
         {
             var button = Instantiate(prototype, parent);
@@ -537,6 +572,7 @@ namespace PickleVerse.Settings
             Place((RectTransform)button.transform, column * .34f, bottom, column * .34f + .32f, top);
             return button;
         }
+        /// <summary>Add the quit button.</summary>
         void AddQuitButton()
         {
             if (!GameExit.Supported || !signOutButton)
@@ -552,18 +588,21 @@ namespace PickleVerse.Settings
             bool paired = signOutButton.gameObject.activeSelf || leaveButton.gameObject.activeSelf;
             Place((RectTransform)quitButton.transform, paired ? .67f : 0, .1f, paired ? 1 : .64f, .25f);
         }
+        /// <summary>Place the rect.</summary>
         static void Place(RectTransform rect, float left, float bottom, float right, float top)
         {
             rect.anchorMin = new Vector2(left, bottom);
             rect.anchorMax = new Vector2(right, top);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
+        /// <summary>Tint the button.</summary>
         static void Tint(UnityEngine.UI.Button button, bool selected)
         {
             if (ScreenUiTheme.Current)
                 ScreenUiTheme.Selection(button, selected);
             else button.GetComponent<UnityEngine.UI.Image>().color = selected ? new Color(.10f, .32f, .33f) : new Color(.06f, .14f, .19f);
         }
+        /// <summary>Apply the safe area.</summary>
         void ApplySafeArea()
         {
             var area = UiSafeArea.Area;
@@ -576,6 +615,7 @@ namespace PickleVerse.Settings
             safeArea.anchorMax = new Vector2(area.xMax / size.x, area.yMax / size.y);
             safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
         }
+        /// <summary>Clean up the settings screen when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (Dirty)

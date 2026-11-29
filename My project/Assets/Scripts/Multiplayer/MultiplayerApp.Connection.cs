@@ -12,6 +12,7 @@ namespace PickleVerse.Multiplayer
         ISession startingNetworkSession;
         Action<SessionError> networkStartFailed;
         bool AllSessionMembersPresent => Match!=null && Roster!=null && Roster.members.Where(m=>!m.bot).All(m=>Match.Players.Any(p=>p.Id==m.id));
+        /// <summary>Start the accepted network.</summary>
         async Task StartAcceptedNetworkAsync()
         {
             var session=Match;
@@ -37,6 +38,7 @@ namespace PickleVerse.Multiplayer
             }
             finally {if(startingNetworkSession==session)startingNetworkSession=null;}
         }
+        /// <summary>Attach the network failure.</summary>
         void AttachNetworkFailure(ISession session)
         {
             networkStartFailed=error=>
@@ -47,6 +49,7 @@ namespace PickleVerse.Multiplayer
             };
             if(session.Network!=null)session.Network.StartFailed+=networkStartFailed;
         }
+        /// <summary>Detach the network failure.</summary>
         void DetachNetworkFailure(ISession session)
         {if(session.Network!=null && networkStartFailed!=null)session.Network.StartFailed-=networkStartFailed;networkStartFailed=null;}
     }

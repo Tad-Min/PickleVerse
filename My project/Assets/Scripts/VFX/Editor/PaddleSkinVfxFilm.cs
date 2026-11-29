@@ -20,9 +20,11 @@ namespace PickleVerse.VFX.Editor
     {
         const float Step = 1 / 60f;
 
+        /// <summary>Start the Blue Phoenix paddle effect capture using the Editor menu defaults.</summary>
         [MenuItem("PickleVerse/VFX/Film paddle skin effect (Blue Phoenix)")]
         static void FilmFromMenu() => Film("paddle.bluephoenix", Path.GetFullPath("../artifacts/vfx-film"), "Assets/Scenes/BotMatch.unity");
 
+        /// <summary>Read the command-line capture settings and start filming the selected paddle effect.</summary>
         public static void Shoot()
         {
             string skin = Environment.GetEnvironmentVariable("PKV_FILM_SKIN") ?? "paddle.bluephoenix";
@@ -31,6 +33,7 @@ namespace PickleVerse.VFX.Editor
             Film(skin, output, scene);
         }
 
+        /// <summary>Resolve its Unity component references for paddle skin VFX film.</summary>
         public static void Film(string skin, string output, string scenePath)
         {
             for (int i = 0; i < EditorSceneManager.sceneCount; i++)
@@ -146,6 +149,7 @@ namespace PickleVerse.VFX.Editor
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
 
+        /// <summary>Save the paddle skin VFX film state.</summary>
         static void Save(Camera camera, RenderTexture rt, string path)
         {
             camera.Render();

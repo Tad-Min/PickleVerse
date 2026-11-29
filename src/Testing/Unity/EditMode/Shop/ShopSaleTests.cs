@@ -10,11 +10,14 @@ namespace PickleVerse.Tests
 {
     public sealed class ShopSaleTests
     {
+        /// <summary>Create the paddle offer for shop sale test fixture.</summary>
         static PaddleOffer Offer(int tokenpad, int elite) => new PaddleOffer { id = "paddle.a", title = "A", tokenpadPrice = tokenpad, elitePrice = elite };
+        /// <summary>Create the player economy state for shop sale test fixture.</summary>
         static PlayerEconomyState Wallet(int tokenpad, int elite, params string[] owned) => new PlayerEconomyState { tokenpad = tokenpad, elite = elite, owned = owned.ToList() };
 
         // The admin page publishes only the skins of PaddleSkins.cs. A model that is missing there can never be sold; a
         // code without a model would be skipped by the game.
+        /// <summary>Verify that server knows every skin that has a model.</summary>
         [Test]
         public void ServerKnowsEverySkinThatHasAModel()
         {
@@ -26,6 +29,7 @@ namespace PickleVerse.Tests
             Assert.That(server, Is.EquivalentTo(catalog.paddles.Select(p => p.id)));
         }
 
+        /// <summary>Verify that card shows only the currencies that have a price.</summary>
         [TestCase(900, 250, "900 TOKENPAD  /  250 ELITE TOKEN")]
         [TestCase(0, 250, "250 ELITE TOKEN")]
         [TestCase(900, 0, "900 TOKENPAD")]
@@ -35,6 +39,7 @@ namespace PickleVerse.Tests
             Assert.That(ShopProductCard.Price(Offer(tokenpad, elite)), Is.EqualTo(expected));
         }
 
+        /// <summary>Verify behavior for details show a buy button per currency in the shop sale.</summary>
         [TestCase(900, 250, true, true, "MUA • 250 ELITE TOKEN")]
         [TestCase(0, 250, false, true, "MUA • 250 ELITE TOKEN")]
         [TestCase(900, 0, true, false, "")]
@@ -50,6 +55,7 @@ namespace PickleVerse.Tests
                 Assert.That(buttons.eliteLabel, Is.EqualTo(eliteLabel));
         }
 
+        /// <summary>Verify behavior for an owned skin offers no purchase in the shop sale.</summary>
         [TestCase(900, 250)]
         [TestCase(900, 0)]
         [TestCase(0, 0)]
@@ -66,6 +72,7 @@ namespace PickleVerse.Tests
             Assert.IsNull(ShopBuyButtons.Problem(offer, wallet));
         }
 
+        /// <summary>Verify that a currency without a price cannot be spent.</summary>
         [Test]
         public void ACurrencyWithoutAPriceCannotBeSpent()
         {
@@ -77,6 +84,7 @@ namespace PickleVerse.Tests
             Assert.IsFalse(ShopBuyButtons.CanBuy(Offer(0, 800), Wallet(5000, 799), ShopCurrency.Elite));
         }
 
+        /// <summary>Verify that the reason matches what the player can do.</summary>
         [Test]
         public void TheReasonMatchesWhatThePlayerCanDo()
         {
@@ -87,6 +95,7 @@ namespace PickleVerse.Tests
             Assert.That(ShopBuyButtons.Problem(Offer(0, 0), Wallet(9999, 9999)), Does.Contain("ngừng bán"));
         }
 
+        /// <summary>Verify that discontinued skins come after everything that is sold.</summary>
         [Test]
         public void DiscontinuedSkinsComeAfterEverythingThatIsSold()
         {

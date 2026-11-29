@@ -9,6 +9,7 @@ namespace PickleVerse.Tests.Multiplayer
 {
     public sealed class MatchSummaryFormatTests
     {
+        /// <summary>Create the match result for match summary format test fixture.</summary>
         static MatchResult Result(MatchOutcome outcome, params (int own, int opp, bool done)[] games) => new MatchResult
         {
             id = "m", kind = MatchKind.RankedSingles, outcome = outcome, ownElo = 116, eloDelta = 15,
@@ -17,6 +18,7 @@ namespace PickleVerse.Tests.Multiplayer
             opponents = new List<OpponentInfo> { new OpponentInfo { id = "o", name = "Huy", elo = 120 } },
         };
 
+        /// <summary>Verify behavior for title names the outcome in the match summary format.</summary>
         [Test]
         public void TitleNamesTheOutcome()
         {
@@ -25,6 +27,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(F.Title(Result(MatchOutcome.Interrupted)), Is.EqualTo("TRẬN ĐẤU GIÁN ĐOẠN"));
         }
 
+        /// <summary>Verify behavior for context explains how the match was decided in the match summary format.</summary>
         [Test]
         public void ContextExplainsHowTheMatchWasDecided()
         {
@@ -42,6 +45,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(F.Context(Result(MatchOutcome.Interrupted)), Does.StartWith("Trận đã dừng"));
         }
 
+        /// <summary>Verify that Elo line shows before and after only for rated matches.</summary>
         [Test]
         public void EloLineShowsBeforeAndAfterOnlyForRatedMatches()
         {
@@ -54,6 +58,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(F.EloLine(ranked, 131), Is.EqualTo("Phòng riêng không tính Elo"));
         }
 
+        /// <summary>Verify behavior for rank floors match the Elo policy ranks in the match summary format.</summary>
         [Test]
         public void RankFloorsMatchTheEloPolicyRanks()
         {
@@ -67,6 +72,7 @@ namespace PickleVerse.Tests.Multiplayer
             }
         }
 
+        /// <summary>Verify that rank progress counts towards the next rank.</summary>
         [Test]
         public void RankProgressCountsTowardsTheNextRank()
         {
@@ -79,6 +85,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(F.RankNote(9000), Does.EndWith("hạng cao nhất"));
         }
 
+        /// <summary>Verify that rank shift only for rated matches that cross a floor.</summary>
         [Test]
         public void RankShiftOnlyForRatedMatchesThatCrossAFloor()
         {
@@ -92,6 +99,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(F.RankShift(promoted), Is.EqualTo(0));
         }
 
+        /// <summary>Verify behavior for game chips and progress ratio in the match summary format.</summary>
         [Test]
         public void GameChipsAndProgressRatio()
         {

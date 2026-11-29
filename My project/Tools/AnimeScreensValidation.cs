@@ -19,17 +19,23 @@ public static class AnimeScreensValidation
 {
  static readonly List<object> results=new List<object>();
  static readonly BindingFlags Flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.FlattenHierarchy;
+ /// <summary>Check the anime screens.</summary>
  static void Check(string name,bool passed){results.Add(new{name,passed});if(!passed)throw new Exception(name);}
+ /// <summary>Load the scene.</summary>
  static async Task Load(string scene){SceneManager.LoadScene(scene);await Task.Delay(500);Canvas.ForceUpdateCanvases();}
+ /// <summary>Check the inside condition for the child.</summary>
  static bool Inside(RectTransform child,RectTransform parent)
  {var corners=new Vector3[4];child.GetWorldCorners(corners);var bounds=parent.rect;return corners.All(c=>{var p=parent.InverseTransformPoint(c);return p.x>=bounds.xMin-1&&p.x<=bounds.xMax+1&&p.y>=bounds.yMin-1&&p.y<=bounds.yMax+1;});}
+ /// <summary>Check the hit condition for the button.</summary>
  static bool Hit(Button button)
  {
   var rect=(RectTransform)button.transform;var canvas=button.GetComponentInParent<Canvas>();var pointer=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera,rect.TransformPoint(rect.rect.center))};
   var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);return hits.FirstOrDefault().gameObject?.GetComponentInParent<Button>()==button;
  }
+ /// <summary>Check the layout of visible, interactable buttons inside the safe area.</summary>
  static void VisibleButtons(Transform root,string tag)
  {var safe=(RectTransform)root;var buttons=root.GetComponentsInChildren<Button>().Where(b=>b.gameObject.activeInHierarchy&&b.interactable&&b.GetComponentsInParent<ScrollRect>().All(scroll=>Inside((RectTransform)b.transform,scroll.viewport))).ToArray();Check(tag+" buttons inside safe area",buttons.All(b=>Inside((RectTransform)b.transform,safe)));Check(tag+" pointer hit areas",buttons.All(Hit));}
+ /// <summary>Run the Editor checks for anime screens.</summary>
  public static async Task<object> Run()
  {
   if(!Application.isPlaying)throw new Exception("Play first");results.Clear();

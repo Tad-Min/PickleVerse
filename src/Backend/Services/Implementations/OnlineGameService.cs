@@ -23,6 +23,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
     private readonly DedicatedLeaseRepository? leases;
     private readonly ILogger<OnlineGameService>? logger;
 
+    /// <summary>Coordinates game state, training, match results, progression, and reward transactions.</summary>
     public OnlineGameService(IUnitOfWork unitOfWork, IGameCatalogService catalogs, TimeProvider clock, ServerSettings settings,
         RedisGameState matchmaking, LeaderboardCache leaderboard, IMatchReplayService replays,
         DedicatedLeaseRepository? leases = null, ILogger<OnlineGameService>? logger = null)
@@ -56,14 +57,18 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         public HashSet<string> bonusCommands = [];
         public PlayerProfile Player => state.player;
         public ProgressionEngine Engine => new(catalog.Rules());
+        /// <summary>Project the loaded gameplay session into the state returned to the client.</summary>
         public GameSnapshot Snapshot() => new() { player = Player, inventory = inventory, catalog = catalog, isMale = profile.Ismale, revision = revision,
             tutorial = state.tutorial, learningEpoch = profile.LearningEpoch, experienceChoice = profile.ExperienceChoice,
             hasMembership = hasMembership };
     }
     DateTime Now => clock.GetUtcNow().UtcDateTime;
+    /// <summary>Create a bad-request error for invalid game input.</summary>
     static AppException Bad(string message) => new(message, HttpStatusCode.BadRequest);
+    /// <summary>Create a conflict error for an incompatible game state.</summary>
     static AppException Conflict(string message) => new(message, HttpStatusCode.Conflict);
 
+    /// <summary>Lock the player profile and load the inventory, progress, and catalog into a gameplay session.</summary>
     async Task<Session> Load(Guid id, GameCatalog catalog)
     {
         var profile = await _unitOfWork.Game.LockProfile(id)
@@ -90,6 +95,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         return s;
     }
 
+    /// <summary>Apply eligible milestone grants and persist the gameplay session and currency balance changes.</summary>
     async Task Persist(Session s, Guid id, string command, string reason)
     {
         await GrantMilestones(s, id);
@@ -117,6 +123,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         await _unitOfWork.SaveChangesAsync();
     }
 
+    /// <summary>Grant unlocked cosmetics once when their progression milestones are met.</summary>
     async Task GrantMilestones(Session s, Guid player)
     {
         foreach (var milestone in new[] { (key: "milestone:training:10", code: "paddle.thot", eligible: s.Player.training.lessons.Count(l => l.bestStars > 0) >= 10),
@@ -130,6 +137,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         }
     }
 
+    /// <summary>Run the player's idempotent game command under a profile lock and commit its effects and receipt together.</summary>
     async Task<GameSnapshot> Execute(Guid id, string? requestId, string kind, object? payload, Func<Session, Task> operation)
     {
         var catalog = await catalogs.Load();
@@ -163,6 +171,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         return session.Snapshot();
     }
 
+    /// <summary>Reconcile any pending online match and read a fresh gameplay snapshot.</summary>
     public async Task<GameSnapshot> Read(Guid id)
     {
         await ReconcileOnline(id);
@@ -171,12 +180,14 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         _unitOfWork.Game.ClearTracking();
         return await Execute(id, null, "refresh", null, _ => Task.CompletedTask);
     }
+    /// <summary>Claim an eligible reward using an idempotent game command.</summary>
     public Task<GameSnapshot> Claim(Guid id, GameCommand request) => Execute(id, request.RequestId, "claim", request, s =>
     {
         if (!s.Engine.Claim(s.Player, request.Code, Now))
             throw Bad("Chưa đủ điều kiện nhận thưởng hoặc đã nhận.");
         return Task.CompletedTask;
     });
+    /// <summary>Record tutorial completion, skipping, or checkpoint progress.</summary>
     public Task<GameSnapshot> Tutorial(Guid id, TutorialUpdateRequest request) => Execute(id, request.RequestId, "tutorial", request, s =>
     {
         if (request.Key == "completed")
@@ -187,6 +198,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         else throw Bad("Trạng thái hướng dẫn không hợp lệ.");
         return Task.CompletedTask;
     });
+    /// <summary>Validate ownership and funds, then purchase the requested cosmetic.</summary>
     public Task<GameSnapshot> Purchase(Guid id, GameCommand request) => Execute(id, request.RequestId, "purchase", request, async s =>
     {
         if (s.inventory.owned.Contains(request.Code))
@@ -208,6 +220,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         _unitOfWork.Game.AddCosmetic(id, offer.id);
         s.inventory.owned.Add(request.Code);
     });
+    /// <summary>Equip the requested cosmetic after verifying ownership.</summary>
     public Task<GameSnapshot> Equip(Guid id, GameCommand request) => Execute(id, request.RequestId, "equip", request, async s =>
     {
         if (!s.inventory.owned.Contains(request.Code))

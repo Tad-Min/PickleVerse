@@ -7,9 +7,11 @@ namespace PickleVerse.LocalMatch
     {
         // Keep the player's body/paddle clear of the net in guided practice.
         // Match modes retain their existing court limits and referee net faults.
+        /// <summary>Return the practice bounds for match movement.</summary>
         public static Rect PracticeBounds(int end) => end < 0
             ? Rect.MinMaxRect(-3.1f, -8.1f, 3.1f, -.85f)
             : Rect.MinMaxRect(-3.1f, .85f, 3.1f, 8.1f);
+        /// <summary>Advance the match movement state.</summary>
         public static void Step(ref Vector3 position, ref Vector3 velocity, Vector2 movement, bool run,
             bool swinging, int end, float dt, float walkSpeed = 3.3f, float runSpeed = 5.8f, Rect? bounds = null)
         {

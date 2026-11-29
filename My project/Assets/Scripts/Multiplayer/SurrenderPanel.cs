@@ -17,8 +17,11 @@ namespace PickleVerse.Multiplayer
         /// <summary>The human who has to agree as well, or null when the local player decides alone.</summary>
         RoomMember SurrenderPartner { get; }
         SurrenderRequest Surrender { get; }
+        /// <summary>Request a surrender vote when the local participant may surrender.</summary>
         void AskToSurrender();
+        /// <summary>Agree the to surrender.</summary>
         void AgreeToSurrender();
+        /// <summary>Decline the to surrender.</summary>
         void RefuseToSurrender();
     }
 
@@ -62,6 +65,7 @@ namespace PickleVerse.Multiplayer
         public RectTransform Card => card;
 
         /// <param name="button">The HUD button the card hangs under; it already respects the safe area.</param>
+        /// <summary>Create the canvas.</summary>
         public static SurrenderPanel Create(Transform canvas, RectTransform button, TMP_FontAsset font)
         {
             var rect = MatchPresentationUi.Rect("Surrender", canvas, Vector2.zero, Vector2.one);
@@ -95,6 +99,7 @@ namespace PickleVerse.Multiplayer
             Show(View.Leave);
         }
 
+        /// <summary>Cancel the surrender panel.</summary>
         public void Cancel()
         {
             if (Current == View.Leave)
@@ -103,6 +108,7 @@ namespace PickleVerse.Multiplayer
                 Refuse();
         }
 
+        /// <summary>Accept the surrender panel.</summary>
         void Accept()
         {
             ReleaseFocus();
@@ -121,6 +127,7 @@ namespace PickleVerse.Multiplayer
             Show(View.Waiting);
         }
 
+        /// <summary>Decline the surrender panel.</summary>
         void Refuse()
         {
             ReleaseFocus();
@@ -133,6 +140,7 @@ namespace PickleVerse.Multiplayer
             match.RefuseToSurrender();
         }
 
+        /// <summary>Release the focus.</summary>
         static void ReleaseFocus()
         {
             // A button that keeps the selection would be pressed again by Enter or Space during the rally.
@@ -176,6 +184,7 @@ namespace PickleVerse.Multiplayer
                 transform.SetAsLastSibling();
         }
 
+        /// <summary>Read the request.</summary>
         void ReadRequest(SurrenderRequest request)
         {
             if (request.Revision == seen)
@@ -208,6 +217,7 @@ namespace PickleVerse.Multiplayer
                 ShowNotice(notice);
         }
 
+        /// <summary>Advance the surrender panel state.</summary>
         void Step(SurrenderRequest request)
         {
             double now = Clock(), left = request.ClosesAt - now;
@@ -240,6 +250,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Return the name for surrender panel.</summary>
         string Name(string id)
         {
             string name = match?.Roster?.Find(id)?.name;
@@ -247,6 +258,7 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------------------------------ view
+        /// <summary>Hide the surrender panel and update object visibility.</summary>
         void Hide()
         {
             Current = View.Hidden;
@@ -254,6 +266,7 @@ namespace PickleVerse.Multiplayer
             card.gameObject.SetActive(false);
         }
 
+        /// <summary>Show the notice.</summary>
         void ShowNotice(string text)
         {
             noticeUntil = Clock() + NoticeSeconds;
@@ -261,6 +274,7 @@ namespace PickleVerse.Multiplayer
             body.text = text;
         }
 
+        /// <summary>Show the view.</summary>
         void Show(View view)
         {
             Current = view;
@@ -303,6 +317,7 @@ namespace PickleVerse.Multiplayer
             transform.SetAsLastSibling();
         }
 
+        /// <summary>Set the heading.</summary>
         void Set(string heading, string text, string yes, string no)
         {
             title.text = heading;
@@ -311,6 +326,7 @@ namespace PickleVerse.Multiplayer
             refuseLabel.text = no;
         }
 
+        /// <summary>Place the centred.</summary>
         void Place(bool centred, Vector2 size)
         {
             card.sizeDelta = size;
@@ -325,6 +341,7 @@ namespace PickleVerse.Multiplayer
             card.anchoredPosition = anchor ? anchor.anchoredPosition + new Vector2(0, -anchor.rect.height - 10) : new Vector2(-18, -170);
         }
 
+        /// <summary>Build the button.</summary>
         void Build(RectTransform button, TMP_FontAsset font)
         {
             anchor = button;
@@ -373,6 +390,7 @@ namespace PickleVerse.Multiplayer
             Hide();
         }
 
+        /// <summary>Return the text label for surrender panel.</summary>
         TMP_Text Text(string name, TMP_FontAsset font, float size, Color colour, FontStyles style)
         {
             var text = MatchPresentationUi.Label(name, card, font, "", size, Vector2.zero, Vector2.one, colour);
@@ -381,6 +399,7 @@ namespace PickleVerse.Multiplayer
             return text;
         }
 
+        /// <summary>Create the action for surrender panel.</summary>
         Button Action(string name, TMP_FontAsset font, bool primary, UnityEngine.Events.UnityAction clicked, out TMP_Text label)
         {
             var button = MatchPresentationUi.Button(name, card, font, "", Vector2.zero, Vector2.zero, primary);
@@ -394,6 +413,7 @@ namespace PickleVerse.Multiplayer
             return button;
         }
 
+        /// <summary>Process action rect and update the anchor min.</summary>
         static void ActionRect(Button button, float left, float right, float insetLeft, float insetRight)
         {
             var rect = (RectTransform)button.transform;
@@ -403,6 +423,7 @@ namespace PickleVerse.Multiplayer
             rect.offsetMax = new Vector2(-insetRight, 60);
         }
 
+        /// <summary>Populate the rect.</summary>
         static void Fill(RectTransform rect, float left, float bottom, float right, float top)
         {
             rect.anchorMin = Vector2.zero;

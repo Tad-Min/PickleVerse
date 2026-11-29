@@ -11,7 +11,9 @@ public sealed class RedisAppActivity(IConnectionMultiplexer connection, RedisSet
     public const int RetentionSeconds = 8 * 24 * 60 * 60;
     readonly IDatabase redis = connection.GetDatabase();
     string Prefix => settings.KeyPrefix + "activity:";
+    /// <summary>Build the Redis key for an individual activity session.</summary>
     RedisKey SessionKey(Guid id) => Prefix + "session:" + id.ToString("N");
+    /// <summary>Build the Redis key for the player's activity state.</summary>
     RedisKey PlayerKey(Guid id) => Prefix + "player:" + id.ToString("N");
 
     public sealed class Opening
@@ -39,12 +41,15 @@ public sealed class RedisAppActivity(IConnectionMultiplexer connection, RedisSet
         public List<Interval> coverage = [];
         public Dictionary<string,long> daily = [];
     }
+    /// <summary>Create the HTTP 410 error that tells an activity client to open a new session.</summary>
     public static AppException Expired() => new("Phiên hoạt động đã hết hạn. Hãy bắt đầu phiên mới.", HttpStatusCode.Gone);
 
+    /// <summary>Create the session opening in Redis with its retention period if the session ID is new.</summary>
     public Task Open(Guid session, long started) => redis.StringSetAsync(SessionKey(session),
         GameJson.Write(new Opening { started = started }), TimeSpan.FromSeconds(RetentionSeconds), When.NotExists);
 
     // Call only while holding the corresponding PostgreSQL profile row lock.
+    /// <summary>Load the player's Redis activity journal or initialize it from the locked PostgreSQL total.</summary>
     public async Task<(string raw, PlayerState state)> Load(Guid player, long total, long now)
     {
         var key = PlayerKey(player);
@@ -61,6 +66,7 @@ public sealed class RedisAppActivity(IConnectionMultiplexer connection, RedisSet
         return (raw.ToString(), GameJson.Read<PlayerState>(raw.ToString()));
     }
 
+    /// <summary>Bind the opening to the player and journal generation under a compare-and-set update.</summary>
     public async Task<Opening> Bind(Guid session, Guid player, string generation)
     {
         var key = SessionKey(session);
@@ -87,17 +93,20 @@ public sealed class RedisAppActivity(IConnectionMultiplexer connection, RedisSet
         throw new AppException("Phiên hoạt động đang thay đổi. Vui lòng thử lại.", HttpStatusCode.Conflict);
     }
 
+    /// <summary>Replace the player's activity journal if it still matches the value that was read.</summary>
     public async Task Save(Guid player, string before, PlayerState state)
     {
         if (!await Compare(PlayerKey(player), before, GameJson.Write(state)))
             throw Expired();
     }
+    /// <summary>Atomically replace a Redis value and refresh its retention when its previous value matches.</summary>
     async Task<bool> Compare(RedisKey key, string before, string after) => (int)await redis.ScriptEvaluateAsync("""
         if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end
         redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3])
         return 1
         """, [key], [before, after, RetentionSeconds]) == 1;
 
+    /// <summary>Record credited activity time and the receipt used to reconcile retries.</summary>
     public static long Credit(PlayerState state, long from, long through, long now)
     {
         long cutoff = now - MaxElapsedSeconds;

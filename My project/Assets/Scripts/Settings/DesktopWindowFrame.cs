@@ -31,12 +31,14 @@ namespace PickleVerse.Settings
         int lastWidth, lastHeight, syncAtFrame = -1;
         float scale = 1, nextCheck, switchStarted;
 
+        /// <summary>Reset the desktop window frame static state at the start of a new play session and update the instance.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             instance = null;
             DesktopWindow.TopInset = 0;
         }
+        /// <summary>Resolve the desktop window frame and initialize it when needed.</summary>
         public static DesktopWindowFrame Ensure()
         {
             if (instance)
@@ -45,6 +47,7 @@ namespace PickleVerse.Settings
             DontDestroyOnLoad(go);
             return go.AddComponent<DesktopWindowFrame>();
         }
+        /// <summary>Initialize the desktop window frame when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (instance && instance != this)
@@ -75,6 +78,7 @@ namespace PickleVerse.Settings
             hasRequest = true;
         }
 
+        /// <summary>Update the desktop window frame after the frame's regular updates and apply the request.</summary>
         void LateUpdate()
         {
             if (hasRequest)
@@ -83,6 +87,7 @@ namespace PickleVerse.Settings
                 ApplyRequest();
             }
         }
+        /// <summary>Apply the request.</summary>
         void ApplyRequest()
         {
             if (!DesktopWindow.Supported)
@@ -110,6 +115,7 @@ namespace PickleVerse.Settings
                 Screen.SetResolution(size.x, size.y, target);
         }
 
+        /// <summary>Update the desktop window frame once per rendered frame and update the synced.</summary>
         void Update()
         {
             if (!synced)
@@ -154,9 +160,11 @@ namespace PickleVerse.Settings
                 HandlePointer();
         }
 
+        /// <summary>Check the wrong windowed size condition for the desktop window frame.</summary>
         bool WrongWindowedSize() => windowedSize.x > 0 && Screen.fullScreenMode == FullScreenMode.Windowed && (Screen.width != windowedSize.x || Screen.height != windowedSize.y);
         /// <summary>Re-evaluates the frame now (used after toggling the Editor preview).</summary>
         public void Refresh() => SyncChrome();
+        /// <summary>Synchronize the chrome.</summary>
         void SyncChrome()
         {
             bool custom = DesktopWindow.Supported ? Screen.fullScreenMode == FullScreenMode.Windowed : DesktopWindow.PreviewFrame;
@@ -165,6 +173,7 @@ namespace PickleVerse.Settings
             centreNextFrame = false;
             Show(custom);
         }
+        /// <summary>Show the show.</summary>
         void Show(bool show)
         {
             if (show && !built)
@@ -184,8 +193,10 @@ namespace PickleVerse.Settings
             }
             DesktopWindow.TopInset = show ? DesktopWindow.TitleBarHeight * scale : 0;
         }
+        /// <summary>Calculate the dpi scale from the supplied state.</summary>
         static float DpiScale() => Screen.dpi > 0 ? Mathf.Clamp(Mathf.Round(Screen.dpi / 96f * 4) / 4, 1, 3) : 1;
 
+        /// <summary>Process throttle while minimized and update the throttled.</summary>
         void ThrottleWhileMinimized()
         {
             if (!DesktopWindow.Supported)
@@ -197,6 +208,7 @@ namespace PickleVerse.Settings
             SettingsRuntime.SetBackgroundThrottle(minimized);
         }
 
+        /// <summary>Handle the pointer.</summary>
         void HandlePointer()
         {
             var mouse = Mouse.current;
@@ -232,10 +244,12 @@ namespace PickleVerse.Settings
                 Paint();
             }
         }
+        /// <summary>Begin the drag.</summary>
         void BeginDrag()
         {
             dragging = NativeWindow.TryCursor(out dragCursor) && NativeWindow.TryWindowPosition(out dragWindow, out dragSize);
         }
+        /// <summary>Update the dragging for desktop window frame.</summary>
         void Drag()
         {
             if (!NativeWindow.PrimaryButtonHeld || !NativeWindow.TryCursor(out var cursor))
@@ -249,6 +263,7 @@ namespace PickleVerse.Settings
             NativeWindow.MoveTo(target, dragSize, Mathf.RoundToInt(DesktopWindow.TopInset));
         }
 
+        /// <summary>Paint the desktop window frame.</summary>
         void Paint()
         {
             minimizeImage.material = pressed == Pressed.Minimize && hoverMinimize ? press : hoverMinimize ? hover : normal;
@@ -257,6 +272,7 @@ namespace PickleVerse.Settings
             closeIcon.color = hoverClose ? Color.white : new Color(.82f, .88f, .98f);
         }
 
+        /// <summary>Build the desktop window frame and attach the required component.</summary>
         void Build()
         {
             built = true;
@@ -301,6 +317,7 @@ namespace PickleVerse.Settings
             minimizeRect = CaptionButton("Minimize", ArenaGlyph.Minimize, -8 - 46 - 6, out minimizeImage, out minimizeIcon);
             Paint();
         }
+        /// <summary>Create the caption button for desktop window frame.</summary>
         RectTransform CaptionButton(string name, ArenaGlyph glyph, float right, out Image image, out UiLineIcon icon)
         {
             image = Child<Image>(name, frame.transform);
@@ -314,6 +331,7 @@ namespace PickleVerse.Settings
             Place(icon.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(13, 13));
             return image.rectTransform;
         }
+        /// <summary>Return the variant for desktop window frame.</summary>
         Material Variant(Material source, Color top, Color bottom, Color edge)
         {
             if (!source)
@@ -326,18 +344,21 @@ namespace PickleVerse.Settings
             m.SetFloat("_Cut", .16f);
             return m;
         }
+        /// <summary>Return the child for desktop window frame.</summary>
         static T Child<T>(string name, Transform parent) where T : Component
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
             go.transform.SetParent(parent, false);
             return go.AddComponent<T>();
         }
+        /// <summary>Stretch the r.</summary>
         static void Stretch(RectTransform r)
         {
             r.anchorMin = Vector2.zero;
             r.anchorMax = Vector2.one;
             r.offsetMin = r.offsetMax = Vector2.zero;
         }
+        /// <summary>Place the r.</summary>
         static void Place(RectTransform r, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
             r.anchorMin = r.anchorMax = anchor;
@@ -345,6 +366,7 @@ namespace PickleVerse.Settings
             r.anchoredPosition = position;
             r.sizeDelta = size;
         }
+        /// <summary>Clean up the desktop window frame when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (instance != this)

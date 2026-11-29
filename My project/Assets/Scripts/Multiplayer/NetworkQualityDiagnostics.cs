@@ -21,6 +21,7 @@ namespace PickleVerse.Multiplayer
         double nextSample;
         string path;
         Task writing = Task.CompletedTask;
+        /// <summary>Start the network quality diagnostics and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -28,24 +29,31 @@ namespace PickleVerse.Multiplayer
             enabledForSession = Application.isEditor || Environment.GetCommandLineArgs().Contains("-pkvNetworkDiagnostics");
             if (enabledForSession) new GameObject("Network Quality Diagnostics").AddComponent<NetworkQualityDiagnostics>();
         }
+        /// <summary>
+        /// Initialize the network quality diagnostics when Unity loads the component and retain it across scene
+        /// changes.
+        /// </summary>
         void Awake()
         {
             DontDestroyOnLoad(gameObject);
             path = Path.Combine(Application.persistentDataPath, "network-quality-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".jsonl");
             Debug.Log("[NetworkQuality] Diagnostics file: " + path);
         }
+        /// <summary>Record the correction.</summary>
         public static void RecordCorrection(float metres, int backlog, uint input, uint ack)
         {
             if (!enabledForSession) return;
             if (corrections.Count < 2048) corrections.Add(metres);
             RecordInput(input, ack, backlog);
         }
+        /// <summary>Record the input.</summary>
         public static void RecordInput(uint input, uint ack, int backlog)
         {
             if (!enabledForSession) return;
             inputBacklog = Math.Max(inputBacklog, backlog);
             latestInput = input; latestAck = ack;
         }
+        /// <summary>Update the network quality diagnostics after the frame's regular updates and update the previous rtt.</summary>
         void LateUpdate()
         {
             var app = MultiplayerApp.Instance;

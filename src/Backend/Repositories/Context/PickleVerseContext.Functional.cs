@@ -14,8 +14,11 @@ public partial class PickleVerseContext
     public DbSet<ExpertReviewRecord> ExpertReviews => Set<ExpertReviewRecord>();
     public DbSet<CoachingDemoSessionRecord> CoachingDemoSessions => Set<CoachingDemoSessionRecord>();
 
+    /// <summary>Map catalog versions, training synchronization, and operational records.</summary>
     static void ConfigureFunctional(ModelBuilder model)
     {
+        // Map the entity to a table, configure its key, and normalize its mapped column names to
+        // lowercase.
         void Columns<T>(string table, params string[] key) where T : class
         {
             var entity = model.Entity<T>();

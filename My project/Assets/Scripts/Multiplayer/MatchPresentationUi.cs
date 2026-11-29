@@ -8,6 +8,7 @@ namespace PickleVerse.Multiplayer
     public static class MatchPresentationUi
     {
         public static readonly Color Gold = new Color(.94f, .82f, .57f), Ink = new Color(.035f, .07f, .12f);
+        /// <summary>Create the layout RectTransform for match presentation UI.</summary>
         public static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -17,6 +18,7 @@ namespace PickleVerse.Multiplayer
             r.offsetMin = r.offsetMax = Vector2.zero;
             return r;
         }
+        /// <summary>Create the image for match presentation UI.</summary>
         public static UnityEngine.UI.Image Image(string name, Transform parent, Vector2 min, Vector2 max, Color color, bool blocks = false)
         {
             var i = Rect(name, parent, min, max).gameObject.AddComponent<UnityEngine.UI.Image>();
@@ -24,6 +26,7 @@ namespace PickleVerse.Multiplayer
             i.raycastTarget = blocks;
             return i;
         }
+        /// <summary>Create the text label for match presentation UI.</summary>
         public static TMP_Text Label(string name, Transform parent, TMP_FontAsset font, string text, float size, Vector2 min, Vector2 max, Color color)
         {
             var t = Rect(name, parent, min, max).gameObject.AddComponent<TextMeshProUGUI>();
@@ -37,6 +40,7 @@ namespace PickleVerse.Multiplayer
             t.textWrappingMode = TextWrappingModes.Normal;
             return t;
         }
+        /// <summary>Create the button for match presentation UI.</summary>
         public static UnityEngine.UI.Button Button(string name, Transform parent, TMP_FontAsset font, string text, Vector2 min, Vector2 max, bool primary)
         {
             var i = Image(name, parent, min, max, primary ? Gold : new Color(.09f, .16f, .23f), true);
@@ -45,6 +49,7 @@ namespace PickleVerse.Multiplayer
             Label("Label", i.transform, font, text, 23, Vector2.zero, Vector2.one, primary ? Ink : Color.white);
             return b;
         }
+        /// <summary>Fit the match presentation layout to the display's current safe area.</summary>
         public static void SafeArea(RectTransform r)
         {
             if (Screen.width < 1 || Screen.height < 1)
@@ -55,6 +60,7 @@ namespace PickleVerse.Multiplayer
             r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
+        /// <summary>Ensure the event system is initialized for use.</summary>
         internal static EventSystem EnsureEventSystem(Transform parent)
         {
             if (EventSystem.current)

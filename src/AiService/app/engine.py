@@ -1,5 +1,6 @@
 from collections import defaultdict
-from .models import AnalyzeRequest, Shot, observed_timing
+from dataclasses import dataclass
+from .models import TIMING_TOLERANCE_SECONDS, AnalyzeRequest, Shot, has_raw_timing, observed_timing
 
 TIPS = {
     "Early": (1, "Thả nút muộn hơn để vợt đến bóng đúng thời điểm."),
@@ -32,12 +33,12 @@ def observations(s: Shot, threshold: float | None):
     outcome = "Miss" if s.outcome == "ServeMiss" else s.outcome
     timing = observed_timing(s)
     if timing is not None:
-        source = "rawRelease" if s.rawTimingError is not None and s.rawReleasedAt is not None and s.rawPosition is not None else "unassistedContact"
+        source = "rawRelease" if has_raw_timing(s) else "unassistedContact"
         if s.kind == "Serve":
-            yield "LateServe", timing > .065, f"{source}={timing:.4f}s"
+            yield "LateServe", timing > TIMING_TOLERANCE_SECONDS, f"{source}={timing:.4f}s"
         else:
-            yield "Early", timing < -.065, f"{source}={timing:.4f}s"
-            yield "Late", timing > .065, f"{source}={timing:.4f}s"
+            yield "Early", timing < -TIMING_TOLERANCE_SECONDS, f"{source}={timing:.4f}s"
+            yield "Late", timing > TIMING_TOLERANCE_SECONDS, f"{source}={timing:.4f}s"
     if s.outcome == "LateServe":
         if timing is None:
             yield "LateServe", True, "serve window expired"
@@ -90,26 +91,53 @@ def analyze(request: AnalyzeRequest, tier_predictor=None):
             if failed:
                 findings.append(dict(shotId=s.shotId, technique=s.technique, code=code,
                                      severity=severity, tip=tip, evidence=evidence, ruleVersion=request.ruleVersion))
-    aggregate = defaultdict(lambda: [0, 0, 0, 0])
+    metrics = list(rows.values())
+    ranked = rank_errors(metrics, request.history)
+    completed = set(request.completedLessons)
+    available = [drill for drill in request.drills if set(drill.prerequisites) <= completed]
+    tier = tier_predictor(request) if tier_predictor else dict(status="model_disabled", opportunities=0)
+    recommendations = recommend_drills(available, ranked, tier, request.fallbackLesson, request.resumeActive)
+    return dict(sessionId=request.sessionId, ruleVersion=request.ruleVersion,
+                summary=session_summary(request.shots, metrics, findings), findings=findings,
+                metrics=metrics, recommendations=recommendations, tier=tier,
+                gameMetrics=[dict(gameNumber=number, metrics=list(games[number].values())) for number in sorted(games)])
+
+
+@dataclass
+class ErrorHistory:
+    opportunities: int = 0
+    errors: int = 0
+    severity: int = 0
+    recency: int = 0
+
+
+def rank_errors(current_metrics, history):
+    aggregate = defaultdict(ErrorHistory)
     # Current session then most recent history; recency resolves equal error rates.
-    for age, metrics in enumerate([list(rows.values())] + [[m.model_dump() for m in h] for h in request.history]):
+    for age, metrics in enumerate([current_metrics] + [[m.model_dump() for m in h] for h in history]):
         for row in metrics:
             key = row["technique"], row["code"]
-            a = aggregate[key]
-            a[0] += row["opportunities"]
-            a[1] += row["errors"]
-            a[2] = max(a[2], row["severity"])
-            a[3] = max(a[3], 10 - age if row["errors"] else 0)
-    ranked = sorted(((key, a) for key, a in aggregate.items() if a[0] >= 5 and a[1]),
-                    key=lambda x: (-x[1][1] / x[1][0], -x[1][2], -x[1][3], x[0]))
-    completed = set(request.completedLessons)
-    available = [d for d in request.drills if set(d.prerequisites) <= completed]
-    tier = tier_predictor(request) if tier_predictor else dict(status="model_disabled", opportunities=0)
+            counts = aggregate[key]
+            counts.opportunities += row["opportunities"]
+            counts.errors += row["errors"]
+            counts.severity = max(counts.severity, row["severity"])
+            if row["errors"]:
+                counts.recency = max(counts.recency, 10 - age)
+    eligible = [(key, counts) for key, counts in aggregate.items() if counts.opportunities >= 5 and counts.errors]
+
+    def priority(entry):
+        key, counts = entry
+        return -counts.errors / counts.opportunities, -counts.severity, -counts.recency, key
+
+    return sorted(eligible, key=priority)
+
+
+def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_active):
     target_tier = {"beginner": 0, "intermediate": 1, "advanced": 2}.get(tier.get("tier")) if tier.get("status") == "ready" else None
     if target_tier is not None:
         available.sort(key=lambda d: abs(d.tier - target_tier))
     recommendations, selected = [], set()
-    for (technique, code), counts in ranked:
+    for (technique, code), counts in ranked_errors:
         for drill in available:
             if drill.skill != technique or drill.id in selected:
                 continue
@@ -117,22 +145,19 @@ def analyze(request: AnalyzeRequest, tier_predictor=None):
             recommendations.append(dict(id=drill.id, title=drill.title,
                                         # Per technique over the recent sessions, unlike the session-wide summary.
                                         reason=f"{NAMES[code]} khi {TECHNIQUES.get(technique, technique)}: "
-                                               f"{counts[1]}/{counts[0]} lần quan sát trong các phiên gần đây"))
+                                               f"{counts.errors}/{counts.opportunities} lần quan sát trong các phiên gần đây"))
             if len(recommendations) == 3:
                 break
         if len(recommendations) == 3:
             break
     if not recommendations:
-        fallback = next((d for d in available if d.id == request.fallbackLesson), None)
-        tier_fallback = next((d for d in available if d.tier == target_tier), None) if target_tier is not None and not request.resumeActive else None
+        fallback = next((d for d in available if d.id == fallback_lesson), None)
+        tier_fallback = next((d for d in available if d.tier == target_tier), None) if target_tier is not None and not resume_active else None
         fallback = tier_fallback or fallback
         fallback = fallback or next(iter(available), None)
         if fallback:
             recommendations.append(dict(id=fallback.id, title=fallback.title, reason="Bài tập phù hợp với mức kỹ năng đã quan sát." if tier_fallback else "Tiếp tục lộ trình luyện tập hiện tại."))
-    return dict(sessionId=request.sessionId, ruleVersion=request.ruleVersion,
-                summary=session_summary(request.shots, list(rows.values()), findings), findings=findings,
-                metrics=list(rows.values()), recommendations=recommendations, tier=tier,
-                gameMetrics=[dict(gameNumber=number, metrics=list(games[number].values())) for number in sorted(games)])
+    return recommendations
 
 
 def session_summary(shots, metrics, findings):

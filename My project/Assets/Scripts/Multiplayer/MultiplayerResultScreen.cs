@@ -45,6 +45,7 @@ namespace PickleVerse.Multiplayer
         Color tone = ScreenUiTheme.Text;
         static Texture2D glowTexture;
 
+        /// <summary>Create the template.</summary>
         public static MultiplayerResultScreen CreateTemplate(Transform parent, MultiplayerCourtUI court)
         {
             var panel = Rect("MultiplayerSummary", parent, Vector2.zero, Vector2.one);
@@ -54,6 +55,7 @@ namespace PickleVerse.Multiplayer
             return screen;
         }
 
+        /// <summary>Create the app.</summary>
         internal static MultiplayerResultScreen Create(MultiplayerApp app, string matchId, MultiplayerCourtUI court)
         {
             var root = new GameObject("Online Match Results", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -87,6 +89,7 @@ namespace PickleVerse.Multiplayer
             return screen;
         }
 
+        /// <summary>Open the multiplayer result screen and update object visibility.</summary>
         public void Open()
         {
             // An older template saved in the court scene is replaced by Create once the result is known; never show it.
@@ -105,12 +108,15 @@ namespace PickleVerse.Multiplayer
             Update();
         }
 
+        /// <summary>Mark the disconnected.</summary>
         internal void MarkDisconnected() => connectionClosed = true;
+        /// <summary>Close the multiplayer result screen and update object visibility.</summary>
         internal void Close()
         {
             resultCanvas.SetActive(false);
             Destroy(resultCanvas);
         }
+        /// <summary>Update the multiplayer result screen once per rendered frame and update the interactable.</summary>
         void Update()
         {
             if (!IsVisible)
@@ -163,6 +169,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Show the sync failure.</summary>
         internal void ShowSyncFailure()
         {
             if (RenderedMatchId == null)
@@ -174,6 +181,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Present the player.</summary>
         public void Present(PlayerProfile player, MatchResult result)
         {
             tone = result.outcome == MatchOutcome.Won ? ScreenUiTheme.Gold : result.outcome == MatchOutcome.Lost ? Loss : ScreenUiTheme.Muted;
@@ -255,24 +263,28 @@ namespace PickleVerse.Multiplayer
             SetGlow(tone == ScreenUiTheme.Gold ? .34f + .07f * Mathf.Sin(t * 1.7f) : .22f);
         }
 
+        /// <summary>Return the ease for multiplayer result screen.</summary>
         static float Ease(float t)
         {
             t = Mathf.Clamp01(t);
             return 1 - (1 - t) * (1 - t) * (1 - t);
         }
 
+        /// <summary>Set the glow.</summary>
         void SetGlow(float alpha)
         {
             if (glow)
                 glow.color = new Color(tone.r, tone.g, tone.b, alpha);
         }
 
+        /// <summary>Set the fill.</summary>
         static void SetFill(RectTransform fill, float value)
         {
             if (fill)
                 fill.anchorMax = new Vector2(Mathf.Clamp01(value), 1);
         }
 
+        /// <summary>Clear the chips.</summary>
         void ClearChips()
         {
             for (int i = chips.childCount - 1; i >= 0; i--)
@@ -283,6 +295,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Attach the required component for multiplayer result screen.</summary>
         void Chip(GameScore game)
         {
             var chip = Rect("Game", chips, Vector2.zero, Vector2.one);
@@ -296,6 +309,7 @@ namespace PickleVerse.Multiplayer
             label.color = colour;
         }
 
+        /// <summary>Style the coach.</summary>
         static void StyleCoach(Component coach)
         {
             if (!coach)
@@ -315,6 +329,7 @@ namespace PickleVerse.Multiplayer
             }
         }
 
+        /// <summary>Configure the UI.</summary>
         void Configure(MultiplayerCourtUI ui)
         {
             layout = LayoutVersion;
@@ -448,6 +463,7 @@ namespace PickleVerse.Multiplayer
             panel.gameObject.SetActive(false);
         }
 
+        /// <summary>Attach the required component for multiplayer result screen.</summary>
         static void Glass(RectTransform rect, bool quiet)
         {
             var image = rect.gameObject.AddComponent<Image>();
@@ -457,6 +473,7 @@ namespace PickleVerse.Multiplayer
                 image.color = quiet ? LobbyPanelStyle.Card : LobbyPanelStyle.Surface;
         }
 
+        /// <summary>Create the tile for multiplayer result screen.</summary>
         static RectTransform Tile(string name, RectTransform parent, TMP_FontAsset font, int index, string caption, out CanvasGroup group)
         {
             const float gap = .025f, width = (1 - 2 * gap) / 3;
@@ -486,6 +503,7 @@ namespace PickleVerse.Multiplayer
             return fill;
         }
 
+        /// <summary>Return the glow texture for multiplayer result screen.</summary>
         static Texture2D GlowTexture()
         {
             if (glowTexture)
@@ -506,6 +524,7 @@ namespace PickleVerse.Multiplayer
             return glowTexture;
         }
 
+        /// <summary>Create the layout RectTransform for multiplayer result screen.</summary>
         static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -516,6 +535,7 @@ namespace PickleVerse.Multiplayer
             return r;
         }
 
+        /// <summary>Pin the r.</summary>
         static void Pin(RectTransform r, Vector2 anchor, Vector2 position, Vector2 size)
         {
             r.anchorMin = r.anchorMax = anchor;
@@ -524,6 +544,7 @@ namespace PickleVerse.Multiplayer
             r.sizeDelta = size;
         }
 
+        /// <summary>Return the icon for multiplayer result screen.</summary>
         static UiLineIcon Icon(string name, Transform parent, ArenaGlyph glyph, Color colour, float stroke)
         {
             var icon = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(UiLineIcon)).GetComponent<UiLineIcon>();
@@ -535,6 +556,7 @@ namespace PickleVerse.Multiplayer
             return icon;
         }
 
+        /// <summary>Create the text label for multiplayer result screen.</summary>
         static TMP_Text Label(string name, Transform parent, TMP_FontAsset font, float size, Vector2 min, Vector2 max,
             TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
@@ -552,6 +574,7 @@ namespace PickleVerse.Multiplayer
             return t;
         }
 
+        /// <summary>Create the action for multiplayer result screen.</summary>
         static Button Action(string name, Transform parent, TMP_FontAsset font, string caption, bool primary, ArenaGlyph glyph, Vector2 min, Vector2 max)
         {
             var r = Rect(name, parent, min, max);

@@ -10,6 +10,7 @@ namespace PickleVerse.EditorTools
     public sealed class MultiplayerBuildValidation : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
+        /// <summary>Handle the preprocess build callback for multiplayer build validation.</summary>
         public void OnPreprocessBuild(BuildReport report)
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();

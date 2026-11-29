@@ -8,13 +8,18 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Applies access rules to posts, reactions, comments, and attached media or replays.</summary>
 public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService replays, TimeProvider clock) : ISocialContentService
 {
+    /// <summary>Construct the not-found error for a missing or inaccessible social post.</summary>
     static NotFoundException Missing() => new("Không tìm thấy bài đăng.");
+    /// <summary>Load the post only if it is visible to the requesting player.</summary>
     async Task<SocialPost> View(Guid viewer, long postId)
         => await unit.Game.VisiblePost(viewer, postId) ?? throw Missing();
+    /// <summary>Read a page of posts visible to the requesting player.</summary>
     public Task<SocialPage<SocialPostItem>> Feed(Guid viewer, long? before) => unit.Game.Feed(viewer, before ?? long.MaxValue);
 
+    /// <summary>Validate the text, audience, and attachment before creating or editing the player's post.</summary>
     public async Task<SocialPostItem> Save(Guid actor, long? postId, SocialPostInput input)
     {
         string body = (input.Body ?? "").Trim();
@@ -59,18 +64,22 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return result;
     }
 
+    /// <summary>Acquire the transaction lock for a particular social post.</summary>
     Task LockPost(long postId) => unit.Game.Lock("social-post:" + postId);
+    /// <summary>Acquire the transaction lock for a particular media asset.</summary>
     async Task<SocialMedia?> LockMedia(Guid id)
     {
         await unit.Game.Lock("social-media:" + id);
         return await unit.Game.SocialMediaById(id);
     }
+    /// <summary>Mark a detached media asset for eventual cleanup.</summary>
     async Task RetireMedia(Guid id)
     {
         var media = await LockMedia(id);
         if (media != null) media.Deleted = true;
     }
 
+    /// <summary>Remove a post owned by the player and retire any detached media.</summary>
     public async Task Delete(Guid actor, long postId)
     {
         await using var transaction = await unit.Game.BeginTransactionAsync();
@@ -82,6 +91,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         await transaction.CommitAsync();
     }
 
+    /// <summary>Lock the post and verify the actor can interact with it.</summary>
     async Task<SocialPost> LockInteraction(Guid actor, long postId)
     {
         await LockPost(postId);
@@ -91,6 +101,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return await View(actor, postId);
     }
 
+    /// <summary>Set or remove the acting player's like on an accessible post.</summary>
     public async Task<SocialPostItem> Like(Guid actor, long postId, bool liked)
     {
         await using var transaction = await unit.Game.BeginTransactionAsync();
@@ -102,12 +113,14 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return result;
     }
 
+    /// <summary>Read a page of comments for a post that the viewer can access.</summary>
     public async Task<SocialPage<SocialCommentItem>> Comments(Guid viewer, long postId, long? before)
     {
         await View(viewer, postId);
         return await unit.Game.PostComments(viewer, postId, before ?? long.MaxValue);
     }
 
+    /// <summary>Validate and store a comment on a post that the actor can access.</summary>
     public async Task<SocialCommentItem> Comment(Guid actor, long postId, string? body)
     {
         var text = SocialDirectService.MessageText(body);
@@ -121,6 +134,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return new(row.CommentId, actor, name ?? "", text, row.CreatedAt);
     }
 
+    /// <summary>Remove a comment after checking the caller's authority over it.</summary>
     public async Task DeleteComment(Guid actor, long postId, long commentId)
     {
         await using var transaction = await unit.Game.BeginTransactionAsync();
@@ -129,15 +143,18 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         await transaction.CommitAsync();
     }
 
+    /// <summary>Load the attached replay manifest after checking post visibility.</summary>
     public async Task<ReplayMetadata> Replay(Guid viewer, long postId)
     {
         var post = await View(viewer, postId);
         return await replays.Read(post.AuthorId, post.ReplayMatchId ?? throw Missing());
     }
+    /// <summary>Load a chunk of the post's attached replay for an authorized viewer.</summary>
     public async Task<ReplayChunkUpload> ReplayChunk(Guid viewer, long postId, int index)
     {
         var post = await View(viewer, postId);
         return await replays.Chunk(post.AuthorId, post.ReplayMatchId ?? throw Missing(), index);
     }
+    /// <summary>Find the video metadata attached to a post the requesting player can view.</summary>
     public async Task<Guid> VideoMedia(Guid viewer, long postId) => (await View(viewer, postId)).MediaId ?? throw Missing();
 }

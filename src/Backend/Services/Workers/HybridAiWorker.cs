@@ -8,11 +8,14 @@ using Services.Implementations;
 
 namespace Services.Workers;
 
+/// <summary>Claims analysis jobs and dispatches their requests to the configured AI Service.</summary>
 public sealed class HybridAiWorker(IServiceScopeFactory scopes, IHttpClientFactory clients, HybridAiSettings settings,
     ILogger<HybridAiWorker> logger) : BackgroundService
 {
     DateTime nextCleanup = DateTime.MinValue;
+    /// <summary>Run the configured number of analysis worker lanes until the service shuts down.</summary>
     protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.WhenAll(Loop(0, stoppingToken), Loop(1, stoppingToken));
+    /// <summary>Claim and process jobs from an analysis lane, waiting between empty or failed polls.</summary>
     async Task Loop(int lane, CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
@@ -37,6 +40,7 @@ public sealed class HybridAiWorker(IServiceScopeFactory scopes, IHttpClientFacto
             catch (OperationCanceledException) { break; }
         }
     }
+    /// <summary>Claim a job, send its saved or freshly built payload to the AI Service, and persist the outcome or retry state.</summary>
     async Task<bool> Process(IServiceProvider services, CancellationToken stop)
     {
         var data = services.GetRequiredService<Repositories.UnitOfWork.IUnitOfWork>().Game;

@@ -9,6 +9,7 @@ namespace PickleVerse.Multiplayer
     // Only called by the opt-in smoke runner; never enabled in a normal game.
     internal static class MultiplayerSmokeChecks
     {
+        /// <summary>Write the shared code.</summary>
         public static void WriteSharedCode(string path,string code)
         {
             // Publish only a fully written code. File.Exists on Windows can become
@@ -16,12 +17,14 @@ namespace PickleVerse.Multiplayer
             string temporary=path+"."+Guid.NewGuid().ToString("N")+".tmp";
             File.WriteAllText(temporary,code); File.Move(temporary,path);
         }
+        /// <summary>Wait for the condition.</summary>
         static async Task Wait(Func<bool> condition,string message,int seconds=30)
         {
             double until=Time.realtimeSinceStartupAsDouble+seconds;
             while(!condition() && Time.realtimeSinceStartupAsDouble<until) await Task.Delay(100);
             if(!condition()) throw new TimeoutException(message);
         }
+        /// <summary>Process duo controls and cancel its pending work.</summary>
         public static async Task DuoControls(MultiplayerApp app,bool host,string file)
         {
             if(host)
@@ -44,6 +47,7 @@ namespace PickleVerse.Multiplayer
                 File.WriteAllText(file+".singlesack","party disbanded");
             }
         }
+        /// <summary>Exercise return to the current match after interrupting a multiplayer connection.</summary>
         public static async Task Reconnect(MultiplayerApp app)
         {
             string identity=app.PlayerId;
@@ -64,6 +68,7 @@ namespace PickleVerse.Multiplayer
                 if(app.PlayerId!=identity) throw new Exception("Reconnect đổi danh tính");
             }
         }
+        /// <summary>Process room departure and write the result to disk.</summary>
         public static async Task RoomDeparture(MultiplayerApp app,bool host,bool custom,string file)
         {
             if(host)
@@ -86,6 +91,7 @@ namespace PickleVerse.Multiplayer
                 }
             }
         }
+        /// <summary>Process game departure and update the connection approval callback.</summary>
         public static async Task GameDeparture(MultiplayerApp app,string behavior)
         {
             bool host=app.Network.IsHost;
@@ -123,6 +129,7 @@ namespace PickleVerse.Multiplayer
                 else { await Wait(()=>app.State==FlowState.Results,"Khách rời chưa bị xử thua"); if(!NetworkMatch.Instance.Status.Value.ToString().Contains("chủ động rời")) throw new Exception("Sai lý do kết quả"); await app.ReturnToRoomAsync("Đã kiểm tra xử thua khi rời."); }
             }
         }
+        /// <summary>Cancel the during connect.</summary>
         public static async Task CancelDuringConnect(MultiplayerApp app,bool cancel)
         {
             await Wait(()=>app.CanAcceptMatch,"Chưa mở xác nhận trận",100);
@@ -139,6 +146,7 @@ namespace PickleVerse.Multiplayer
                 await Wait(()=>app.Match==null && (app.State==FlowState.Delay || app.State==FlowState.Searching),"Người chấp nhận chưa tự tìm lại",50);
             }
         }
+        /// <summary>Process custom administration and write the result to disk.</summary>
         public static async Task CustomAdministration(MultiplayerApp app,bool host,string file)
         {
             if(host)

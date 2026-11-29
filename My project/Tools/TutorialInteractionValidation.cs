@@ -11,9 +11,11 @@ using PickleVerse.Multiplayer;
 
 public static class TutorialInteractionValidation
 {
-    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> data=new Dictionary<string,int>();public int Read(string key)=>data.TryGetValue(key,out var value)?value:0;public void Write(string key,int value){data[key]=value;}}
+    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> data=new Dictionary<string,int>();/* Read the key. */ public int Read(string key)=>data.TryGetValue(key,out var value)?value:0;/* Write the key. */ public void Write(string key,int value){data[key]=value;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the tutorial interaction.</summary>
     static void Check(string name,bool value){checks.Add(new{name,passed=value});if(!value)throw new Exception(name);}
+    /// <summary>Run the Editor checks for tutorial interaction.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();TutorialProgress.Configure(new Memory());

@@ -24,17 +24,20 @@ namespace PickleVerse.LocalMatch
                 return rotation;
             }
         }
+        /// <summary>Activate the match camera when Unity enables the component.</summary>
         void OnEnable()
         {
             if (player)
                 SnapToPlayer();
         }
+        /// <summary>Process snap to player and resolve its Unity component references.</summary>
         public void SnapToPlayer()
         {
             if (!player)
                 return;
             CourtFollowView.Apply(GetComponent<Camera>(), player.transform.position, player.end, false, 0, true);
         }
+        /// <summary>Update the match camera after the frame's regular updates and resolve its Unity component references.</summary>
         void LateUpdate()
         {
             if (!player)

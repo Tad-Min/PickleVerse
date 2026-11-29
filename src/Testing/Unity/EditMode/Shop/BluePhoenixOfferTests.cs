@@ -12,6 +12,7 @@ namespace PickleVerse.Tests
         static ShopCatalog Catalog => AssetDatabase.LoadAssetAtPath<ShopCatalog>("Assets/Resources/Shop/Shop Catalog.asset");
         static PaddleOffer Offer => Catalog.Find(Id);
 
+        /// <summary>Verify behavior for is the premium newest skin in the blue phoenix offer.</summary>
         [Test]
         public void IsThePremiumNewestSkin()
         {
@@ -22,6 +23,7 @@ namespace PickleVerse.Tests
             Assert.That(Catalog.paddles[Catalog.NewestFirst()[0]].id, Is.EqualTo(Id), "the newest skin leads the shop");
         }
 
+        /// <summary>Verify has every model the game needs for the blue phoenix offer.</summary>
         [Test]
         public void HasEveryModelTheGameNeeds()
         {
@@ -43,6 +45,7 @@ namespace PickleVerse.Tests
             }
         }
 
+        /// <summary>Verify behavior for fills the same volume as the other shop paddles in the blue phoenix offer.</summary>
         [Test]
         public void FillsTheSameVolumeAsTheOtherShopPaddles()
         {
@@ -65,6 +68,7 @@ namespace PickleVerse.Tests
             Assert.That(bounds.center.y, Is.EqualTo(0).Within(.05f));
         }
 
+        /// <summary>Verify that the face is a real relief on both sides.</summary>
         [Test]
         public void TheFaceIsARealReliefOnBothSides()
         {
@@ -72,6 +76,7 @@ namespace PickleVerse.Tests
             Assert.That(head.sharedMesh.GetIndexCount(0) / 3, Is.GreaterThan(9000), "frame plus a displaced front and back");
         }
 
+        /// <summary>Verify behavior for shop details describe the effect in the blue phoenix offer.</summary>
         [Test]
         public void ShopDetailsDescribeTheEffect()
         {

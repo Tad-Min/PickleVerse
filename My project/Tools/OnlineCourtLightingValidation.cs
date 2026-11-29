@@ -18,13 +18,17 @@ public static class OnlineCourtLightingValidation
 {
  const string Folder="../UnityWork/OnlineCourtLighting20261016";
  static readonly List<object> checks=new List<object>();
+ /// <summary>Check the online court lighting.</summary>
  static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+ /// <summary>Prepare the scene.</summary>
  static void Prepare(Scene scene,LoadSceneMode mode){if(scene.name=="MultiplayerCourt")foreach(var bootstrap in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<CourtBootstrap>(true)))bootstrap.enabled=false;}
+ /// <summary>Capture the online court lighting and save the result.</summary>
  static async Task Capture(Camera camera,string name)
  {
   // Compare completed GameView frames using the active runtime renderer.
   await Task.Delay(1200);ScreenCapture.CaptureScreenshot(Path.GetFullPath(Folder+"/"+name+".png"));await Task.Delay(500);
  }
+ /// <summary>Run the Editor checks for online court lighting.</summary>
  public static async Task<object> Run()
  {
   if(!Application.isPlaying)throw new Exception("Play first");checks.Clear();Directory.CreateDirectory(Folder);string originalScene=SceneManager.GetActiveScene().name;

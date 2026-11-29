@@ -19,12 +19,15 @@ namespace PickleVerse.LocalMatch
         int ExpectedHitter { get; }
         string Phase { get; }
         float ServeElapsed { get; }
+        /// <summary>Predict the contact.</summary>
         bool PredictContact(bool bounce, out Vector3 point, out float delay, float height, bool beforeBounce);
+        /// <summary>Request the shot.</summary>
         bool RequestShot(ShotIntent shot);
     }
     public sealed class LocalAdaptiveBotContext : IAdaptiveBotContext
     {
         readonly BotMatch match;
+        /// <summary>Create the local adaptive bot context from the supplied match.</summary>
         public LocalAdaptiveBotContext(BotMatch match) { this.match = match; }
         public MatchActor Actor => match.bot;
         public Vector3 BallPosition => match.BallPosition;
@@ -41,8 +44,10 @@ namespace PickleVerse.LocalMatch
         public int ExpectedHitter => match.Rules.ExpectedHitter;
         public string Phase => match.Phase.ToString();
         public float ServeElapsed => match.ServeElapsed;
+        /// <summary>Predict the contact.</summary>
         public bool PredictContact(bool bounce, out Vector3 point, out float delay, float height, bool beforeBounce)
             => match.PredictContact(Actor.end, bounce, out point, out delay, height, beforeBounce);
+        /// <summary>Request the shot.</summary>
         public bool RequestShot(ShotIntent shot) => match.RequestShot(Actor.playerId, shot);
     }
 }

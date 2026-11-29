@@ -20,6 +20,7 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
     private readonly SemaphoreSlim _bucketCheck = new(1, 1);
     private volatile bool _bucketReady;
 
+    /// <summary>Configures the object storage client used for replay files and social videos.</summary>
     public StorageService(IConfiguration configuration, ILogger<StorageService> logger)
     {
         _logger = logger;
@@ -34,13 +35,14 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         var config = new AmazonS3Config
         {
             ServiceURL = _serviceUrl,
-            ForcePathStyle = true, // Bắt buộc cho S3-compatible cục bộ như local-s3 / MinIO
+            ForcePathStyle = true, // Use path-style addressing for local S3-compatible storage such as MinIO.
             UseHttp = _serviceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
         };
 
         _s3Client = new AmazonS3Client(credentials, config);
     }
 
+    /// <summary>Check for the configured bucket and attempt to create it when absent.</summary>
     public async Task EnsureBucketExistsAsync()
     {
         if (_bucketReady) return;
@@ -74,6 +76,7 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         finally { _bucketCheck.Release(); }
     }
 
+    /// <summary>Store the supplied file under a generated unique key and return the key.</summary>
     public async Task<string> UploadFileAsync(Stream fileStream, string fileName, string contentType)
     {
         var key = $"{Guid.NewGuid()}_{fileName}";
@@ -81,6 +84,7 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         return key;
     }
 
+    /// <summary>Open an object as a stream using its storage key.</summary>
     public async Task<Stream?> GetFileAsync(string fileName)
     {
         try
@@ -102,10 +106,12 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
             return null;
         }
     }
+    /// <summary>Write the supplied stream under the requested object key and content type.</summary>
     public async Task PutFileAsync(Stream fileStream, string objectKey, string contentType)
     {
         await EnsureBucketExistsAsync();
         long originalPosition = fileStream.CanSeek ? fileStream.Position : 0;
+        // Send the object to S3 and leave the caller's input stream open.
         Task Put() => _s3Client.PutObjectAsync(new PutObjectRequest
         {
             BucketName = _bucketName,
@@ -126,6 +132,7 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         }
     }
 
+    /// <summary>Delete the stored object identified by the supplied key.</summary>
     public async Task<bool> DeleteFileAsync(string fileName)
     {
         try
@@ -146,11 +153,13 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         }
     }
 
+    /// <summary>Build the object URL from the service endpoint, bucket, and file name.</summary>
     public string GetFileUrl(string fileName)
     {
         return $"{_serviceUrl.TrimEnd('/')}/{_bucketName}/{fileName}";
     }
 
+    /// <summary>Store the video stream as an MP4 under the supplied object key.</summary>
     public async Task WriteVideo(string key, Stream input, CancellationToken cancellation)
     {
         await _s3Client.PutObjectAsync(new PutObjectRequest
@@ -160,6 +169,7 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         }, cancellation);
     }
 
+    /// <summary>Open the video object as a stream, applying byte offsets for a partial response.</summary>
     public async Task<(Stream Stream, bool IsPartial)> ReadVideo(string key, long start, long end, bool partial,
         CancellationToken cancellation)
     {
@@ -177,5 +187,6 @@ public class StorageService : IStorageService, ISocialObjectStorage, IDisposable
         }
     }
 
+    /// <summary>Release the S3 client and its underlying resources.</summary>
     public void Dispose() => _s3Client.Dispose();
 }

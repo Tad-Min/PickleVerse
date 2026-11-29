@@ -10,6 +10,7 @@ namespace PickleVerse.Multiplayer.Services
         public const string RoomPath = "Assets/Scenes/UI/PlayMultiplayer.unity";
         public const string CourtPath = "Assets/Scenes/MultiplayerCourt.unity";
         public const string LobbyPath = "Assets/Scenes/PhotonLobby.unity";
+        /// <summary>Validate the multiplayer scene configuration.</summary>
         public static void Validate()
         {
             foreach (var path in new[] { RoomPath, CourtPath, LobbyPath })

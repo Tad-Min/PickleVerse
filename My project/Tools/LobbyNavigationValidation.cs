@@ -12,9 +12,11 @@ using PickleVerse.Settings;
 
 public static class LobbyNavigationValidation
 {
-    sealed class Memory:IEconomyStorage{public string json;public string Read()=>json;public void Write(string value){json=value;}}
+    sealed class Memory:IEconomyStorage{public string json;/* Read the memory. */ public string Read()=>json;/* Write the memory. */ public void Write(string value){json=value;}}
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the lobby navigation.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string name)
     {
         float deadline=Time.realtimeSinceStartup+8;
@@ -22,6 +24,7 @@ public static class LobbyNavigationValidation
         {if(Time.realtimeSinceStartup>deadline)throw new Exception("Navigation not ready: "+name);await Task.Delay(10);}
         await Task.Delay(30);
     }
+    /// <summary>Run the Editor checks for lobby navigation.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");checks.Clear();

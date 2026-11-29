@@ -10,6 +10,7 @@ public sealed class FileResponseAttribute : Attribute { }
 
 public sealed class ApiResponseOperationTransformer : IOpenApiOperationTransformer
 {
+    /// <summary>Describe the actual ApiResponse envelope in the OpenAPI response schema.</summary>
     public async Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         if (context.Description.ActionDescriptor is not ControllerActionDescriptor action) return;

@@ -13,11 +13,13 @@ namespace Services.Implementations
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        /// <summary>Uses mission definitions and player progress to publish legacy mission state and process claims.</summary>
         public MissionService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
 
+        /// <summary>Read the player's available missions, progress, and reward claim status.</summary>
         public async Task<List<MissionDto>> GetMyMissionsAsync(Guid playerId)
         {
             var missions = await _unitOfWork.Missions.GetAllActiveMissionsAsync();
@@ -45,6 +47,7 @@ namespace Services.Implementations
             return result;
         }
 
+        /// <summary>Add to an unclaimed mission's progress or create the player's progress row.</summary>
         public async Task<bool> IncrementProgressAsync(Guid playerId, int missionId, int amount = 1)
         {
             var pm = await _unitOfWork.Missions.GetPlayerMissionAsync(playerId, missionId);
@@ -70,6 +73,7 @@ namespace Services.Implementations
             return true;
         }
 
+        /// <summary>Verify that the mission target is met and grant the player's reward once.</summary>
         public async Task<(bool Success, string Message, int ExpGained)> ClaimRewardAsync(Guid playerId, int missionId)
         {
             var mission = await _unitOfWork.Missions.GetByIdAsync(missionId);
@@ -92,7 +96,7 @@ namespace Services.Implementations
             pm.Claimedat = DateTime.UtcNow;
             await _unitOfWork.Missions.UpdatePlayerMissionAsync(pm);
 
-            // Tặng thưởng cơ bản (50 EXP + cập nhật Profile)
+            // Apply the base reward of 50 XP to the player profile.
             var profile = await _unitOfWork.Profiles.GetByUserIdAsync(playerId);
             int exp = 50;
             if (profile != null)

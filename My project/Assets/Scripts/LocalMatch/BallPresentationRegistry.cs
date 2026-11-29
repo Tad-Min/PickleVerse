@@ -15,12 +15,14 @@ namespace PickleVerse.LocalMatch
         /// <summary>An actor's paddle made a successful contact at a world position.</summary>
         public static event Action<MatchActor, Vector3> SuccessfulContact;
 
+        /// <summary>Register the ball.</summary>
         public static void Register(Transform ball, TrailRenderer trail)
         {
             if (ball)
                 BallRegistered?.Invoke(ball, trail);
         }
 
+        /// <summary>Report the contact.</summary>
         internal static void ReportContact(MatchActor actor, Vector3 point)
         {
             try { SuccessfulContact?.Invoke(actor, point); }

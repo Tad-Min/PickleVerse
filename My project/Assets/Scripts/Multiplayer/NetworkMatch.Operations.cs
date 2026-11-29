@@ -7,6 +7,7 @@ namespace PickleVerse.Multiplayer
 {
     public sealed partial class NetworkMatch
     {
+        /// <summary>Calculate the live status from the supplied state.</summary>
         public object LiveStatus()
         {
             if (!IsSpawned || !IsServer) return null;
@@ -22,6 +23,7 @@ namespace PickleVerse.Multiplayer
                 }).ToArray()
             };
         }
+        /// <summary>Process interrupt from server and update the is kinematic.</summary>
         public void InterruptFromServer(string reason)
         {
             if (!IsSpawned || !IsServer) return;

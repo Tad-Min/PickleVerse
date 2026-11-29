@@ -8,11 +8,13 @@ namespace PickleVerse.Audio
         Vector3 previous;
         bool initialized, moving, wasRunning;
         float distance;
+        /// <summary>Reset the movement foley state.</summary>
         public void Reset()
         {
             initialized = moving = wasRunning = false;
             distance = 0;
         }
+        /// <summary>Advance the movement foley state.</summary>
         public void Step(Vector3 position, bool running, float dt, bool canMove = true)
         {
             if (!initialized)
@@ -48,11 +50,13 @@ namespace PickleVerse.Audio
     public sealed class ServeCountdownCue
     {
         int last = -1;
+        /// <summary>Reset the serve countdown cue state and stop the active operation.</summary>
         public void Reset()
         {
             last = -1;
             SfxPlayer.Stop(GameSfx.Countdown);
         }
+        /// <summary>Advance the serve countdown cue state.</summary>
         public void Step(float elapsed)
         {
             int second = Mathf.FloorToInt(elapsed + .0001f);

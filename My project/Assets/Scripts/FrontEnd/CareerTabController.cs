@@ -19,6 +19,7 @@ namespace PickleVerse.FrontEnd
         public Tab[] tabs;
         public Color activeTextColor = Color.cyan, inactiveTextColor = new Color(.6f, .6f, .6f);
         UnityAction[] listeners;
+        /// <summary>Start the career tab controller after Unity has initialized the scene and register a UI event listener.</summary>
         void Start()
         {
             if (tabs == null)
@@ -34,6 +35,7 @@ namespace PickleVerse.FrontEnd
             if (tabs.Length > 0)
                 SelectTab(0);
         }
+        /// <summary>Select the tab.</summary>
         public void SelectTab(int index)
         {
             if (tabs == null || index < 0 || index >= tabs.Length)
@@ -49,6 +51,7 @@ namespace PickleVerse.FrontEnd
                     tabs[i].tabText.color = selected ? activeTextColor : inactiveTextColor;
             }
         }
+        /// <summary>Clean up the career tab controller when Unity destroys the component and unregister a UI event listener.</summary>
         void OnDestroy()
         {
             if (listeners == null)

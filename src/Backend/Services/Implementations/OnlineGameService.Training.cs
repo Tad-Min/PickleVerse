@@ -4,6 +4,7 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    /// <summary>Start or resume an eligible training attempt from the current drill catalog.</summary>
     public Task<GameSnapshot> StartTraining(Guid id, StartTrainingRequest request) => Execute(id, request.RequestId, "training-start", request, async s =>
     {
         if (s.Player.pendingMatch != null)
@@ -24,6 +25,7 @@ public sealed partial class OnlineGameService
             throw Bad("Danh mục bài học chưa được liên kết đủ.");
     });
 
+    /// <summary>Validate and save a training checkpoint or finalize the attempt when requested.</summary>
     public Task<GameSnapshot> UpdateTraining(Guid id, TrainingUpdateRequest request, bool complete) => Execute(id, request.RequestId, complete ? "training-complete" : "training-checkpoint", request, async s =>
     {
         var input = request.Attempt;

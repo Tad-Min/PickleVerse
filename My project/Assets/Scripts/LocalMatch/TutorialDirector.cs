@@ -31,6 +31,7 @@ namespace PickleVerse.LocalMatch
         public bool TouchServing => false;
         public bool TouchShotsEnabled => Lesson.kind == TutorialKind.Shot && !Paused && successTimer <= 0 &&
             !SettingsOverlay.IsOpen && !SettingsOverlay.Loading && !SceneLoading.IsBlocking;
+        /// <summary>Commit the touch shot.</summary>
         public void CommitTouchShot(int mask)
         {
             if (!TouchShotsEnabled)
@@ -62,6 +63,7 @@ namespace PickleVerse.LocalMatch
         ShotIntent expected;
         static readonly Color Mint = new Color(.35f, 1, .85f), Warning = new Color(1, .32f, .24f);
 
+        /// <summary>Initialize the tutorial director when Unity loads the component and apply the local choice.</summary>
         void Awake()
         {
             MatchRenderBudget.ConfigurePractice(gameObject);
@@ -84,6 +86,7 @@ namespace PickleVerse.LocalMatch
             Begin(checkpoint, true);
             Debug.Log("[Tutorial] Resumed checkpoint "+checkpoint);
         }
+        /// <summary>Update the tutorial director once per rendered frame.</summary>
         void Update()
         {
             if (SettingsOverlay.IsOpen || SettingsOverlay.Loading || Paused || SceneLoading.IsBlocking || resumeFrame == Time.frameCount)
@@ -109,6 +112,7 @@ namespace PickleVerse.LocalMatch
             }
             Advance(Mathf.Min(Time.deltaTime, .05f), GameControls.ShotMask | TouchShotMask, Vector2.ClampMagnitude(movement, 1), GameControls.Held(GameAction.Run) || TouchRun, GameControls.TapMask);
         }
+        /// <summary>Advance the tutorial director state.</summary>
         public void Advance(float dt, int mask = 0, Vector2 movement = default, bool run = false, int tap = 0)
         {
             if (Paused || dt <= 0)
@@ -126,6 +130,7 @@ namespace PickleVerse.LocalMatch
             hud.Refresh();
             CameraStep();
         }
+        /// <summary>Advance the lesson.</summary>
         void StepLesson(float dt, int mask, Vector2 movement, bool run, int tap)
         {
             if (Paused || dt <= 0)
@@ -178,6 +183,7 @@ namespace PickleVerse.LocalMatch
                     Simulation(dt);
             }
         }
+        /// <summary>Render the lesson.</summary>
         void RenderLesson()
         {
             if (courtLine.gameObject.activeSelf)
@@ -192,6 +198,7 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Update the feedback for tutorial director.</summary>
         void Input(int mask)
         {
             if (successTimer > 0 || !input.Tick(mask, GameControls.Pressed(GameAction.CancelShot), false, out var shot))
@@ -204,6 +211,7 @@ namespace PickleVerse.LocalMatch
             buffered = true;
             Feedback = "Đã chọn đúng cú đánh. Đón bóng đang tới.";
         }
+        /// <summary>Update object visibility for tutorial director.</summary>
         void Simulation(float dt)
         {
             if (demoDone && !flight && !returning)
@@ -355,6 +363,7 @@ namespace PickleVerse.LocalMatch
             }
             ball.position = ballPosition;
         }
+        /// <summary>Reset the feed.</summary>
         void ResetFeed()
         {
             flight = returning = launched = hit = bounced = buffered = false;
@@ -363,6 +372,7 @@ namespace PickleVerse.LocalMatch
             player.ResetAt(player.transform.position, -1);
             coach.ResetAt(coach.transform.position, 1);
         }
+        /// <summary>Process fault feedback and start the configured playback.</summary>
         void FaultFeedback(Fault fault)
         {
             DemonstratedFault = fault;
@@ -378,6 +388,7 @@ namespace PickleVerse.LocalMatch
             }
             hud.Refresh();
         }
+        /// <summary>Begin the snap.</summary>
         void Begin(int index, bool snap = false)
         {
             LessonIndex = index;
@@ -434,6 +445,7 @@ namespace PickleVerse.LocalMatch
             }
             hud.ShowLesson();
         }
+        /// <summary>Persist the checkpoint.</summary>
         async void PersistCheckpoint(int index)
         {
             var runtime=PickleVerse.Progression.ProgressionRuntime.Instance;
@@ -441,6 +453,7 @@ namespace PickleVerse.LocalMatch
             try{await runtime.SetTutorialCheckpointAsync(index);}
             catch(Exception error){Debug.LogWarning("[Tutorial] Checkpoint remains pending ("+error.GetType().Name+").");}
         }
+        /// <summary>Set the camera target.</summary>
         void SetCameraTarget()
         {
             endFov = 52;
@@ -462,6 +475,7 @@ namespace PickleVerse.LocalMatch
             }
             rotationEnd = Quaternion.LookRotation(lookEnd - cameraEnd);
         }
+        /// <summary>Process camera step and apply the position and rotation.</summary>
         void CameraStep()
         {
             float t = Mathf.SmoothStep(0, 1, Elapsed / 1.1f);
@@ -475,6 +489,7 @@ namespace PickleVerse.LocalMatch
             view.transform.SetPositionAndRotation(Vector3.Lerp(cameraStart, cameraEnd + drift, t), Quaternion.Slerp(rotationStart, rotationEnd, t));
             view.fieldOfView = Mathf.Lerp(startFov, endFov, t);
         }
+        /// <summary>Set the trail flag.</summary>
         void SetTrail(bool emit)
         {
             if (!trail)
@@ -482,14 +497,18 @@ namespace PickleVerse.LocalMatch
             trail.emitting = emit;
             trail.Clear();
         }
+        /// <summary>Return the contact for tutorial director.</summary>
         static Vector3 Contact(MatchActor actor, ShotIntent intent) => actor.transform.TransformPoint(actor.ContactOffset(intent));
+        /// <summary>Create the court point for tutorial director.</summary>
         static CourtPoint Point(Vector3 p) => new CourtPoint(p.x, p.y, p.z);
+        /// <summary>Set the line color.</summary>
         static void SetLineColor(LineRenderer line, Color color)
         {
             line.startColor = line.endColor = color;
         }
         System.Threading.Tasks.Task tutorialSave = System.Threading.Tasks.Task.CompletedTask;
         string tutorialSaveError;
+        /// <summary>Save the tutorial.</summary>
         async System.Threading.Tasks.Task SaveTutorialAsync(bool skip)
         {
             if (this)
@@ -511,6 +530,7 @@ namespace PickleVerse.LocalMatch
                 Debug.LogWarning("Chưa lưu tiến trình hướng dẫn: " + error.Message);
             }
         }
+        /// <summary>Load the target scene for tutorial director.</summary>
         public async void Next()
         {
             if (!CanContinue)
@@ -529,10 +549,12 @@ namespace PickleVerse.LocalMatch
             if (this && tutorialSaveError == null)
                 SceneManager.LoadScene("ModeSelection");
         }
+        /// <summary>Restart the currently selected tutorial lesson.</summary>
         public void Replay()
         {
             Begin(LessonIndex);
         }
+        /// <summary>Confirm the skip.</summary>
         public async void ConfirmSkip()
         {
             tutorialSave = SaveTutorialAsync(true);
@@ -540,6 +562,7 @@ namespace PickleVerse.LocalMatch
             if (this && tutorialSaveError == null)
                 SceneManager.LoadScene("ModeSelection");
         }
+        /// <summary>Set whether the tutorial director is paused.</summary>
         public void SetPaused(bool paused)
         {
             if (Paused && !paused)
@@ -552,12 +575,14 @@ namespace PickleVerse.LocalMatch
             if (paused)
                 SfxPlayer.StopAll();
         }
+        /// <summary>Return to menu.</summary>
         public async void LeaveToMenu()
         {
             await tutorialSave;
             if (this)
                 SceneManager.LoadScene("Menu");
         }
+        /// <summary>Complete the settings host callback. Account sign-out is handled outside the tutorial.</summary>
         public System.Threading.Tasks.Task SignOutAsync() => System.Threading.Tasks.Task.CompletedTask;
     }
 }

@@ -11,6 +11,7 @@ namespace PickleVerse.FrontEnd
         Vector2 presentationSize;
         TMP_Text avatarInitial;
         UiRowPool Rows => rows ? rows : (rows = content.GetComponent<UiRowPool>() ?? content.gameObject.AddComponent<UiRowPool>());
+        /// <summary>Apply the presentation.</summary>
         public void ApplyPresentation()
         {
             bool wasActive = modal.gameObject.activeSelf;
@@ -56,6 +57,7 @@ namespace PickleVerse.FrontEnd
             LayoutPresentation();
             modal.gameObject.SetActive(wasActive);
         }
+        /// <summary>Update the avatar.</summary>
         void UpdateAvatar(PickleVerse.Progression.PlayerProfile player)
         {
             var face = left.Find("Avatar") as RectTransform;
@@ -78,6 +80,7 @@ namespace PickleVerse.FrontEnd
             avatarInitial.richText = false;
             avatarInitial.gameObject.SetActive(player.avatarId == "initial");
         }
+        /// <summary>Process layout presentation and update the presentation size.</summary>
         void LayoutPresentation()
         {
             Vector2 size = modalSafe.rect.size;
@@ -131,6 +134,7 @@ namespace PickleVerse.FrontEnd
                 editForm.offsetMin = editForm.offsetMax = Vector2.zero;
             }
         }
+        /// <summary>Update the anchor min for player progression menu.</summary>
         static void Fixed(RectTransform r, float x, float top, float width, float height, bool fromTop, float parentHeight)
         {
             r.anchorMin = r.anchorMax = new Vector2(0, 1);

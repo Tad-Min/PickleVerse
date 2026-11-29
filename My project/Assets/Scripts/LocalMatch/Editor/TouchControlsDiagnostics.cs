@@ -10,6 +10,7 @@ namespace PickleVerse.LocalMatch.Editor
     public static class TouchControlsDiagnostics
     {
         static string Output => Path.GetFullPath(Path.Combine(Application.dataPath, "../../UnityWork/TouchControls"));
+        /// <summary>Prepare the touch controls diagnostics and save the and reimport.</summary>
         public static string Prepare()
         {
             const string path = "Assets/Resources/Touch/ControlsAtlas.png";
@@ -30,6 +31,7 @@ namespace PickleVerse.LocalMatch.Editor
             Directory.CreateDirectory(Output);
             return "Shared atlas imported, no mipmaps/readback; ASTC 4x4 on phones.";
         }
+        /// <summary>Calculate the snapshot from the supplied state.</summary>
         public static string Snapshot()
         {
             var pad = UnityEngine.Object.FindAnyObjectByType<MobileTouchPad>(FindObjectsInactive.Include);
@@ -43,6 +45,7 @@ namespace PickleVerse.LocalMatch.Editor
                 .Select(r => r.name + " parent=" + r.parent.name + " rect=" + r.rect + " anchors=" + r.anchorMin + "/" + r.anchorMax).ToArray();
             return string.Join("\n", rows);
         }
+        /// <summary>Capture the width.</summary>
         public static string Capture(int width = 844, int height = 390, string direction = "")
         {
             var pad = UnityEngine.Object.FindAnyObjectByType<MobileTouchPad>(FindObjectsInactive.Include);
@@ -121,6 +124,7 @@ namespace PickleVerse.LocalMatch.Editor
                 pad.Layout();
             }
         }
+        /// <summary>Return the benchmark drag for touch controls diagnostics.</summary>
         public static string BenchmarkDrag(int count = 10000)
         {
             var pad = UnityEngine.Object.FindAnyObjectByType<MobileTouchPad>(FindObjectsInactive.Include);
@@ -153,6 +157,7 @@ namespace PickleVerse.LocalMatch.Editor
             File.WriteAllText(Path.Combine(Output, "drag-benchmark.json"), json);
             return json;
         }
+        /// <summary>Return the benchmark render for touch controls diagnostics.</summary>
         public static string BenchmarkRender(int count = 30)
         {
             var pad = UnityEngine.Object.FindAnyObjectByType<MobileTouchPad>(FindObjectsInactive.Include);

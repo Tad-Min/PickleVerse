@@ -16,6 +16,7 @@ namespace PickleVerse.VFX.Editor
         const string LibraryPath = "Assets/Resources/VFX/PaddleSkinVfxLibrary.asset";
         static readonly Color Diamond = new Color(.92f, .96f, 1f), Emerald = new Color(.22f, 1f, .62f), Gold = new Color(1f, .83f, .55f);
 
+        /// <summary>Build the all.</summary>
         [MenuItem("PickleVerse/VFX/Rebuild paddle skin effects")]
         public static string BuildAll()
         {
@@ -27,6 +28,7 @@ namespace PickleVerse.VFX.Editor
         [MenuItem("PickleVerse/VFX/Rebuild Blue Phoenix effect")]
         public static string BuildBluePhoenixEffect() => Register(BuildBluePhoenix());
 
+        /// <summary>Register the built.</summary>
         static string Register(params PaddleSkinVfxProfile[] built)
         {
             var library = AssetDatabase.LoadAssetAtPath<PaddleSkinVfxLibrary>(LibraryPath);
@@ -41,6 +43,7 @@ namespace PickleVerse.VFX.Editor
             return "paddle skin effects: " + string.Join(", ", library.profiles.Select(p => p.skinId));
         }
 
+        /// <summary>Build the gemstone.</summary>
         static PaddleSkinVfxProfile BuildGemstone()
         {
             string dir = Root + "/PaddleSkins/Gemstone";
@@ -513,6 +516,7 @@ namespace PickleVerse.VFX.Editor
             color.color = g;
         }
 
+        /// <summary>Return the fire for paddle skin VFX builder.</summary>
         static Material Fire(string path, Texture2D sprite, float intensity, float cover, float hot)
         {
             var m = Material(path, "PickleVerse/VFX/Dragon Fire");
@@ -523,6 +527,7 @@ namespace PickleVerse.VFX.Editor
             return m;
         }
 
+        /// <summary>Update the color for paddle skin VFX builder.</summary>
         static void Pulse(ParticleSystem ps)
         {
             var color = ps.colorOverLifetime;
@@ -533,6 +538,7 @@ namespace PickleVerse.VFX.Editor
             color.color = g;
         }
 
+        /// <summary>Return the visual for paddle skin VFX builder.</summary>
         static MeshRenderer Visual(Transform parent, string name, Mesh mesh, Material material)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -544,6 +550,7 @@ namespace PickleVerse.VFX.Editor
             return renderer;
         }
 
+        /// <summary>Update the shared material for paddle skin VFX builder.</summary>
         static void Plain(MeshRenderer renderer, Material material)
         {
             renderer.sharedMaterial = material;
@@ -553,6 +560,7 @@ namespace PickleVerse.VFX.Editor
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
+        /// <summary>Update the play on awake for paddle skin VFX builder.</summary>
         static void Once(ParticleSystem ps, short burst, float duration)
         {
             var main = ps.main; main.loop = false; main.playOnAwake = false; main.duration = duration;
@@ -560,6 +568,7 @@ namespace PickleVerse.VFX.Editor
             var shape = ps.shape; shape.enabled = burst > 1;
         }
 
+        /// <summary>Resolve its Unity component references for paddle skin VFX builder.</summary>
         static void Grow(ParticleSystem ps, float from, float to)
         {
             var size = ps.sizeOverLifetime;
@@ -629,6 +638,7 @@ namespace PickleVerse.VFX.Editor
             return mesh;
         }
 
+        /// <summary>Return the texture for paddle skin VFX builder.</summary>
         static Texture2D Texture(string path, TextureWrapMode wrap)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -641,6 +651,7 @@ namespace PickleVerse.VFX.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        /// <summary>Return the material for paddle skin VFX builder.</summary>
         static Material Material(string path, string shader)
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -654,6 +665,7 @@ namespace PickleVerse.VFX.Editor
             return m;
         }
 
+        /// <summary>Return the particles for paddle skin VFX builder.</summary>
         static ParticleSystem Particles(Transform parent, string name, Material material, int max, ParticleSystemSimulationSpace space)
         {
             var go = new GameObject(name);
@@ -675,6 +687,7 @@ namespace PickleVerse.VFX.Editor
             return ps;
         }
 
+        /// <summary>Update the start lifetime for paddle skin VFX builder.</summary>
         static void Main(ParticleSystem ps, Vector2 life, Vector2 speed, Vector2 size)
         {
             var main = ps.main;
@@ -684,6 +697,7 @@ namespace PickleVerse.VFX.Editor
             main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
         }
 
+        /// <summary>Set the colors.</summary>
         static void SetColors(ParticleSystem ps, Color a, Color b, Color c)
         {
             var g = new Gradient { mode = GradientMode.Fixed };
@@ -693,6 +707,7 @@ namespace PickleVerse.VFX.Editor
             main.startColor = new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
         }
 
+        /// <summary>Update the shape type for paddle skin VFX builder.</summary>
         static void Sphere(ParticleSystem ps, float radius)
         {
             var shape = ps.shape;
@@ -700,6 +715,7 @@ namespace PickleVerse.VFX.Editor
             shape.radius = radius;
         }
 
+        /// <summary>Update the frequency for paddle skin VFX builder.</summary>
         static void Noise(ParticleSystem ps, float strength)
         {
             var noise = ps.noise;

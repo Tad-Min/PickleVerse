@@ -6,6 +6,7 @@ namespace PickleVerse.Rules
     public struct CourtPoint
     {
         public float x, y, z;
+        /// <summary>Create the court point with its initial state.</summary>
         public CourtPoint(float x, float y, float z)
         {
             this.x = x;
@@ -20,14 +21,19 @@ namespace PickleVerse.Rules
         public const float LineWidth = .0508f, BallRadius = .037f;
         // 22 feet between the inside faces of the net posts.
         public const float NetHalfSpan = 3.3528f;
+        /// <summary>Check the in bounds condition for the p.</summary>
         public static bool InBounds(CourtPoint p) => Math.Abs(p.x) <= HalfWidth && Math.Abs(p.z) <= HalfLength;
+        /// <summary>Check the in kitchen condition for the foot.</summary>
         public static bool InKitchen(CourtPoint foot, float soleRadius = .09f) => Math.Abs(foot.x) <= HalfWidth + soleRadius && Math.Abs(foot.z) <= Kitchen + soleRadius;
+        /// <summary>Check the legal serve feet condition for the left.</summary>
         public static bool LegalServeFeet(CourtPoint left, CourtPoint right, int end, int score)
         {
             int lane = (score % 2 == 0 ? 1 : -1) * -end;
             return ServeFoot(left, end, lane) && ServeFoot(right, end, lane);
         }
+        /// <summary>Check the serve foot condition for the foot.</summary>
         static bool ServeFoot(CourtPoint foot, int end, int lane) => foot.z * end > HalfLength + .09f && foot.x * lane > .09f && foot.x * lane < HalfWidth - .09f;
+        /// <summary>Calculate the net height from the supplied state.</summary>
         public static float NetHeight(float x) => .8636f + .0508f * Math.Min(1f, Math.Abs(x) / HalfWidth);
     }
     // Pure C#: no Unity state, backend, wall clock, or input device dependencies.
@@ -50,11 +56,13 @@ namespace PickleVerse.Rules
         int gameFirstServer;
         int serverEnd;
 
+        /// <summary>Create the singles rules from the supplied first server.</summary>
         public SinglesRules(int firstServer = 0)
         {
             Server = firstServer;
             gameFirstServer = firstServer;
         }
+        /// <summary>Reset the rally state for the player who is about to serve.</summary>
         public void PrepareServe(int end)
         {
             serverEnd = end;
@@ -65,6 +73,7 @@ namespace PickleVerse.Rules
             FaultPlayer = -1;
             EndChangeDue = false;
         }
+        /// <summary>Validate the server and serve position, then initialize the live rally.</summary>
         public Fault Serve(int player, CourtPoint left, CourtPoint right, CourtPoint contact, float elapsed, bool upwards = true, bool headBelowWrist = true)
         {
             if (player != Server || Stroke != 0 || LastFault != Fault.None)
@@ -81,6 +90,7 @@ namespace PickleVerse.Rules
             Bounces = 0;
             return Fault.None;
         }
+        /// <summary>Validate a player's attempt to hit the live ball and update the active stroke.</summary>
         public Fault Hit(int player, CourtPoint contact, bool feetInKitchen)
         {
             if (!Live)
@@ -99,6 +109,7 @@ namespace PickleVerse.Rules
             Bounces = 0;
             return Fault.None;
         }
+        /// <summary>Evaluate a bounce against court bounds, serve placement, and rally bounce rules.</summary>
         public Fault Bounce(CourtPoint p)
         {
             if (!Live)
@@ -122,6 +133,7 @@ namespace PickleVerse.Rules
             Bounces = 1;
             return Fault.None;
         }
+        /// <summary>Record the fault that ends the current singles rally.</summary>
         public Fault Fail(int player, Fault fault, bool allowDeadMomentum = false)
         {
             if (Winner >= 0)
@@ -134,6 +146,7 @@ namespace PickleVerse.Rules
             return fault;
         }
         // Delay scoring until any volley momentum is settled, including after dead ball.
+        /// <summary>Award the point or side-out and determine whether a game or change of ends is due.</summary>
         public void CommitRally()
         {
             if (FaultPlayer < 0 || LastFault == Fault.None || GameFinished || Winner >= 0)
@@ -156,6 +169,7 @@ namespace PickleVerse.Rules
             }
             FaultPlayer = -1;
         }
+        /// <summary>Advance to the next singles game and reset its scoring state.</summary>
         public void NextGame()
         {
             if (!GameFinished || Winner >= 0)

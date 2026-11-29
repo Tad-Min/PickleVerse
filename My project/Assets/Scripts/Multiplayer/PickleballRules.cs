@@ -28,6 +28,7 @@ namespace PickleVerse.Multiplayer
         public float serverWorldX;
         public int pendingFault = -1;
 
+        /// <summary>Create the pickleball rules from the supplied mode, team a, team b.</summary>
         public PickleballRules(PlayMode mode, int teamA = 0, int teamB = 0, int firstServer = 0)
         {
             this.mode = mode;
@@ -36,13 +37,19 @@ namespace PickleVerse.Multiplayer
             teamSizes[1] = teamB > 0 ? teamB : (int)mode;
             NewRally();
         }
+        /// <summary>Return the side for pickleball rules.</summary>
         public static int Side(float z) => z < 0 ? 0 : 1;
+        /// <summary>Return the direction in which a player faces from the selected end of the court.</summary>
         public static float Facing(int team) => team == 0 ? 1 : -1;
+        /// <summary>Return the team facing for pickleball rules.</summary>
         public float TeamFacing(int team) => -ends[team];
+        /// <summary>Compute the team for the supplied pickleball rules.</summary>
         int TeamAt(float z) => z * ends[0] >= 0 ? 0 : 1;
+        /// <summary>Check the in kitchen condition for the feet.</summary>
         public static bool InKitchen(Vector3 feet, float radius = .13f) => Mathf.Abs(feet.z) <= Kitchen + radius && Mathf.Abs(feet.x) <= HalfWidth + radius;
         public bool RightServe => teamSizes[servingTeam] == 2 ? serverIndex == courtRight[servingTeam] : score[servingTeam] % 2 == 0;
         public string ScoreCall => mode == PlayMode.Doubles ? $"{score[servingTeam]}–{score[1 - servingTeam]}–{serverNumber}" : $"{score[servingTeam]}–{score[1 - servingTeam]}";
+        /// <summary>Process new rally and update the waiting serve.</summary>
         public void NewRally()
         {
             if (complete || gameFinished)
@@ -66,6 +73,7 @@ namespace PickleVerse.Multiplayer
             serverWorldX = (RightServe ? 1 : -1) * TeamFacing(servingTeam) * HalfWidth * .5f;
             reason = "Giao bóng: " + ScoreCall;
         }
+        /// <summary>Check the serve condition for the team.</summary>
         public bool Serve(int team, int index, Vector3 feet, Vector3 contact, Vector3 paddleHead, Vector3 wrist, Vector3 paddleVelocity, bool? legalFeet = null)
         {
             if (!waitingServe || complete || team != servingTeam || index != serverIndex)
@@ -91,6 +99,7 @@ namespace PickleVerse.Multiplayer
             reason = "Bóng đang chơi";
             return true;
         }
+        /// <summary>Check the hit condition for the team.</summary>
         public bool Hit(int team, int index, Vector3 feet, Vector3 ball, ShotKind kind, bool? feetInKitchen = null)
         {
             if (!live || complete)
@@ -135,6 +144,7 @@ namespace PickleVerse.Multiplayer
             serveFlight = awaitingServeReturn = false;
             return true;
         }
+        /// <summary>Process the contact.</summary>
         public void Bounce(Vector3 contact)
         {
             if (!live || complete)
@@ -172,6 +182,7 @@ namespace PickleVerse.Multiplayer
             if (bounceCount >= 2)
                 Fault(side, "Bóng nảy hai lần");
         }
+        /// <summary>Check the momentum.</summary>
         public void CheckMomentum(int team, int index, Vector3 feet, Vector3 velocity)
         {
             int slot = team * 2 + index;
@@ -190,11 +201,13 @@ namespace PickleVerse.Multiplayer
             if (velocity.z * TeamFacing(team) <= .05f)
                 volleyMomentum[slot] = false;
         }
+        /// <summary>Record a body-contact fault for the specified team while a rally is live.</summary>
         public void BodyContact(int team)
         {
             if (live)
                 Fault(team, "Bóng chạm người");
         }
+        /// <summary>Check the actor momentum.</summary>
         public void CheckActorMomentum(int team, int index, bool momentum, bool inKitchen)
         {
             volleyMomentum[team * 2 + index] = momentum;
@@ -206,6 +219,7 @@ namespace PickleVerse.Multiplayer
                 volleyMomentum[team * 2 + index] = false;
             }
         }
+        /// <summary>Update the waiting serve for pickleball rules.</summary>
         public void Fault(int losingTeam, string message)
         {
             if (complete || pendingFault >= 0 || losingTeam < 0 || losingTeam > 1 || (!live && !waitingServe))
@@ -214,6 +228,7 @@ namespace PickleVerse.Multiplayer
             pendingFault = losingTeam;
             reason = message;
         }
+        /// <summary>Settle the rally.</summary>
         public void SettleRally()
         {
             if (pendingFault < 0 || HasMomentum() || complete || gameFinished)
@@ -255,12 +270,14 @@ namespace PickleVerse.Multiplayer
                 endChangeDue = true;
             }
         }
+        /// <summary>Swap the ends.</summary>
         public void SwapEnds()
         {
             ends[0] *= -1;
             ends[1] *= -1;
             endChangeDue = false;
         }
+        /// <summary>Process next game and update the game first server.</summary>
         public void NextGame()
         {
             if (!gameFinished || complete)
@@ -275,7 +292,9 @@ namespace PickleVerse.Multiplayer
             gameFinished = false;
             NewRally();
         }
+        /// <summary>Check whether the pickleball rules has the momentum.</summary>
         bool HasMomentum() => Array.Exists(volleyMomentum, m => m);
+        /// <summary>Forfeit the team.</summary>
         public void Forfeit(int team, string message)
         {
             if (!complete)

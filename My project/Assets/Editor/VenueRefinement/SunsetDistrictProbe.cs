@@ -22,6 +22,7 @@ public static class SunsetDistrictProbe
     static readonly string[] Keys = { "Professional", "LowPoly" };
     const string DaySky = "Assets/LocalMatchContent/Lighting/BlueSunset.mat", NightSky = "Assets/LocalMatchContent/Lighting/MoonBurst.mat";
 
+    /// <summary>Return the out for sunset district probe.</summary>
     static string Out(string name)
     {
         Directory.CreateDirectory(Work);
@@ -29,8 +30,10 @@ public static class SunsetDistrictProbe
     }
 
     // ---------------------------------------------------------------- inventory (Edit mode)
+    /// <summary>Return the file size for sunset district probe.</summary>
     static long FileSize(string assetPath) => File.Exists(assetPath) ? new FileInfo(assetPath).Length : 0;
 
+    /// <summary>Calculate the inventory from the supplied state.</summary>
     public static object Inventory(string label)
     {
         var rows = new List<object>();
@@ -47,6 +50,7 @@ public static class SunsetDistrictProbe
                     foreach (var r in lods[i].renderers)
                         if (r) lodOf[r] = i;
             }
+            // Return the tris for sunset district probe.
             long Tris(MeshRenderer r) { var f = r.GetComponent<MeshFilter>(); return f && f.sharedMesh ? f.sharedMesh.triangles.Length / 3 : 0; }
             var materials = renderers.SelectMany(r => r.sharedMaterials).Where(m => m).Distinct().ToArray();
             var meshes = renderers.Select(r => r.GetComponent<MeshFilter>()).Where(f => f && f.sharedMesh).Select(f => f.sharedMesh).Distinct().ToArray();
@@ -90,6 +94,7 @@ public static class SunsetDistrictProbe
         File.WriteAllText(Out(label + "-inventory.json"), JsonConvert.SerializeObject(result, Formatting.Indented));
         return result;
     }
+    /// <summary>Check the active in prefab condition for the transform.</summary>
     static bool ActiveInPrefab(Transform t, Transform root)
     {
         for (; t != null; t = t.parent)
@@ -101,6 +106,7 @@ public static class SunsetDistrictProbe
     }
 
     // ---------------------------------------------------------------- pictures (Edit mode)
+    /// <summary>Remove the temporary Unity objects immediately for sunset district probe.</summary>
     static void Shot(Camera c, string file, int width, int height)
     {
         var descriptor = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4, sRGB = QualitySettings.activeColorSpace == ColorSpace.Linear };
@@ -126,6 +132,7 @@ public static class SunsetDistrictProbe
         }
     }
 
+    /// <summary>Return the pictures for sunset district probe.</summary>
     public static object Pictures(string label, int width = 1600, int height = 900, bool night = false)
     {
         if (EditorApplication.isPlaying) throw new Exception("Edit mode required");
@@ -175,6 +182,7 @@ public static class SunsetDistrictProbe
     // ---------------------------------------------------------------- ModeSelection venue previews (Edit mode)
     // Same framing, size and import settings as VenueRefinementSceneChecks.UpdateSelectionPreviews (2026-10-25),
     // re-rendered so the venue picker shows the current golden-hour day and lamp-lit night. Files keep their GUIDs.
+    /// <summary>Update the selection previews.</summary>
     public static object UpdateSelectionPreviews()
     {
         if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty) throw new Exception("Clean Edit mode required");
@@ -223,8 +231,11 @@ public static class SunsetDistrictProbe
     static readonly List<object> checks = new List<object>(), presentationPerf = new List<object>();
     static readonly List<float> liveFrames = new List<float>();
     static bool liveRecord; static int liveFrame; static BotMatch manual; static Action visual;
+    /// <summary>Save the live.</summary>
     static void SaveLive(string status) => File.WriteAllText(Out("presentation-validation.json"), JsonConvert.SerializeObject(new { status, checks, performance = presentationPerf, errors }, Formatting.Indented));
+    /// <summary>Check the passed.</summary>
     static void Check(string name, bool passed) { checks.Add(new { name, passed }); if (!passed) throw new Exception(name); }
+    /// <summary>Process live tick and update the live frame.</summary>
     static void LiveTick()
     {
         if (!Application.isPlaying || Time.frameCount == liveFrame) return;
@@ -232,10 +243,12 @@ public static class SunsetDistrictProbe
         if (manual) { manual.StepSimulation(Mathf.Min(Time.deltaTime, .04f), Vector2.zero, false); visual?.Invoke(); }
         if (liveRecord) liveFrames.Add(Time.unscaledDeltaTime * 1000);
     }
+    /// <summary>Configure the bot match components when the verification scene loads.</summary>
     static void BotLoaded(Scene s, LoadSceneMode mode)
     {
         if (s.name == "BotMatch") foreach (var root in s.GetRootGameObjects()) foreach (var m in root.GetComponentsInChildren<BotMatch>(true)) { m.enabled = false; if (m.opening) m.opening.enabled = false; }
     }
+    /// <summary>Process live sample and save the live.</summary>
     static async Task LiveSample(string scene, string variant)
     {
         await Task.Delay(1500); liveFrames.Clear(); liveRecord = true; await Task.Delay(5000); liveRecord = false;
@@ -243,12 +256,15 @@ public static class SunsetDistrictProbe
         presentationPerf.Add(new { scene, variant, frames = v.Length, meanFps = 1000 / v.Average(), p95Ms = v[(int)((v.Length - 1) * .95)], maxMs = v.Last(), width = Screen.width, height = Screen.height });
         SaveLive("running");
     }
+    /// <summary>Capture a screenshot of the live scene and wait for the capture to be written.</summary>
     static async Task LivePicture(string name) { ScreenCapture.CaptureScreenshot(Out("Live-" + name + ".png")); await Task.Delay(400); }
+    /// <summary>Advance the deterministic singles rules fixture until the specified player wins.</summary>
     static void Win(PickleVerse.Rules.SinglesRules rules, int winner, int end)
     {
         for (int i = 0; i < 60 && rules.Winner < 0; i++) { if (rules.GameFinished) rules.NextGame(); rules.PrepareServe(end); rules.Fail(1 - winner, PickleVerse.Rules.Fault.Out); rules.CommitRally(); }
         if (rules.Winner != winner) throw new Exception("Local score fixture failed");
     }
+    /// <summary>Return the presentation for sunset district probe.</summary>
     public static object Presentation()
     {
         if (!Application.isPlaying) throw new Exception("Play mode required");
@@ -256,6 +272,7 @@ public static class SunsetDistrictProbe
         checks.Clear(); presentationPerf.Clear(); errors.Clear(); task = RunPresentation();
         return new { started = true, path = Out("presentation-validation.json") };
     }
+    /// <summary>Run the presentation.</summary>
     static async Task RunPresentation()
     {
         SaveLive("running"); string saved = JsonUtility.ToJson(GameSettings.Current);
@@ -319,16 +336,19 @@ public static class SunsetDistrictProbe
     // ---------------------------------------------------------------- day/night consistency across scenes (Play mode)
     // BotMatch (both venues) -> Menu (its own day/night cycle) -> BotMatch again: the environment shader globals
     // must follow each scene's own time of day, never what the previous scene left behind.
+    /// <summary>Create the globals for sunset district probe.</summary>
     static object Globals() => new
     {
         nightGlow = Shader.GetGlobalFloat("_PV_NightGlow"), nightLights = Shader.GetGlobalFloat("_PV_NightLightsOn"),
         sunMask = Shader.GetGlobalFloat("_PV_SunMaskOn"), mask = Shader.GetGlobalTexture("_PV_SunMask") ? Shader.GetGlobalTexture("_PV_SunMask").name : null
     };
+    /// <summary>Compare the active stadium shader settings with the expected lighting values.</summary>
     static void Expect(string name, float glow, float lights, float sun)
     {
         float g = Shader.GetGlobalFloat("_PV_NightGlow"), l = Shader.GetGlobalFloat("_PV_NightLightsOn"), s = Shader.GetGlobalFloat("_PV_SunMaskOn");
         checks.Add(new { name, passed = Mathf.Abs(g - glow) < .02f && Mathf.Abs(l - lights) < .02f && Mathf.Abs(s - sun) < .02f, globals = Globals() });
     }
+    /// <summary>Load the and find.</summary>
     static async Task<T> LoadAndFind<T>(string scene) where T : UnityEngine.Object
     {
         SceneManager.LoadScene(scene);
@@ -343,6 +363,7 @@ public static class SunsetDistrictProbe
         }
         throw new Exception(scene + " did not load");
     }
+    /// <summary>Return the lighting sync for sunset district probe.</summary>
     public static object LightingSync()
     {
         if (!Application.isPlaying) throw new Exception("Play mode required");
@@ -350,8 +371,10 @@ public static class SunsetDistrictProbe
         checks.Clear(); errors.Clear(); task = RunLightingSync();
         return new { started = true, path = Out("lighting-sync.json") };
     }
+    /// <summary>Run the lighting sync.</summary>
     static async Task RunLightingSync()
     {
+        // Save the sunset district probe state.
         void Save(string status) => File.WriteAllText(Out("lighting-sync.json"), JsonConvert.SerializeObject(new { status, checks, errors }, Formatting.Indented));
         Application.logMessageReceived += Log; SceneManager.sceneLoaded += BotLoaded;
         try
@@ -406,7 +429,9 @@ public static class SunsetDistrictProbe
     static readonly FrameTiming[] timings = new FrameTiming[1];
     static MatchActor[] actors; static string stage;
 
+    /// <summary>Log the condition.</summary>
     static void Log(string condition, string trace, LogType type) { if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert) errors.Add(condition); }
+    /// <summary>Advance the sunset district probe state.</summary>
     static void Tick()
     {
         if (!Application.isPlaying || Time.frameCount == lastFrame) return;
@@ -424,6 +449,7 @@ public static class SunsetDistrictProbe
         if (FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0) gpu.Add(timings[0].gpuFrameTime);
     }
     // The batch counters were renamed between Editor versions; read whichever this Editor exposes.
+    /// <summary>Return the batches for sunset district probe.</summary>
     static int Batches()
     {
         int total = 0;
@@ -436,18 +462,22 @@ public static class SunsetDistrictProbe
         }
         return total;
     }
+    /// <summary>Save the sunset district probe state.</summary>
     static void Save(string status, object extra = null)
     {
         File.WriteAllText(Out(stage + "-performance.json"), JsonConvert.SerializeObject(new { status, rows, errors, extra }, Formatting.Indented));
     }
+    /// <summary>Calculate the summary from the supplied state.</summary>
     static object Summary(float[] data)
     {
         Array.Sort(data);
         if (data.Length < 30) throw new Exception("Insufficient rendered frames");
         return new { frames = data.Length, meanFps = 1000 / data.Average(), medianMs = data[data.Length / 2], p95Ms = data[(int)((data.Length - 1) * .95)], p99Ms = data[(int)((data.Length - 1) * .99)], maxMs = data.Last(), over16ms = data.Count(x => x > 1000f / 60) };
     }
+    /// <summary>Calculate the median from the supplied state.</summary>
     static int Median(int column) { var sorted = stats.Select(s => s[column]).OrderBy(v => v).ToArray(); return sorted.Length == 0 ? 0 : sorted[sorted.Length / 2]; }
 
+    /// <summary>Create the empty sunset district probe used when there is no saved data.</summary>
     static async Task Empty()
     {
         // The sign-in screen otherwise redirects an empty Play session to Menu.
@@ -472,8 +502,10 @@ public static class SunsetDistrictProbe
         task = Run(includeNight);
         return new { started = true, path = Out(label + "-performance.json") };
     }
+    /// <summary>Create the state for sunset district probe.</summary>
     public static object State() => new { running = task != null && !task.IsCompleted, stage, rows = rows.Count, errors };
 
+    /// <summary>Run the include night.</summary>
     static async Task Run(bool includeNight)
     {
         Save("running");

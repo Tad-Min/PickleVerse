@@ -27,8 +27,10 @@ namespace PickleVerse.FrontEnd
 #endif
         public static bool OwnsNavigation => instance && instance.opening || ReplayLaunch.IsExternal &&
             (SceneManager.GetActiveScene().name == "Replay" || SceneLoading.IsPreparedTransition && SceneLoading.Destination == "Replay");
+        /// <summary>Reset the web replay launcher state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => instance = null;
+        /// <summary>Start the web replay launcher and attach the required component.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -60,15 +62,18 @@ namespace PickleVerse.FrontEnd
             }
 #endif
         }
+        /// <summary>Initialize the web replay launcher when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (instance && instance != this) { Destroy(gameObject); return; }
             instance = this; DontDestroyOnLoad(gameObject);
         }
+        /// <summary>Queue the URI.</summary>
         public void Enqueue(string uri)
         {
             if (incoming.Count < 8 && ReplayWebLink.TryParse(uri, out _)) incoming.Enqueue(uri);
         }
+        /// <summary>Update the web replay launcher once per rendered frame and update the pending.</summary>
         void Update()
         {
             if (stopped) return;
@@ -97,6 +102,7 @@ namespace PickleVerse.FrontEnd
             var next = pending; pending = null;
             Open(next);
         }
+        /// <summary>Open the link.</summary>
         void Open(ReplayWebLink link)
         {
             if (notice) Destroy(notice);
@@ -108,6 +114,7 @@ namespace PickleVerse.FrontEnd
             var account = AccountRuntime.Ensure();
             var api = new ApiClient(account.GetComponent<UnityApiTransport>());
             var repository = new TaskCompletionSource<IOnlineReplayRepository>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Resolve the scene to return to when the replay viewer closes.
             string BackScene() => ProgressionRuntime.Instance.IsAuthenticated ? "Menu" : "Login";
             string back = BackScene();
             ReplayLaunch.SelectExternal(link.MatchId, repository.Task, () => SceneLoading.Load(BackScene()));
@@ -148,6 +155,7 @@ namespace PickleVerse.FrontEnd
             }
             _ = FinishOpening();
 
+            // Finish the opening.
             async Task FinishOpening()
             {
                 while (this && SceneLoading.IsBlocking) await Task.Yield();
@@ -160,6 +168,7 @@ namespace PickleVerse.FrontEnd
                     Debug.Log("[ReplayLaunch] Opened the requested replay without changing the game login.");
             }
         }
+        /// <summary>Show the error.</summary>
         void ShowError(string message)
         {
             if (notice) Destroy(notice);
@@ -175,7 +184,9 @@ namespace PickleVerse.FrontEnd
             var close = ArenaForms.Action("Close", card, "Đóng", true, () => { if (notice) Destroy(notice); });
             ArenaForms.Pin((RectTransform)close.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 24), new Vector2(220, 56));
         }
+        /// <summary>Finalize the web replay launcher before the application exits and update the stopped.</summary>
         void OnApplicationQuit() { stopped = true; }
+        /// <summary>Clean up the web replay launcher when Unity destroys the component.</summary>
         void OnDestroy()
         {
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN

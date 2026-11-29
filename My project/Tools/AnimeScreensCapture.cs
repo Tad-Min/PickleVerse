@@ -9,8 +9,11 @@ using PickleVerse.Shop;
 public static class AnimeScreensCapture
 {
  static string folder=Path.GetFullPath("../UnityWork/AnimeScreens20261016/Preview");
+ /// <summary>Load the scene.</summary>
  static async Task Load(string scene){SceneManager.LoadScene(scene);await Task.Delay(900);}
+ /// <summary>Capture the anime screens and save the result.</summary>
  static async Task Capture(string name){Canvas.ForceUpdateCanvases();await Task.Delay(300);ScreenCapture.CaptureScreenshot(Path.Combine(folder,name+".png"));await Task.Delay(200);}
+ /// <summary>Run the anime screens.</summary>
  public static async Task<object> Run()
  {
   if(!Application.isPlaying)throw new Exception("Play first");Directory.CreateDirectory(folder);

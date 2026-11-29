@@ -10,6 +10,7 @@ namespace PickleVerse.Multiplayer
     public static class MatchReadyPolicy
     {
         public const int Seconds = 20;
+        /// <summary>Evaluate the roster.</summary>
         public static ReadyOutcome Evaluate(MatchRoster roster, IReadOnlyDictionary<string, ReadyDecision> decisions,
             bool expired, bool allConnected)
         {
@@ -23,6 +24,7 @@ namespace PickleVerse.Multiplayer
             return allConnected && humans.All(p => decisions.TryGetValue(p.id, out var d) && d == ReadyDecision.Accepted)
                 ? ReadyOutcome.Approved : ReadyOutcome.Waiting;
         }
+        /// <summary>Resume the search.</summary>
         public static bool ResumeSearch(ReadyDecision localDecision) => localDecision == ReadyDecision.Accepted;
     }
 }

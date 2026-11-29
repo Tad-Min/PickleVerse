@@ -17,6 +17,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
     private readonly TimeProvider clock;
     private readonly ServerSettings settings;
 
+    /// <summary>Validates room presence, eligible candidates, and the lifecycle of room invitations.</summary>
     public RoomInvitationService(IUnitOfWork unitOfWork, LobbyRepository lobby, TimeProvider clock, ServerSettings settings)
     {
         _unitOfWork = unitOfWork;
@@ -27,17 +28,25 @@ public sealed class RoomInvitationService : IRoomInvitationService
 
     public const int PresenceSeconds = 20, InvitationSeconds = 60;
     long Now => clock.GetUtcNow().ToUnixTimeSeconds();
+    /// <summary>Construct the room invitation error with its status and public message.</summary>
     static AppException Bad(string message, HttpStatusCode status = HttpStatusCode.Conflict) => new(message, status);
+    /// <summary>Deserialize the lobby repository value stored under the requested key.</summary>
     Task<T?> Read<T>(string key) where T : class => lobby.Read<T>(key);
+    /// <summary>Read the player's presence while its expiry is still in the future.</summary>
     async Task<Presence?> Online(string player)
     {
         var p = await Read<Presence>("presence:" + player);
         return p != null && p.ExpiresAt > Now ? p : null;
     }
+    /// <summary>Check the relationship rules that permit the first player to invite the second.</summary>
     Task<bool> Friends(Guid a, Guid b) => _unitOfWork.Game.CanInvite(a, b);
+    /// <summary>Check whether the player is currently involved in an online match.</summary>
     Task<bool> InMatch(Guid player) => _unitOfWork.Game.InMatch(player, clock.GetUtcNow().UtcDateTime.AddSeconds(-settings.Matchmaking.ReadyWindowSeconds));
+    /// <summary>Return the room's maximum seats based on its mode and whether it is custom.</summary>
     static int Capacity(Presence p) => p.Value.Custom ? 2 * p.Value.Mode : 2;
+    /// <summary>Check whether the normalized room code has the supported length and character set.</summary>
     static bool ValidCode(string code) => Regex.IsMatch(code, "^[A-Z0-9-]{6,64}$");
+    /// <summary>Resolve the room against the host's active presence or a code lookup during host handoff.</summary>
     async Task<Presence?> Room(string code, bool resolveRegionDuringHandoff = false)
     {
         var room = await Read<Presence>("room:" + code);
@@ -56,12 +65,14 @@ public sealed class RoomInvitationService : IRoomInvitationService
                     return room;
         return null;
     }
+    /// <summary>Return the normalized room code's region when the room can be resolved.</summary>
     public async Task<RoomJoinInfo> JoinInfo(string code)
     {
         code = code.Trim().ToUpperInvariant();
         if (!ValidCode(code)) throw Bad("Mã phòng không hợp lệ.", HttpStatusCode.BadRequest);
         return new() { Region = (await Room(code, resolveRegionDuringHandoff: true))?.Value.Region ?? "" };
     }
+    /// <summary>Validate and refresh lobby presence, register an eligible hosted room, and return pending incoming invitations.</summary>
     public async Task<LobbyPresenceReply> Publish(Guid self, LobbyPresenceRequest input)
     {
         if (input.RoomCode == null || input.Region == null || !Guid.TryParse(input.SessionId, out _) || input.State is not ("lobby" or "busy") || input.Mode is not (1 or 2)
@@ -87,6 +98,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
         }
         return new() { Invitations = input.State == "lobby" ? await Inbox(self) : [] };
     }
+    /// <summary>Read pending invitations whose room and sender are still eligible.</summary>
     async Task<RoomInvitation[]> Inbox(Guid self)
     {
         var ids = await lobby.InvitationIds(self, Now);
@@ -101,6 +113,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
         }
         return result.ToArray();
     }
+    /// <summary>Check that the sender and host sessions still match the invitation and the recipient has a usable seat.</summary>
     async Task<Presence?> ValidRoom(StoredInvitation invite, string? retryingPlayer = null)
     {
         var sender = await Online(invite.Value.SenderId);
@@ -110,6 +123,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
             && room.Value.SessionId == invite.OwnerSession && room.Value.Members.Contains(invite.Value.SenderId)
             && (room.Value.Members.Length < Capacity(room) || retryingPlayer != null && room.Value.Members.Contains(retryingPlayer)) ? room : null;
     }
+    /// <summary>Read a page of invite-eligible friends with presence, room membership, and pending invitation status.</summary>
     public async Task<InvitableFriendsPage> List(Guid self, string? query, int offset)
     {
         query = (query ?? "").Trim();
@@ -131,6 +145,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
         }
         return new() { Players = friends.Take(50).ToArray(), HasMore = friends.Count > 50, Offset = offset };
     }
+    /// <summary>Validate the friendship and live room state before saving a pending invitation.</summary>
     public async Task<RoomInvitation> Send(Guid self, SendRoomInvitationRequest input)
     {
         if (!Guid.TryParse(input.PlayerId, out var target) || target == self)
@@ -170,6 +185,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
         await transaction.CommitAsync();
         return result;
     }
+    /// <summary>Accept or decline an invitation after rechecking the recipient, sender, and room capacity.</summary>
     public async Task<RoomInvitation> Respond(Guid self, string id, bool accept)
     {
         if (!Guid.TryParseExact(id, "N", out _))

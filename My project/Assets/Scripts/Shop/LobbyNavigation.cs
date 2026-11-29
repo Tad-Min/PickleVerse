@@ -30,11 +30,13 @@ namespace PickleVerse.Shop
         public bool Busy { get; private set; }
         public static bool IsBusy => instance && instance.Busy;
 
+        /// <summary>Reset the lobby navigation state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             instance = null;
         }
+        /// <summary>Resolve the lobby navigation and initialize it when needed.</summary>
         static LobbyNavigation Ensure()
         {
             if (instance)
@@ -44,10 +46,12 @@ namespace PickleVerse.Shop
             instance = root.AddComponent<LobbyNavigation>();
             return instance;
         }
+        /// <summary>Initialize the lobby navigation when Unity loads the component and update the scene unloaded.</summary>
         void Awake()
         {
             SceneManager.sceneUnloaded += SceneUnloaded;
         }
+        /// <summary>Clean up the lobby navigation when Unity destroys the component and update the scene unloaded.</summary>
         void OnDestroy()
         {
             EndAudioHandoff();
@@ -55,6 +59,7 @@ namespace PickleVerse.Shop
             if (instance == this)
                 instance = null;
         }
+        /// <summary>Clean up the lobby transition state after its destination or source scene unloads.</summary>
         void SceneUnloaded(Scene scene)
         {
             if (scene != lobby)
@@ -73,32 +78,39 @@ namespace PickleVerse.Shop
             previousSelection = null;
             suspended = false;
         }
+        /// <summary>Open the shop.</summary>
         public static void OpenShop()
         {
             Ensure().Open("Shop");
         }
+        /// <summary>Open the collection.</summary>
         public static void OpenCollection()
         {
             Ensure().Open("Collection");
         }
+        /// <summary>Open the modes.</summary>
         public static void OpenModes()
         {
             Ensure().Open("ModeSelection");
         }
+        /// <summary>Open the training.</summary>
         public static void OpenTraining()
         {
             PickleVerse.Settings.SceneLoading.Load("Training", () => Ensure().Open("Training"), () => !IsBusy);
         }
+        /// <summary>Open the replay.</summary>
         public static void OpenReplay()
         {
             Ensure().Open("Replay");
         }
+        /// <summary>Return to lobby.</summary>
         public static void ReturnToLobby()
         {
             var navigation = Ensure();
             if (!navigation.Busy)
                 navigation.StartCoroutine(navigation.Return());
         }
+        /// <summary>Open the destination.</summary>
         void Open(string destination)
         {
             if (Busy)
@@ -110,6 +122,7 @@ namespace PickleVerse.Shop
             }
             StartCoroutine(Enter(destination));
         }
+        /// <summary>Load the target scene asynchronously for lobby navigation.</summary>
         IEnumerator Enter(string destination)
         {
             Busy = true;
@@ -169,6 +182,7 @@ namespace PickleVerse.Shop
                 }
             }
         }
+        /// <summary>Replace the page.</summary>
         IEnumerator ReplacePage(Scene outgoing, string destination)
         {
             // Keep the already initialized lobby suspended while moving between modes
@@ -190,6 +204,7 @@ namespace PickleVerse.Shop
             if (outgoing.IsValid() && outgoing.isLoaded && outgoing != lobby)
                 yield return SceneManager.UnloadSceneAsync(outgoing);
         }
+        /// <summary>Return to the lobby navigation.</summary>
         IEnumerator Return()
         {
             Busy = true;
@@ -225,6 +240,7 @@ namespace PickleVerse.Shop
                 Busy = false;
             }
         }
+        /// <summary>Begin the audio handoff.</summary>
         void BeginAudioHandoff(string destination)
         {
             if (!transitionAudio)
@@ -240,6 +256,7 @@ namespace PickleVerse.Shop
             SceneManager.sceneLoaded -= AudioSceneLoaded;
             SceneManager.sceneLoaded += AudioSceneLoaded;
         }
+        /// <summary>Complete the audio handoff after the destination scene enables its listeners.</summary>
         void AudioSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             // sceneLoaded runs after the destination listeners are enabled and before
@@ -247,6 +264,7 @@ namespace PickleVerse.Shop
             if (scene.name == audioDestination)
                 EndAudioHandoff();
         }
+        /// <summary>End the audio handoff.</summary>
         void EndAudioHandoff()
         {
             SceneManager.sceneLoaded -= AudioSceneLoaded;
@@ -254,6 +272,7 @@ namespace PickleVerse.Shop
             if (transitionAudio)
                 transitionAudio.enabled = false;
         }
+        /// <summary>Cache the components.</summary>
         void CacheComponents()
         {
             var paused = new List<Behaviour>();
@@ -287,6 +306,7 @@ namespace PickleVerse.Shop
             for (int i = 0; i < colliders.Length; i++)
                 colliderEnabled[i] = colliders[i].enabled;
         }
+        /// <summary>Suspend the current lobby's input and render components while preserving its object hierarchy.</summary>
         void SuspendComponents()
         {
             // Keep TMP/UI GameObjects alive: toggling their roots would rebuild every
@@ -301,6 +321,7 @@ namespace PickleVerse.Shop
                 if (collider)
                     collider.enabled = false;
         }
+        /// <summary>Resume the components.</summary>
         void ResumeComponents()
         {
             for (int i = 0; i < renderers.Length; i++)

@@ -12,7 +12,9 @@ using UnityEngine;
 public static class StadiumValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the stadium.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Calculate the geometry from the supplied state.</summary>
     public static object Geometry()
     {
         checks.Clear();
@@ -45,6 +47,7 @@ public static class StadiumValidation
         }
         var result=new{passed=true,count=checks.Count,checks};File.WriteAllText("../UnityWork/Stadium/geometry-validation.json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));return result;
     }
+    /// <summary>Calculate the view from the supplied state.</summary>
     public static object View(string scene="BotMatch",bool night=false,string shot="play")
     {
         if(EditorApplication.isPlaying)throw new Exception("Use in Edit mode.");

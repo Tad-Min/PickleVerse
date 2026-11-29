@@ -15,14 +15,18 @@ public static class StadiumSetup
 {
     const string Folder="Assets/LocalMatchContent/StadiumEnhanced";
     const string Prefab=Folder+"/PlayableStadium.prefab";
+    /// <summary>Save the stadium setup state.</summary>
     static T Save<T>(T asset,string path) where T:UnityEngine.Object
     {
         var old=AssetDatabase.LoadAssetAtPath<T>(path);
         if(old){EditorUtility.CopySerialized(asset,old);if(old is Mesh target&&asset is Mesh source){target.vertices=source.vertices;target.triangles=source.triangles;target.UploadMeshData(false);}UnityEngine.Object.DestroyImmediate(asset);EditorUtility.SetDirty(old);AssetDatabase.SaveAssetIfDirty(old);return old;}
         AssetDatabase.CreateAsset(asset,path);AssetDatabase.SaveAssetIfDirty(asset);return asset;
     }
+    /// <summary>Refresh the displayed state for stadium setup.</summary>
     static void Folders(){foreach(string f in new[]{Folder,Folder+"/Meshes",Folder+"/Materials"})Directory.CreateDirectory(f);AssetDatabase.Refresh();}
+    /// <summary>Return the name for stadium setup.</summary>
     static string Name(string n)=>string.Concat(n.Select(c=>char.IsLetterOrDigit(c)?c:'_'));
+    /// <summary>Return the led for stadium setup.</summary>
     static Material Led(bool on)
     {
         var m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=on?"Stadium LED On":"Stadium LED Off"};
@@ -30,6 +34,7 @@ public static class StadiumSetup
         m.SetFloat("_Smoothness",.45f);if(on){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",Color.white*1.2f);}
         return Save(m,Folder+"/Materials/LED "+(on?"On":"Off")+".mat");
     }
+    /// <summary>Calculate the islands from the supplied state.</summary>
     static List<Bounds> Islands(MeshFilter filter)
     {
         var v=filter.sharedMesh.vertices.Select(filter.transform.TransformPoint).ToArray();var t=filter.sharedMesh.triangles;var parent=Enumerable.Range(0,v.Length).ToArray();
@@ -38,6 +43,7 @@ public static class StadiumSetup
         for(int i=0;i<t.Length;i+=3){join(t[i],t[i+1]);join(t[i],t[i+2]);}
         return Enumerable.Range(0,v.Length).GroupBy(root).Select(g=>{var b=new Bounds(v[g.First()],Vector3.zero);foreach(int i in g)b.Encapsulate(v[i]);return b;}).ToList();
     }
+    /// <summary>Instantiate the configured prefab for stadium setup.</summary>
     static void Calibrate(MeshFilter filter)
     {
         var mesh=UnityEngine.Object.Instantiate(filter.sharedMesh);var vertices=mesh.vertices;float originalTop=filter.GetComponent<Renderer>().bounds.max.y;
@@ -57,8 +63,10 @@ public static class StadiumSetup
         }
         mesh.vertices=vertices;mesh.RecalculateNormals();mesh.RecalculateBounds();filter.sharedMesh=Save(mesh,Folder+"/Meshes/"+Name(filter.name)+".asset");
     }
+    /// <summary>Return the sector for stadium setup.</summary>
     static int Sector(Renderer r)
     {var p=r.bounds.center;if(Mathf.Abs(p.z)>16)return p.z<0?0:1;if(p.x<-7)return 2;if(p.x>7)return 3;return 4;}
+    /// <summary>Resolve its Unity component references for stadium setup.</summary>
     static void Batch(Transform root)
     {
         var filters=root.GetComponentsInChildren<MeshFilter>().Where(f=>!f.name.Contains("ChampionshipCourt")&&!f.name.Contains("WarmLight")).ToArray();
@@ -75,8 +83,10 @@ public static class StadiumSetup
             foreach(var f in group){UnityEngine.Object.DestroyImmediate(f.GetComponent<Renderer>());UnityEngine.Object.DestroyImmediate(f);}
         }
     }
+    /// <summary>Create the anchor for stadium setup.</summary>
     static Transform Anchor(string name,Transform parent,Vector3 p)
     {var t=new GameObject(name).transform;t.SetParent(parent,false);t.position=p;return t;}
+    /// <summary>Return the spot for stadium setup.</summary>
     static Light Spot(string name,Transform parent,Vector3 position,Vector3 target,float range,float cone,bool shadow)
     {
         var go=new GameObject(name,typeof(Light));go.transform.SetParent(parent,false);go.transform.position=position;go.transform.LookAt(target);
@@ -85,6 +95,7 @@ public static class StadiumSetup
         var data=go.AddComponent<UniversalAdditionalLightData>();var serialized=new SerializedObject(data);serialized.FindProperty("m_AdditionalLightsShadowResolutionTier").intValue=1;serialized.ApplyModifiedPropertiesWithoutUndo();
         return light;
     }
+    /// <summary>Build the stadium.</summary>
     public static object Build()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play before building.");Folders();
@@ -122,6 +133,7 @@ public static class StadiumSetup
         Directory.CreateDirectory("../UnityWork/Stadium");File.WriteAllText("../UnityWork/Stadium/light-placements.json",Newtonsoft.Json.JsonConvert.SerializeObject(positions,Newtonsoft.Json.Formatting.Indented));
         return new{prefab=Prefab,poleLights=poles.Count,roofLights=roofs.Count,renderers=renders};
     }
+    /// <summary>Calculate the scenes from the supplied state.</summary>
     public static object Scenes()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play before scene authoring.");var results=new List<object>();
@@ -162,6 +174,7 @@ public static class StadiumSetup
         }
         return results;
     }
+    /// <summary>Process physics court and resolve its Unity component references.</summary>
     static void PhysicsCourt(UnityEngine.SceneManagement.Scene scene)
     {
         var ground=scene.GetRootGameObjects().First(g=>g.name=="PhysicsGround");var renderer=ground.GetComponent<Renderer>();if(renderer)UnityEngine.Object.DestroyImmediate(renderer);var mesh=ground.GetComponent<MeshFilter>();if(mesh)UnityEngine.Object.DestroyImmediate(mesh);

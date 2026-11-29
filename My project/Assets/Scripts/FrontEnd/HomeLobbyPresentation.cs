@@ -47,6 +47,10 @@ namespace PickleVerse.FrontEnd
         Vector2 lastResolution;
         float lastReflectionWeight = -1;
 
+        /// <summary>
+        /// Initialize the home lobby presentation when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             if (!GetComponent<LobbyRenderBudget>())
@@ -85,6 +89,7 @@ namespace PickleVerse.FrontEnd
             ApplySafeArea();
         }
 
+        /// <summary>Start the home lobby presentation after Unity has initialized the scene and resolve its child components.</summary>
         void Start()
         {
             if (femaleButton) femaleButton.GetComponentInChildren<TMP_Text>().text = "Nữ";
@@ -93,6 +98,7 @@ namespace PickleVerse.FrontEnd
                 EventSystem.current.SetSelectedGameObject(playButton.gameObject);
         }
 
+        /// <summary>Update the home lobby presentation once per rendered frame and apply the view.</summary>
         void Update()
         {
             var profileAccount = PickleVerse.Services.AccountRuntime.Ensure().Account;
@@ -121,6 +127,7 @@ namespace PickleVerse.FrontEnd
             ApplySafeArea();
         }
 
+        /// <summary>Sample the dance.</summary>
         public void SampleDance(float seconds)
         {
             LobbyRig rig = IsMaleSelected ? maleRig : femaleRig;
@@ -149,15 +156,18 @@ namespace PickleVerse.FrontEnd
                 danceLabel.text = IsMaleSelected ? "ALL NIGHT" : clip == femaleBoom ? "BOOM" : "DANCE WIN";
         }
 
+        /// <summary>Select the female.</summary>
         public void SelectFemale()
         {
             SaveCharacter(false);
         }
+        /// <summary>Select the male.</summary>
         public void SelectMale()
         {
             if (maleRig != null) SaveCharacter(true);
         }
         bool savingCharacter;
+        /// <summary>Save the character.</summary>
         async void SaveCharacter(bool male)
         {
             var account = PickleVerse.Services.AccountRuntime.Ensure().Account;
@@ -176,11 +186,13 @@ namespace PickleVerse.FrontEnd
             }
             finally { savingCharacter = false; }
         }
+        /// <summary>Apply the account character.</summary>
         public void ApplyAccountCharacter(bool male)
         {
             SetCharacter(male && maleRig != null, false);
         }
 
+        /// <summary>Set the character flag.</summary>
         void SetCharacter(bool male, bool save)
         {
             if (save && IsMaleSelected == male)
@@ -203,6 +215,7 @@ namespace PickleVerse.FrontEnd
             // AccountScreen persists character selection through the backend profile API.
         }
 
+        /// <summary>Set the button state.</summary>
         static void SetButtonState(UnityEngine.UI.Button button, bool selected)
         {
             if (!button)
@@ -215,6 +228,7 @@ namespace PickleVerse.FrontEnd
                 motion.keepFocus = selected;
         }
 
+        /// <summary>Apply the view.</summary>
         void ApplyView(float angle)
         {
             Quaternion orbit = Quaternion.Euler(0, angle, 0);
@@ -223,6 +237,7 @@ namespace PickleVerse.FrontEnd
             if (portraitLight)
                 portraitLight.transform.SetPositionAndRotation(orbit * femaleLightPosition, orbit * femaleLightRotation);
         }
+        /// <summary>Refresh the view.</summary>
         public void RefreshView()
         {
             ApplyView(viewAngle);
@@ -240,6 +255,7 @@ namespace PickleVerse.FrontEnd
             readonly Quaternion restRotation;
             readonly CharacterSecondaryMotion secondary;
 
+            /// <summary>Create the lobby rig from the supplied root, female.</summary>
             public LobbyRig(Transform root, bool female)
             {
                 visual = root;
@@ -259,6 +275,7 @@ namespace PickleVerse.FrontEnd
                 lastRotations = new Quaternion[bones.Length];
             }
 
+            /// <summary>Set whether the lobby rig is active.</summary>
             public void SetActive(bool active, AnimationClip idle)
             {
                 if (!active && idle)
@@ -267,6 +284,7 @@ namespace PickleVerse.FrontEnd
                 secondary.enabled = active;
             }
 
+            /// <summary>Sample the clip.</summary>
             public void Sample(AnimationClip clip, float time, AnimationClip next)
             {
                 clip.SampleAnimation(visual.gameObject, time);
@@ -293,6 +311,7 @@ namespace PickleVerse.FrontEnd
             }
         }
 
+        /// <summary>Evaluate the cycle.</summary>
         public void EvaluateCycle(float seconds)
         {
             float phase = Mathf.Repeat(seconds / Mathf.Max(30, cycleSeconds), 1);
@@ -302,6 +321,7 @@ namespace PickleVerse.FrontEnd
                 timeLabel.text = phase < .22f || phase >= .92f ? "BAN NGÀY" : phase < .42f ? "HOÀNG HÔN" : phase < .72f ? "BAN ĐÊM" : "BÌNH MINH";
         }
 
+        /// <summary>Apply the atmosphere.</summary>
         public void ApplyAtmosphere(float night)
         {
             NightWeight = Mathf.Clamp01(night);
@@ -359,6 +379,7 @@ namespace PickleVerse.FrontEnd
             }
         }
 
+        /// <summary>Apply the safe area.</summary>
         void ApplySafeArea()
         {
             if (!safeArea || Screen.width <= 0 || Screen.height <= 0)
@@ -374,6 +395,7 @@ namespace PickleVerse.FrontEnd
             safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
         }
 
+        /// <summary>Clean up the home lobby presentation when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (!skyInstance)
@@ -385,8 +407,11 @@ namespace PickleVerse.FrontEnd
         public bool IsGameplay => false;
         public bool IsPaused => false;
         public bool CanSignOut => true;
+        /// <summary>Provide the set paused hook without additional work in this home lobby presentation.</summary>
         public void SetPaused(bool paused) { }
+        /// <summary>Provide the leave to menu hook without additional work in this home lobby presentation.</summary>
         public void LeaveToMenu() { }
+        /// <summary>Sign out of the active account through the current scene's session flow.</summary>
         public async System.Threading.Tasks.Task SignOutAsync()
         {
             await PickleVerse.Multiplayer.PlayerSignOut.FromLobbyAsync();

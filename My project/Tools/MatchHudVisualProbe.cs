@@ -11,13 +11,16 @@ using PickleVerse.Progression;
 public static class MatchHudVisualProbe
 {
     static Task task;
+    /// <summary>Start the match HUD visual probe.</summary>
     public static object Start(){task=Run();return "Visual probe started";}
+    /// <summary>Write the result to disk for match HUD visual probe.</summary>
     static async Task Picture(string name,MatchScoreboard b)
     {
         await Task.Delay(450);Canvas.ForceUpdateCanvases();ScreenCapture.CaptureScreenshot(Path.GetFullPath("../UnityWork/MatchHud20261020/probe-"+name+".png"));
         var rows=new[]{b.game,b.clock,b.firstName,b.firstPoints.current}.Select(t=>new{name=t.name,text=t.text,alpha=t.color.a,canvas=t.canvas.name,channels=t.canvas.additionalShaderChannels.ToString(),characters=t.textInfo.characterInfo.Take(t.textInfo.characterCount).Select(c=>new{c.character,c.isVisible,alpha=c.vertex_BL.color.a,uv=c.vertex_BL.uv.ToString(),scale=c.vertex_BL.uv2.ToString()}).ToArray()}).ToArray();
         File.WriteAllText("../UnityWork/MatchHud20261020/probe-"+name+".json",Newtonsoft.Json.JsonConvert.SerializeObject(rows));await Task.Delay(200);
     }
+    /// <summary>Run the match HUD visual and save the result.</summary>
     static async Task Run()
     {
         var rt=ProgressionRuntime.Instance;string original=rt.Player.id,qa="HudUI"+Guid.NewGuid().ToString("N").Substring(0,8);File.WriteAllText("../UnityWork/MatchHud20261020/original-profile.txt",original);

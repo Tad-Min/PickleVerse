@@ -8,11 +8,13 @@ namespace PickleVerse.LocalMatch
     {
         [Range(0, 3)]
         public int stars;
+        /// <summary>Set the rating.</summary>
         public void SetRating(int value)
         {
             stars = Mathf.Clamp(value, 0, 3);
             SetVerticesDirty();
         }
+        /// <summary>Generate the UI mesh for the training stars.</summary>
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();

@@ -5,6 +5,10 @@ using UnityEngine;
 
 public sealed class DedicatedPrefabTests
 {
+    /// <summary>
+    /// Verify behavior for session heap fits the baked match state without growing the heap budget in the
+    /// dedicated prefab.
+    /// </summary>
     [TestCase(false)]
     [TestCase(true)]
     public void SessionHeapFitsTheBakedMatchStateWithoutGrowingTheHeapBudget(bool dedicated)
@@ -21,6 +25,7 @@ public sealed class DedicatedPrefabTests
         Assert.That(original.Heap.PageCount, Is.EqualTo(oldCount));
         if (dedicated) Assert.That(config.Simulation.InputDataWordCount, Is.GreaterThanOrEqualTo(8));
     }
+    /// <summary>Verify that dedicated assets do not carry shared only authority flags.</summary>
     [Test]
     public void DedicatedAssetsDoNotCarrySharedOnlyAuthorityFlags()
     {

@@ -7,6 +7,7 @@ public partial class PickleVerseContext
 {
     public DbSet<MembershipOrder> MembershipOrders => Set<MembershipOrder>();
 
+    /// <summary>Map membership orders and their database constraints.</summary>
     static void ConfigureMembership(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<MembershipOrder>(order =>

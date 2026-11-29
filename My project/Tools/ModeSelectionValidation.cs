@@ -12,21 +12,25 @@ using UnityEngine.SceneManagement;
 public static class ModeSelectionValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the mode selection.</summary>
     static void Check(string name,bool passed)
     {
         checks.Add(new{name,passed});
         if(!passed)throw new InvalidOperationException("Validation failed: "+name);
     }
+    /// <summary>Wait for the condition.</summary>
     static async Task Wait(Func<bool> condition,int milliseconds=6000)
     {
         var until=DateTime.UtcNow.AddMilliseconds(milliseconds);
         while(!condition()) {if(DateTime.UtcNow>until)throw new TimeoutException("Scene/phase did not become ready.");await Task.Delay(40);}
     }
+    /// <summary>Click the button.</summary>
     static void Click(UnityEngine.UI.Button button)
     {
         if(!button)throw new InvalidOperationException("Missing button.");
         ExecuteEvents.Execute(button.gameObject,new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left},ExecuteEvents.pointerClickHandler);
     }
+    /// <summary>Run the Editor checks for mode selection.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Open Menu and enter Play first.");

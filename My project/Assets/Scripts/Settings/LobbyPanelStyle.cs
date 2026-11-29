@@ -7,6 +7,7 @@ namespace PickleVerse.Settings
     public static class LobbyPanelStyle
     {
         public static readonly Color Background = new Color32(10, 17, 32, 255), Surface = new Color32(22, 35, 56, 255), Card = new Color32(26, 41, 64, 255);
+        /// <summary>Process surface style and resolve its Unity component references.</summary>
         public static void SurfaceStyle(RectTransform rect, bool ornament = false, bool quiet = false)
         {
             if (!rect)
@@ -26,6 +27,7 @@ namespace PickleVerse.Settings
             if (ornament)
                 LobbyEtching.AddTo(rect, quiet);
         }
+        /// <summary>Update the disabled color for lobby panel style.</summary>
         public static void Button(Button button, bool primary = false)
         {
             ScreenUiTheme.ButtonStyle(button, primary);
@@ -36,6 +38,7 @@ namespace PickleVerse.Settings
                 button.colors = c;
             }
         }
+        /// <summary>Resolve its Unity component references for lobby panel style.</summary>
         public static void Tab(Button button, bool selected)
         {
             if (!button)
@@ -57,6 +60,7 @@ namespace PickleVerse.Settings
             marker.offsetMax = new Vector2(0, 3);
             marker.gameObject.SetActive(selected);
         }
+        /// <summary>Update the font size for lobby panel style.</summary>
         public static void Text(TMP_Text text, float size, Color tint, bool wrap = false)
         {
             if (!text)
@@ -68,6 +72,7 @@ namespace PickleVerse.Settings
             text.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Ellipsis;
         }
+        /// <summary>Place the r.</summary>
         public static void Place(RectTransform r, float x, float y, float right, float top)
         {
             r.anchorMin = new Vector2(x, y);

@@ -25,6 +25,7 @@ namespace PickleVerse.Settings
         public int[] keys;
         public Vector2[] touchPositions;
 
+        /// <summary>Return the defaults for settings data.</summary>
         public static SettingsData Defaults()
         {
             var d = new SettingsData();
@@ -32,15 +33,19 @@ namespace PickleVerse.Settings
             d.touchPositions = new[] { new Vector2(.103f, .245f), new Vector2(.758f, .286f), new Vector2(.746f, .554f), new Vector2(.895f, .727f), new Vector2(.899f, .245f), new Vector2(.858f, .165f), new Vector2(.772f, .165f), new Vector2(.944f, .245f), new Vector2(.858f, .245f) };
             return d;
         }
+        /// <summary>Copy the settings data.</summary>
         public SettingsData Copy() => JsonUtility.FromJson<SettingsData>(JsonUtility.ToJson(this));
+        /// <summary>Compute the key for the supplied action.</summary>
         public Key KeyFor(GameAction action) => (Key)keys[(int)action];
         public DisplayMode Display => (DisplayMode)displayMode;
+        /// <summary>Set the preset.</summary>
         public void SetPreset(int preset)
         {
             graphics = Mathf.Clamp(preset, 0, 2);
             renderScale = new[] { .7f, .85f, 1f }[graphics];
             msaa = new[] { 1, 2, 4 }[graphics];
         }
+        /// <summary>Validate the settings data.</summary>
         public void Validate()
         {
             var defaults = Defaults();
@@ -100,6 +105,7 @@ namespace PickleVerse.Settings
                 return current;
             }
         }
+        /// <summary>Reload the game settings.</summary>
         public static void Reload()
         {
             try
@@ -114,6 +120,7 @@ namespace PickleVerse.Settings
                 current = SettingsData.Defaults();
             current.Validate();
         }
+        /// <summary>Commit the game settings state.</summary>
         public static void Commit(SettingsData settings)
         {
             current = settings.Copy();
@@ -123,8 +130,11 @@ namespace PickleVerse.Settings
             SettingsRuntime.Apply(current);
             Changed?.Invoke();
         }
+        /// <summary>Create the action name for game settings.</summary>
         public static string ActionName(GameAction action) => new[] { "Tiến lên", "Lùi", "Sang trái", "Sang phải", "Chạy", "Đánh bạt / Giao bóng", "Bóng ngắn", "Vô lê", "Tăng lực", "Đánh chéo", "Hủy chọn cú", "Hướng dẫn", "Tiếp tục / Bỏ qua giới thiệu", "Mở cài đặt (cố định)" }[(int)action];
+        /// <summary>Return the key name for game settings.</summary>
         public static string KeyName(Key key) => key == Key.LeftShift ? "Shift trái" : key == Key.RightShift ? "Shift phải" : key == Key.Space ? "Space" : key.ToString();
+        /// <summary>Attempt to bind the data and report whether it succeeds.</summary>
         public static bool TryBind(SettingsData data, GameAction action, Key key, out string error)
         {
             error = "";
@@ -146,6 +156,7 @@ namespace PickleVerse.Settings
 
     public static class GameControls
     {
+        /// <summary>Check the held condition for the action.</summary>
         public static bool Held(GameAction action)
         {
             var keyboard = Keyboard.current;
@@ -154,9 +165,11 @@ namespace PickleVerse.Settings
             var key = GameSettings.Current.KeyFor(action);
             return keyboard[key].isPressed || (action == GameAction.Run && key == Key.LeftShift && !GameSettings.Current.keys.Contains((int)Key.RightShift) && keyboard.rightShiftKey.isPressed);
         }
+        /// <summary>Check the pressed condition for the action.</summary>
         public static bool Pressed(GameAction action) => Keyboard.current != null && Keyboard.current[GameSettings.Current.KeyFor(action)].wasPressedThisFrame;
         public static int ShotMask => (Held(GameAction.Drive) ? 1 : 0) | (Held(GameAction.Dink) ? 2 : 0) | (Held(GameAction.Volley) ? 4 : 0) | (Held(GameAction.Power) ? 8 : 0) | (Held(GameAction.Cross) ? 16 : 0);
         public static int TapMask => (Pressed(GameAction.Drive) && !Held(GameAction.Drive) ? 1 : 0) | (Pressed(GameAction.Dink) && !Held(GameAction.Dink) ? 2 : 0) | (Pressed(GameAction.Volley) && !Held(GameAction.Volley) ? 4 : 0);
+        /// <summary>Calculate the shot keys from the supplied state.</summary>
         public static string ShotKeys(int mask)
         {
             GameAction[] actions = { GameAction.Drive, GameAction.Dink, GameAction.Volley, GameAction.Power, GameAction.Cross };

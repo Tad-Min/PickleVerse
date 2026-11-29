@@ -14,6 +14,7 @@ namespace PickleVerse.ArtDirection.Editor
     /// </summary>
     public static class ArtDirectionAudit
     {
+        /// <summary>Check the approved condition for the s.</summary>
         public static bool Approved(Shader s)
         {
             if (!s) return false;
@@ -22,10 +23,12 @@ namespace PickleVerse.ArtDirection.Editor
                 || n.Contains("Particles") || n.StartsWith("Skybox/") || n.StartsWith("Hidden/");
         }
 
+        /// <summary>Run the Editor checks for art direction.</summary>
         [MenuItem("PickleVerse/Art Direction/Audit materials")]
         public static string Run()
         {
             var offenders = new Dictionary<string, HashSet<string>>();
+            // Check the renderers.
             void Check(IEnumerable<Renderer> renderers, string where)
             {
                 foreach (var r in renderers)

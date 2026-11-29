@@ -59,15 +59,41 @@ static class UnifiedMatchChecks
             check(recent.Single().Gamematchplayers.Count==2,"admin match repository includes both human and bot participants");
             check(!await service.ReportPlayerAsync(b,new(){MatchId=match,ReportedPlayerId=a,Reason="outsider"}),
                 "a nonparticipant cannot report a player in a known match");
-            check(await service.ReportPlayerAsync(a,new(){MatchId=match,ReportedPlayerId=Guid.Parse(result.opponents[0].id),Reason="fixture"}),
-                "a participant report targets the merged completed match");
+            check(!await service.ReportPlayerAsync(a,new(){MatchId=match,ReportedPlayerId=Guid.Parse(result.opponents[0].id),Reason="fixture"}),
+                "a bot seat is ineligible for a player report even after completion");
         }
-        var request=new OnlineMatchRequest {HostPlayerId=a.ToString("N"),Session="unified-cancel",Roster=new(){matchId=Guid.NewGuid().ToString("N"),custom=true,mode=PlayMode.Singles,region="asia",members=[new(){id=a.ToString("N"),team=0},new(){id=b.ToString("N"),team=1}]}};
+        OnlineMatchRequest CustomMatch(string session) => new()
+        {
+            HostPlayerId = a.ToString("N"),
+            Session = session,
+            Roster = new()
+            {
+                matchId = Guid.NewGuid().ToString("N"), custom = true, mode = PlayMode.Singles, region = "asia",
+                members = [new() { id = a.ToString("N"), team = 0 }, new() { id = b.ToString("N"), team = 1 }]
+            }
+        };
+        var request = CustomMatch("unified-cancel");
         await Game(g=>g.PrepareOnline(a,request));await Game(g=>g.LeaveOnline(a,new(){MatchId=request.Roster.matchId}));
         var cancelled=await context.Gamematches.AsNoTracking().Include(m=>m.Gamematchplayers).SingleAsync(m=>m.Matchid==Guid.Parse(request.Roster.matchId));
         check(cancelled.Status==MatchStatus.Cancelled && cancelled.Endedat==null && cancelled.Sequence==null && cancelled.Gamematchplayers.All(p=>p.Finalizedat==null && p.Outcome==null),
             "cancelled preparation creates no final outcomes or history receipt");
         check((await Game(g=>g.Read(a))).player.history.Count==1,"cancelled preparation stays out of the player's history");
+
+        var completedRequest = CustomMatch("unified-report");
+        await Game(g => g.PrepareOnline(a, completedRequest));
+        await Game(g => g.PrepareOnline(b, completedRequest));
+        await Game(g => g.StartOnline(a, completedRequest));
+        await Game(g => g.LeaveOnline(b, new() { MatchId = completedRequest.Roster.matchId }));
+        var completedMatchId = Guid.Parse(completedRequest.Roster.matchId);
+        await using (var reportDb = new PickleVerseContext(options))
+        {
+            using var uow = new UnitOfWork(reportDb);
+            var service = new MatchService(uow);
+            check(await service.ReportPlayerAsync(a, new() { MatchId = completedMatchId, ReportedPlayerId = b, Reason = "fixture" })
+                && await reportDb.Reportplayerinmatches.AnyAsync(report =>
+                    report.Matchid == completedMatchId && report.Reporterid == a && report.Reportedplayerid == b),
+                "a participant report targets the completed match and its human opponent");
+        }
 
         async Task RejectSql(string command,string state,string label)
         {

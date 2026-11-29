@@ -32,20 +32,24 @@ namespace PickleVerse.EditorTools
         static string Output => LoginSceneInstaller.Output;
         static readonly List<string> checks = new List<string>();
         static readonly BindingFlags Private = BindingFlags.Instance|BindingFlags.NonPublic;
+        /// <summary>Check the ok.</summary>
         static void Check(bool ok,string name) { if(!ok) throw new Exception("FAILED: "+name); checks.Add(name); }
         static AccountPanelView View => Object.FindAnyObjectByType<AccountPanelView>();
         static AccountScreen Controller => Object.FindAnyObjectByType<AccountScreen>();
         static bool Busy => (bool)typeof(AccountScreen).GetField("busy",Private).GetValue(Controller);
+        /// <summary>Wait for the ready.</summary>
         static async Task Wait(Func<bool> ready,int milliseconds=15000)
         {
             double until=EditorApplication.timeSinceStartup+milliseconds/1000d;
             while(!ready()) { if(EditorApplication.timeSinceStartup>until) throw new TimeoutException("UI wait timed out."); await Task.Delay(20); }
         }
+        /// <summary>Submit the login verification.</summary>
         static async Task Submit()
         {
             View.submit.onClick.Invoke();
             await Wait(()=>!Busy && !SceneLoading.IsBlocking,120000);
         }
+        /// <summary>Verify the assets.</summary>
         public static object VerifyAssets()
         {
             checks.Clear(); Directory.CreateDirectory(Output);
@@ -67,6 +71,7 @@ namespace PickleVerse.EditorTools
             File.WriteAllText(Path.Combine(Output,"asset-checks.json"),JsonConvert.SerializeObject(checks,Formatting.Indented));
             return new {passed=checks.Count,checks=checks.ToArray()};
         }
+        /// <summary>Render the page.</summary>
         public static object Render(string page="Login",int width=1920,int height=1080)
         {
             var original=SceneManager.GetActiveScene();
@@ -104,6 +109,7 @@ namespace PickleVerse.EditorTools
             }
         }
         [Serializable] sealed class Setup { public SceneSetup[] scenes; }
+        /// <summary>Prepare the play.</summary>
         public static object PreparePlay(string initialScenePath=LoginSceneInstaller.ScenePath)
         {
             if(EditorSceneManager.GetSceneManagerSetup().Any(s=>SceneManager.GetSceneByPath(s.path).isDirty)) throw new Exception("Save user scene changes first.");
@@ -111,6 +117,7 @@ namespace PickleVerse.EditorTools
             EditorSceneManager.OpenScene(initialScenePath,OpenSceneMode.Single);
             EditorApplication.isPlaying=true; return new {started=true};
         }
+        /// <summary>Restore the login verification state.</summary>
         public static object Restore()
         {
             if(Application.isPlaying) throw new Exception("Stop Play first.");
@@ -118,11 +125,13 @@ namespace PickleVerse.EditorTools
             if(saved.Length>0) { EditorSceneManager.RestoreSceneManagerSetup(JsonUtility.FromJson<Setup>(saved).scenes); SessionState.EraseString("PKV.Login.Setup"); }
             return new {restored=true};
         }
+        /// <summary>Begin the login verification.</summary>
         public static object Begin()
         {
             if(!Application.isPlaying) throw new Exception("Enter Play first.");
             Run(); return new {started=true,report=Path.Combine(Output,"play-checks.json")};
         }
+        /// <summary>Run the login verification and resolve its Unity component references.</summary>
         static async void Run()
         {
             checks.Clear();
@@ -199,6 +208,7 @@ namespace PickleVerse.EditorTools
                 Application.runInBackground=runInBackground; Application.targetFrameRate=fps; QualitySettings.vSyncCount=vsync;
             }
         }
+        /// <summary>Sign out of the active account through the current scene's session flow.</summary>
         internal static async Task SignOutFromSettings()
         {
             SettingsOverlay.Open(Object.FindAnyObjectByType<HomeLobbyPresentation>());
@@ -208,11 +218,13 @@ namespace PickleVerse.EditorTools
             settings.confirmButton.onClick.Invoke();
             await Wait(()=>SceneManager.GetActiveScene().name==AccountScreen.LoginScene && View && !Busy);
         }
+        /// <summary>Sample the login verification and release its resources.</summary>
         static async Task<object> Sample()
         {
             const int count=240; var elapsed=new double[count]; var main=new long[count]; var allocations=new long[count];
             var cpu=ProfilerRecorder.StartNew(ProfilerCategory.Internal,"Main Thread"); var gc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame");
             int index=0,lastFrame=-1; var completion=new TaskCompletionSource<bool>();
+            // Advance the login verification state.
             void Tick()
             {
                 if(Time.frameCount==lastFrame) return; lastFrame=Time.frameCount;
@@ -236,13 +248,18 @@ namespace PickleVerse.EditorTools
             public volatile int LoginDelayMilliseconds, StateDelayMilliseconds;
             public bool Verified { get => verified; set => verified=value; }
             public string Url { get; }
+            /// <summary>Create the fixture with its initial state.</summary>
             public Fixture() { listener.Start(); Url="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port; _=Task.Run(Listen); }
+            /// <summary>Count the path.</summary>
             public int Count(string path)=>counts.TryGetValue(path,out int value)?value:0;
+            /// <summary>Listen the fixture.</summary>
             async Task Listen()
             {
                 while(running) { try { var client=await listener.AcceptTcpClientAsync(); _=Task.Run(()=>Serve(client)); } catch { if(running) throw; } }
             }
+            /// <summary>Return the profile for fixture.</summary>
             object Profile()=>new{userId=id,playerName=name,level=3,elo=250,isMale=male};
+            /// <summary>Serialize the result to JSON for fixture.</summary>
             async Task Serve(TcpClient client)
             {
                 using(client)
@@ -288,6 +305,7 @@ namespace PickleVerse.EditorTools
                     await stream.WriteAsync(response,0,response.Length); await stream.WriteAsync(bytes,0,bytes.Length);
                 }
             }
+            /// <summary>Release the resources owned by the fixture.</summary>
             public void Dispose() { running=false; listener.Stop(); }
         }
     }

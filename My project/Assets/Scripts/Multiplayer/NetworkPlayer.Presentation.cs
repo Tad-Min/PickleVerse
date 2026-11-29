@@ -11,6 +11,7 @@ namespace PickleVerse.Multiplayer
         Vector3 visualCorrection;
         public Vector3 PresentedPosition => Actor ? Actor.transform.position : transform.position;
 
+        /// <summary>Render the client pose.</summary>
         void RenderClientPose()
         {
             if (!Actor || IsServer) return;
@@ -49,12 +50,14 @@ namespace PickleVerse.Multiplayer
             PresentPoseEvents(Runner.RemoteRenderTime);
         }
 
+        /// <summary>Present the pose events.</summary>
         void PresentPoseEvents(double renderTime)
         {
             while (poseEvents.Count > 0 && poseEvents.Peek().time <= renderTime)
                 poseEvents.Dequeue().present(renderTime);
         }
 
+        /// <summary>Schedule the swing.</summary>
         void ScheduleSwing(int kind, bool attack, bool crossCourt, Vector3 predictedBall, float delay, double started, string requestId, int epoch)
         {
             if (epoch != Frame.motionEpoch || IsLocalHuman && predictedShots.Contains(requestId)) return;
@@ -67,6 +70,7 @@ namespace PickleVerse.Multiplayer
             }));
         }
 
+        /// <summary>Schedule the contact.</summary>
         void ScheduleContact(bool volley, Vector3 position, bool successful, Vector3 velocity, double time, byte grade, string requestId, int epoch)
         {
             if (epoch != Frame.motionEpoch) return;

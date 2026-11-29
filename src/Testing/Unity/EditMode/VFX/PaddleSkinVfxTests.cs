@@ -15,6 +15,7 @@ namespace PickleVerse.Tests.VFX
         PaddleSkinVfxProfile profile;
         PaddleSkinVfxLibrary library;
 
+        /// <summary>Prepare the scene objects and state for the paddle skin VFX test fixture.</summary>
         [SetUp]
         public void SetUp()
         {
@@ -30,6 +31,7 @@ namespace PickleVerse.Tests.VFX
             library.profiles = new[] { profile };
         }
 
+        /// <summary>Release the scene objects and state created by the paddle skin VFX test fixture.</summary>
         [TearDown]
         public void TearDown()
         {
@@ -40,6 +42,7 @@ namespace PickleVerse.Tests.VFX
             Object.DestroyImmediate(library);
         }
 
+        /// <summary>Verify behavior for library finds only the skins with an effect in the paddle skin VFX.</summary>
         [Test]
         public void LibraryFindsOnlyTheSkinsWithAnEffect()
         {
@@ -49,6 +52,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(library.Find(""), Is.Null);
         }
 
+        /// <summary>Verify that a hitter without a paddle skin counts as the standard paddle.</summary>
         [Test]
         public void AHitterWithoutAPaddleSkinCountsAsTheStandardPaddle()
         {
@@ -58,6 +62,7 @@ namespace PickleVerse.Tests.VFX
             finally { Object.DestroyImmediate(actor.gameObject); }
         }
 
+        /// <summary>Verify that skin trail is used after its hit and the standard trail comes back.</summary>
         [Test]
         public void SkinTrailIsUsedAfterItsHitAndTheStandardTrailComesBack()
         {
@@ -81,6 +86,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(BallSkinVfx.Attach(ball, trail), Is.SameAs(fx), "registering again reuses the same effect");
         }
 
+        /// <summary>Create the ball effect prefab for paddle skin VFX test fixture.</summary>
         GameObject BallEffectPrefab()
         {
             var root = new GameObject("Effect");
@@ -91,6 +97,10 @@ namespace PickleVerse.Tests.VFX
             return root;
         }
 
+        /// <summary>
+        /// Verify behavior for ball sparkle goes out when the opponent hits with a standard paddle in the paddle
+        /// skin VFX.
+        /// </summary>
         [Test]
         public void BallSparkleGoesOutWhenTheOpponentHitsWithAStandardPaddle()
         {
@@ -119,6 +129,7 @@ namespace PickleVerse.Tests.VFX
             finally { Object.DestroyImmediate(prefab); }
         }
 
+        /// <summary>Verify that a pause keeps the effect but the next point starts standard.</summary>
         [Test]
         public void APauseKeepsTheEffectButTheNextPointStartsStandard()
         {
@@ -132,6 +143,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(fx.ActiveSkin, Is.Null);
         }
 
+        /// <summary>Verify that shipped library gives the dragon ruby paddle its dragon.</summary>
         [Test]
         public void ShippedLibraryGivesTheDragonRubyPaddleItsDragon()
         {
@@ -153,6 +165,7 @@ namespace PickleVerse.Tests.VFX
                 Assert.IsFalse(material.sharedMaterial.shader.name.StartsWith("Hidden/"), material.name);
         }
 
+        /// <summary>Verify that shipped library gives the blue phoenix paddle its phoenix.</summary>
         [Test]
         public void ShippedLibraryGivesTheBluePhoenixPaddleItsPhoenix()
         {
@@ -179,6 +192,7 @@ namespace PickleVerse.Tests.VFX
                 Assert.IsFalse(r.sharedMaterial.shader.name.StartsWith("Hidden/"), r.name + " uses a shader that did not compile or was not found");
         }
 
+        /// <summary>Verify that the phoenix mesh keeps its spine layout.</summary>
         [Test]
         public void ThePhoenixMeshKeepsItsSpineLayout()
         {
@@ -198,6 +212,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(mesh.colors.Length + mesh.colors32.Length, Is.GreaterThan(0), "glow colour per vertex");
         }
 
+        /// <summary>Verify that shipped library gives the gemstone paddle its effect.</summary>
         [Test]
         public void ShippedLibraryGivesTheGemstonePaddleItsEffect()
         {

@@ -11,6 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 public static class SettingsInteractionValidation
 {
+    /// <summary>Run the Editor checks for settings interaction.</summary>
     public static async Task<object> Run()
     {
         var ui=UnityEngine.Object.FindAnyObjectByType<SettingsScreen>();

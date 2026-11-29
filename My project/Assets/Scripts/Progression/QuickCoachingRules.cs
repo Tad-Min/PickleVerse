@@ -6,6 +6,7 @@ namespace PickleVerse.Progression
     // Brief feedback uses observable events only; assisted aim/timing never implies human error.
     public static class QuickCoachingRules
     {
+        /// <summary>Return the rally tip for quick coaching rules.</summary>
         public static string RallyTip(bool playerFault, string fault)
         {
             if (!playerFault) return "Bạn thắng lượt bóng. Hãy giữ vị trí sẵn sàng cho lượt tiếp theo.";
@@ -29,6 +30,7 @@ namespace PickleVerse.Progression
                 default: return "Bạn vừa mất lượt bóng. Hãy chuẩn bị vị trí đón bóng cho lượt tiếp theo.";
             }
         }
+        /// <summary>Return the tip for quick coaching rules.</summary>
         public static string Tip(IReadOnlyList<ShotTelemetry> shots, int start = 0)
         {
             if (shots == null || start < 0 || start >= shots.Count) return "";

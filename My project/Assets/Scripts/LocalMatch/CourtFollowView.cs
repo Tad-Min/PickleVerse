@@ -16,10 +16,13 @@ namespace PickleVerse.LocalMatch
         public const float DesktopFeetLine = .25f, TouchFeetLine = .32f;
         const float CourtHalfLength = 6.71f, OpponentHeadHeight = 1.8f, FarHeadroom = .92f, MaxExtraFov = 8f;
         public static float FeetLine => Application.isMobilePlatform ? TouchFeetLine : DesktopFeetLine;
+        /// <summary>Position the player.</summary>
         public static Vector3 Position(Vector3 player, int end, bool doubles = false)
             => new Vector3(doubles ? 0 : player.x, doubles ? 6.5f : Height, player.z + end * Distance);
+        /// <summary>Compute the look for the supplied player.</summary>
         public static Vector3 LookAt(Vector3 player, int end, bool doubles = false)
             => new Vector3(doubles ? 0 : player.x, .6f, end * .5f);
+        /// <summary>Return the fov for court follow view.</summary>
         public static float Fov(bool doubles) => doubles ? 64f : FieldOfView;
 
         /// <summary>Rotation and vertical field of view that frame <paramref name="player"/> from <paramref name="camera"/>.</summary>
@@ -56,6 +59,7 @@ namespace PickleVerse.LocalMatch
             return below > allowed ? rotation * Quaternion.Euler((below - allowed) * Mathf.Rad2Deg, 0, 0) : rotation;
         }
 
+        /// <summary>Apply the view.</summary>
         public static void Apply(Camera view, Vector3 player, int end, bool doubles, float dt, bool snap = false)
         {
             float weight = snap ? 1 : 1 - Mathf.Exp(-Mathf.Max(0, dt) * Sharpness);

@@ -10,6 +10,7 @@ namespace PickleVerse.Multiplayer
     {
         // Matchmaker's hosting region is not necessarily a Relay region. Let Relay
         // select automatically if a measured region has disappeared from its catalog.
+        /// <summary>Start the region.</summary>
         public static async Task StartAsync(string region,Func<RelayNetworkOptions,Task> start,Func<bool> current)
         {
             if(!current())throw new OperationCanceledException();
@@ -18,6 +19,7 @@ namespace PickleVerse.Multiplayer
             {await start(new RelayNetworkOptions(null,true));}
             if(!current())throw new OperationCanceledException();
         }
+        /// <summary>Check the region unavailable condition for the exception.</summary>
         public static bool RegionUnavailable(Exception exception)
         {
             for(var e=exception;e!=null;e=e.InnerException)
@@ -25,6 +27,7 @@ namespace PickleVerse.Multiplayer
                     relay.Reason==RelayExceptionReason.InvalidArgument || relay.Reason==RelayExceptionReason.InvalidRequest))return true;
             return false;
         }
+        /// <summary>Return the describe for match relay connection.</summary>
         public static string Describe(Exception exception)
         {
             var e=exception.GetBaseException();

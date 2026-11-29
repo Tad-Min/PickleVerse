@@ -19,6 +19,7 @@ namespace PickleVerse.LocalMatch
         Vector3 contactPosition;
         public int PlayCount { get; private set; }
         public bool Visible => display && display.enabled;
+        /// <summary>Initialize the emitter used to show paddle impact effects.</summary>
         void Awake()
         {
             var material = Resources.Load<Material>("PaddleImpact");
@@ -55,6 +56,7 @@ namespace PickleVerse.LocalMatch
             display.reflectionProbeUsage = ReflectionProbeUsage.Off;
             display.enabled = false;
         }
+        /// <summary>Play the position.</summary>
         public void Play(Vector3 position, ShotIntent shot, Vector3 outgoing, HitGrade grade = HitGrade.Good)
         {
             if (!display)
@@ -76,15 +78,18 @@ namespace PickleVerse.LocalMatch
             display.enabled = true;
             Draw();
         }
+        /// <summary>Clear the paddle impact VFX state.</summary>
         public void Clear()
         {
             if (display)
                 display.enabled = false;
         }
+        /// <summary>Update the paddle impact VFX after the frame's regular updates.</summary>
         void LateUpdate()
         {
             Advance(Time.deltaTime);
         }
+        /// <summary>Advance the paddle impact VFX state.</summary>
         public void Advance(float dt)
         {
             if (!Visible)
@@ -97,6 +102,7 @@ namespace PickleVerse.LocalMatch
             }
             Draw();
         }
+        /// <summary>Draw the paddle impact VFX.</summary>
         void Draw()
         {
             if (!view)
@@ -142,6 +148,7 @@ namespace PickleVerse.LocalMatch
             mesh.colors32 = colors;
             mesh.RecalculateBounds();
         }
+        /// <summary>Clean up the paddle impact VFX when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (mesh)

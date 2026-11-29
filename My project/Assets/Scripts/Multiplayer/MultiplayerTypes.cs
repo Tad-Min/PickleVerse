@@ -10,18 +10,24 @@ namespace PickleVerse.Multiplayer
         public const double DelaySeconds = 6, SearchSeconds = 120;
         public bool Running { get; private set; }
         double began;
+        /// <summary>Start the now.</summary>
         public void Start(double now, double alreadyElapsed = 0)
         {
             began = now - Math.Max(0, alreadyElapsed);
             Running = true;
         }
+        /// <summary>Stop the search clock.</summary>
         public void Stop()
         {
             Running = false;
         }
+        /// <summary>Calculate the elapsed from the supplied state.</summary>
         public double Elapsed(double now) => Running ? Math.Max(0, now - began) : 0;
+        /// <summary>Check whether the now allows submit.</summary>
         public bool CanSubmit(double now) => Running && Elapsed(now) >= DelaySeconds;
+        /// <summary>Check the timed out condition for the now.</summary>
         public bool TimedOut(double now) => Running && Elapsed(now) >= DelaySeconds + SearchSeconds;
+        /// <summary>Display the now.</summary>
         public string Display(double now)
         {
             var seconds = (int)Elapsed(now);

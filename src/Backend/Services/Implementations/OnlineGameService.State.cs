@@ -5,6 +5,7 @@ namespace Services.Implementations;
 public sealed partial class OnlineGameService
 {
     // This is an API/engine object assembled from domain tables, never a persisted player document.
+    /// <summary>Hydrate the gameplay session with stored profile, training, mission, and match progress.</summary>
     async Task LoadProgress(Session s, Guid id)
     {
         var p=s.Player;var row=s.profile;
@@ -35,6 +36,7 @@ public sealed partial class OnlineGameService
         }
     }
 
+    /// <summary>Restore the player's mission progress for the current and retained periods.</summary>
     async Task LoadMissionPeriods(Session s, Guid player)
     {
         var definitions=s.catalog.definitions.Where(d=>d.scope!=ProgressScope.Achievement).ToDictionary(d=>d.id);
@@ -62,7 +64,9 @@ public sealed partial class OnlineGameService
             else {s.Player.weekly=current;s.Player.previousWeeks=all.Skip(1).ToList();}
         }
     }
+    /// <summary>Build the command key that identifies a bonus claim by period and scope.</summary>
     static string BonusCommand(ProgressScope scope,string period)=>$"period-bonus:{scope}:{period}";
+    /// <summary>Raise the selected progression counter to at least the supplied value.</summary>
     static void SetCounter(ProgressCounters c,ProgressMetric metric,long value)
     {
         switch(metric)
@@ -82,6 +86,7 @@ public sealed partial class OnlineGameService
         }
     }
 
+    /// <summary>Save the gameplay session's updated profile, training, achievements, and mission progress.</summary>
     async Task PersistProgress(Session s,Guid id)
     {
         var p=s.Player;var row=s.profile;var c=p.lifetime;

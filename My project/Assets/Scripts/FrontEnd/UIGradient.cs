@@ -7,6 +7,7 @@ namespace PickleVerse.FrontEnd
     public sealed class UIGradient : BaseMeshEffect
     {
         public Color colorLeft = Color.white, colorRight = Color.white;
+        /// <summary>Process modify mesh and update the color.</summary>
         public override void ModifyMesh(VertexHelper mesh)
         {
             if (!IsActive() || mesh.currentVertCount == 0)

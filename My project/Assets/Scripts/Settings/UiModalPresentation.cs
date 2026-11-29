@@ -10,6 +10,7 @@ namespace PickleVerse.Settings
         public bool opaque;
         CanvasGroup group; Canvas surface; GraphicRaycaster raycaster; Camera suspended, backdropCamera; bool cameraWasEnabled, visible; float elapsed;
         public bool Animating => visible && elapsed < .20f;
+        /// <summary>Bind the UI modal presentation and resolve its Unity component references.</summary>
         void Bind()
         {
             if (!group)
@@ -19,6 +20,7 @@ namespace PickleVerse.Settings
             if (!raycaster)
                 raycaster = GetComponent<GraphicRaycaster>();
         }
+        /// <summary>Show the UI modal presentation and update object visibility.</summary>
         public void Show()
         {
             if (visible)
@@ -55,6 +57,7 @@ namespace PickleVerse.Settings
                 backdropCamera.enabled = true;
             }
         }
+        /// <summary>Hide the UI modal presentation.</summary>
         public void Hide()
         {
             Bind();
@@ -74,6 +77,7 @@ namespace PickleVerse.Settings
                 suspended.enabled = cameraWasEnabled;
             suspended = null;
         }
+        /// <summary>Update the UI modal presentation once per rendered frame and update the elapsed.</summary>
         void Update()
         {
             if (!visible || elapsed >= .20f)
@@ -81,10 +85,12 @@ namespace PickleVerse.Settings
             elapsed += Time.unscaledDeltaTime;
             group.alpha = 1 - Mathf.Pow(1 - Mathf.Clamp01(elapsed / .20f), 3);
         }
+        /// <summary>Deactivate the UI modal presentation when Unity disables the component.</summary>
         void OnDisable()
         {
             Hide();
         }
+        /// <summary>Attach the root.</summary>
         public static UiModalPresentation Attach(RectTransform root, bool fullScreen)
         {
             // Add the component while inactive so it never acquires the scene camera during authoring.

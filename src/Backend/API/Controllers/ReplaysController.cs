@@ -1,5 +1,4 @@
 using System;
-using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -15,11 +14,13 @@ namespace API.Controllers
     {
         private readonly IMatchReplayService _replayService;
 
+        /// <summary>Use the shared replay service for the legacy replay endpoints.</summary>
         public ReplaysController(IMatchReplayService replayService)
         {
             _replayService = replayService;
         }
 
+        /// <summary>Return HTTP 410 for the retired whole-replay upload endpoint.</summary>
         [Authorize]
         [HttpPost("save")]
         [Obsolete("Use authenticated, chunked api/Game/replays endpoints.")]
@@ -28,12 +29,13 @@ namespace API.Controllers
             return StatusCode(410, new { message = "Hãy dùng api/Game/replays để lưu replay chung của trận theo từng chunk." });
         }
 
+        /// <summary>Download the authorized match replay manifest as a named JSON file.</summary>
         [HttpGet("{matchId}")]
         [Authorize]
         [API.OpenApi.FileResponse]
         public async Task<IActionResult> GetReplay(Guid matchId)
         {
-            var player = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var player = User.GetPlayerId();
             var replay = await _replayService.Read(player, matchId, User.IsInRole("Admin"));
             return File(Encoding.UTF8.GetBytes(GameJson.Write(replay)), "application/json", $"replay-{matchId:N}.json");
         }

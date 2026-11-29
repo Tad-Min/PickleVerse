@@ -23,6 +23,7 @@ public sealed class VenueFrameProbe:MonoBehaviour
 {
  public bool recording;
  public readonly List<float> frames=new List<float>();
+ /// <summary>Update the venue frame probe once per rendered frame.</summary>
  void Update(){if(recording)frames.Add(Time.unscaledDeltaTime*1000);}
 }
 public static class NewStadiumValidation
@@ -31,23 +32,33 @@ public static class NewStadiumValidation
  static readonly BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
  static readonly List<object> checks=new List<object>(),performance=new List<object>();
  static Task running;
+ /// <summary>Check the new stadium.</summary>
  static void Check(string name,bool passed){checks.Add(new{name,passed});Save("checks",checks);if(!passed)throw new Exception(name);}
+ /// <summary>Save the new stadium validation state and write the result to disk.</summary>
  static void Save(string name,object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/"+name+".json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+ /// <summary>Write the named member on the supplied object through reflection.</summary>
  static void Set(object o,string property,object value)=>o.GetType().GetProperty(property).GetSetMethod(true).Invoke(o,new[]{value});
+ /// <summary>Select the many for new stadium validation.</summary>
  static void Loaded(Scene s,LoadSceneMode mode)
  {
   foreach(var b in s.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MonoBehaviour>(true)))
    if(b&&(b is CourtBootstrap||b.GetType().Name=="PlayMultiplayerPresenter"))b.enabled=false;
  }
+ /// <summary>Load the scene.</summary>
  static async Task Load(string scene){SceneManager.LoadScene(scene);await Task.Delay(600);Canvas.ForceUpdateCanvases();}
+ /// <summary>Wait for the ready.</summary>
  static async Task Wait(Func<bool> ready)
  {var until=DateTime.UtcNow.AddSeconds(20);while(!ready()){if(DateTime.UtcNow>until)throw new Exception("Scene readiness timeout: "+SceneManager.GetActiveScene().name);await Task.Delay(100);}}
+ /// <summary>Check the hit condition for the new stadium validation.</summary>
  static bool Hit(UnityEngine.UI.Button b)
  {
   var rt=(RectTransform)b.transform;var canvas=b.GetComponentInParent<Canvas>();var p=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera,rt.TransformPoint(rt.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);return hits.FirstOrDefault().gameObject?.GetComponentInParent<UnityEngine.UI.Button>()==b;
  }
+ /// <summary>Click the new stadium validation.</summary>
  static async Task Click(UnityEngine.UI.Button b){var until=DateTime.UtcNow.AddSeconds(6);while(!Hit(b)&&DateTime.UtcNow<until){Canvas.ForceUpdateCanvases();await Task.Delay(80);}Check(b.name+" receives click",Hit(b));ExecuteEvents.Execute(b.gameObject,new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left},ExecuteEvents.pointerClickHandler);}
+ /// <summary>Wait for the presentation to settle before writing its screenshot.</summary>
  static async Task Picture(string name){await Task.Delay(250);ScreenCapture.CaptureScreenshot(Path.GetFullPath(Folder+"/"+name+".png"));await Task.Delay(250);}
+ /// <summary>Resolve its Unity component references for new stadium validation.</summary>
  static void Geometry(StadiumEnvironment e,string tag)
  {
   var f=e.competitionSurface;var m=f.sharedMesh;var vertices=m.vertices.Select(f.transform.TransformPoint).ToArray();var materials=f.GetComponent<Renderer>().sharedMaterials;
@@ -62,18 +73,21 @@ public static class NewStadiumValidation
   Check(tag+" bounded fixture cost",e.poleIllumination.Length==4&&e.GetComponentsInChildren<Light>().Length==4&&e.poleIllumination.Count(l=>l.shadows!=LightShadows.None)<=2);
   Check(tag+" no duplicate visual stadium",UnityEngine.Object.FindObjectsByType<StadiumEnvironment>().Length==1);
  }
+ /// <summary>Select the for match for new stadium validation.</summary>
  static void Lighting(MatchEnvironmentLighting l,bool night,string tag)
  {
   l.SelectForMatch(night);Check(tag+" white spotlights",l.stadium.poleIllumination.All(x=>x.isActiveAndEnabled&&x.type==LightType.Spot&&x.color==Color.white&&!x.useColorTemperature&&x.intensity>0));
   Check(tag+" matching sky and sun",l.IsNight==night&&l.sun.enabled==!night&&RenderSettings.skybox==(night?l.nightSky:l.daySky));
   Check(tag+" beams cover kitchen and baselines",new[]{new Vector3(0,0,-6.7f),Vector3.zero,new Vector3(0,0,6.7f)}.All(p=>l.stadium.poleIllumination.Any(x=>Vector3.Distance(x.transform.position,p)<x.range&&Vector3.Angle(x.transform.forward,p-x.transform.position)<x.spotAngle*.5f)));
  }
+ /// <summary>Update the recording for new stadium validation.</summary>
  static async Task Frames(VenueFrameProbe probe,string scene,string variant,int ms=4000)
  {
   await Task.Delay(1500);probe.frames.Clear();probe.recording=true;await Task.Delay(ms);probe.recording=false;
   var values=probe.frames.OrderBy(v=>v).ToArray();if(values.Length<30)throw new Exception("No frames for "+scene);
   var row=new{scene,variant,frames=values.Length,meanFps=1000/values.Average(),medianMs=values[values.Length/2],p95Ms=values[(int)((values.Length-1)*.95)],maxMs=values.Last(),over16ms=values.Count(v=>v>1000f/60),width=Screen.width,height=Screen.height,scale=(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)?.renderScale};performance.Add(row);Save("performance",performance);
  }
+ /// <summary>Resolve its Unity component references for new stadium validation.</summary>
  static void Cinematic(BotMatch m,string tag)
  {
   var intro=m.opening;intro.enabled=false;var cam=intro.followCamera.GetComponent<Camera>();
@@ -85,12 +99,14 @@ public static class NewStadiumValidation
   }
   intro.Skip();intro.enabled=true;Check(tag+" gameplay camera restored",intro.followCamera.enabled&&!intro.IsPlaying);
  }
+ /// <summary>Start the new stadium validation.</summary>
  public static object Start()
  {
   if(!Application.isPlaying)throw new Exception("Play Menu first");if(running!=null&&!running.IsCompleted)throw new Exception("Already running");
   var view=EditorWindow.GetWindow(typeof(Editor).Assembly.GetType("UnityEditor.GameView"));view.Show();view.Focus();
   checks.Clear();performance.Clear();running=Run();return new{started=true,report=Path.GetFullPath(Folder+"/result.json")};
  }
+ /// <summary>Run the Editor checks for new stadium.</summary>
  static async Task Run()
  {
   Save("result",new{status="running"});var prefs=new Dictionary<string,int?>();foreach(var key in new[]{"PKV.Bot.Difficulty","PKV.Bot.Night","PKV.Bot.Venue"})prefs[key]=PlayerPrefs.HasKey(key)?PlayerPrefs.GetInt(key):(int?)null;

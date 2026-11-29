@@ -19,6 +19,7 @@ public sealed class StadiumFrameProbe:MonoBehaviour
     public TrainingDirector training;
     public MatchActor[] doubles;
     int trial=-1;bool issued;
+    /// <summary>Update the stadium frame probe once per rendered frame and update the trial.</summary>
     void Update()
     {
         if(recording){frames.Add(Time.unscaledDeltaTime*1000);if(recordGpu){FrameTimingManager.CaptureFrameTimings();if(FrameTimingManager.GetLatestTimings(1,timings)>0){gpu.Add(timings[0].gpuFrameTime);cpu.Add(timings[0].cpuMainThreadFrameTime);}}}
@@ -40,19 +41,24 @@ public sealed class StadiumFrameProbe:MonoBehaviour
 public static class StadiumPerformanceBenchmark
 {
     public static GameObject PlayerFemale,PlayerMale;
+    /// <summary>Calculate the summary from the supplied state.</summary>
     static object Summary(List<float> values)
     {
         var s=values.OrderBy(x=>x).ToArray();if(s.Length==0)throw new Exception("No rendered frames");
         return new{frames=s.Length,meanFps=1000/values.Average(),medianMs=s[s.Length/2],p95Ms=s[(int)((s.Length-1)*.95)],maxMs=s.Last(),below60=values.Count(v=>v>1000f/60)};
     }
+    /// <summary>Capture the stadium performance.</summary>
     static async Task<object> Capture(StadiumFrameProbe p,int milliseconds=6000)
     {p.frames.Clear();p.gpu.Clear();p.cpu.Clear();p.recording=true;await Task.Delay(milliseconds);p.recording=false;return new{frame=Summary(p.frames),gpu=Timing(p.gpu),cpu=Timing(p.cpu)};}
+    /// <summary>Calculate the timing from the supplied state.</summary>
     static object Timing(List<double> values){var s=values.OrderBy(x=>x).ToArray();return s.Length==0?null:new {mean=s.Average(),p95=s[(int)((s.Length-1)*.95)],max=s.Last()};}
+    /// <summary>Adjust the court bootstrap when the multiplayer verification scene loads.</summary>
     static void Loaded(Scene s,LoadSceneMode mode)
     {
         if(s.name!="MultiplayerCourt")return;
         var bootstrap=UnityEngine.Object.FindAnyObjectByType<PickleVerse.Multiplayer.CourtBootstrap>();if(bootstrap)bootstrap.enabled=false;
     }
+    /// <summary>Set up the stadium performance.</summary>
     static async Task Setup(string scene,StadiumFrameProbe probe)
     {
         probe.training=null;probe.doubles=null;
@@ -76,6 +82,7 @@ public static class StadiumPerformanceBenchmark
             }
         }
     }
+    /// <summary>Run the stadium performance and save the result.</summary>
     public static async Task<object> Run(string stage="before")
     {
         if(!Application.isPlaying)throw new Exception("Enter Play first");

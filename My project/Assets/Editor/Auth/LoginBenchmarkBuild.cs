@@ -10,6 +10,7 @@ namespace PickleVerse.EditorTools
     public static class LoginBenchmarkBuild
     {
         static string Output => SessionState.GetString("PKV.Login.BenchmarkOutput", LoginSceneInstaller.Output);
+        /// <summary>Schedule the output directory.</summary>
         public static object Schedule(string outputDirectory=null)
         {
             if(Application.isPlaying) throw new InvalidOperationException("Stop Play first.");
@@ -17,6 +18,7 @@ namespace PickleVerse.EditorTools
             EditorApplication.delayCall+=Build;
             return new{scheduled=true};
         }
+        /// <summary>Build the login benchmark build and write the result to disk.</summary>
         static void Build()
         {
             string output=Path.Combine(Output,"player"); Directory.CreateDirectory(output);

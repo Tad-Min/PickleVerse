@@ -10,6 +10,7 @@ namespace PickleVerse.Multiplayer
         string transfer;
         string[] parts;
         int received;
+        /// <summary>Encode the match result transfer.</summary>
         public static string[] Encode(string text)
         {
             byte[] bytes = Encoding.UTF8.GetBytes(text);
@@ -19,6 +20,7 @@ namespace PickleVerse.Multiplayer
             for (int i = 0; i < output.Length; i++) output[i] = encoded.Substring(i * PartSize, Math.Min(PartSize, encoded.Length - i * PartSize));
             return output;
         }
+        /// <summary>Add the count.</summary>
         public bool Add(string id, int index, int count, string value, out string result)
         {
             result = null;

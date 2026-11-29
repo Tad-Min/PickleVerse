@@ -35,6 +35,7 @@ namespace PickleVerse.Settings
             return true;
         }
 
+        /// <summary>Load the target scene asynchronously for scene loading.</summary>
         async Task Prepared(string scene, Func<CancellationToken, Action<float, string>, Task> prepare,
             Action<Exception> failed, string fallbackScene, Func<bool> remainsReady, CancellationTokenSource lifetime)
         {
@@ -134,12 +135,14 @@ namespace PickleVerse.Settings
             }
         }
 
+        /// <summary>Warm up the prepared.</summary>
         async Task WarmPrepared(string scene, Func<bool> remainsReady, double deadline, CancellationToken token)
         {
             var gate = new SceneWarmup();
             double visualDeadline = Time.realtimeSinceStartupAsDouble + VisualWarmupSeconds;
             int observedFrame = -1;
             double lastRender = 0;
+            // Record that the scene camera rendered a frame for the loading transition.
             void Rendered(Camera camera)
             {
                 if (!camera || camera.cameraType != CameraType.Game || camera.gameObject.scene.name != scene || observedFrame == Time.frameCount) return;
@@ -148,6 +151,7 @@ namespace PickleVerse.Settings
                 gate.Observe(lastRender > 0 ? (float)(now - lastRender) : Time.unscaledDeltaTime);
                 lastRender = now;
             }
+            // Forward the rendered camera from the render-pipeline callback to the loading overlay.
             void PipelineRendered(ScriptableRenderContext context, Camera camera) => Rendered(camera);
             RenderPipelineManager.endCameraRendering += PipelineRendered;
             Camera.onPostRender += Rendered;
@@ -171,6 +175,7 @@ namespace PickleVerse.Settings
             }
         }
 
+        /// <summary>Temporarily disable active EventSystems in the prepared scene while loading still owns input.</summary>
         void SuspendPreparedInput()
         {
             foreach (var system in FindObjectsByType<EventSystem>(FindObjectsInactive.Exclude))
@@ -180,6 +185,7 @@ namespace PickleVerse.Settings
                 system.enabled = false;
             }
         }
+        /// <summary>Restore the prepared input.</summary>
         void RestorePreparedInput()
         {
             foreach (var system in suspendedInput) if (system) system.enabled = true;

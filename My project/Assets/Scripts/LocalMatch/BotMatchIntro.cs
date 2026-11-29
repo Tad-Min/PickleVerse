@@ -32,6 +32,7 @@ namespace PickleVerse.LocalMatch
             public Vector3 start, end;
             public float groundOffset;
             public Transform[] bones; public Vector3[] positions, scales; public Quaternion[] rotations;
+            /// <summary>Create the pose cache from the supplied actor, clip, ground offset.</summary>
             public PoseCache(MatchActor actor, AnimationClip clip, float groundOffset, Transform entrance)
             {
                 this.actor = actor;
@@ -52,6 +53,7 @@ namespace PickleVerse.LocalMatch
                     scales[i] = bones[i].localScale;
                 }
             }
+            /// <summary>Traverse the pose cache.</summary>
             public void Walk(float time, float duration)
             {
                 float phase = Mathf.Clamp01(time / duration);
@@ -67,6 +69,7 @@ namespace PickleVerse.LocalMatch
                 }
                 actor.visual.localPosition = positions[0] - Vector3.up * groundOffset * weight;
             }
+            /// <summary>Process idle at and reset the at.</summary>
             public void IdleAt(Vector3 position)
             {
                 if (!actor || !actor.visual)
@@ -76,6 +79,7 @@ namespace PickleVerse.LocalMatch
                 actor.RefreshPose();
             }
         }
+        /// <summary>Play the bot match intro and cancel its pending work.</summary>
         public bool Play()
         {
             if (!match || !followCamera || !femaleWalk || !maleWalk || !overlay)
@@ -120,11 +124,13 @@ namespace PickleVerse.LocalMatch
             Evaluate(0);
             return true;
         }
+        /// <summary>Update the bot match intro once per rendered frame.</summary>
         void Update()
         {
             if (IsPlaying && !PickleVerse.Settings.SceneLoading.IsBlocking && (!match || !match.Paused))
                 Advance(Mathf.Min(Time.unscaledDeltaTime, .1f));
         }
+        /// <summary>Advance the bot match intro state.</summary>
         public void Advance(float delta)
         {
             if (!IsPlaying)
@@ -137,6 +143,7 @@ namespace PickleVerse.LocalMatch
             }
             Evaluate(Elapsed);
         }
+        /// <summary>Seek the bot match intro.</summary>
         public void Seek(float seconds)
         {
             if (!IsPlaying && !Play())
@@ -144,6 +151,7 @@ namespace PickleVerse.LocalMatch
             Elapsed = Mathf.Clamp(seconds, 0, Duration - .0001f);
             Evaluate(Elapsed);
         }
+        /// <summary>Evaluate the bot match intro.</summary>
         void Evaluate(float time)
         {
             // Depth of field frames the two entrance close-ups; the wide court shots stay sharp.
@@ -210,6 +218,7 @@ namespace PickleVerse.LocalMatch
             float x = time < .22f ? Mathf.Lerp(-distance, 0, Mathf.SmoothStep(0, 1, time / .22f)) : time > announcementSeconds - .28f ? Mathf.Lerp(0, distance, Mathf.SmoothStep(0, 1, (time - announcementSeconds + .28f) / .28f)) : 0;
             announcement.anchoredPosition = new Vector2(x, 0);
         }
+        /// <summary>Process entrance camera and resolve its Unity component references.</summary>
         void EntranceCamera(MatchActor actor, float phase)
         {
             Vector3 offset = EntranceOffset(phase);
@@ -219,22 +228,26 @@ namespace PickleVerse.LocalMatch
             view.transform.LookAt(actor.transform.position + Vector3.up * .92f);
             view.fieldOfView = Mathf.Lerp(48, 43, phase);
         }
+        /// <summary>Return the entrance offset for bot match intro.</summary>
         static Vector3 EntranceOffset(float phase)
         {
             float t = Mathf.SmoothStep(0, 1, phase), angle = Mathf.Lerp(138, 40, t) * Mathf.Deg2Rad;
             return new Vector3(Mathf.Sin(angle) * 3.6f, Mathf.Lerp(3.1f, 1.85f, t), Mathf.Cos(angle) * 3.6f);
         }
+        /// <summary>Skip the bot match intro.</summary>
         public void Skip()
         {
             if (IsPlaying)
                 Finish();
         }
+        /// <summary>Finish the bot match intro and cancel its pending work.</summary>
         void Finish()
         {
             Cancel();
             match.EndCinematic();
             followCamera.SnapToPlayer();
         }
+        /// <summary>Cancel the bot match intro and update object visibility.</summary>
         public void Cancel()
         {
             if (!IsPlaying)
@@ -257,6 +270,7 @@ namespace PickleVerse.LocalMatch
                 followCamera.SnapToPlayer();
             }
         }
+        /// <summary>Deactivate the bot match intro when Unity disables the component and cancel its pending work.</summary>
         void OnDisable()
         {
             if (IsPlaying)

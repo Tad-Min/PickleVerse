@@ -18,6 +18,7 @@ public static class NaturalParkInstaller
     static readonly string[] Keys={"Professional","LowPoly"};
     static Material[] materials;
     static GameObject source;
+    /// <summary>Return the surface for natural park installer.</summary>
     static Material Surface(string name,string texture,bool grass=false)
     {
         string path=Folder+"/"+name+".mat";
@@ -30,7 +31,9 @@ public static class NaturalParkInstaller
         m.SetFloat("_Translucency",name=="Bark"?0:.38f);m.SetFloat("_Cull",name=="Bark"?2:0);
         EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);return m;
     }
+    /// <summary>Position the j token.</summary>
     static Vector3 Position(JToken t)=>new Vector3((float)t[0],(float)t[1],(float)t[2]);
+    /// <summary>Instantiate the configured prefab for natural park installer.</summary>
     static void Plant(Transform parent,string type,JToken row,int index)
     {
         var root=new GameObject(type+" "+index);root.transform.SetParent(parent,false);
@@ -58,6 +61,7 @@ public static class NaturalParkInstaller
         var group=root.AddComponent<LODGroup>();group.SetLODs(lods);group.RecalculateBounds();
         group.size*=1.08f;group.fadeMode=LODFadeMode.None;group.animateCrossFading=false;
     }
+    /// <summary>Install the natural park installer and refresh the displayed state.</summary>
     public static object Install()
     {
         if(EditorApplication.isPlaying||EditorApplication.isCompiling)throw new Exception("Edit mode required");
@@ -96,6 +100,7 @@ public static class NaturalParkInstaller
         }
         return Validate();
     }
+    /// <summary>Validate the natural park installer and write the result to disk.</summary>
     public static object Validate()
     {
         var checks=new List<object>();
@@ -114,6 +119,7 @@ public static class NaturalParkInstaller
         var result=new{checks,shaderMessages=ShaderUtil.GetShaderMessages(shader).Select(m=>new{m.message,m.severity,m.platform})};
         File.WriteAllText(Work+"/plant-validation.json",JsonConvert.SerializeObject(result,Formatting.Indented));return result;
     }
+    /// <summary>Remove the temporary Unity objects immediately for natural park installer.</summary>
     public static void Shot(Camera c,string name,int width=1280,int height=720)
     {
         var descriptor=new RenderTextureDescriptor(width,height,RenderTextureFormat.ARGB32,24){msaaSamples=4,sRGB=QualitySettings.activeColorSpace==ColorSpace.Linear};
@@ -122,6 +128,7 @@ public static class NaturalParkInstaller
         try{c.targetTexture=target;c.Render();RenderTexture.active=target;texture.ReadPixels(new Rect(0,0,width,height),0,0);texture.Apply();File.WriteAllBytes(Work+"/"+name+".png",texture.EncodeToPNG());}
         finally{c.targetTexture=old;RenderTexture.active=active;RenderTexture.ReleaseTemporary(target);UnityEngine.Object.DestroyImmediate(texture);}
     }
+    /// <summary>Return the pictures for natural park installer.</summary>
     public static object Pictures()
     {
         if(EditorApplication.isPlaying)throw new Exception("Edit mode required");

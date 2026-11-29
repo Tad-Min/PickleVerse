@@ -11,6 +11,7 @@ namespace PickleVerse.Tests
         static ShopCatalog Catalog => AssetDatabase.LoadAssetAtPath<ShopCatalog>("Assets/Resources/Shop/Shop Catalog.asset");
         static PaddleOffer Offer => Catalog.Find("paddle.dragonruby");
 
+        /// <summary>Verify behavior for sold for eight hundred elite token only in the dragon ruby offer.</summary>
         [Test]
         public void SoldForEightHundredEliteTokenOnly()
         {
@@ -20,6 +21,7 @@ namespace PickleVerse.Tests
             Assert.That(newest.Take(2), Is.EqualTo(new[] { "paddle.bluephoenix", "paddle.dragonruby" }), "newest first: Blue Phoenix, then Dragon Ruby");
         }
 
+        /// <summary>Verify has every model the game needs for the dragon ruby offer.</summary>
         [Test]
         public void HasEveryModelTheGameNeeds()
         {
@@ -38,6 +40,7 @@ namespace PickleVerse.Tests
             }
         }
 
+        /// <summary>Verify behavior for fills the same volume as the other shop paddles in the dragon ruby offer.</summary>
         [Test]
         public void FillsTheSameVolumeAsTheOtherShopPaddles()
         {
@@ -59,6 +62,7 @@ namespace PickleVerse.Tests
             Assert.That(bounds.center.y, Is.EqualTo(0).Within(.05f));
         }
 
+        /// <summary>Verify behavior for shop details describe the effect in the dragon ruby offer.</summary>
         [Test]
         public void ShopDetailsDescribeTheEffect()
         {

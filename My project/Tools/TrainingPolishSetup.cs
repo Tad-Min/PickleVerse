@@ -7,6 +7,7 @@ using UnityEngine;
 
 public static class TrainingPolishSetup
 {
+    /// <summary>Set up training polish in the Unity project.</summary>
     public static object Run()
     {
         if(EditorApplication.isPlaying)throw new Exception("Stop Play mode before authoring.");
@@ -22,6 +23,7 @@ public static class TrainingPolishSetup
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
         return new {panel=a.panel.name,a.externallyDriven,raycasts=a.opacity.blocksRaycasts,font=a.headline.font.name,scene=scene.path};
     }
+    /// <summary>Return the font for training polish setup.</summary>
     public static object Font()
     {
         var font=AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/FrontEndContent/Mode Vietnamese Font.asset");

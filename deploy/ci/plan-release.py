@@ -11,6 +11,21 @@ COMPONENTS = ("api", "ai", "web", "server")
 UNITY = "My project/"
 PROTOCOL = UNITY + "Assets/Scripts/Multiplayer/Services/MultiplayerSceneConfiguration.cs"
 COMMIT = r"[0-9a-f]{40}"
+BUILD_PATHS = {
+    "api": ("src/Backend/", "deploy/api/", "contracts/"),
+    "ai": ("src/AiService/", "contracts/"),
+    "web": ("src/Frontend/", "deploy/web/"),
+    "server": (UNITY + "Assets/", UNITY + "Packages/", UNITY + "ProjectSettings/", "deploy/game-server/"),
+}
+CHECK_PATHS = {
+    "api": ("src/Testing/Backend/", UNITY + "Assets/Scripts/"),
+    "ai": ("src/Testing/AiService/",),
+    "web": ("src/Testing/Frontend/",),
+}
+API_BUILD_FILES = {
+    "global.json", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "NuGet.Config",
+}
+API_CHECK_FILES = {"src/Database.sql", UNITY + "Assets/Resources/BackendApiSettings.asset"}
 
 
 def git(*args):
@@ -29,32 +44,13 @@ def classify(paths, protocol_changed, full=False):
             continue
         if path.startswith(("deploy/ci/", ".github/workflows/")) or path in {".dockerignore", ".gitattributes"}:
             full = True
-        if path.startswith("src/Backend/") or path.startswith("deploy/api/"):
-            build.add("api")
-        if path.startswith("src/AiService/"):
-            build.add("ai")
-        if path.startswith("src/Testing/AiService/"):
-            checks.add("ai")
-        if path.startswith("src/Testing/Frontend/"):
-            checks.add("web")
-        if path.startswith(("src/Frontend/", "deploy/web/")):
-            build.add("web")
-        if path.startswith((UNITY + "Assets/", UNITY + "Packages/", UNITY + "ProjectSettings/",
-                            "deploy/game-server/")):
-            build.add("server")
-        if path.startswith("contracts/"):
-            build.update(("api", "ai"))
-        if path.startswith(("src/Testing/Backend/", UNITY + "Assets/Scripts/")) or path == (
-            UNITY + "Assets/Resources/BackendApiSettings.asset"
-        ):
+        build.update(component for component, prefixes in BUILD_PATHS.items() if path.startswith(prefixes))
+        checks.update(component for component, prefixes in CHECK_PATHS.items() if path.startswith(prefixes))
+        if path in API_CHECK_FILES:
             checks.add("api")
-        if path == "src/Database.sql":
-            checks.add("api")
+        if path in {"src/Database.sql", "docker-compose.linux.yml"}:
             deploy = True
-        if path == "docker-compose.linux.yml":
-            deploy = True
-        if path in {"global.json", "Directory.Build.props", "Directory.Build.targets",
-                    "Directory.Packages.props", "NuGet.Config"}:
+        if path in API_BUILD_FILES:
             build.add("api")
     if protocol_changed:
         build.update(("api", "server"))

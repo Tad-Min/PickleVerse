@@ -16,6 +16,7 @@ namespace PickleVerse.Multiplayer
         public int BotReturns { get; private set; }
         public int BotContactAttempts { get; private set; }
         public int BotMisses { get; private set; }
+        /// <summary>Process automate local player for smoke and update the to string.</summary>
         public void AutomateLocalPlayerForSmoke()
         {
             if (!IsServer || !Debug.isDebugBuild || (!Application.isEditor && !System.Environment.GetCommandLineArgs().Contains("-pkvCase")))
@@ -24,6 +25,7 @@ namespace PickleVerse.Multiplayer
                 if (player.IsLocalHuman)
                     bots[player.Identity.ToString()] = new MultiplayerBot(197);
         }
+        /// <summary>Launch the ball.</summary>
         Vector3 LaunchBall(NetworkPlayer player, PickleVerse.LocalMatch.ShotIntent shot)
         {
             if (player.Automated)
@@ -44,8 +46,10 @@ namespace PickleVerse.Multiplayer
             }
             return shots.Launch(player.Actor, shot, ballPosition, Rules.serverWorldX);
         }
+        /// <summary>Check the bot missed contact condition for the player.</summary>
         bool BotMissedContact(NetworkPlayer player) => player.Automated &&
             bots.TryGetValue(player.Identity.ToString(), out var brain) && brain.Contact.Missed(Rules.strokeCount);
+        /// <summary>Attempt to resolve the bot contact and report whether it succeeds.</summary>
         bool TryBotContact(NetworkPlayer player)
         {
             if (!player.Automated)
@@ -69,6 +73,7 @@ namespace PickleVerse.Multiplayer
                 player.Actor.MissContact();
             return hit;
         }
+        /// <summary>Predict the contact.</summary>
         public bool PredictContact(int end, bool requireBounce, out Vector3 point, out float delay, float height = .85f, bool beforeBounce = false)
         {
             var p = ballPosition;
@@ -105,8 +110,11 @@ namespace PickleVerse.Multiplayer
         internal readonly BotContactChance Contact = new BotContactChance();
         internal readonly System.Random ContactRandom;
         public float AimError => brain ? brain.AimError : 0;
+        /// <summary>Create the multiplayer bot from the supplied seed.</summary>
         public MultiplayerBot(int seed) { this.seed = seed; ContactRandom = new System.Random(seed); }
+        /// <summary>Reset the multiplayer bot state and reset the point.</summary>
         public void Reset() { Contact.Reset(); if (brain) brain.ResetPoint(); }
+        /// <summary>Advance the multiplayer bot state.</summary>
         public void Step(NetworkMatch match, NetworkPlayer player, float dt, out Vector2 move, out bool run)
         {
             if (!brain)
@@ -122,6 +130,7 @@ namespace PickleVerse.Multiplayer
     {
         readonly NetworkMatch match;
         readonly NetworkPlayer player;
+        /// <summary>Create the network adaptive bot context from the supplied match, player.</summary>
         public NetworkAdaptiveBotContext(NetworkMatch match, NetworkPlayer player) { this.match = match; this.player = player; }
         public MatchActor Actor => player.Actor;
         public Vector3 BallPosition => match.BallPosition;
@@ -142,8 +151,10 @@ namespace PickleVerse.Multiplayer
         public int ExpectedHitter => Incoming ? Actor.playerId : -1;
         public string Phase => Serving ? "PreServe" : "Rally";
         public float ServeElapsed => match.ServeElapsed;
+        /// <summary>Predict the contact.</summary>
         public bool PredictContact(bool bounce, out Vector3 point, out float delay, float height, bool beforeBounce)
             => match.PredictContact(Actor.end, bounce, out point, out delay, height, beforeBounce);
+        /// <summary>Request the shot.</summary>
         public bool RequestShot(PickleVerse.LocalMatch.ShotIntent shot)
         {
             if (Actor.Swinging) return false;

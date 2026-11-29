@@ -17,14 +17,18 @@ public static class MovementNetworkValidation
 {
     const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     static readonly List<object> checks=new List<object>();
+    /// <summary>Invoke the named method on the supplied object through reflection.</summary>
     static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,Hidden).Invoke(o,args);
+    /// <summary>Check the movement network.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Set the network match and actor state needed by the movement fixture.</summary>
     static void Ready(NetworkMatch m,NetworkPlayer human,bool serve=false)
     {
         typeof(NetworkMatch).GetField("<Rules>k__BackingField",Hidden).SetValue(m,new PickleballRules(PlayMode.Doubles,2,2,0));
         Call(m,"BeginRally");
         if(!serve)Check("Rally fixture starts",m.Rules.Serve(0,0,human.transform.position,new Vector3(1,.7f,-7),Vector3.up*.5f,Vector3.up,Vector3.up,true));
     }
+    /// <summary>Run the Editor checks for movement network.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Fresh Play required");

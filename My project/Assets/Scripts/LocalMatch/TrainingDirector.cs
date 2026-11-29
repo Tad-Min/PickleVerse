@@ -15,23 +15,26 @@ namespace PickleVerse.LocalMatch
     public static class TrainingLaunch
     {
         public static string LessonId;
+        /// <summary>Continue the training launch.</summary>
         public static void Continue()
         {
             LessonId = TrainingEngine.Recommended(TrainingEngine.Ensure(ProgressionRuntime.Instance.Player));
             PickleVerse.Shop.LobbyNavigation.OpenTraining();
         }
+        /// <summary>Open the training launch.</summary>
         public static void Open(string id)
         {
             LessonId = id;
             PickleVerse.Shop.LobbyNavigation.OpenTraining();
         }
+        /// <summary>Reset the training launch state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             LessonId = null;
         }
     }
-    public sealed class TrainingDirector : MonoBehaviour, ISettingsHost, IMatchTouchShotReceiver, ISettingsLeaveConfirmation
+    public sealed partial class TrainingDirector : MonoBehaviour, ISettingsHost, IMatchTouchShotReceiver, ISettingsLeaveConfirmation
     {
         public MatchActor player, coach, partner, opponent;
         public Transform ball;
@@ -62,6 +65,7 @@ namespace PickleVerse.LocalMatch
         public bool TouchServing => Lesson != null && Lesson.skill == TrainingSkill.Serve;
         public bool TouchShotsEnabled => Phase == TrainingPhase.Practice && !Paused && !PartnerTurn && !hit && !outgoing &&
             !SettingsOverlay.IsOpen && !SettingsOverlay.Loading && !SceneLoading.IsBlocking;
+        /// <summary>Commit the touch shot.</summary>
         public void CommitTouchShot(int mask)
         {
             if (!TouchShotsEnabled)
@@ -77,18 +81,16 @@ namespace PickleVerse.LocalMatch
         SinglesRules rules;
         ShotIntent expected, chosen;
         TutorialFeed feed;
-        Vector3 ballPosition, ballVelocity, serveOrigin, cameraStart;
-        Quaternion cameraRotation;
-        float cameraFov, elapsed, flightTime, wait, recoveryTime, serveTime, lastSave, renderTime, partnerSide = -1;
+        Vector3 ballPosition, ballVelocity, serveOrigin;
+        float elapsed, flightTime, wait, recoveryTime, serveTime, renderTime, partnerSide = -1;
         bool incoming, outgoing, bounced, coachLaunched, hit, releasedServe, candidate, recovering, needsRecovery, outcomeAnnounced, leaving;
         bool loadingAttempt, completing;
-        Task saves = Task.CompletedTask;
-        string completionRequest;
         CoachingSession coachingSession;
         ActorTelemetry telemetry;
         TrainingError lastError;
         Vector3 trialPlayerOrigin;
         MatchActor receiver, feeder;
+        /// <summary>Configure the practice render budget, initialize the training actors, and wire touch controls.</summary>
         void Awake()
         {
             MatchRenderBudget.ConfigurePractice(gameObject);
@@ -107,6 +109,7 @@ namespace PickleVerse.LocalMatch
             hud.Bind(this);
             Catalogue();
         }
+        /// <summary>Open the requested lesson at scene startup when a launch selection is available.</summary>
         void Start()
         {
             if (!string.IsNullOrEmpty(TrainingLaunch.LessonId))
@@ -116,6 +119,7 @@ namespace PickleVerse.LocalMatch
                 Select(id);
             }
         }
+        /// <summary>Read training controls and advance practice using the current movement and shot input.</summary>
         void Update()
         {
             if (SettingsOverlay.IsOpen || SettingsOverlay.Loading || Paused || SceneLoading.IsBlocking)
@@ -136,6 +140,7 @@ namespace PickleVerse.LocalMatch
                 movement.y--;
             Advance(Mathf.Min(Time.deltaTime, .05f), GameControls.ShotMask | TouchShotMask, Vector2.ClampMagnitude(movement, 1), GameControls.Held(GameAction.Run) || TouchRun, GameControls.TapMask);
         }
+        /// <summary>Return the training view to the list of available lessons.</summary>
         public void Catalogue()
         {
             MusicPlayer.SetTrainingExercise(false);
@@ -148,12 +153,12 @@ namespace PickleVerse.LocalMatch
             ResetFlight();
             ShowDoubles(false);
             elapsed = lastSave = renderTime = 0;
-            CaptureCamera();
             hud.ShowCatalogue();
             player.ResetAt(new Vector3(1.2f, 0, -5.2f), -1);
             coach.ResetAt(new Vector3(-1.2f, 0, 4.4f), 1);
             SetTouch(false);
         }
+        /// <summary>Select a practice lesson and prepare its setup view.</summary>
         public void Select(string id)
         {
             if (loadingAttempt || completing)
@@ -180,7 +185,6 @@ namespace PickleVerse.LocalMatch
             ResetFlight();
             ShowDoubles(lesson.Doubles);
             SetTouch(false);
-            CaptureCamera();
             player.ResetAt(new Vector3(1.2f, 0, -5.2f), -1);
             coach.ResetAt(new Vector3(-1.2f, 0, 4.4f), 1);
             partner.ResetAt(new Vector3(-1.3f, 0, -5.2f), -1);
@@ -189,6 +193,7 @@ namespace PickleVerse.LocalMatch
             DrawRing(targetRing, TargetPosition, .9f);
             hud.ShowBriefing();
         }
+        /// <summary>Start or resume the selected practice attempt and prepare its first trial.</summary>
         public async void StartLesson(bool retry = false)
         {
             if (Lesson == null || loadingAttempt || completing)
@@ -217,7 +222,6 @@ namespace PickleVerse.LocalMatch
                 PrepareTrial(true);
                 SetTouch(Application.isMobilePlatform);
                 hud.ShowPractice();
-                CaptureCamera();
             }
             catch (Exception error)
             {
@@ -229,12 +233,14 @@ namespace PickleVerse.LocalMatch
                 loadingAttempt = false;
             }
         }
+        /// <summary>Start the current lesson again using the retry path.</summary>
         public void Retry()
         {
             if (Phase == TrainingPhase.Finished && Session != null && !Session.completed)
                 Finish();
             else StartLesson(true);
         }
+        /// <summary>Select the next lesson when one is available.</summary>
         public void NextLesson()
         {
             if (Session != null && Phase == TrainingPhase.Finished && !Session.completed)
@@ -245,6 +251,7 @@ namespace PickleVerse.LocalMatch
             var id = TrainingEngine.Recommended(TrainingEngine.Ensure(ProgressionRuntime.Instance.Player));
             Select(id);
         }
+        /// <summary>Advance the active training phase with the elapsed time and current player inputs.</summary>
         public void Advance(float dt, int mask = 0, Vector2 movement = default, bool run = false, int tap = 0)
         {
             if (Paused || dt <= 0)
@@ -301,6 +308,7 @@ namespace PickleVerse.LocalMatch
                 teamLink.SetPosition(1, partner.transform.position + Vector3.up * .06f);
             }
         }
+        /// <summary>Build the shot intent associated with a control mask and serve state.</summary>
         static ShotIntent Intent(int mask, bool serve)
         {
             var resolver = new ShotInput();
@@ -308,6 +316,7 @@ namespace PickleVerse.LocalMatch
             resolver.Tick(mask & 24, false, serve, out var shot);
             return shot;
         }
+        /// <summary>Reset the ball, controls, actors, and timing for the next practice trial.</summary>
         void PrepareTrial(bool initial = false)
         {
             ResetFlight();
@@ -366,6 +375,7 @@ namespace PickleVerse.LocalMatch
             Feedback = PartnerTurn ? "Bóng của đồng đội AI • giữ cùng hàng, không tranh bóng." : "Bóng " + (Session.trials + 1) + " / " + Lesson.trials + " • " + (Application.isMobilePlatform || touchRoot && touchRoot.activeSelf ? TouchShotGesture.Hint(ExpectedMask) : GameControls.ShotKeys(ExpectedMask));
             if (!PartnerTurn) telemetry?.Trial(expected.kind.ToString(), Lesson.skill.ToString(), Lesson.referenceId);
         }
+        /// <summary>Prepare a singles rules state suitable for practicing the third-shot drop.</summary>
         static SinglesRules ThirdShot()
         {
             var r = new SinglesRules(0);
@@ -375,6 +385,7 @@ namespace PickleVerse.LocalMatch
             r.Hit(1, new CourtPoint(-1.3f, .9f, 4), false);
             return r;
         }
+        /// <summary>Process the training shot input and capture timing evidence for the current trial.</summary>
         void Input(int mask, bool observedTime = true)
         {
             if (Phase != TrainingPhase.Practice || PartnerTurn || hit || outgoing)
@@ -425,6 +436,7 @@ namespace PickleVerse.LocalMatch
             chosen = shot;
             player.Swing(shot, feed.At(feed.duration), remaining);
         }
+        /// <summary>Advance the ball feed and evaluate the player's shot against the current trial rules.</summary>
         void Simulation(float dt)
         {
             if (Phase != TrainingPhase.Practice)
@@ -563,12 +575,14 @@ namespace PickleVerse.LocalMatch
             }
             ball.position = ballPosition;
         }
+        /// <summary>Calculate the lesson-specific target position for a shot.</summary>
         Vector3 DrillTarget(MatchActor actor, ShotIntent shot, Vector3 contact)
         {
             var target = ShotTrajectory.Target(actor, shot, contact, actor.transform.position.x);
             if (Lesson.targetDepth > 0) target.z = -actor.end * Lesson.targetDepth;
             return target;
         }
+        /// <summary>Launch the return shot using the direction and target required by the drill.</summary>
         void LaunchReturn(MatchActor actor, ShotIntent shot)
         {
             hit = true;
@@ -578,6 +592,7 @@ namespace PickleVerse.LocalMatch
             ballVelocity = ShotTrajectory.Launch(shot, ballPosition, target);
             Trail(true);
         }
+        /// <summary>Enter the post-shot phase to evaluate the candidate result and any required recovery.</summary>
         void Candidate()
         {
             candidate = true;
@@ -589,6 +604,7 @@ namespace PickleVerse.LocalMatch
             if (!needsRecovery)
                 AnnounceOutcome();
         }
+        /// <summary>Record a failed trial and show the corresponding practice feedback.</summary>
         void Fail(TrainingError error, bool refereeFault = false)
         {
             if (Phase != TrainingPhase.Practice)
@@ -610,6 +626,7 @@ namespace PickleVerse.LocalMatch
             if (!string.IsNullOrEmpty(quickTip)) Feedback = "HLV • " + quickTip;
             AnnounceOutcome();
         }
+        /// <summary>Display the evaluated result of the current practice trial.</summary>
         void AnnounceOutcome()
         {
             if (outcomeAnnounced)
@@ -621,6 +638,7 @@ namespace PickleVerse.LocalMatch
                 candidate ? "Tôi biết bạn làm được mà!" : TrainingCurriculum.ErrorName(lastError) + "\nKhông sao bạn ơi, rồi bạn cũng quen thôi.",
                 candidate ? AnnouncementTone.Success : AnnouncementTone.Fault, candidate ? 2.1f : 2.8f);
         }
+        /// <summary>Evaluate the player's return toward the recovery position and finish the trial.</summary>
         void Recovery(float dt)
         {
             recoveryTime += dt;
@@ -665,74 +683,7 @@ namespace PickleVerse.LocalMatch
             PartnerTurn = Lesson.skill == TrainingSkill.DoublesTransition && Session.trials % 3 == 0;
             PrepareTrial();
         }
-        async void Finish()
-        {
-            if (completing || Session == null || Session.completed)
-                return;
-            completing = true;
-            Phase = TrainingPhase.Finished;
-            ResetFlight();
-            SetTouch(false);
-            CaptureCamera();
-            Feedback = "Đang xác nhận kết quả trên máy chủ…";
-            try
-            {
-                var state = await QueueSave(Clone(Session), true);
-                if (!this)
-                    return;
-                Session = Clone(state.player.training.active);
-                CoachingRuntime.Instance?.Close(coachingSession);
-                Feedback = Session.passed ? (Session.review ? "Ôn lại hoàn thành • tiến bộ đã được lưu, không có phần thưởng." : "Hoàn thành • " + Session.rewardTokenpad + " Tokenpad và " + Session.rewardXp + " XP đã vào ví.") : "Chưa đạt • cần " + Lesson.required + " cú thành công. Xem lỗi và luyện lại.";
-            }
-            catch (Exception error)
-            {
-                if (this)
-                    Feedback = "Chưa lưu được kết quả: " + error.Message + " Bấm làm lại để gửi lại kết quả.";
-            }
-            finally
-            {
-                completing = false;
-                if (this)
-                    hud.ShowResults();
-            }
-        }
-        public async void SaveActive(bool force = true)
-        {
-            if (!force && elapsed - lastSave < 30) return;
-            lastSave = elapsed;
-            telemetry?.Checkpoint();
-            try
-            {
-                await SaveActiveAsync();
-            }
-            catch (Exception error)
-            {
-                if (this)
-                    Feedback = "Chưa đồng bộ tiến trình: " + error.Message;
-            }
-        }
-        Task SaveActiveAsync()
-        {
-            if (Session == null || Session.completed || Phase == TrainingPhase.Finished || !ProgressionRuntime.Exists)
-                return saves;
-            return QueueSave(Clone(Session), false);
-        }
-        Task<OnlineGameSnapshot> QueueSave(TrainingAttempt copy, bool complete)
-        {
-            string request = complete ? (completionRequest ?? (completionRequest = Guid.NewGuid().ToString("N"))) : Guid.NewGuid().ToString("N");
-            var pending = SaveAfter(saves, copy, complete, request);
-            saves = pending;
-            return pending;
-        }
-        async Task<OnlineGameSnapshot> SaveAfter(Task previous, TrainingAttempt copy, bool complete, string request)
-        {
-            try
-            {
-                await previous;
-            }
-            catch { /* A later cumulative checkpoint can retry the failed write. */ }
-            return await ProgressionRuntime.Instance.SaveTrainingAsync(copy, complete, request);
-        }
+        /// <summary>Update the doubles training partner's position relative to the local player.</summary>
         void MovePartner(float dt)
         {
             if (!partner.gameObject.activeSelf)
@@ -750,12 +701,14 @@ namespace PickleVerse.LocalMatch
             Vector3 d = goal - partner.transform.position;
             partner.Step(new Vector2(d.x, d.z).normalized * Mathf.Clamp01(d.magnitude * 2), false, dt, true, MatchMovement.PracticeBounds(partner.end));
         }
+        /// <summary>Show the doubles.</summary>
         void ShowDoubles(bool show)
         {
             partner.gameObject.SetActive(show);
             opponent.gameObject.SetActive(show);
             teamLink.gameObject.SetActive(show);
         }
+        /// <summary>Clear the current feed and ball movement state.</summary>
         void ResetFlight()
         {
             incoming = outgoing = coachLaunched = hit = bounced = releasedServe = false;
@@ -766,6 +719,7 @@ namespace PickleVerse.LocalMatch
             receiveRing.gameObject.SetActive(false);
             recoveryRing.gameObject.SetActive(false);
         }
+        /// <summary>Enable or disable emission of the ball's practice trail.</summary>
         void Trail(bool emitting)
         {
             if (trail)
@@ -775,8 +729,9 @@ namespace PickleVerse.LocalMatch
                     trail.Clear();
             }
         }
-        static TrainingAttempt Clone(TrainingAttempt a) => JsonUtility.FromJson<TrainingAttempt>(JsonUtility.ToJson(a));
+        /// <summary>Create the court point for training director.</summary>
         static CourtPoint Point(Vector3 p) => new CourtPoint(p.x, p.y, p.z);
+        /// <summary>Draw a circular ground marker using the supplied line renderer.</summary>
         public static void DrawRing(LineRenderer ring, Vector3 center, float radius)
         {
             ring.gameObject.SetActive(true);
@@ -787,12 +742,7 @@ namespace PickleVerse.LocalMatch
                 ring.SetPosition(i, center + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * radius);
             }
         }
-        void CaptureCamera()
-        {
-            cameraStart = view.transform.position;
-            cameraRotation = view.transform.rotation;
-            cameraFov = view.fieldOfView;
-        }
+        /// <summary>Move the practice camera toward the view for the current training phase.</summary>
         void CameraStep(float dt)
         {
             Vector3 goal, look;
@@ -822,6 +772,7 @@ namespace PickleVerse.LocalMatch
             view.transform.rotation = Quaternion.Slerp(view.transform.rotation, Quaternion.LookRotation(look - view.transform.position), weight);
             view.fieldOfView = Mathf.Lerp(view.fieldOfView, fov, weight);
         }
+        /// <summary>Show or hide touch controls and clear the previous touch input.</summary>
         void SetTouch(bool show)
         {
             if (touchRoot)
@@ -830,6 +781,7 @@ namespace PickleVerse.LocalMatch
             TouchMovement = Vector2.zero;
             TouchRun = false;
         }
+        /// <summary>Set whether the training director is paused.</summary>
         public void SetPaused(bool value)
         {
             Paused = value;
@@ -846,14 +798,17 @@ namespace PickleVerse.LocalMatch
             }
             else hud.announcements.Advance(0);
         }
+        /// <summary>Return to menu.</summary>
         public async void LeaveToMenu()
         {
             await LeaveAsync(false);
         }
+        /// <summary>Save the current training state and leave the scene for mode selection.</summary>
         public async void BackToModes()
         {
             await LeaveAsync(true);
         }
+        /// <summary>Leave the modes.</summary>
         async Task LeaveAsync(bool modes)
         {
             if (leaving || completing || loadingAttempt || PickleVerse.Shop.LobbyNavigation.IsBusy)
@@ -878,17 +833,21 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Complete the settings host callback. Account sign-out is handled outside the training scene.</summary>
         public System.Threading.Tasks.Task SignOutAsync() => System.Threading.Tasks.Task.CompletedTask;
+        /// <summary>Handle application focus changes for the training director.</summary>
         void OnApplicationFocus(bool focused)
         {
             if (!focused)
                 ReleaseBackgroundInput();
         }
+        /// <summary>Handle application pause or resume for the training director.</summary>
         void OnApplicationPause(bool paused)
         {
             if (paused)
                 ReleaseBackgroundInput();
         }
+        /// <summary>Clear held movement and shot input when the application loses focus or pauses.</summary>
         void ReleaseBackgroundInput()
         {
             TouchShotMask = 0;
@@ -897,6 +856,7 @@ namespace PickleVerse.LocalMatch
             input.Cancel();
             SaveActive();
         }
+        /// <summary>Request a checkpoint for the active attempt before the training component is destroyed.</summary>
         void OnDestroy()
         {
             if (!leaving)

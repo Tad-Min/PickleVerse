@@ -13,11 +13,13 @@ namespace Services.Implementations
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        /// <summary>Uses stored mastery and technique errors for the legacy coaching endpoints.</summary>
         public AiCoachingService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
 
+        /// <summary>Read the player's recorded mastery levels by technique.</summary>
         public async Task<List<MasteryDto>> GetMasteryStatusAsync(Guid playerId)
         {
             var techniques = await _unitOfWork.AiCoaching.GetAllTechniquesAsync();
@@ -41,11 +43,12 @@ namespace Services.Implementations
             return result;
         }
 
+        /// <summary>Find practice drills suited to the player's recorded technique and progress.</summary>
         public async Task<RecommendationResponse> GetRecommendedDrillsAsync(Guid playerId)
         {
             var masteries = await GetMasteryStatusAsync(playerId);
 
-            // Tìm kỹ thuật có điểm thành thạo thấp nhất
+            // Start recommendations with the technique that has the lowest mastery score.
             var weakest = masteries.OrderBy(m => m.MasteryScore).FirstOrDefault();
 
             if (weakest == null)
@@ -85,9 +88,10 @@ namespace Services.Implementations
             };
         }
 
+        /// <summary>Record a player technique error for coaching and analytics.</summary>
         public async Task<bool> LogTechniqueErrorAsync(Guid playerId, LogTechniqueErrorRequest request)
         {
-            // 1. Lưu bản ghi lỗi
+            // Store the technique error.
             var errorEntity = new Playertechniqueserror
             {
                 Playerid = playerId,
@@ -101,7 +105,7 @@ namespace Services.Implementations
 
             await _unitOfWork.AiCoaching.AddTechniqueErrorAsync(errorEntity);
 
-            // 2. Cập nhật số lần thử và số lỗi trong bảng Mastery
+            // Update the mastery attempt and error counts.
             var mastery = await _unitOfWork.AiCoaching.GetPlayerMasteryAsync(playerId, request.TechniqueId);
 
             if (mastery == null)

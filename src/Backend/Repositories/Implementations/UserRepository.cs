@@ -12,10 +12,12 @@ namespace Repositories.Implementations
 {
     public class UserRepository : GenericRepository<User>, IUserRepository
     {
+        /// <summary>Uses the supplied context to access accounts, roles, authentication tokens, and verification records.</summary>
         public UserRepository(PickleVerseContext context) : base(context)
         {
         }
 
+        /// <summary>Find an account by its email address.</summary>
         public async Task<User?> GetByEmailAsync(string email)
         {
             return await _context.Users
@@ -24,6 +26,7 @@ namespace Repositories.Implementations
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
         }
 
+        /// <summary>Find an account and load its role and player profile.</summary>
         public async Task<User?> GetByIdWithRoleAndProfileAsync(Guid userId)
         {
             return await _context.Users
@@ -32,6 +35,7 @@ namespace Repositories.Implementations
                 .FirstOrDefaultAsync(u => u.Userid == userId);
         }
 
+        /// <summary>Read a page of user accounts and their associated role and profile data.</summary>
         public async Task<List<User>> GetPagedUsersAsync(string? search, UserStatus? status, int page, int pageSize)
         {
             var query = _context.Users
@@ -60,6 +64,7 @@ namespace Repositories.Implementations
                 .ToListAsync();
         }
 
+        /// <summary>Count accounts that match the supplied search and status filters.</summary>
         public async Task<int> GetTotalUsersCountAsync(string? search, UserStatus? status)
         {
             var query = _context.Users.AsQueryable();
@@ -80,6 +85,7 @@ namespace Repositories.Implementations
             return await query.CountAsync();
         }
 
+        /// <summary>Find a stored refresh token record by its lookup value.</summary>
         public async Task<Refreshtoken?> GetRefreshTokenAsync(string tokenHash)
         {
             return await _context.Refreshtokens
@@ -87,11 +93,13 @@ namespace Repositories.Implementations
                 .FirstOrDefaultAsync(r => r.Tokenhash == tokenHash);
         }
 
+        /// <summary>Track a new refresh token record for persistence.</summary>
         public async Task AddRefreshTokenAsync(Refreshtoken token)
         {
             await _context.Refreshtokens.AddAsync(token);
         }
 
+        /// <summary>Mark the specified refresh token as revoked.</summary>
         public Task RevokeRefreshTokenAsync(Refreshtoken token)
         {
             token.Isrevoked = true;
@@ -99,22 +107,26 @@ namespace Repositories.Implementations
             return Task.CompletedTask;
         }
 
+        /// <summary>Find a role by its configured name.</summary>
         public async Task<Role?> GetRoleByNameAsync(string roleName)
         {
             return await _context.Roles
                 .FirstOrDefaultAsync(r => r.Rolename.ToLower() == roleName.ToLower());
         }
 
+        /// <summary>Find a role by its primary key.</summary>
         public async Task<Role?> GetRoleByIdAsync(int roleId)
         {
             return await _context.Roles.FindAsync(roleId);
         }
 
+        /// <summary>Read the configured account roles.</summary>
         public async Task<List<Role>> GetAllRolesAsync()
         {
             return await _context.Roles.ToListAsync();
         }
 
+        /// <summary>Assign the requested role to the target account.</summary>
         public async Task AssignRoleAsync(Guid userId, int roleId)
         {
             var user = await _context.Users.FindAsync(userId);
@@ -125,11 +137,13 @@ namespace Repositories.Implementations
             }
         }
 
+        /// <summary>Track a new email verification record.</summary>
         public async Task AddVerificationEmailAsync(Verificationemail ve)
         {
             await _context.Verificationemails.AddAsync(ve);
         }
 
+        /// <summary>Find the most recent email verification record for the account.</summary>
         public async Task<Verificationemail?> GetLatestVerificationEmailAsync(Guid userId)
         {
             return await _context.Verificationemails
@@ -139,9 +153,11 @@ namespace Repositories.Implementations
                 .FirstOrDefaultAsync();
         }
 
+        /// <summary>Read the account's current password reset challenge.</summary>
         public Task<Passwordresetchallenge?> GetPasswordResetAsync(Guid userId) =>
             _context.Passwordresetchallenges.SingleOrDefaultAsync(x => x.Userid == userId);
 
+        /// <summary>Store or update the account's password reset challenge.</summary>
         public async Task SavePasswordResetAsync(Passwordresetchallenge challenge)
         {
             var previous = await GetPasswordResetAsync(challenge.Userid);
@@ -149,12 +165,15 @@ namespace Repositories.Implementations
             else _context.Entry(previous).CurrentValues.SetValues(challenge);
         }
 
+        /// <summary>Revoke the active refresh tokens that belong to the account.</summary>
         public Task RevokeAllRefreshTokensAsync(Guid userId) => _context.Refreshtokens
             .Where(t => t.Userid == userId && !t.Isrevoked).ExecuteUpdateAsync(s => s.SetProperty(t => t.Isrevoked, true));
 
+        /// <summary>Check the authentication version of the account against the current stored value.</summary>
         public Task<bool> IsAuthVersionValidAsync(Guid userId, int version) => _context.Users
             .AsNoTracking().AnyAsync(u => u.Userid == userId && u.Authversion == version && u.Status == UserStatus.Active);
 
+        /// <summary>Lock the account row so concurrent account changes are serialized.</summary>
         public async Task LockUserAsync(Guid userId)
         {
             // All OTP attempts/resends for an account share this transaction lock.

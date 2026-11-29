@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 // Direct NUnit assertion verification preserves unsaved scenes in the running Editor.
 public static class HybridAiEditorVerification
 {
+    /// <summary>Run the direct.</summary>
     public static Report RunDirect(string typeNames = "HybridAiTests,BotContactChanceTests")
     {
         // Invoke these pure NUnit assertions directly: TestRunnerApi's scene preparation can

@@ -20,6 +20,7 @@ namespace PickleVerse.Multiplayer.Services
         }
         public string PlayerId => AccountRuntime.Instance && AccountRuntime.Instance.Account.IsSignedIn ? AccountRuntime.Instance.Account.Profile.UserId.ToString("N") : "";
 
+        /// <summary>Initialize the profile.</summary>
         public async Task InitializeAsync(string profile, string environment)
         {
             await ProgressionRuntime.Instance.EnsureReadyAsync();
@@ -27,6 +28,7 @@ namespace PickleVerse.Multiplayer.Services
             displayName = ProgressionRuntime.Instance.Player.playerName;
         }
 
+        /// <summary>Resolve the name.</summary>
         public string ResolveName(string name)
         {
             name = new string((name ?? "").Trim().Where(c => !char.IsControl(c) && c != '\u200b').Take(18).ToArray());

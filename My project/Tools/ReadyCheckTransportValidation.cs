@@ -16,6 +16,7 @@ using PickleVerse.Multiplayer;
 // No public matchmaking tickets, profile currency, or Elo are changed by this probe.
 public static class ReadyCheckTransportValidation
 {
+    /// <summary>Refresh the ready check transport validation state.</summary>
     static async Task Refresh(ISession session)
     {
         for(int attempt=0;;attempt++)
@@ -24,6 +25,7 @@ public static class ReadyCheckTransportValidation
             catch(Exception e)when(attempt<3&&e.Message.Contains("429")){await Task.Delay(1100*(attempt+1));}
         }
     }
+    /// <summary>Run the Editor checks for ready check transport.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

@@ -12,13 +12,16 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Validates, stores, streams, and cleans up uploaded social videos.</summary>
 public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService content, ISocialObjectStorage storage,
     IConfiguration config, TimeProvider clock, ILogger<SocialMediaService> logger) : ISocialMediaService
 {
     public const int MaxVideoBytes = 250_000_000;
+    /// <summary>Build the object storage key for a social MP4 asset.</summary>
     static string Key(Guid id) => $"social/video/{id:N}.mp4";
     static readonly SemaphoreSlim Uploads = new(4, 4);
 
+    /// <summary>Limit concurrent uploads, validate the spooled video, and store the file and metadata.</summary>
     public async Task<SocialMediaReceipt> Upload(Guid actor, Stream input, long length, CancellationToken cancellation)
     {
         if (length is < 1 or > MaxVideoBytes)
@@ -77,6 +80,7 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         }
     }
 
+    /// <summary>Use ffprobe to check the MP4 format, stream codecs, and permitted duration before storage.</summary>
     async Task ValidateVideo(string path, CancellationToken cancellation)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -126,12 +130,15 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         }
         throw new BadRequestException("Video phải là MP4 H.264, âm thanh AAC nếu có, dài tối đa 15 phút.");
     }
+    /// <summary>Check that ffprobe reported a positive video duration of at most 15 minutes.</summary>
     static bool DurationAllowed(JsonElement item) => item.TryGetProperty("duration", out var field) &&
         double.TryParse(field.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds is > 0 and <= 900;
+    /// <summary>Check that a probed stream has the expected media type and codec.</summary>
     static bool IsStream(JsonElement stream, string type, string codec) =>
         stream.TryGetProperty("codec_type", out var kind) && kind.GetString() == type &&
         stream.TryGetProperty("codec_name", out var format) && format.GetString() == codec;
 
+    /// <summary>Authorize the video's post and open the requested byte range from object storage.</summary>
     public async Task<SocialVideo> Open(Guid viewer, long postId, string? range, CancellationToken cancellation)
     {
         var id = await content.VideoMedia(viewer, postId);
@@ -141,6 +148,7 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         var source = await storage.ReadVideo(Key(id), start, end, partial, cancellation);
         return new(source.Stream, media.Bytes, start, end, partial, source.IsPartial ? 0 : start);
     }
+    /// <summary>Convert an HTTP range header into inclusive byte offsets for one video response.</summary>
     static (long Start, long End, bool Partial) ByteRange(string? range, long length)
     {
         if (string.IsNullOrWhiteSpace(range)) return (0, length - 1, false);
@@ -159,6 +167,7 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         return (first, Math.Min(last, length - 1), true);
     }
 
+    /// <summary>Remove expired spool files and unreferenced video objects eligible for cleanup.</summary>
     public async Task Cleanup(CancellationToken cancellation)
     {
         var spoolCutoff = clock.GetUtcNow().UtcDateTime.AddMinutes(-30);
@@ -184,6 +193,7 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         }
     }
 
+    /// <summary>Delete the temporary upload file and log an operating system error if removal fails.</summary>
     void DeleteSpool(string path)
     {
         try { File.Delete(path); }

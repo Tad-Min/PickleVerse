@@ -21,11 +21,16 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
 {
     readonly IDatabase redis = connection.GetDatabase();
     public string Prefix => settings.KeyPrefix + "{matchmaking}:";
+    /// <summary>Build the Redis key for the specified matchmaking search.</summary>
     RedisKey Search(string id) => Prefix + "search:" + id;
+    /// <summary>Build the Redis key that identifies the player's active search.</summary>
     RedisKey Owner(string id) => Prefix + "player:" + id;
+    /// <summary>Build the Redis key for the matching queue identified by the supplied criteria.</summary>
     RedisKey Queue(QueueEntry e) => Prefix + "queue:" + e.mode + ":" + e.region + ":" + e.protocol;
+    /// <summary>Build the Redis key for the match's consent state.</summary>
     RedisKey Ready(string match) => Prefix + "ready:" + match;
     public int QueueLeaseSeconds => settings.QueueLeaseSeconds;
+    /// <summary>Check whether a player has an active search in Redis.</summary>
     public async Task<bool> HasActiveSearch(Guid player, long now)
     {
         var id = await redis.StringGetAsync(Owner(player.ToString("N")));
@@ -35,8 +40,10 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         var entry = GameJson.Read<QueueEntry>(raw.ToString());
         return entry.state == MatchmakingSearchStatus.Searching && entry.lastSeen + settings.QueueLeaseSeconds * 1000L > now;
     }
+    /// <summary>Create an HTTP 409 error for a matchmaking state conflict.</summary>
     static AppException Conflict(string message) => new(message, HttpStatusCode.Conflict);
     RedisKey Journal => Prefix + "journal";
+    /// <summary>Create the search and its queue and ownership entries atomically, or reuse a compatible active search.</summary>
     public async Task<QueueEntry> Begin(QueueEntry entry)
     {
         entry.lastRecorded = entry.started;
@@ -63,6 +70,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
             throw Conflict("Không thể đổi đội hình của lượt tìm trận đang chạy.");
         return existing;
     }
+    /// <summary>Read a search owned by the player and optionally refresh its activity timestamp.</summary>
     public async Task<QueueEntry> Get(Guid player, Guid search, bool touch = true)
     {
         for (int retry = 0; retry < 8; retry++)
@@ -82,6 +90,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         throw Conflict("Lượt tìm trận đang thay đổi. Vui lòng thử lại.");
     }
     // Compare-and-set all seats in one script: competing polls cannot consume a seat twice.
+    /// <summary>Atomically apply matching search updates, queue membership, and any required bot reservation or cancellation.</summary>
     public async Task<bool> Compare(string[] before, QueueEntry[] after, string? bot = null, int botLeaseSeconds = 150,
         string? cancelMatch = null)
     {
@@ -132,6 +141,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
             """, keys.ToArray(), args.ToArray());
         return (int)result == 1;
     }
+    /// <summary>Read the eligible candidate searches from a matchmaking queue.</summary>
     public async Task<List<(string raw, QueueEntry entry)>> Candidates(QueueEntry partition, long? staleBefore = null)
     {
         // Rotate bounded pages per search while always including the caller and party.
@@ -167,6 +177,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
             }
         return result;
     }
+    /// <summary>Cancel the expected search and its related party or match entries, then release their bot reservations.</summary>
     public async Task<bool> Cancel(QueueEntry expected)
     {
         var players = expected.roster?.members.Where(member => !member.bot).Select(member => member.id).ToArray() ?? expected.party;
@@ -195,6 +206,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         }
         return false;
     }
+    /// <summary>Retire the search by marking it cancelled and release its bot reservation after the state is updated.</summary>
     public async Task Complete(QueueEntry entry)
     {
         var raw = await redis.StringGetAsync(Search(entry.searchId));
@@ -205,6 +217,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         if (await Compare([raw!], [current]))
             await ReleaseBot(current);
     }
+    /// <summary>Release a bot reservation if it belongs to the supplied search.</summary>
     async Task ReleaseBot(QueueEntry e)
     {
         var bot = e.roster?.members.FirstOrDefault(m => m.bot);
@@ -213,6 +226,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         await redis.ScriptEvaluateAsync("if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
             [Prefix + "bot:" + bot.id], [e.searchId]);
     }
+    /// <summary>Read the player's active search, returning null when the stored reference is stale or invalid.</summary>
     public async Task<QueueEntry?> Active(Guid player)
     {
         var id = await redis.StringGetAsync(Owner(player.ToString("N")));
@@ -227,20 +241,28 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
             return null;
         }
     }
+    /// <summary>Record the Photon session for the assigned match after confirming the search belongs to its host.</summary>
     public async Task PublishRoom(QueueEntry entry)
     {
         if (entry.state != MatchmakingSearchStatus.Matched || entry.host != entry.playerId)
             throw Conflict("Chỉ người tạo phòng đã được ghép mới được báo phòng sẵn sàng.");
         await redis.StringSetAsync(Prefix + "room:" + entry.matchId, entry.session, TimeSpan.FromSeconds(settings.SearchRetentionSeconds));
     }
+    /// <summary>Check whether the assigned Photon session has been published for the match.</summary>
     public async Task<bool> RoomReady(QueueEntry entry) => entry.matchId.Length > 0 && await redis.StringGetAsync(Prefix + "room:" + entry.matchId) == entry.session;
+    /// <summary>Check whether the match consent window was cancelled.</summary>
     public async Task<bool> ReadyCancelled(string match) => await redis.HashGetAsync(Ready(match), "cancelled") == "1";
+    /// <summary>Check whether Redis still has the match's consent record.</summary>
     public Task<bool> ReadyExists(string match) => redis.KeyExistsAsync(Ready(match));
+    /// <summary>Read the IDs of the players who accepted the match.</summary>
     public async Task<HashSet<string>> ReadyAccepted(string match) => (await redis.HashKeysAsync(Ready(match)))
         .Select(key => key.ToString()).Where(key => key.StartsWith("accepted:", StringComparison.Ordinal))
         .Select(key => key[9..]).ToHashSet(StringComparer.Ordinal);
+    /// <summary>Check whether a bot is reserved by the specified search.</summary>
     public async Task<bool> OwnsBot(string bot, string search) => await redis.StringGetAsync(Prefix + "bot:" + bot) == search;
+    /// <summary>Check whether a bot currently has a reservation.</summary>
     public async Task<bool> BotBusy(string bot) => await redis.KeyExistsAsync(Prefix + "bot:" + bot);
+    /// <summary>Release matchmaking reservations associated with the completed or cancelled match.</summary>
     public async Task ReleaseMatch(MatchRoster roster)
     {
         foreach (var member in roster.members.Where(m => !m.bot))
@@ -258,6 +280,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         }
         await CancelReady(roster.matchId);
     }
+    /// <summary>Record an optional player acceptance and return the shared ready-check state.</summary>
     public async Task<ReadyState> Consent(string match, string fingerprint, string[] players, string[] bots, string? accept, long now, int seconds)
     {
         var value = await redis.ScriptEvaluateAsync("""
@@ -288,6 +311,7 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
         }
         return new ReadyState(players.All(accepted.Contains), deadline, accepted);
     }
+    /// <summary>Mark the match consent window as cancelled.</summary>
     public async Task CancelReady(string match)
     {
         await redis.ScriptEvaluateAsync("""
@@ -295,10 +319,14 @@ public sealed class RedisGameState(IConnectionMultiplexer connection, RedisSetti
             redis.call('EXPIRE',KEYS[1],ARGV[1])
             """, [Ready(match)], [settings.SearchRetentionSeconds]);
     }
+    /// <summary>Read matchmaking journal entries pending projection into PostgreSQL.</summary>
     public async Task<List<(string id,string data)>> ReadJournal() => (await redis.StreamRangeAsync(Journal,"-","+",100))
         .Select(x=>(x.Id.ToString(),x.Values.Single(v=>v.Name=="data").Value.ToString())).ToList();
+    /// <summary>Acknowledge matchmaking journal entries that were already projected.</summary>
     public Task AcknowledgeJournal(string id) => redis.StreamDeleteAsync(Journal,[id]);
+    /// <summary>Read a snapshot of the active search data retained in Redis.</summary>
     public async Task<QueueEntry?> SearchSnapshot(Guid id)
     { var raw=await redis.StringGetAsync(Search(id.ToString("N")));return raw.IsNullOrEmpty?null:GameJson.Read<QueueEntry>(raw.ToString()); }
+    /// <summary>Reports the consent deadline, accepted player IDs, and whether everyone has accepted.</summary>
     public sealed record ReadyState(bool AllAccepted, long Deadline, HashSet<string> Accepted);
 }

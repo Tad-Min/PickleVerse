@@ -15,6 +15,7 @@ public static class SettingsSetup
     const string Path="Assets/Scenes/UI/Settings.unity";
     static TMP_FontAsset font;
     static readonly Color Ink=Hex("0B1823"),Surface=Hex("152B35"),Mint=Hex("73DCC4"),Lime=Hex("C9F573"),Muted=Hex("A8BEC7");
+    /// <summary>Build the settings.</summary>
     public static object Build()
     {
         if(EditorApplication.isPlaying)throw new InvalidOperationException("Stop Play first.");
@@ -54,6 +55,7 @@ public static class SettingsSetup
         return new{scene=Path,tabs=4,bindings=15,touchControls=9};
     }
 
+    /// <summary>Update the resume button for settings setup.</summary>
     static void General(SettingsScreen ui)
     {
         var p=ui.pages[0].transform;
@@ -64,6 +66,7 @@ public static class SettingsSetup
         ui.leaveButton=Button("LeaveMatch",p,"Rời trận về đại sảnh",new Vector2(0,.10f),new Vector2(.64f,.25f),new Color(.30f,.12f,.13f),Color.white,ui.LeaveMatch);
         ui.signOutButton=Button("SignOut",p,"Đăng xuất",new Vector2(0,.10f),new Vector2(.64f,.25f),new Color(.30f,.12f,.13f),Color.white,ui.SignOut);
     }
+    /// <summary>Build the audio settings page, including the volume sliders and labels.</summary>
     static void Audio(SettingsScreen ui)
     {
         var p=ui.pages[1].transform;
@@ -72,6 +75,7 @@ public static class SettingsSetup
         for(int i=0;i<3;i++)Slider(ui,i,p,labels[i],new Vector2(0,.66f-i*.22f),new Vector2(1,.84f-i*.22f),0,1);
         Text("Note",p,"Nhạc nền phát ở các màn giao diện và tự dừng khi vào trận. Hiệu ứng trận đấu có âm lượng riêng.",new Vector2(0,0),new Vector2(1,.13f),17,Muted,TextAlignmentOptions.TopLeft);
     }
+    /// <summary>Update the presets for settings setup.</summary>
     static void Graphics(SettingsScreen ui)
     {
         var p=ui.pages[2].transform;
@@ -85,6 +89,7 @@ public static class SettingsSetup
         ui.shadowToggle=Toggle("Shadows",p,"Bóng đổ",new Vector2(.48f,.40f),new Vector2(.74f,.48f));
         ui.vsyncToggle=Toggle("VSync",p,"VSync (PC)",new Vector2(.76f,.40f),new Vector2(1,.48f));
     }
+    /// <summary>Attach the required component for settings setup.</summary>
     static void Controls(SettingsScreen ui)
     {
         var p=ui.pages[3].transform;
@@ -129,10 +134,12 @@ public static class SettingsSetup
         ui.leftToggle=Toggle("LeftHand",options,"Đảo tay thuận",new Vector2(0,0),new Vector2(1,.12f));
         Text("TouchNote",touch,"Kéo trực tiếp trên bản xem trước.\nBố trí này áp dụng cho điều khiển trận bot.",new Vector2(0,0),new Vector2(.66f,.17f),15,Muted,TextAlignmentOptions.Left);
     }
+    /// <summary>Create the choices for settings setup.</summary>
     static UnityEngine.UI.Button[] Choices(Transform parent,string name,string[] labels,float bottom,float top)
     {
         var result=new UnityEngine.UI.Button[labels.Length];for(int i=0;i<labels.Length;i++)result[i]=Button(name+i,parent,labels[i],new Vector2(i*.34f,bottom),new Vector2(Mathf.Min(1,i*.34f+.32f),top),Surface,Color.white,null);return result;
     }
+    /// <summary>Attach the required component for settings setup.</summary>
     static void Slider(SettingsScreen ui,int index,Transform parent,string name,Vector2 min,Vector2 max,float low,float high)
     {
         var row=Rect("SliderRow"+index,parent,min,max);Text("Name",row,name,new Vector2(0,.58f),new Vector2(.8f,1),index>=4?15:19,Color.white,TextAlignmentOptions.Left);
@@ -141,6 +148,7 @@ public static class SettingsSetup
         Block("Track",rect,new Vector2(0,.4f),new Vector2(1,.6f),new Color(.20f,.33f,.39f));var area=Rect("FillArea",rect,new Vector2(0,.4f),new Vector2(1,.6f));var fill=Block("Fill",area,Vector2.zero,Vector2.one,Mint);slider.fillRect=fill;
         var handleArea=Rect("HandleArea",rect,new Vector2(0,.2f),new Vector2(1,.8f));var handle=Block("Handle",handleArea,new Vector2(.5f,0),new Vector2(.5f,1),Lime,true);handle.sizeDelta=new Vector2(20,0);handle.GetComponent<UnityEngine.UI.Image>().sprite=AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");slider.handleRect=handle;slider.targetGraphic=handle.GetComponent<UnityEngine.UI.Image>();ui.sliders[index]=slider;
     }
+    /// <summary>Toggle the parent.</summary>
     static UnityEngine.UI.Toggle Toggle(string name,Transform parent,string label,Vector2 min,Vector2 max)
     {
         var row=Block(name,parent,min,max,Color.clear,true);var box=Block("Box",row,Vector2.zero,Vector2.zero,Surface,true);box.anchorMin=box.anchorMax=new Vector2(0,.5f);box.pivot=new Vector2(0,.5f);box.anchoredPosition=Vector2.zero;box.sizeDelta=new Vector2(24,24);
@@ -148,11 +156,13 @@ public static class SettingsSetup
         var toggle=row.gameObject.AddComponent<UnityEngine.UI.Toggle>();toggle.targetGraphic=box.GetComponent<UnityEngine.UI.Image>();toggle.graphic=check.GetComponent<UnityEngine.UI.Image>();
         Text("Label",row,label,new Vector2(.23f,0),Vector2.one,15,Color.white,TextAlignmentOptions.Left);return toggle;
     }
+    /// <summary>Create the dialog for settings setup.</summary>
     static GameObject Dialog(string name,Transform parent,out TMP_Text message)
     {
         var overlay=Block(name,parent,Vector2.zero,Vector2.one,new Color(.01f,.035f,.05f,.98f),true);
         message=Text("Message",overlay,"",new Vector2(.14f,.42f),new Vector2(.86f,.74f),26,Color.white,TextAlignmentOptions.Center);return overlay.gameObject;
     }
+    /// <summary>Wire the menu.</summary>
     static void WireMenu()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity",OpenSceneMode.Single);
@@ -162,6 +172,7 @@ public static class SettingsSetup
         for(int i=button.onClick.GetPersistentEventCount()-1;i>=0;i--)UnityEventTools.RemovePersistentListener(button.onClick,i);UnityEventTools.AddPersistentListener(button.onClick,launcher.OpenSettings);
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
     }
+    /// <summary>Wire the bot.</summary>
     static void WireBot()
     {
         var scene=EditorSceneManager.OpenScene("Assets/Scenes/BotMatch.unity",OpenSceneMode.Single);var hud=UnityEngine.Object.FindAnyObjectByType<MatchHud>();
@@ -170,6 +181,7 @@ public static class SettingsSetup
         for(int i=button.onClick.GetPersistentEventCount()-1;i>=0;i--)UnityEventTools.RemovePersistentListener(button.onClick,i);UnityEventTools.AddPersistentListener(button.onClick,hud.OpenSettings);
         EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
     }
+    /// <summary>Build the lists.</summary>
     static void BuildLists()
     {
         if(!EditorBuildSettings.scenes.Any(s=>s.path==Path))EditorBuildSettings.scenes=EditorBuildSettings.scenes.Concat(new[]{new EditorBuildSettingsScene(Path,true)}).ToArray();
@@ -179,19 +191,24 @@ public static class SettingsSetup
             p.scenes=p.scenes.Concat(new[]{new EditorBuildSettingsScene(Path,true)}).ToArray();EditorUtility.SetDirty(p);AssetDatabase.SaveAssetIfDirty(p);
         }
     }
+    /// <summary>Create the button for settings setup.</summary>
     static UnityEngine.UI.Button Button(string name,Transform parent,string text,Vector2 min,Vector2 max,Color background,Color foreground,UnityEngine.Events.UnityAction action)
     {
         var rect=Block(name,parent,min,max,background,true);var button=rect.gameObject.AddComponent<UnityEngine.UI.Button>();button.targetGraphic=rect.GetComponent<UnityEngine.UI.Image>();
         var label=Text("Label",rect,text,Vector2.zero,Vector2.one,18,foreground,TextAlignmentOptions.Center,true);
         if(action!=null)UnityEventTools.AddPersistentListener(button.onClick,action);return button;
     }
+    /// <summary>Create the text label for settings setup.</summary>
     static TMP_Text Text(string name,Transform parent,string value,Vector2 min,Vector2 max,float size,Color color,TextAlignmentOptions alignment,bool bold=false)
     {
         var rect=Rect(name,parent,min,max);var text=rect.gameObject.AddComponent<TextMeshProUGUI>();text.font=font;text.text=value;text.fontSize=size;text.color=color;text.alignment=alignment;text.raycastTarget=false;if(bold)text.fontStyle=FontStyles.Bold;return text;
     }
+    /// <summary>Block the parent.</summary>
     static RectTransform Block(string name,Transform parent,Vector2 min,Vector2 max,Color color,bool hit=false)
     {var rect=Rect(name,parent,min,max);var image=rect.gameObject.AddComponent<UnityEngine.UI.Image>();image.color=color;image.raycastTarget=hit;return rect;}
+    /// <summary>Create the layout RectTransform for settings setup.</summary>
     static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
     {var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);rect.anchorMin=min;rect.anchorMax=max;rect.offsetMin=rect.offsetMax=Vector2.zero;return rect;}
+    /// <summary>Return the hex for settings setup.</summary>
     static Color Hex(string color){ColorUtility.TryParseHtmlString("#"+color,out var value);return value;}
 }

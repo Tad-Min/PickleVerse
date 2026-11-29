@@ -16,6 +16,7 @@ namespace PickleVerse.Settings
         public Color edge = DesktopWindow.Accent, innerEdge = new Color32(9, 16, 30, 170), corner = new Color32(7, 12, 22, 255);
         const int Segments = 8;
 
+        /// <summary>Check whether the raycast location is valid.</summary>
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
         {
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, screenPoint, eventCamera, out var local))
@@ -24,6 +25,7 @@ namespace PickleVerse.Settings
             return local.y >= r.yMax - barHeight && r.Contains(local);
         }
 
+        /// <summary>Generate the UI mesh for the UI window frame.</summary>
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -40,6 +42,7 @@ namespace PickleVerse.Settings
         }
 
         // Fills between each square corner and the rounded outline.
+        /// <summary>Draw the rounded corner geometry of the window frame.</summary>
         void Corners(VertexHelper mesh, Rect r, float rad)
         {
             if (rad <= 0)
@@ -57,6 +60,7 @@ namespace PickleVerse.Settings
         }
 
         // Title bar with rounded top corners and a vertical gradient.
+        /// <summary>Build the gradient title bar at the top of the window frame.</summary>
         void Bar(VertexHelper mesh, Rect r, float rad)
         {
             float bottom = r.yMax - barHeight;
@@ -74,12 +78,14 @@ namespace PickleVerse.Settings
                 mesh.AddTriangle(centre, i, i + 1);
             mesh.AddTriangle(centre, last, first);
         }
+        /// <summary>Add the bar vert.</summary>
         void AddBarVert(VertexHelper mesh, Vector2 p, float bottom)
         {
             mesh.AddVert(p, Color.Lerp(barBottom, barTop, Mathf.InverseLerp(bottom, bottom + barHeight, p.y)), Vector2.zero);
         }
 
         // A blue hairline under the title bar that fades towards the window edges.
+        /// <summary>Draw the fading accent where the title bar meets the window body.</summary>
         void Accent(VertexHelper mesh, Rect r)
         {
             float y = r.yMax - barHeight;
@@ -102,6 +108,7 @@ namespace PickleVerse.Settings
         }
 
         // Rounded rectangle outline of the given thickness, inside r.
+        /// <summary>Append the rounded border ring with the requested thickness and color.</summary>
         void Ring(VertexHelper mesh, Rect r, float rad, float thickness, Color colour)
         {
             if (thickness <= 0 || colour.a <= 0)
@@ -126,9 +133,11 @@ namespace PickleVerse.Settings
         }
 
         // Corners in order: bottom-left, top-left, top-right, bottom-right (clockwise around the window).
+        /// <summary>Return the corner point for UI window frame.</summary>
         static Vector2 CornerPoint(Rect r, int c) => c == 0 ? new Vector2(r.xMin, r.yMin) : c == 1 ? new Vector2(r.xMin, r.yMax) : c == 2 ? new Vector2(r.xMax, r.yMax) : new Vector2(r.xMax, r.yMin);
         static readonly float[] startAngles = { 270, 180, 90, 0 };
         // Each corner sweeps 90 degrees clockwise: bottom-left goes from the bottom edge to the left edge, and so on.
+        /// <summary>Return the arc for UI window frame.</summary>
         static Vector2 Arc(Rect r, float rad, int c, float t)
         {
             var centre = new Vector2(c < 2 ? r.xMin + rad : r.xMax - rad, c == 1 || c == 2 ? r.yMax - rad : r.yMin + rad);

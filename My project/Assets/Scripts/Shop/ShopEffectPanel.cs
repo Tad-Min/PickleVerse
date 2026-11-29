@@ -22,6 +22,7 @@ namespace PickleVerse.Shop
         public string Heading => heading ? heading.text : "";
         public string Details => details ? details.text : "";
 
+        /// <summary>Show the screen.</summary>
         public static void Show(ShopScreen screen, PaddleOffer offer)
         {
             var panel = screen.GetComponent<ShopEffectPanel>();
@@ -35,6 +36,7 @@ namespace PickleVerse.Shop
         public static string Bullets(string text) => string.Join("\n", (text ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0)
             .Select(l => "<color=#E9C46A>•</color><indent=1.05em>" + l + "</indent>"));
 
+        /// <summary>Bind the screen.</summary>
         bool Bind(ShopScreen screen)
         {
             if (glass)
@@ -58,6 +60,7 @@ namespace PickleVerse.Shop
             return true;
         }
 
+        /// <summary>Build the shop effect panel and resolve its Unity component references.</summary>
         void Build()
         {
             rule = new GameObject("Effect Rule", typeof(RectTransform), typeof(Image));
@@ -82,6 +85,7 @@ namespace PickleVerse.Shop
             Fit(details, 10, 15);
         }
 
+        /// <summary>Copy the TextMesh Pro text and instantiate the configured prefab.</summary>
         TMP_Text Copy(string name)
         {
             var text = Instantiate(descriptionText, description.parent);
@@ -91,6 +95,7 @@ namespace PickleVerse.Shop
             return text;
         }
 
+        /// <summary>Fit the min.</summary>
         static void Fit(TMP_Text text, float min, float max)
         {
             text.enableAutoSizing = true;
@@ -98,6 +103,7 @@ namespace PickleVerse.Shop
             text.fontSizeMax = max;
         }
 
+        /// <summary>Apply the offer.</summary>
         void Apply(PaddleOffer offer)
         {
             bool effect = offer != null && offer.HasEffect;
@@ -128,8 +134,10 @@ namespace PickleVerse.Shop
             details.text = Bullets(offer.effectDetails);
         }
 
+        /// <summary>Create the vector4 for shop effect panel.</summary>
         static Vector4 Box(RectTransform r) => new Vector4(r.anchorMin.x, r.anchorMin.y, r.anchorMax.x, r.anchorMax.y);
 
+        /// <summary>Place the r.</summary>
         static void Place(RectTransform r, Vector4 box)
         {
             r.anchorMin = new Vector2(box.x, box.y);

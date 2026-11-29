@@ -30,6 +30,7 @@ namespace PickleVerse.Audio
         MusicUI view;
         static bool trainingExercise;
 
+        /// <summary>Reset the music player state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -37,18 +38,21 @@ namespace PickleVerse.Audio
             Instance = null;
             trainingExercise = false;
         }
+        /// <summary>Update the active scene changed for music player.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
         {
             if (!Application.isBatchMode)
                 SceneManager.activeSceneChanged += SceneChanged;
         }
+        /// <summary>Apply the music policy for the currently active scene outside batch mode.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void InitialScene()
         {
             if (!Application.isBatchMode)
                 SceneChanged(default, SceneManager.GetActiveScene());
         }
+        /// <summary>Handle the scene changed event and attach the required component.</summary>
         static void SceneChanged(Scene before, Scene next)
         {
             if (next.name != "Training")
@@ -66,6 +70,7 @@ namespace PickleVerse.Audio
             if (scene.name == "Training")
                 SceneChanged(default, scene);
         }
+        /// <summary>Initialize the music player when Unity loads the component and release its Unity objects.</summary>
         void Awake()
         {
             if (Instance && Instance != this)
@@ -105,6 +110,7 @@ namespace PickleVerse.Audio
                 view.Bind(this);
             }
         }
+        /// <summary>Apply the scene.</summary>
         void ApplyScene(string scene)
         {
             bool wasAllowed = Allowed;
@@ -128,6 +134,7 @@ namespace PickleVerse.Audio
                 view.ApplyScene(scene);
             Changed?.Invoke();
         }
+        /// <summary>Select the music player.</summary>
         public void Select(int index)
         {
             if (!Allowed || index < 0 || index >= Library.tracks.Length)
@@ -135,14 +142,17 @@ namespace PickleVerse.Audio
             UserPaused = false;
             StartTrack(index, true);
         }
+        /// <summary>Select the next track, wrapping around at the end of the library.</summary>
         public void Next()
         {
             Select(MusicScenePolicy.Wrap(CurrentIndex + 1, Library.tracks.Length));
         }
+        /// <summary>Select the previous track, wrapping around at the start of the library.</summary>
         public void Previous()
         {
             Select(MusicScenePolicy.Wrap(CurrentIndex - 1, Library.tracks.Length));
         }
+        /// <summary>Toggle the pause.</summary>
         public void TogglePause()
         {
             if (!Allowed || sources == null)
@@ -177,6 +187,7 @@ namespace PickleVerse.Audio
             }
             Changed?.Invoke();
         }
+        /// <summary>Seek the fraction.</summary>
         public void Seek(float fraction)
         {
             if (!Allowed || Loading || Duration <= 0)
@@ -186,6 +197,7 @@ namespace PickleVerse.Audio
                 sources[primary].time = savedPosition;
             Changed?.Invoke();
         }
+        /// <summary>Start the track.</summary>
         void StartTrack(int index, bool restart)
         {
             StopAllCoroutines();
@@ -203,6 +215,7 @@ namespace PickleVerse.Audio
             Changed?.Invoke();
             StartCoroutine(PrepareAndPlay());
         }
+        /// <summary>Prepare the and play.</summary>
         IEnumerator PrepareAndPlay()
         {
             var clip = Track.clip;
@@ -261,6 +274,7 @@ namespace PickleVerse.Audio
             ApplyLevels();
             Changed?.Invoke();
         }
+        /// <summary>Stop the active operation for music player.</summary>
         void Fail(string error)
         {
             Loading = false;
@@ -274,17 +288,20 @@ namespace PickleVerse.Audio
             weights[0] = weights[1] = 0;
             Changed?.Invoke();
         }
+        /// <summary>Update the music player once per rendered frame.</summary>
         void Update()
         {
             if (Allowed && !UserPaused && !appPaused && !Loading && !fading && sources != null && sources[primary].clip && !sources[primary].isPlaying && AudioSettings.dspTime > scheduledAt + .2)
                 Next();
         }
+        /// <summary>Handle the levels changed event and apply the levels.</summary>
         void LevelsChanged(float master, float music, float effects)
         {
             musicVolume = music;
             ApplyLevels();
             Changed?.Invoke();
         }
+        /// <summary>Apply the levels.</summary>
         void ApplyLevels()
         {
             if (sources == null)
@@ -292,6 +309,7 @@ namespace PickleVerse.Audio
             for (int i = 0; i < 2; i++)
                 sources[i].volume = weights[i] * Library.gain * musicVolume;
         }
+        /// <summary>Pause or resume music according to the application state.</summary>
         void OnApplicationPause(bool pause)
         {
             appPaused = pause;
@@ -303,6 +321,7 @@ namespace PickleVerse.Audio
                 else if (Allowed && !UserPaused)
                     source.UnPause();
         }
+        /// <summary>Clean up the music player when Unity destroys the component and update the audio levels changed.</summary>
         void OnDestroy()
         {
             if (Instance != this)

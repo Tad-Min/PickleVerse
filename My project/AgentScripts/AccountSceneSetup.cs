@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 
 public static class AccountSceneSetup
 {
+    /// <summary>Set up account scene in the Unity project.</summary>
     public static string Run()
     {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Dừng Play trước khi tạo scene xác thực.");
@@ -38,8 +39,10 @@ public static class AccountSceneSetup
         }
         return "Login scene saved; client build scene lists start with Login.";
     }
+    /// <summary>Calculate the first from the supplied state.</summary>
     static EditorBuildSettingsScene[] First(EditorBuildSettingsScene[] scenes, string first) =>
         new[] { new EditorBuildSettingsScene(first, true) }.Concat(scenes.Where(s => s.path != first && s.path != "Assets/Scenes/UI/Authentication.unity")).ToArray();
+    /// <summary>Create the link for account scene setup.</summary>
     static UnityEngine.UI.Button Link(PickleVerse.FrontEnd.AccountPanelView view, string name, string text, int index)
     {
         var button = UnityEngine.Object.Instantiate(view.verifyLink, view.card);

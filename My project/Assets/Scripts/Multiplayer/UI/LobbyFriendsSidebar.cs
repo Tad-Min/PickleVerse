@@ -33,6 +33,7 @@ namespace PickleVerse.Multiplayer.UI
         public InvitableFriendsPage Page { get; private set; } = new InvitableFriendsPage();
         public bool IsOpen { get; private set; }
 
+        /// <summary>Attach the presenter.</summary>
         public static LobbyFriendsSidebar Attach(PlayMultiplayerPresenter presenter)
         {
             var sidebar = presenter.GetComponent<LobbyFriendsSidebar>();
@@ -44,6 +45,7 @@ namespace PickleVerse.Multiplayer.UI
             return sidebar;
         }
 
+        /// <summary>Build the owner.</summary>
         void Build(PlayMultiplayerPresenter owner)
         {
             presenter = owner;
@@ -60,6 +62,7 @@ namespace PickleVerse.Multiplayer.UI
         }
 
         // Reflow the authored room controls into top / stage / bottom bands.
+        /// <summary>Process arrange room and update object visibility.</summary>
         void ArrangeRoom(RectTransform safe)
         {
             Place(presenter.back, Left, .885f, .165f, .962f);
@@ -121,6 +124,7 @@ namespace PickleVerse.Multiplayer.UI
                 nav.gameObject.SetActive(false);
         }
 
+        /// <summary>Build the panel.</summary>
         void BuildPanel(RectTransform safe)
         {
             panel = Image("Friends Panel", safe, new Vector2(Column, StageBottom), new Vector2(Right, StageTop), LobbyPanelStyle.Surface, true).rectTransform;
@@ -169,6 +173,7 @@ namespace PickleVerse.Multiplayer.UI
             status.richText = false;
         }
 
+        /// <summary>Build the toggle.</summary>
         void BuildToggle(RectTransform safe)
         {
             toggle = Button("Friends Toggle", safe, font, "", new Vector2(.835f, .892f), new Vector2(Right, .956f), false);
@@ -181,11 +186,13 @@ namespace PickleVerse.Multiplayer.UI
             toggle.onClick.AddListener(() => SetOpen(!IsOpen, false));
         }
 
+        /// <summary>Open the focus search.</summary>
         public void Open(bool focusSearch)
         {
             SetOpen(true, focusSearch);
         }
 
+        /// <summary>Set the open flag.</summary>
         void SetOpen(bool open, bool focusSearch)
         {
             if (IsOpen != open)
@@ -200,6 +207,7 @@ namespace PickleVerse.Multiplayer.UI
             Apply();
         }
 
+        /// <summary>Update the lobby friends sidebar once per rendered frame and update the open amount.</summary>
         void Update()
         {
             float target = IsOpen ? 1 : 0;
@@ -225,6 +233,7 @@ namespace PickleVerse.Multiplayer.UI
                 _ = Fetch(false);
         }
 
+        /// <summary>Apply the lobby friends sidebar and update object visibility.</summary>
         void Apply()
         {
             float t = Mathf.SmoothStep(0, 1, openAmount);
@@ -245,6 +254,7 @@ namespace PickleVerse.Multiplayer.UI
             RefreshToggle();
         }
 
+        /// <summary>Refresh the toggle.</summary>
         void RefreshToggle()
         {
             if (!toggle)
@@ -255,6 +265,7 @@ namespace PickleVerse.Multiplayer.UI
             toggleChevron.text = IsOpen ? "›" : "‹";
         }
 
+        /// <summary>Update the loading for lobby friends sidebar.</summary>
         public async Task Fetch(bool append)
         {
             var runtime = RoomInvitationsRuntime.Instance;
@@ -296,6 +307,7 @@ namespace PickleVerse.Multiplayer.UI
             }
         }
 
+        /// <summary>Render the current state of the lobby friends sidebar and resolve its Unity component references.</summary>
         void Render()
         {
             if (!rows)
@@ -327,6 +339,7 @@ namespace PickleVerse.Multiplayer.UI
             RefreshToggle();
         }
 
+        /// <summary>Resolve its Unity component references for lobby friends sidebar.</summary>
         void Section(string text)
         {
             var row = rows.Take("section", "Section", 24);
@@ -339,6 +352,7 @@ namespace PickleVerse.Multiplayer.UI
             label.text = text;
         }
 
+        /// <summary>Resolve its Unity component references for lobby friends sidebar.</summary>
         void Row(InvitableFriend friend)
         {
             var row = rows.Take("friend", friend.Id, 58);
@@ -395,6 +409,7 @@ namespace PickleVerse.Multiplayer.UI
             button.onClick.AddListener(() => _ = SendAsync(friend));
         }
 
+        /// <summary>Send the friend.</summary>
         public async Task SendAsync(InvitableFriend friend)
         {
             if (sending || !friend.CanInvite || !inviteReady)
@@ -424,14 +439,19 @@ namespace PickleVerse.Multiplayer.UI
             }
         }
 
+        /// <summary>Return the rank for lobby friends sidebar.</summary>
         static int Rank(string status) => status == "lobby" ? 0 : status == "in_room" ? 1 : status == "busy" ? 2 : 3;
+        /// <summary>Return the presence text for lobby friends sidebar.</summary>
         static string PresenceText(string status) => status == "lobby" ? "Ở sảnh" : status == "in_room" ? "Trong phòng" : status == "busy" ? "Đang bận" : "Ngoại tuyến";
+        /// <summary>Return the presence color for lobby friends sidebar.</summary>
         static Color PresenceColor(string status) => status == "lobby" ? ScreenUiTheme.Mint : status == "in_room" ? ScreenUiTheme.Gold : status == "busy" ? new Color32(240, 140, 90, 255) : new Color32(96, 108, 128, 255);
+        /// <summary>Return the initial for lobby friends sidebar.</summary>
         static string Initial(string name)
         {
             var trimmed = (name ?? "").Trim();
             return trimmed.Length == 0 ? "?" : char.ToUpperInvariant(trimmed[0]).ToString();
         }
+        /// <summary>Return the dot for lobby friends sidebar.</summary>
         static Sprite Dot()
         {
             if (dot)
@@ -454,6 +474,7 @@ namespace PickleVerse.Multiplayer.UI
             return dot;
         }
 
+        /// <summary>Place the x min.</summary>
         static void Place(Component component, float xMin, float yMin, float xMax, float yMax)
         {
             if (!component)
@@ -463,6 +484,7 @@ namespace PickleVerse.Multiplayer.UI
             rect.anchorMax = new Vector2(xMax, yMax);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
+        /// <summary>Move the sidebar control into its new parent and apply its layout anchors.</summary>
         static void Reparent(Component component, Transform parent, float xMin, float yMin, float xMax, float yMax)
         {
             if (!component)
@@ -470,6 +492,7 @@ namespace PickleVerse.Multiplayer.UI
             component.transform.SetParent(parent, false);
             Place(component, xMin, yMin, xMax, yMax);
         }
+        /// <summary>Set the label.</summary>
         static void SetLabel(UnityEngine.UI.Button button, string text)
         {
             var label = button ? button.GetComponentInChildren<TMP_Text>(true) : null;

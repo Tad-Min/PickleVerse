@@ -18,11 +18,13 @@ namespace PickleVerse.Tests
         const string Match = "879f2b5bd5eb4c7e979020a3ee98ee79";
         static string Code => new string('a', 64);
         static string Url => "pickleverse://replay/" + Match + "?code=" + Code;
+        /// <summary>Verify behavior for valid link selects only its replay in the web replay.</summary>
         [Test] public void ValidLinkSelectsOnlyItsReplay()
         {
             Assert.That(ReplayWebLink.TryParse(Url, out var link), Is.True);
             Assert.That(link.MatchId, Is.EqualTo(Match)); Assert.That(link.Code, Is.EqualTo(Code));
         }
+        /// <summary>Verify behavior for rejects other protocols and authorities in the web replay.</summary>
         [TestCase("javascript:alert(1)")]
         [TestCase("https://replay/")]
         [TestCase("pickleverse://replay/../")]
@@ -31,6 +33,7 @@ namespace PickleVerse.Tests
         [TestCase("pickleverse://replay.evil/")]
         public void RejectsOtherProtocolsAndAuthorities(string prefix)
             => Assert.That(ReplayWebLink.TryParse(prefix + Match + "?code=" + Code, out _), Is.False);
+        /// <summary>Verify behavior for rejects ambiguous or extended links in the web replay.</summary>
         [Test] public void RejectsAmbiguousOrExtendedLinks()
         {
             foreach (var uri in new[] { " " + Url, Url + " ", Url + "#x", Url + "&code=" + Code, Url + "&api=https://other.invalid", Url + "\n",
@@ -42,6 +45,7 @@ namespace PickleVerse.Tests
             public int Calls;
             public ReplayMetadata Metadata;
             public string Payload;
+            /// <summary>Send the method.</summary>
             public Task<ApiHttpResponse> SendAsync(string method, string path, string json, string token, CancellationToken cancellation)
             {
                 Assert.That(method, Is.EqualTo("GET")); Assert.That(json, Is.Null); Assert.That(token, Is.EqualTo(Code));
@@ -51,9 +55,12 @@ namespace PickleVerse.Tests
                     (path.EndsWith("/chunks/0") ? "{\"data\":\"" + Payload + "\"}" : JsonUtility.ToJson(Metadata)) + "}"));
             }
         }
+        /// <summary>Create the replay metadata for web replay test fixture.</summary>
         static ReplayMetadata Header() => new ReplayMetadata { matchId = Match, actors = new System.Collections.Generic.List<ReplayActorInfo> {
             new ReplayActorInfo(), new ReplayActorInfo() }, chunks = new System.Collections.Generic.List<ReplayChunkInfo> { new ReplayChunkInfo { file = "0.json.gz" } } };
+        /// <summary>Create the web replay access for web replay test fixture.</summary>
         static WebReplayAccess Access(ReplayMetadata metadata) => new WebReplayAccess { matchId = Match, grant = Code, expiresAt = DateTime.UtcNow.AddHours(1), metadata = metadata };
+        /// <summary>Verify that scoped repository reads replay without account authentication.</summary>
         [UnityTest] public IEnumerator ScopedRepositoryReadsReplayWithoutAccountAuthentication()
         {
             var read = CheckScopedRead();
@@ -63,6 +70,7 @@ namespace PickleVerse.Tests
             read.GetAwaiter().GetResult();
         }
 
+        /// <summary>Check the scoped read.</summary>
         static async Task CheckScopedRead()
         {
             var header = Header(); var transport = new Transport { Metadata = header };
@@ -91,11 +99,14 @@ namespace PickleVerse.Tests
         sealed class AccessTransport : IApiTransport
         {
             readonly ReplayMetadata metadata;
+            /// <summary>Create the access transport from the supplied metadata.</summary>
             public AccessTransport(ReplayMetadata metadata) { this.metadata = metadata; }
+            /// <summary>Send the method.</summary>
             public Task<ApiHttpResponse> SendAsync(string method, string path, string json, string token, CancellationToken cancellation)
                 => Task.FromResult(new ApiHttpResponse(200, "{\"success\":true,\"data\":{\"matchId\":\"" + Match + "\",\"grant\":\"" + Code +
                     "\",\"expiresAt\":\"" + DateTime.UtcNow.AddHours(1).ToString("O") + "\",\"metadata\":" + JsonUtility.ToJson(metadata) + "}}"));
         }
+        /// <summary>Verify that expired wrong match and disposed grants cannot read.</summary>
         [Test] public void ExpiredWrongMatchAndDisposedGrantsCannotRead()
         {
             var header = Header(); var api = new ApiClient(new Transport()); var access = Access(header);
@@ -105,6 +116,7 @@ namespace PickleVerse.Tests
             var repo = new WebReplayRepository(api, Access(header), Match); repo.Dispose();
             Assert.Throws<ApiException>(() => repo.Read("", Match));
         }
+        /// <summary>Verify that leaving external replay clears capability and cancels presentation.</summary>
         [Test] public void LeavingExternalReplayClearsCapabilityAndCancelsPresentation()
         {
             var repo = new WebReplayRepository(new ApiClient(new Transport()), Access(Header()), Match);

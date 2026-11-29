@@ -21,6 +21,7 @@ public static class AnimeScreensSetup
  static ScreenUiTheme theme;
  static Color White=>ScreenUiTheme.Text;static Color Muted=>ScreenUiTheme.Muted;static Color Gold=>ScreenUiTheme.Gold;static Color Mint=>ScreenUiTheme.Mint;
  static TMP_FontAsset Font=>theme.font;
+ /// <summary>Set up anime screens in the Unity project.</summary>
  public static object Run()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");
@@ -30,6 +31,7 @@ public static class AnimeScreensSetup
   AssetDatabase.SaveAssets();EditorSceneManager.OpenScene(original);
   return new{scenes=7,theme=Folder,newTextures=0,newAudio=0,privateRooms="1v1 / 2v2 + code invite/join"};
  }
+ /// <summary>Mark the edited asset as dirty for anime screens setup.</summary>
  static void Theme()
  {
   if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/FrontEndContent","ScreenRefresh");
@@ -42,6 +44,7 @@ public static class AnimeScreensSetup
   theme.background=Mat("Midnight Background","172840","080F1F","273A55",.1f);
   EditorUtility.SetDirty(theme);AssetDatabase.SaveAssetIfDirty(theme);
  }
+ /// <summary>Verify the anime screens setup and resolve its Unity component references.</summary>
  public static object Verify()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");int missing=0,scenes=0;
@@ -53,11 +56,16 @@ public static class AnimeScreensSetup
   }
   EditorSceneManager.OpenScene("Assets/Scenes/UI/ModeSelection.unity");if(missing>0)throw new Exception("Missing scripts: "+missing);return new{scenes,missingScripts=missing,roomEntryWired=true,customTabRemoved=true,settingsBindingsPreserved=true};
  }
+ /// <summary>Return the mat for anime screens setup.</summary>
  static Material Mat(string name,string top,string bottom,string edge,float alpha)
  {string path=Folder+"/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(!m){m=new Material(Shader.Find("PickleVerse/UI/Arena Glass")){name=name};AssetDatabase.CreateAsset(m,path);}m.SetColor("_Top",Hex(top));m.SetColor("_Bottom",Hex(bottom));var border=Hex(edge);border.a=alpha;m.SetColor("_Border",border);m.SetFloat("_Cut",.025f);EditorUtility.SetDirty(m);return m;}
+ /// <summary>Open the path.</summary>
  static Scene Open(string path){var s=EditorSceneManager.OpenScene(path);string dest="../UnityWork/AnimeScreens20261016/Backup/"+s.name+".unity";if(!File.Exists(dest))EditorSceneManager.SaveScene(s,dest,true);return s;}
+ /// <summary>Save the anime screens setup state.</summary>
  static void Save(Scene scene){EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);}
+ /// <summary>Find the scene.</summary>
  static T Find<T>(Scene scene)where T:Component=>scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Mode()
  {
   var s=Open("Assets/Scenes/UI/ModeSelection.unity");var ui=Find<ModeSelectionMenu>(s);var root=ui.safeArea;
@@ -93,6 +101,7 @@ public static class AnimeScreensSetup
   Text(root.Find("Footer").GetComponent<TMP_Text>(),"CHỌN BẰNG CHUỘT HOẶC CẢM ỨNG    •    ESC  QUAY LẠI",.055f,.045f,.945f,.083f,11,Muted);
   BuildRoomPage(ui);Save(s);
  }
+ /// <summary>Build the room page.</summary>
  static void BuildRoomPage(ModeSelectionMenu ui)
  {
   var p=Rect("Private Room Setup",ui.safeArea,.055f,.12f,.945f,.71f);ui.roomPage=p.gameObject;Add<CanvasGroup>(p);var previousReveal=p.GetComponent<UiPanelReveal>();if(previousReveal)UnityEngine.Object.DestroyImmediate(previousReveal);
@@ -111,6 +120,7 @@ public static class AnimeScreensSetup
   var enter=NewButton("Join",join,.745f,.15f,.98f,.85f);Label("Label",enter.transform,"THAM GIA  →",0,0,1,1,16,ScreenUiTheme.Ink,TextAlignmentOptions.Center);UnityEventTools.AddPersistentListener(enter.onClick,ui.JoinPrivateRoom);
   p.gameObject.SetActive(false);
  }
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Settings()
  {
   var s=Open("Assets/Scenes/UI/Settings.unity");var ui=Find<SettingsScreen>(s);StyleAll(ui.transform);var root=ui.safeArea;
@@ -134,6 +144,7 @@ public static class AnimeScreensSetup
   Label("Preferences Index",root,"PREFERENCES  /  PICKLEVERSE",.045f,.02f,.42f,.045f,10,Muted);
   Save(s);
  }
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Multiplayer()
  {
   var s=Open("Assets/Scenes/UI/PlayMultiplayer.unity");var ui=Find<PlayMultiplayerPresenter>(s);var canvas=ui.GetComponent<Canvas>();StyleAll(ui.transform);canvas.GetComponent<CanvasScaler>().matchWidthOrHeight=1;
@@ -168,6 +179,7 @@ public static class AnimeScreensSetup
   ui.retry=NewButton("Retry Connection",safe,.30f,.045f,.50f,.13f,true);Label("Label",ui.retry.transform,"THỬ KẾT NỐI LẠI",0,0,1,1,14,White,TextAlignmentOptions.Center);ui.retry.gameObject.SetActive(false);
   BuildInvite(ui,safe);Save(s);
  }
+ /// <summary>Style the slot.</summary>
  static void StyleSlot(RoomPlayerSlot slot)
  {
   if(slot==null||!slot.name)return;var card=slot.name.transform.parent;Glass(card,theme.panel);Hide(card,"CardBorder");Hide(card,"AvatarBackground");Hide(card,"AvatarBorder");
@@ -177,6 +189,7 @@ public static class AnimeScreensSetup
   if(slot.kick){Place((RectTransform)slot.kick.transform,.78f,.85f,.96f,.98f);ButtonStyle(slot.kick);}
   var invite=card.Find("BtnInvite");if(!invite){var button=NewButton("BtnInvite",card,.10f,.04f,.90f,.17f,true);Label("Label",button.transform,"+  MỜI BẠN",0,0,1,1,12,Mint,TextAlignmentOptions.Center);}else{Place((RectTransform)invite,.10f,.04f,.90f,.17f);ButtonStyle(invite.GetComponent<Button>());}
  }
+ /// <summary>Build the invite.</summary>
  static void BuildInvite(PlayMultiplayerPresenter ui,Transform parent)
  {
   var overlay=Block("Invite Friends Dialog",parent,0,0,1,1,null,new Color(.015f,.025f,.05f,.92f));overlay.GetComponent<Image>().raycastTarget=true;ui.inviteDialog=overlay.gameObject;
@@ -187,11 +200,13 @@ public static class AnimeScreensSetup
   ui.inviteClose=NewButton("Close",p,.065f,.065f,.47f,.20f,true);Label("Label",ui.inviteClose.transform,"ĐÓNG",0,0,1,1,16,White,TextAlignmentOptions.Center);
   ui.inviteCopy=NewButton("Copy Code",p,.50f,.065f,.935f,.20f);Label("Label",ui.inviteCopy.transform,"SAO CHÉP MÃ",0,0,1,1,16,ScreenUiTheme.Ink,TextAlignmentOptions.Center);overlay.gameObject.SetActive(false);
  }
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Products()
  {
   string path="Assets/ShopContent/Prefabs/ProductTile.prefab";var root=PrefabUtility.LoadPrefabContents(path);
   try{StyleAll(root.transform);var card=root.GetComponent<ShopProductCard>();Glass(root.transform,theme.panel);ButtonStyle(card.button);Text(card.title,null,.06f,.22f,.94f,.34f,24,White);Text(card.collection,null,.06f,.33f,.94f,.40f,11,Gold);Text(card.price,null,.06f,.12f,.94f,.22f,12,Muted);Text(card.action,null,.06f,.025f,.94f,.10f,11,Mint);Place(card.thumbnail.rectTransform,.05f,.41f,.95f,.98f);card.thumbnail.preserveAspect=true;Block("Collection Corner",root.transform,.055f,.91f,.22f,.92f,null,Gold);PrefabUtility.SaveAsPrefabAsset(root,path);}finally{PrefabUtility.UnloadPrefabContents(root);}
  }
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Shop(bool collection)
  {
   var s=Open(collection?"Assets/Scenes/Collection.unity":"Assets/Scenes/Shop.unity");var ui=Find<ShopScreen>(s);StyleAll(ui.transform);var browser=ui.browser;var root=ui.safeArea;
@@ -213,6 +228,7 @@ public static class AnimeScreensSetup
   foreach(var rootPage in new[]{browser.browseRoot,browser.detailRoot,browser.signaturePage,browser.allPage})Reveal(rootPage.transform);
   Save(s);
  }
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Tutorial()
  {
   var s=Open("Assets/Scenes/Tutorial.unity");var ui=Find<TutorialHud>(s);StyleAll(ui.transform);var root=ui.safeArea;
@@ -228,16 +244,21 @@ public static class AnimeScreensSetup
   var dialog=ui.skipDialog.transform.Find("Panel");Glass(dialog,theme.panel);Reveal(dialog);
   Save(s);
  }
+ /// <summary>Open and save the replay scene through the anime UI setup workflow.</summary>
  static void Replay(){var s=Open("Assets/Scenes/Replay.unity");Save(s);}
+ /// <summary>Create the full-screen background and place it behind the scene's content.</summary>
  static void Backdrop(Transform parent){var bg=Block("Anime Screen Backdrop",parent,0,0,1,1,theme.background);bg.SetAsFirstSibling();Decorate(bg);}
+ /// <summary>Add the ornament and graphic elements to the backdrop.</summary>
  static void Decorate(Transform bg)
  {
   Glyph("Orbit Ornament",bg,ArenaGlyph.RecordFrame,new Color(.45f,.65f,.8f,.085f),.64f,.18f,1.16f,1.08f);
   Block("Top Hairline",bg,.035f,.985f,.965f,.987f,null,new Color(Gold.r,Gold.g,Gold.b,.45f));
   Label("Corner Index",bg,"P I C K L E V E R S E",.73f,.025f,.965f,.055f,10,Muted,TextAlignmentOptions.Right);
  }
+ /// <summary>Resolve its Unity component references for anime screens setup.</summary>
  static void Header(Transform root,string name,TMP_Text heading)
  {var back=root.Find("Back");if(back)Place((RectTransform)back,.045f,.90f,.18f,.97f);var brand=root.Find("Brand");if(brand)Text(brand.GetComponent<TMP_Text>(),"PICKLEVERSE  /  PLAY",.73f,.91f,.945f,.95f,12,Gold,TextAlignmentOptions.Right);}
+ /// <summary>Style the all.</summary>
  static void StyleAll(Transform root)
  {
   foreach(var t in root.GetComponentsInChildren<TMP_Text>(true)){if(t is TextMeshProUGUI){t.font=Font;t.raycastTarget=false;if(t.color.maxColorComponent>.3f)t.color=White;}}
@@ -245,27 +266,41 @@ public static class AnimeScreensSetup
   foreach(var input in root.GetComponentsInChildren<TMP_InputField>(true)){Glass(input.transform,theme.quiet,true);input.caretColor=Gold;input.selectionColor=new Color(.5f,.8f,.8f,.3f);}
   foreach(var scaler in root.GetComponentsInChildren<CanvasScaler>(true)){scaler.matchWidthOrHeight=1;}
  }
+ /// <summary>Process button style and resolve its Unity component references.</summary>
  static void ButtonStyle(Button button,bool primary=false)
  {
   if(!button)return;Glass(button.transform,primary?theme.action:theme.panel,true);button.targetGraphic=button.GetComponent<Image>();var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.1f,1.1f,1.1f);colors.selectedColor=new Color(1.08f,1.08f,1.08f);colors.pressedColor=new Color(.72f,.80f,.9f);colors.disabledColor=new Color(.4f,.45f,.55f,.65f);colors.fadeDuration=.12f;button.colors=colors;
   foreach(var text in button.GetComponentsInChildren<TMP_Text>(true)){text.color=primary?ScreenUiTheme.Ink:White;text.raycastTarget=false;}
   Add<UiInteractionVfx>(button.transform);
  }
+ /// <summary>Return the new button for anime screens setup.</summary>
  static Button NewButton(string name,Transform parent,float x,float y,float r,float t,bool secondary=false){var rect=Rect(name,parent,x,y,r,t);var b=Add<Button>(rect);ButtonStyle(b,!secondary);return b;}
+ /// <summary>Return the input for anime screens setup.</summary>
  static TMP_InputField Input(string name,Transform parent,string placeholder,float x,float y,float r,float t)
  {
   var root=Block(name,parent,x,y,r,t,theme.quiet);root.GetComponent<Image>().raycastTarget=true;var input=Add<TMP_InputField>(root);var area=Rect("Text Area",root,.05f,.08f,.95f,.92f);Add<RectMask2D>(area);input.textViewport=area;
   input.textComponent=Label("Text",area,"",0,0,1,1,19,White);input.placeholder=Label("Placeholder",area,placeholder,0,0,1,1,17,Muted);input.characterLimit=16;input.lineType=TMP_InputField.LineType.SingleLine;input.caretColor=Gold;input.targetGraphic=root.GetComponent<Image>();return input;
  }
+ /// <summary>Reveal the transform.</summary>
  static void Reveal(Transform transform){Add<CanvasGroup>(transform);Add<UiPanelReveal>(transform);}
+ /// <summary>Add the transform.</summary>
  static T Add<T>(Transform t)where T:Component=>t.GetComponent<T>()??t.gameObject.AddComponent<T>();
+ /// <summary>Update the sprite for anime screens setup.</summary>
  static void Glass(Transform t,Material material,bool raycast=false){if(!t)return;var image=Add<Image>(t);image.sprite=null;image.material=material;image.color=Color.white;image.raycastTarget=raycast;}
+ /// <summary>Block the parent.</summary>
  static RectTransform Block(string name,Transform parent,float x,float y,float r,float t,Material material,Color? tint=null){var rect=Rect(name,parent,x,y,r,t);Glass(rect,material);rect.GetComponent<Image>().color=tint??Color.white;return rect;}
+ /// <summary>Return the glyph for anime screens setup.</summary>
  static UiLineIcon Glyph(string name,Transform parent,ArenaGlyph glyph,Color color,float x,float y,float r,float t){var rect=Rect(name,parent,x,y,r,t);var icon=Add<UiLineIcon>(rect);icon.glyph=glyph;icon.color=color;icon.raycastTarget=false;return icon;}
+ /// <summary>Create the text label for anime screens setup.</summary>
  static TMP_Text Label(string name,Transform parent,string value,float x,float y,float r,float t,float size,Color color,TextAlignmentOptions align=TextAlignmentOptions.Left){var rect=Rect(name,parent,x,y,r,t);var label=rect.GetComponent<TMP_Text>()??rect.gameObject.AddComponent<TextMeshProUGUI>();Text(label,value,x,y,r,t,size,color,align);return label;}
+ /// <summary>Update the font size for anime screens setup.</summary>
  static void Text(TMP_Text label,string value,float x,float y,float r,float t,float size,Color color,TextAlignmentOptions align=TextAlignmentOptions.Left){Place(label.rectTransform,x,y,r,t);if(value!=null)label.text=value;label.font=Font;label.fontSize=size;label.enableAutoSizing=false;label.color=color;label.alignment=align;label.raycastTarget=false;label.textWrappingMode=TextWrappingModes.Normal;}
+ /// <summary>Create the layout RectTransform for anime screens setup.</summary>
  static RectTransform Rect(string name,Transform parent,float x,float y,float r,float t){var existing=parent.Find(name);var rect=existing?(RectTransform)existing:new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();if(!existing)rect.SetParent(parent,false);rect.gameObject.layer=5;Place(rect,x,y,r,t);return rect;}
+ /// <summary>Place the rect.</summary>
  static void Place(RectTransform rect,float x,float y,float r,float t){rect.anchorMin=new Vector2(x,y);rect.anchorMax=new Vector2(r,t);rect.offsetMin=rect.offsetMax=Vector2.zero;rect.pivot=new Vector2(.5f,.5f);rect.localScale=Vector3.one;}
+ /// <summary>Hide the parent.</summary>
  static void Hide(Transform parent,string path){var child=parent.Find(path);if(child)child.gameObject.SetActive(false);}
+ /// <summary>Return the hex for anime screens setup.</summary>
  static Color Hex(string hex){ColorUtility.TryParseHtmlString("#"+hex,out var color);return color;}
 }

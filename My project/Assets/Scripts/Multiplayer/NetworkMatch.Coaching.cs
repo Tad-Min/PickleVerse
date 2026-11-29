@@ -25,7 +25,9 @@ namespace PickleVerse.Multiplayer
             public string sessionId, playerId;
             public ShotTelemetry shot;
         }
+        /// <summary>Calculate the coaching slot from the supplied state.</summary>
         static int CoachingSlot(NetworkPlayer player) => player.Team * 2 + player.Index;
+        /// <summary>Process coaching new rally and update the capture coaching.</summary>
         void CoachingNewRally()
         {
             if (coachingRally == 0)
@@ -37,6 +39,7 @@ namespace PickleVerse.Multiplayer
             coachingRally++;
             coachingAttempts.Clear(); coachingContacts.Clear();
         }
+        /// <summary>Resolve the coaching attempt attached to the current match participant.</summary>
         ShotTelemetry CoachingAttempt(NetworkPlayer player, string kind)
         {
             if (!captureCoaching || player.Automated) return null;
@@ -51,6 +54,7 @@ namespace PickleVerse.Multiplayer
             coachingRallyShots.Add(new CoachingDelivery {sessionId = Roster.matchId, playerId = player.Identity.ToString(), shot = shot});
             return shot;
         }
+        /// <summary>Process coaching contact and update the contact.</summary>
         void CoachingContact(NetworkPlayer player, bool volley, bool success)
         {
             if (!captureCoaching || player.Automated) return;
@@ -67,21 +71,25 @@ namespace PickleVerse.Multiplayer
             if (!success && Rules.reason == "Lỗi chân giao bóng") shot.outcome = "ServeFeet";
             coachingContacts[slot] = shot;
         }
+        /// <summary>Process coaching momentum and update the momentum.</summary>
         void CoachingMomentum(NetworkPlayer player)
         {
             if (captureCoaching && player.Actor.VolleyMomentum && player.Actor.InKitchen &&
                 coachingContacts.TryGetValue(CoachingSlot(player), out var shot) && shot.volley == true)
             { shot.momentum = true; shot.outcome = "Momentum"; }
         }
+        /// <summary>Process coaching net and update the net clearance.</summary>
         void CoachingNet(float clearance)
         {
             if (captureCoaching && coachingContacts.TryGetValue(Rules.lastHitPlayer, out var shot)) shot.netClearance = clearance;
         }
+        /// <summary>Process coaching landing and update the landing.</summary>
         void CoachingLanding(Vector3 point)
         {
             if (captureCoaching && Rules.bounceCount == 0 && coachingContacts.TryGetValue(Rules.lastHitPlayer, out var shot))
                 shot.landing = CoachingVector(point);
         }
+        /// <summary>Process coaching rally ended and update the outcome.</summary>
         void CoachingRallyEnded(int losingTeam, string reason)
         {
             if (!captureCoaching) return;
@@ -114,6 +122,7 @@ namespace PickleVerse.Multiplayer
             foreach (var delivery in coachingRallyShots) coachingDeliveries.Enqueue(delivery);
             coachingRallyShots.Clear(); coachingCheckpointPending = true;
         }
+        /// <summary>Flush the network coaching.</summary>
         void FlushNetworkCoaching()
         {
             if (!IsServer || !captureCoaching || !coachingCheckpointPending && !coachingFinalPending) return;
@@ -142,6 +151,7 @@ namespace PickleVerse.Multiplayer
 #endif
             coachingCheckpointPending = coachingFinalPending = false;
         }
+        /// <summary>Receive the coaching shot.</summary>
         void ReceiveCoachingShot(string json)
         {
             EnsureCoaching();
@@ -151,12 +161,14 @@ namespace PickleVerse.Multiplayer
                 delivery.playerId != coachingSession.playerId || coachingSession.shots.Any(s => s.shotId == delivery.shot.shotId)) return;
             coachingSession.shots.Add(delivery.shot);
         }
+        /// <summary>Receive the coaching checkpoint.</summary>
         void ReceiveCoachingCheckpoint(bool final)
         {
             EnsureCoaching();
             if (final) CoachingRuntime.Instance?.Close(coachingSession);
             else if (coachingSession != null) CoachingRuntime.Instance?.Checkpoint(coachingSession);
         }
+        /// <summary>Create the coaching vector for network match.</summary>
         static float[] CoachingVector(Vector3 p) => new[] {p.x, p.y, p.z};
     }
 }

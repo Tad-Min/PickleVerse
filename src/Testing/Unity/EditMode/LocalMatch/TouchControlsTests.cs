@@ -5,6 +5,7 @@ namespace PickleVerse.LocalMatch.Tests
 {
     public sealed class TouchControlsTests
     {
+        /// <summary>Verify that release produces one valid gameplay shot.</summary>
         [TestCase(1,0,0,1)] [TestCase(2,0,0,2)] [TestCase(4,0,0,4)]
         [TestCase(1,0,60,5)] [TestCase(2,0,60,3)] [TestCase(4,0,60,6)]
         [TestCase(1,-60,0,17)] [TestCase(2,-60,0,18)] [TestCase(4,-60,0,20)]
@@ -20,6 +21,7 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.AreEqual(expected,input.CommittedMask);
             Assert.IsFalse(touch.Release(7,out _));
         }
+        /// <summary>Verify that changing direction does not release or accumulate combo bits.</summary>
         [Test]
         public void ChangingDirectionDoesNotReleaseOrAccumulateComboBits()
         {
@@ -30,6 +32,7 @@ namespace PickleVerse.LocalMatch.Tests
             t.Move(1,Vector2.zero);Assert.AreEqual(2,t.Mask);
             Assert.IsTrue(t.Active);Assert.IsTrue(t.Release(1,out int mask));Assert.AreEqual(2,mask);
         }
+        /// <summary>Verify that cancel and foreign pointer cannot fire shot.</summary>
         [Test]
         public void CancelAndForeignPointerCannotFireShot()
         {
@@ -39,6 +42,7 @@ namespace PickleVerse.LocalMatch.Tests
             t.Move(3,Vector2.down*70);Assert.IsFalse(t.Release(3,out _));
             t.Begin(3,1);t.Cancel();Assert.IsFalse(t.Release(3,out _));
         }
+        /// <summary>Verify that hysteresis stops thumb jitter and allows return to center.</summary>
         [Test]
         public void HysteresisStopsThumbJitterAndAllowsReturnToCenter()
         {
@@ -48,6 +52,7 @@ namespace PickleVerse.LocalMatch.Tests
             t.Move(1,Vector2.up*25);Assert.AreEqual(TouchShotDirection.Up,t.Direction);
             t.Move(1,Vector2.up*21);Assert.AreEqual(TouchShotDirection.Center,t.Direction);
         }
+        /// <summary>Verify that serve gesture preserves legal serve.</summary>
         [TestCase(0,0,1)] [TestCase(0,70,1)] [TestCase(-70,0,17)] [TestCase(70,0,9)]
         public void ServeGesturePreservesLegalServe(float x,float y,int expected)
         {
@@ -56,6 +61,7 @@ namespace PickleVerse.LocalMatch.Tests
             var input=new ShotInput();input.Tick(mask,false,true,out _);
             Assert.IsTrue(input.Tick(mask&24,false,true,out var shot));Assert.AreEqual(ShotKind.Serve,shot.kind);
         }
+        /// <summary>Verify behavior for whole wave fits safe area at every scale and handedness in the touch controls.</summary>
         [TestCase(667,375)] [TestCase(844,390)] [TestCase(915,412)] [TestCase(1280,720)]
         [TestCase(1920,1080)] [TestCase(2400,1080)] [TestCase(1600,720)] [TestCase(1024,768)] [TestCase(390,844)]
         public void WholeWaveFitsSafeAreaAtEveryScaleAndHandedness(float width,float height)
@@ -76,6 +82,7 @@ namespace PickleVerse.LocalMatch.Tests
                 Assert.LessOrEqual(l.run.x+56*l.unit,safe.xMax);
             }
         }
+        /// <summary>Verify that mobile3 d uses at most 720 p while native screen remains unchanged.</summary>
         [TestCase(2400,1080)][TestCase(1600,720)][TestCase(2960,1440)][TestCase(1280,720)]
         public void Mobile3DUsesAtMost720pWhileNativeScreenRemainsUnchanged(int width,int height)
         {

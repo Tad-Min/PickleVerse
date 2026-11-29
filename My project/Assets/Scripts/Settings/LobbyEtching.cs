@@ -8,11 +8,13 @@ namespace PickleVerse.Settings
     public sealed class LobbyEtching : MaskableGraphic
     {
         public bool compact;
+        /// <summary>Initialize the lobby etching when Unity loads the component and update the raycast target.</summary>
         protected override void Awake()
         {
             base.Awake();
             raycastTarget = false;
         }
+        /// <summary>Generate the UI mesh for the lobby etching.</summary>
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -51,6 +53,7 @@ namespace PickleVerse.Settings
             // A short metallic rule gives the surface a clear visual origin.
             Line(mesh, new Vector2(r.xMin + 22, r.yMax - 1), new Vector2(r.xMin + Mathf.Min(126, r.width * .28f), r.yMax - 1), line, new Color32(232, 205, 158, 100), r);
         }
+        /// <summary>Clip a line to the panel surface and append its vertices to the decoration mesh.</summary>
         static void Line(VertexHelper mesh, Vector2 a, Vector2 b, float width, Color32 tint, Rect clip)
         {
             // Clip to the surface so the ornament never extends into neighbouring controls.
@@ -70,6 +73,7 @@ namespace PickleVerse.Settings
             mesh.AddTriangle(i, i + 1, i + 2);
             mesh.AddTriangle(i, i + 2, i + 3);
         }
+        /// <summary>Check the clip condition for the p.</summary>
         static bool Clip(float p, float q, ref float a, ref float b)
         {
             if (Mathf.Abs(p) < .00001f)
@@ -91,6 +95,7 @@ namespace PickleVerse.Settings
             }
             return true;
         }
+        /// <summary>Add the to.</summary>
         public static LobbyEtching AddTo(RectTransform surface, bool small = false)
         {
             var old = surface.Find("Inlaid Courtwork");

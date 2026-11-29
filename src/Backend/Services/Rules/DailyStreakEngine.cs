@@ -8,6 +8,7 @@ namespace PickleVerse.Progression
     public sealed class SystemUtcClock : IUtcClock { public DateTime UtcNow => DateTime.UtcNow; }
     public static class DailyStreakEngine
     {
+        /// <summary>Initialize missing streak tracking at the supplied UTC time and report whether it was enabled.</summary>
         public static bool Ensure(PlayerProfile p, DateTime utc)
         {
             bool changed = p.dailyStreak == null || p.dailyStreak.enabledUtcTicks == 0;
@@ -18,6 +19,7 @@ namespace PickleVerse.Progression
             p.version = Math.Max(2, p.version);
             return changed;
         }
+        /// <summary>Record an eligible match day and update the player's current daily streak.</summary>
         public static void Apply(PlayerProfile p, MatchResult r)
         {
             if (p.dailyStreak == null || r.endedUtcTicks < p.dailyStreak.enabledUtcTicks || r.localForfeit || r.outcome == MatchOutcome.Interrupted)
@@ -27,6 +29,7 @@ namespace PickleVerse.Progression
                 p.dailyStreak.days.Add(day);
             Recalculate(p.dailyStreak, new DateTime(r.endedUtcTicks, DateTimeKind.Utc));
         }
+        /// <summary>Refresh the daily streak against the supplied UTC date.</summary>
         public static bool Refresh(PlayerProfile p, DateTime utc)
         {
             if (p.dailyStreak == null)
@@ -35,6 +38,7 @@ namespace PickleVerse.Progression
             Recalculate(p.dailyStreak, utc);
             return before != p.dailyStreak.current;
         }
+        /// <summary>Count consecutive recorded days and update the current and best streak values.</summary>
         static void Recalculate(DailyStreakData d, DateTime utc)
         {
             d.days = d.days.Distinct().OrderBy(x => x).ToList();

@@ -10,6 +10,7 @@ namespace PickleVerse.Multiplayer
     {
         NetworkSceneManager observedSceneManager;
         public bool CourtSceneSynchronized{get;private set;}=true;
+        /// <summary>Track the loading scene events.</summary>
         void TrackLoadingSceneEvents()
         {
             var manager=Network?Network.SceneManager:null;if(manager==observedSceneManager)return;
@@ -17,6 +18,7 @@ namespace PickleVerse.Multiplayer
             observedSceneManager=manager;
             if(manager!=null)manager.OnSceneEvent+=LoadingSceneEvent;
         }
+        /// <summary>Load the court with cover.</summary>
         IEnumerator LoadCourtWithCover()
         {
             TrackLoadingSceneEvents();CourtSceneSynchronized=false;SceneLoading.BeginExternal("MultiplayerCourt");
@@ -24,6 +26,7 @@ namespace PickleVerse.Multiplayer
             var result=Network.SceneManager.LoadScene("MultiplayerCourt",LoadSceneMode.Single);
             if(result!=SceneEventProgressStatus.Started){SceneLoading.CancelExternal();courtLoading=false;SetNotice("Chưa thể tải sân. Hãy thử kết nối lại.");}
         }
+        /// <summary>Process loading scene event and update the court scene synchronized.</summary>
         void LoadingSceneEvent(SceneEvent sceneEvent)
         {
             // Synchronization events do not carry a court SceneName on reconnect.
@@ -42,6 +45,7 @@ namespace PickleVerse.Multiplayer
                     CourtSceneSynchronized=true;break;
             }
         }
+        /// <summary>Detach the legacy scene event listener and cancel loading when this instance owns the overlay.</summary>
         void OnDestroy()
         {if(observedSceneManager!=null)observedSceneManager.OnSceneEvent-=LoadingSceneEvent;if(Instance==this)SceneLoading.CancelExternal();}
     }

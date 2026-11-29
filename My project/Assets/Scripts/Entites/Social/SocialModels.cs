@@ -7,12 +7,14 @@ namespace PickleVerse.Social
         public string Id { get; }
         public string Name { get; }
         public int Elo { get; }
+        /// <summary>Create the social player from the supplied Elo.</summary>
         public SocialPlayer(string id, string name, int elo)
         {
             Id = id;
             Name = name;
             Elo = elo;
         }
+        /// <summary>Compute the for the supplied player.</summary>
         public static SocialPlayer From(PlayerProfile player) => new SocialPlayer(player.id, player.playerName, player.elo);
     }
 
@@ -20,6 +22,7 @@ namespace PickleVerse.Social
     {
         public int Position { get; }
         public SocialPlayer Player { get; }
+        /// <summary>Create the leaderboard entry from the supplied position, player.</summary>
         public LeaderboardEntry(int position, SocialPlayer player)
         {
             Position = position;

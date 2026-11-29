@@ -42,6 +42,7 @@ namespace PickleVerse.Multiplayer
         public int TouchShotMask { get; set; }
         public bool TouchShotsEnabled => !InputBlocked && localOwner && localOwner.TouchShotsEnabled;
         public bool TouchServing => localOwner && localOwner.TouchServing;
+        /// <summary>Commit the touch shot.</summary>
         public void CommitTouchShot(int mask)
         {
             if (TouchShotsEnabled)
@@ -54,15 +55,18 @@ namespace PickleVerse.Multiplayer
         public bool IsPaused => localInputPaused;
         public bool CanSignOut => false;
         public string LeaveConfirmation => "Rời trận multiplayer và về đại sảnh? Nếu trận chưa kết thúc, đội của bạn sẽ bị xử thua; host rời sẽ kết thúc phiên.";
+        /// <summary>Reset the multiplayer court UI state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             Instance = null;
         }
+        /// <summary>Initialize the multiplayer court UI when Unity loads the component and update the instance.</summary>
         void Awake()
         {
             Instance = this;
         }
+        /// <summary>Show the announcement.</summary>
         public void ShowAnnouncement(string title, string detail, float duration, AnnouncementTone tone = AnnouncementTone.Neutral)
         {
             bool ending = title == "KẾT THÚC TRẬN ĐẤU" || title == "GAME, MATCH!";
@@ -74,11 +78,13 @@ namespace PickleVerse.Multiplayer
                 announcements.Enqueue(title, detail, tone, duration, finished: ending ? () => EndAnnouncementFinished = true : (Action)null);
             else notices.Enqueue(new Notice { text = title + "\n" + detail, duration = duration });
         }
+        /// <summary>Ensure the end announcement is initialized for use.</summary>
         public void EnsureEndAnnouncement(string detail)
         {
             if (!EndAnnouncementReceived)
                 ShowAnnouncement("KẾT THÚC TRẬN ĐẤU", detail, 2.1f, AnnouncementTone.Success);
         }
+        /// <summary>Start the multiplayer court UI after Unity has initialized the scene and update object visibility.</summary>
         void Start()
         {
             GameSettings.Changed += RefreshBindings;
@@ -118,6 +124,7 @@ namespace PickleVerse.Multiplayer
                 returnToRoom.onClick.AddListener(ReturnClicked);
             }
         }
+        /// <summary>Leave the clicked.</summary>
         void LeaveClicked()
         {
             if (cinematic && cinematic.HasOutcome) return;
@@ -136,6 +143,7 @@ namespace PickleVerse.Multiplayer
             else
                 surrender.Ask(NetworkMatch.Instance);
         }
+        /// <summary>Return to the clicked.</summary>
         void ReturnClicked()
         {
             if (cinematic && cinematic.HasOutcome) return;
@@ -159,6 +167,7 @@ namespace PickleVerse.Multiplayer
             }
             _ = app.ExecuteAsync(() => app.ReturnToRoomAsync("Trận đã kết thúc."));
         }
+        /// <summary>Clean up the multiplayer court UI when Unity destroys the component and unregister a UI event listener.</summary>
         void OnDestroy()
         {
             if (Instance == this)
@@ -170,6 +179,7 @@ namespace PickleVerse.Multiplayer
             if (returnToRoom)
                 returnToRoom.onClick.RemoveListener(ReturnClicked);
         }
+        /// <summary>Update the multiplayer court UI once per rendered frame and cancel its pending work.</summary>
         void Update()
         {
             bool readKeys = !PickleVerse.Settings.SceneLoading.IsBlocking && Keyboard.current != null && (Application.isFocused || InputSystem.settings.backgroundBehavior == InputSettings.BackgroundBehavior.IgnoreFocus);
@@ -332,6 +342,7 @@ namespace PickleVerse.Multiplayer
             if (introCaption)
                 introCaption.text = hasMatch ? "PICKLEVERSE / " + MatchType(match) : "ĐANG KẾT NỐI VÀO SÂN";
         }
+        /// <summary>Broadcast the name.</summary>
         static string BroadcastName(NetworkMatch match, int team, NetworkPlayer local)
         {
             var members = match.Roster?.members.Where(m => m.team == team).ToArray();
@@ -339,6 +350,7 @@ namespace PickleVerse.Multiplayer
                 return team == 0 ? "ĐỘI A" : "ĐỘI B";
             return string.Join("\n", members.Select(m => (local && m.id == local.Identity.ToString() ? "BẠN · " : "") + (m.name ?? "Người chơi")));
         }
+        /// <summary>Calculate the team name from the supplied state.</summary>
         static string TeamName(NetworkMatch match, int team)
         {
             var members = match.Roster?.members.Where(m => m.team == team).ToArray();
@@ -349,6 +361,7 @@ namespace PickleVerse.Multiplayer
                 name = name.Substring(0, 11) + "...";
             return name.Replace("<", "‹").Replace(">", "›");
         }
+        /// <summary>Return the match type for multiplayer court UI.</summary>
         static string MatchType(NetworkMatch match)
         {
             var roster = match.Roster;
@@ -357,22 +370,26 @@ namespace PickleVerse.Multiplayer
             int a = roster.members.Count(m => m.team == 0), b = roster.members.Count(m => m.team == 1);
             return roster.custom ? $"PHÒNG RIÊNG · {a}V{b}" : roster.mode == PlayMode.Doubles ? "TRỰC TUYẾN · 2V2" : "TRỰC TUYẾN · 1V1";
         }
+        /// <summary>Clear the touch.</summary>
         public void ClearTouch()
         {
             TouchShotMask = 0;
             TouchMovement = Vector2.zero;
             TouchRun = false;
         }
+        /// <summary>Set whether the multiplayer court UI is paused.</summary>
         public void SetPaused(bool paused)
         {
             localInputPaused = paused;
             ClearTouch();
         }
+        /// <summary>Open the settings.</summary>
         public void OpenSettings()
         {
             ClearTouch();
             SettingsOverlay.Open(this);
         }
+        /// <summary>Toggle the help.</summary>
         public void ToggleHelp()
         {
             if (!help)
@@ -382,15 +399,18 @@ namespace PickleVerse.Multiplayer
             if (help.activeSelf)
                 help.transform.SetAsLastSibling();
         }
+        /// <summary>Return to room.</summary>
         public void ReturnToRoom()
         {
             ReturnClicked();
         }
+        /// <summary>Skip the intro.</summary>
         public void SkipIntro()
         {
             if (intro)
                 intro.SetActive(false);
         }
+        /// <summary>Choose the mode.</summary>
         public void ChooseMode()
         {
             var app = MultiplayerApp.Instance;
@@ -406,6 +426,7 @@ namespace PickleVerse.Multiplayer
                 await app.SelectModeAsync(PlayMode.Singles);
             });
         }
+        /// <summary>Return to menu.</summary>
         public void LeaveToMenu()
         {
             var app = MultiplayerApp.Instance;
@@ -424,9 +445,12 @@ namespace PickleVerse.Multiplayer
                 SceneManager.LoadScene("Menu");
             });
         }
+        /// <summary>Complete the settings host callback. Account sign-out is handled outside the court.</summary>
         public Task SignOutAsync() => Task.CompletedTask;
+        /// <summary>Refresh the bindings.</summary>
         void RefreshBindings()
         {
+            // Return the k for multiplayer court UI.
             string K(GameAction action) => GameSettings.KeyName(GameSettings.Current.KeyFor(action));
             var text = help ? help.transform.Find("HelpText")?.GetComponent<TMP_Text>() : null;
             if (text)

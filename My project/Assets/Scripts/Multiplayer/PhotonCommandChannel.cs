@@ -25,6 +25,7 @@ namespace PickleVerse.Multiplayer
         public const int InputHistorySize = 32;
         [Networked, Capacity(InputHistorySize)]
         public NetworkArray<MovementInputFrame> InputHistory => default;
+        /// <summary>Read the input.</summary>
         public MovementInputFrame? ReadInput(uint sequence)
         {
             var input = InputHistory[(int)(sequence % InputHistorySize)];
@@ -32,7 +33,9 @@ namespace PickleVerse.Multiplayer
                 input.axes = Vector2.zero;
             return input.sequence == sequence ? input : (MovementInputFrame?)null;
         }
+        /// <summary>Compute the for the supplied runner.</summary>
         public static PhotonCommandChannel For(NetworkRunner runner, PlayerRef peer) => channels.FirstOrDefault(c => c && c.Runner == runner && c.Object.IsValid && c.Object.StateAuthority == peer);
+        /// <summary>Update the input sequence for Photon command channel.</summary>
         public void Input(uint sequence, Vector2 movement, bool running)
         {
             if (!HasStateAuthority)
@@ -50,11 +53,13 @@ namespace PickleVerse.Multiplayer
         [Serializable]
         sealed class Envelope { public int destination, sequence; public PhotonMessage message; }
         int sequence;
+        /// <summary>Reset the Photon command channel state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             channels.Clear();
         }
+        /// <summary>Initialize the Photon command channel when Fusion spawns the network object and bind the channel.</summary>
         public override void Spawned()
         {
             transform.SetParent(null, true);
@@ -63,10 +68,12 @@ namespace PickleVerse.Multiplayer
             if (HasStateAuthority)
                 PhotonSession.Find(Runner)?.BindChannel(this);
         }
+        /// <summary>Unregister the stored entry for Photon command channel.</summary>
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             channels.Remove(this);
         }
+        /// <summary>Queue the destination.</summary>
         public void Enqueue(PlayerRef destination, PhotonMessage message)
         {
             if (!HasStateAuthority)
@@ -75,6 +82,7 @@ namespace PickleVerse.Multiplayer
                 throw new InvalidOperationException("Quá nhiều lệnh đang chờ xác nhận.");
             pending.Add(new Envelope { destination = destination.RawEncoded, sequence = ++sequence, message = message });
         }
+        /// <summary>Advance the Photon command channel on the Fusion simulation tick and serialize the result to JSON.</summary>
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority)
@@ -106,6 +114,7 @@ namespace PickleVerse.Multiplayer
             if (Outbox != next)
                 Outbox = next;
         }
+        /// <summary>Render the current state of the Photon command channel and serialize the result to JSON.</summary>
         public override void Render()
         {
             if (!HasStateAuthority)

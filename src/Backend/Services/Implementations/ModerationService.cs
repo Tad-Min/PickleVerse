@@ -8,23 +8,31 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Applies account sanctions, reviews appeals and reports, and requests active match stops.</summary>
 public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IModerationService
 {
     DateTime Now => clock.GetUtcNow().UtcDateTime;
+    /// <summary>Create a conflict response for an incompatible moderation state.</summary>
     static AppException Conflict(string message) => new(message, HttpStatusCode.Conflict);
+    /// <summary>Normalize a moderation reason and enforce the allowed length.</summary>
     static string Reason(string? reason, int max = 2000)
     {
         string value = reason?.Trim() ?? "";
         if (value.Length < 3 || value.Length > max) throw new BadRequestException($"Lý do phải có từ 3 đến {max} ký tự.");
         return value;
     }
+    /// <summary>Verify that the actor can perform administrative moderation.</summary>
     async Task Admin(Guid actor)
     {
         if (!await unit.Game.IsAdmin(actor)) throw new ForbiddenException("Bạn không có quyền xử lý vi phạm.");
     }
+    /// <summary>List moderation sanctions with an optional account filter.</summary>
     public Task<List<UserSanction>> Sanctions(Guid? user) => unit.Game.Sanctions(user);
+    /// <summary>List moderation appeals with an optional account filter.</summary>
     public Task<List<SanctionAppeal>> Appeals(Guid? user) => unit.Game.Appeals(user);
+    /// <summary>Read the available Dedicated stop operation for the match.</summary>
     public Task<DedicatedOperationRecord?> StopOperation(Guid match) => unit.Game.DedicatedOperation(match);
+    /// <summary>Expire ended sanctions and update affected account access.</summary>
     public async Task Expire()
     {
         foreach (var id in await unit.Game.ExpiredRestrictionUsers(Now))
@@ -41,6 +49,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
             await tx.CommitAsync();
         }
     }
+    /// <summary>Lock the account row before changing restrictions or session state.</summary>
     async Task<User> LockAccount(Guid id)
     {
         if (RankedBotAccounts.Contains(id.ToString("N"))) throw new BadRequestException("Không thể xử lý tài khoản hệ thống.");
@@ -52,13 +61,16 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
         foreach (var match in (await unit.Game.ActiveMatches(id)).Except(locked)) await unit.Game.Lock("online-match:" + match.ToString("N"));
         return user;
     }
+    /// <summary>Advance the authentication version and revoke the account's refresh tokens.</summary>
     async Task RevokeSessions(User user)
     {
         user.Authversion++;
         await unit.Users.RevokeAllRefreshTokensAsync(user.Userid);
     }
+    /// <summary>Write an audit entry that links the action and its details to the actor and subject.</summary>
     void Audit(Guid actor, Guid user, string action, object details) => unit.Game.AddAudit(new AdminAuditRecord
     { AuditId = Guid.NewGuid(), ActorId = actor, TargetId = user, Action = action, Details = GameJson.Write(details), CreatedAt = Now });
+    /// <summary>Apply a sanction, reconcile account access, and audit the change while the account is locked.</summary>
     async Task<UserSanction> ApplyLocked(Guid actor, User user, SanctionRequest request, Guid? match = null, Guid? reporter = null)
     {
         string reason = Reason(request.Reason);
@@ -80,6 +92,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
         Audit(actor, user.Userid, "SANCTION_APPLY", decision);
         return decision;
     }
+    /// <summary>Apply an administrator's sanction request and return the resulting record.</summary>
     public async Task<UserSanction> Apply(Guid actor, SanctionRequest request)
     {
         await Admin(actor);
@@ -88,6 +101,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
         var decision = await ApplyLocked(actor, user, request);
         await unit.SaveChangesAsync(); await tx.CommitAsync(); return decision;
     }
+    /// <summary>Lift the active sanction and refresh the account's access state.</summary>
     public async Task Revoke(Guid actor, Guid id, string reason)
     {
         await Admin(actor); reason = Reason(reason);
@@ -104,6 +118,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
         await RevokeSessions(user); Audit(actor, id, "SANCTION_REVOKE_ALL", new { reason });
         await unit.SaveChangesAsync(); await tx.CommitAsync();
     }
+    /// <summary>Record a moderation decision on a player report and apply any required follow-up restriction.</summary>
     public async Task ReviewReport(Guid actor, ReviewReportRequest request)
     {
         await Admin(actor);
@@ -124,6 +139,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
         Audit(actor, request.ReportedPlayerId, "REPORT_REVIEW", request);
         await unit.SaveChangesAsync(); await tx.CommitAsync();
     }
+    /// <summary>Validate and record an appeal from a player affected by a sanction.</summary>
     public async Task<SanctionAppeal> SubmitAppeal(Guid user, AppealRequest request)
     {
         string text = Reason(request.Statement, 4000);
@@ -142,6 +158,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
             Statement = text, CreatedAt = Now, UpdatedAt = Now };
         unit.Game.AddAppeal(appeal); await unit.SaveChangesAsync(); await tx.CommitAsync(); return appeal;
     }
+    /// <summary>Record the administrator's appeal decision and apply its effect on the sanction.</summary>
     public async Task<SanctionAppeal> ReviewAppeal(Guid actor, Guid id, AppealReviewRequest request)
     {
         await Admin(actor); string reason = Reason(request.Reason);
@@ -163,6 +180,7 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
         Audit(actor, user.Userid, "APPEAL_REVIEW", new { id, request });
         await unit.SaveChangesAsync(); await tx.CommitAsync(); return appeal;
     }
+    /// <summary>Record an authorized stop request for a live match.</summary>
     public async Task<DedicatedOperationRecord> StopMatch(Guid actor, Guid match, string reason)
     {
         await Admin(actor); reason = Reason(reason);

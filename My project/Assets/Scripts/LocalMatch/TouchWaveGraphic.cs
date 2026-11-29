@@ -10,6 +10,7 @@ namespace PickleVerse.LocalMatch
         public TouchShotDirection direction;
         public float progress;
         public bool serving;
+        /// <summary>Generate the UI mesh for the touch wave graphic.</summary>
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
@@ -24,6 +25,7 @@ namespace PickleVerse.LocalMatch
                     Arc(vh, i, radius + 10, 3, .18f);
             }
         }
+        /// <summary>Append a mesh arc for the touch wave on the selected side.</summary>
         void Arc(VertexHelper vh, int side, float radius, float width, float alpha)
         {
             float angle = side == 0 ? 90 : side == 1 ? 180 : side == 2 ? 0 : 270;

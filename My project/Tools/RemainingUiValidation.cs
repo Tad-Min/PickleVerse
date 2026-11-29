@@ -25,10 +25,13 @@ public static class RemainingUiValidation
     static Task running;
     static readonly List<object> checks=new List<object>(),performance=new List<object>();
     static string qa,original;static int originalViewIndex,customCount;static object sizes;static EditorWindow gameView;static Type viewType;
+    /// <summary>Save the remaining UI validation state.</summary>
     static void Save(string status,string error=null)
     {Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/report.json",JsonConvert.SerializeObject(new{status,error,scope="Windows Unity Editor + mobile render/input/safe-area simulation; no physical Galaxy connected",checks,performance},Formatting.Indented));}
+    /// <summary>Check the remaining UI.</summary>
     static void Check(string name,bool passed,object detail=null)
     {checks.Add(new{name,passed,detail});if(!passed)throw new Exception(name+" "+JsonConvert.SerializeObject(detail));}
+    /// <summary>Prepare the remaining UI validation.</summary>
     public static object Prepare()
     {
         if(Application.isPlaying)throw new Exception("Prepare outside Play");Directory.CreateDirectory(Folder+"/ProfilesBefore");
@@ -36,10 +39,13 @@ public static class RemainingUiValidation
         foreach(string path in Directory.GetFiles(root))if(!path.EndsWith(".lock"))File.Copy(path,Folder+"/ProfilesBefore/"+Path.GetFileName(path),true);
         return new{profilesBackedUp=true};
     }
+    /// <summary>Start the preview.</summary>
     public static object StartPreview()
     {if(!Application.isPlaying)throw new Exception("Play first");running=Preview();return "Preview started";}
+    /// <summary>Start the remaining UI validation.</summary>
     public static object Start()
     {if(!Application.isPlaying)throw new Exception("Play first");running=Run();return "Responsive UI, interaction and performance QA started";}
+    /// <summary>Run the Editor checks for remaining UI.</summary>
     static async Task Run()
     {
         checks.Clear();performance.Clear();Save("running");Touchscreen phone=null;string settings=JsonUtility.ToJson(GameSettings.Current);
@@ -129,13 +135,16 @@ public static class RemainingUiValidation
             await Load("Menu");Finish();
         }
     }
+    /// <summary>Open the UI.</summary>
     static void Open(PlayerProgressionMenu ui,string page)
     {
         if(page=="history")ui.OpenCareer();else if(page=="training")ui.OpenTrainingProgress();else if(page=="daily"||page=="weekly"){ui.OpenMissions();if(page=="weekly")ui.weeklyTab.onClick.Invoke();}
         else{ui.OpenProfile();if(page=="achievements")ui.achievementTab.onClick.Invoke();}
     }
+    /// <summary>Check the inside condition for the child.</summary>
     static bool Inside(RectTransform child,RectTransform parent)
     {var c=new Vector3[4];child.GetWorldCorners(c);return c.All(p=>{var q=parent.InverseTransformPoint(p);return q.x>=parent.rect.xMin-2&&q.x<=parent.rect.xMax+2&&q.y>=parent.rect.yMin-2&&q.y<=parent.rect.yMax+2;});}
+    /// <summary>Process visible buttons and resolve its child components.</summary>
     static void VisibleButtons(RectTransform root,ScrollRect scroll,string tag)
     {
         foreach(var b in root.GetComponentsInChildren<Button>())
@@ -149,8 +158,10 @@ public static class RemainingUiValidation
             var text=b.GetComponentInChildren<TMP_Text>();if(text)Check(tag+" button label fits "+b.name,!text.isTextOverflowing,text.text);
         }
     }
+    /// <summary>Click the remaining UI validation.</summary>
     static void Click(Button b)
     {var e=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left};ExecuteEvents.Execute(b.gameObject,e,ExecuteEvents.pointerClickHandler);}
+    /// <summary>Stop the active operation for remaining UI validation.</summary>
     static async Task Stress(PlayerProgressionMenu ui,OfflineSocialMenu social,bool mobile)
     {
         foreach(string p in new[]{"profile","achievements","training","daily","weekly","history"}){Open(ui,p);await Frames(3);ui.Close();}
@@ -172,13 +183,16 @@ public static class RemainingUiValidation
         ui.OpenTrainingProgress();await Measure((mobile?"mobile-preview":"desktop")+" progression open");ui.Close();
         social.OpenLeaderboard();await Frames(25);await Measure((mobile?"mobile-preview":"desktop")+" leaderboard open");social.Close();await Frames(25);
     }
+    /// <summary>Calculate the percentile from the supplied state.</summary>
     static double Percentile(IEnumerable<double> values,double ratio){var a=values.OrderBy(v=>v).ToArray();return a.Length==0?0:a[(int)Math.Min(a.Length-1,Math.Floor((a.Length-1)*ratio))];}
+    /// <summary>Measure the remaining UI.</summary>
     static async Task Measure(string label)
     {
         await Frames(30);var dt=new List<double>();var batches=new List<double>();var until=DateTime.UtcNow.AddSeconds(2);
         while(DateTime.UtcNow<until){await Frames(1);dt.Add(Time.unscaledDeltaTime*1000);batches.Add(UnityStats.drawCalls);}
         performance.Add(new{label,frames=dt.Count,fps=1000/dt.Average(),medianMs=Percentile(dt,.5),p95Ms=Percentile(dt,.95),maxMs=dt.Max(),drawCalls=Percentile(batches,.5)});Save("running");
     }
+    /// <summary>Update the original for remaining UI validation.</summary>
     static async Task Preview()
     {
         Save("preview");
@@ -199,6 +213,7 @@ public static class RemainingUiValidation
         }
         catch(Exception e){Save("failed",e.ToString());Debug.LogException(e);}
     }
+    /// <summary>Update the wallet for remaining UI validation.</summary>
     static void Seed(ProgressionRuntime runtime)
     {
         runtime.UpdateWallet(p=>
@@ -211,17 +226,22 @@ public static class RemainingUiValidation
             TrainingEngine.Ensure(p);for(int i=0;i<TrainingCurriculum.Lessons.Length;i++){var r=TrainingEngine.Record(p.training,TrainingCurriculum.Lessons[i].id);r.bestStars=i<6?3:i<9?1:0;r.bestAccuracy=i<6?.94:.68;r.attempts=i%4+1;r.retries=i%4;r.trials=24;r.successes=18;r.seconds=160+i*25;r.completions=i<9?1:0;r.accuracyHistory=new List<float>{.63f,.74f,.82f,.94f};r.errors=new List<TrainingErrorCount>{new TrainingErrorCount{error=i%2==0?TrainingError.Late:TrainingError.Target,count=2+i}};}
         });
     }
+    /// <summary>Load the remaining UI validation and load the target scene asynchronously.</summary>
     static async Task Load(string name)
     {var op=SceneManager.LoadSceneAsync(name);while(!op.isDone)await Task.Delay(20);await Frames(12);}
+    /// <summary>Wait for the requested number of rendered frames before continuing the probe.</summary>
     static async Task Frames(int count)
     {for(int i=0;i<count;i++){int frame=Time.frameCount;while(frame==Time.frameCount)await Task.Delay(5);}}
+    /// <summary>Capture the remaining UI and save the result.</summary>
     static async Task Capture(string name)
     {ScreenCapture.CaptureScreenshot(Folder+"/"+name+".png");await Frames(3);}
+    /// <summary>Process init view and update the view type.</summary>
     static void InitView()
     {
         viewType=typeof(Editor).Assembly.GetType("UnityEditor.GameView");gameView=EditorWindow.GetWindow(viewType);originalViewIndex=(int)viewType.GetProperty("selectedSizeIndex",Flags).GetValue(gameView);
         var type=typeof(Editor).Assembly.GetType("UnityEditor.GameViewSizes");var state=type.BaseType.GetProperty("instance",Flags).GetValue(null);sizes=type.GetProperty("currentGroup",Flags).GetValue(state);customCount=(int)sizes.GetType().GetMethod("GetCustomCount",Flags).Invoke(sizes,null);
     }
+    /// <summary>Set the Game View to the requested dimensions for the UI validation.</summary>
     static void Resolution(int w,int h)
     {
         var type=typeof(Editor).Assembly.GetType("UnityEditor.GameViewSize");var kind=typeof(Editor).Assembly.GetType("UnityEditor.GameViewSizeType");
@@ -229,6 +249,7 @@ public static class RemainingUiValidation
         sizes.GetType().GetMethod("AddCustomSize",Flags).Invoke(sizes,new[]{value});int all=(int)sizes.GetType().GetMethod("GetTotalCount",Flags).Invoke(sizes,null);
         viewType.GetProperty("selectedSizeIndex",Flags).SetValue(gameView,all-1);gameView.Focus();gameView.Repaint();
     }
+    /// <summary>Finish the remaining UI validation and write the result to disk.</summary>
     public static object Finish()
     {
         if(Application.isPlaying)
@@ -244,6 +265,7 @@ public static class RemainingUiValidation
         File.WriteAllText(Folder+"/session.json",JsonConvert.SerializeObject(new{original,qa}));
         return "QA state restored; stop Play then RestoreProfiles";
     }
+    /// <summary>Restore the profiles.</summary>
     public static object RestoreProfiles()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");string root=Path.Combine(Application.persistentDataPath,"LocalPlayers");

@@ -13,7 +13,9 @@ using UnityEngine.SceneManagement;
 public static class HomeCharacterSelectionValidation
 {
     static readonly List<object> checks = new List<object>();
+    /// <summary>Check the home character selection.</summary>
     static void Check(string name, bool ok) { checks.Add(new {name, passed=ok}); if (!ok) throw new InvalidOperationException(name); }
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string name)
     {
         float deadline = Time.realtimeSinceStartup + 15;
@@ -21,8 +23,11 @@ public static class HomeCharacterSelectionValidation
         { if (Time.realtimeSinceStartup > deadline) throw new TimeoutException(name); await Task.Delay(20); }
         await Task.Delay(350);
     }
+    /// <summary>Return the pose for home character selection validation.</summary>
     static Quaternion[] Pose(Transform visual) { return visual.GetComponentsInChildren<Transform>(true).Where(t=>t.name.StartsWith("mixamorig:")).Select(t=>t.localRotation).ToArray(); }
+    /// <summary>Check the equal condition for the home character selection validation.</summary>
     static bool Equal(Quaternion[] a, Quaternion[] b) { return a.Length == b.Length && a.Zip(b,(x,y)=>Quaternion.Angle(x,y)).All(x=>x<.01f); }
+    /// <summary>Click the button.</summary>
     static async Task Click(UnityEngine.UI.Button button)
     {
         float deadline=Time.realtimeSinceStartup+5;
@@ -35,6 +40,7 @@ public static class HomeCharacterSelectionValidation
         Check(button.name + " receives pointer input", hits.Count > 0 && (hits[0].gameObject==button.gameObject || hits[0].gameObject.transform.IsChildOf(button.transform)));
         ExecuteEvents.Execute(button.gameObject,data,ExecuteEvents.pointerClickHandler);
     }
+    /// <summary>Run the Editor checks for home character selection.</summary>
     public static async Task<object> Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Enter Menu Play mode first.");

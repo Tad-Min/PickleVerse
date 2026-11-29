@@ -11,6 +11,7 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Coordinates membership orders, checkout, and verified payment processing.</summary>
 public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, PayOsSettings settings, TimeProvider clock) : IMembershipService
 {
     public const int PriceVnd = 49_000;
@@ -18,20 +19,24 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     public const string UnlockMessage = "Hãy mua gói thành viên để mở khóa tính năng này.";
     static readonly TimeSpan ReconcileInterval = TimeSpan.FromSeconds(10);
     DateTime Now => clock.GetUtcNow().UtcDateTime;
+    /// <summary>Build the lock key used to serialize checkout for a player.</summary>
     static string CheckoutLock(Guid player) => $"membership-checkout:{player:N}";
 
+    /// <summary>Check that all supplied players have active membership.</summary>
     public async Task Require(params Guid[] players)
     {
         var ids = players.Distinct().ToArray();
         if (await unit.Game.CountMembers(ids) != ids.Length) throw new ForbiddenException(UnlockMessage);
     }
 
+    /// <summary>Return the player's current membership and eligible checkout offer.</summary>
     public async Task<MembershipOffer> Read(Guid player)
     {
         var order = await unit.Game.CurrentMembership(player);
         return order?.PaidAt != null ? Offer(true, null) : Offer(false, order);
     }
 
+    /// <summary>Reuse an eligible payment order or create a new checkout for the player.</summary>
     public async Task<MembershipOffer> Checkout(Guid player, CancellationToken cancellation)
     {
         if (!settings.Enabled) throw new AppException("Thanh toán PayOS hiện chưa khả dụng.", HttpStatusCode.ServiceUnavailable);
@@ -74,6 +79,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         return Offer(false, order);
     }
 
+    /// <summary>Reconcile the player's pending checkout with PayOS and return the latest membership state.</summary>
     public async Task<MembershipOffer> Refresh(Guid player, CancellationToken cancellation)
     {
         if (!settings.Enabled) return await Read(player);
@@ -83,6 +89,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         return await Read(player);
     }
 
+    /// <summary>Verify a PayOS payment notification and reconcile the referenced membership order.</summary>
     public async Task ReceiveWebhook(JsonElement body, CancellationToken cancellation)
     {
         var eventData = payos.VerifyWebhook(body);
@@ -93,6 +100,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         await Reconcile(order, cancellation);
     }
 
+    /// <summary>Refresh a pending membership order within the allowed remote-check interval.</summary>
     async Task Reconcile(MembershipOrder order, CancellationToken cancellation)
     {
         // A redirect or webhook alone is not a receipt. Check the merchant order.
@@ -106,6 +114,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         await tx.CommitAsync(cancellation);
     }
 
+    /// <summary>Apply the verified payment state and grant membership once the order is paid.</summary>
     async Task Apply(MembershipOrder order, PayOsPayment payment)
     {
         if (order.Status == MembershipOrder.Paid) return;
@@ -135,6 +144,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         }
     }
 
+    /// <summary>Build the membership offer and payment details from the local order state.</summary>
     MembershipOffer Offer(bool active, MembershipOrder? order) => new(active, settings.Enabled, PriceVnd, EliteTokenBonus,
         order == null ? null : new(order.OrderCode, order.CheckoutUrl, order.ExpiresAt));
 }

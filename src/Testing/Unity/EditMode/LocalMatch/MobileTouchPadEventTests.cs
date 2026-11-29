@@ -14,11 +14,13 @@ namespace PickleVerse.LocalMatch.Tests
             public bool TouchShotsEnabled {get;set;}=true;
             public bool TouchServing {get;set;}
             public int count,mask;
+            /// <summary>Commit the touch shot.</summary>
             public void CommitTouchShot(int value){mask=value;count++;}
         }
         GameObject canvasObject,eventObject;
         Receiver receiver;
         MobileTouchPad pad;
+        /// <summary>Prepare the scene objects and state for the mobile touch pad event test fixture.</summary>
         [SetUp] public void Create()
         {
             eventObject=new GameObject("Touch test event system",typeof(EventSystem));
@@ -34,9 +36,12 @@ namespace PickleVerse.LocalMatch.Tests
             receiver=new Receiver();pad=MobileTouchPad.Install(root,receiver);
             Canvas.ForceUpdateCanvases();pad.Layout();
         }
+        /// <summary>Release the scene objects and state created by the mobile touch pad event test fixture.</summary>
         [TearDown] public void Dispose(){Object.DestroyImmediate(canvasObject);Object.DestroyImmediate(eventObject);}
+        /// <summary>Return the event for mobile touch pad event test fixture.</summary>
         PointerEventData Event(TouchControl c,int pointer,Vector2 delta=default)
         {return new PointerEventData(eventObject.GetComponent<EventSystem>()){pointerId=pointer,position=RectTransformUtility.WorldToScreenPoint(null,c.transform.position)+delta*pad.Unit};}
+        /// <summary>Verify that quick tap is synchronous and cannot be dispatched twice.</summary>
         [Test] public void QuickTapIsSynchronousAndCannotBeDispatchedTwice()
         {
             var e=Event(pad.Drive,1);pad.Drive.OnPointerDown(e);
@@ -44,6 +49,7 @@ namespace PickleVerse.LocalMatch.Tests
             pad.Drive.OnPointerUp(e);Assert.AreEqual(1,receiver.count);Assert.AreEqual(1,receiver.mask);
             pad.Drive.OnEndDrag(e);pad.Drive.OnPointerUp(e);Assert.AreEqual(1,receiver.count);
         }
+        /// <summary>Verify that joystick and shot use independent fingers.</summary>
         [Test] public void JoystickAndShotUseIndependentFingers()
         {
             var shot=Event(pad.Dink,1);pad.Dink.OnPointerDown(shot);
@@ -55,6 +61,7 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.AreEqual(3,receiver.mask);Assert.Greater(receiver.TouchMovement.x,0);
             pad.Joystick.OnPointerUp(movement);Assert.AreEqual(Vector2.zero,receiver.TouchMovement);
         }
+        /// <summary>Verify that drag cancel and disable cannot fire stale shot.</summary>
         [Test] public void DragCancelAndDisableCannotFireStaleShot()
         {
             var e=Event(pad.Drive,1);pad.Drive.OnPointerDown(e);e.position+=Vector2.down*70*pad.Unit;
@@ -62,11 +69,13 @@ namespace PickleVerse.LocalMatch.Tests
             e=Event(pad.Drive,1);pad.Drive.OnPointerDown(e);pad.CancelAll();pad.Drive.OnPointerUp(e);Assert.AreEqual(0,receiver.count);
             pad.Drive.OnPointerDown(e);receiver.TouchShotsEnabled=false;pad.Drive.OnPointerUp(e);Assert.AreEqual(0,receiver.count);
         }
+        /// <summary>Verify that five controls remain and joystick is recessed.</summary>
         [Test] public void FiveControlsRemainAndJoystickIsRecessed()
         {
             int count=0;foreach(var c in pad.GetComponentsInChildren<TouchControl>(true))if(c.gameObject.activeSelf)count++;
             Assert.AreEqual(5,count);Assert.Less(pad.Joystick.GetComponent<CanvasGroup>().alpha,.5f);
         }
+        /// <summary>Verify that joystick edge never starts sprint and run uses its own finger.</summary>
         [Test] public void JoystickEdgeNeverStartsSprintAndRunUsesItsOwnFinger()
         {
             var move=Event(pad.Joystick,1,Vector2.up*140);pad.Joystick.OnPointerDown(move);
@@ -78,12 +87,14 @@ namespace PickleVerse.LocalMatch.Tests
             pad.Run.OnPointerUp(Event(pad.Run,4));Assert.IsTrue(receiver.TouchRun);
             pad.Run.OnPointerUp(run);Assert.IsFalse(receiver.TouchRun);Assert.Greater(receiver.TouchMovement.y,.95f);
         }
+        /// <summary>Verify that cancel clears held sprint and movement without firing.</summary>
         [Test] public void CancelClearsHeldSprintAndMovementWithoutFiring()
         {
             pad.Run.OnPointerDown(Event(pad.Run,1));pad.Joystick.OnPointerDown(Event(pad.Joystick,2,Vector2.right*100));
             pad.Dink.OnPointerDown(Event(pad.Dink,3));pad.CancelAll();
             Assert.IsFalse(receiver.TouchRun);Assert.AreEqual(Vector2.zero,receiver.TouchMovement);Assert.AreEqual(0,receiver.count);
         }
+        /// <summary>Verify that active wave label has a contrasting opaque backing.</summary>
         [TestCase(1,0,70,"SMASH")][TestCase(2,0,70,"DROP")][TestCase(4,0,70,"RESET")]
         [TestCase(2,-70,0,"CHÉO")][TestCase(1,70,0,"LỰC")][TestCase(1,0,-70,"HỦY")]
         public void ActiveWaveLabelHasAContrastingOpaqueBacking(int mask,float x,float y,string expected)
@@ -99,12 +110,14 @@ namespace PickleVerse.LocalMatch.Tests
             }
             Assert.IsTrue(found,"Selected combo label must stay visible");
         }
+        /// <summary>Verify that release position is used even without last drag callback.</summary>
         [Test] public void ReleasePositionIsUsedEvenWithoutLastDragCallback()
         {
             var e=Event(pad.Volley,1);pad.Volley.OnPointerDown(e);
             e.position+=Vector2.left*60*pad.Unit;pad.Volley.OnPointerUp(e);
             Assert.AreEqual(20,receiver.mask);
         }
+        /// <summary>Verify that wave has renderer and visible geometry.</summary>
         [Test] public void WaveHasRendererAndVisibleGeometry()
         {
             var e=Event(pad.Drive,1);pad.Drive.OnPointerDown(e);e.position+=Vector2.down*70*pad.Unit;pad.Drive.OnDrag(e);
@@ -112,6 +125,10 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.IsNotNull(wave.GetComponent<CanvasRenderer>());
             Assert.Greater(wave.canvasRenderer.GetMesh().vertexCount,100);
         }
+        /// <summary>
+        /// Verify behavior for round targets accept centers and ignore transparent corners in the mobile touch
+        /// pad event.
+        /// </summary>
         [Test] public void RoundTargetsAcceptCentersAndIgnoreTransparentCorners()
         {
             foreach(var c in new[]{pad.Joystick,pad.Drive,pad.Dink,pad.Volley})
@@ -125,6 +142,7 @@ namespace PickleVerse.LocalMatch.Tests
             var down=Event(pad.Drive,1);pad.Drive.OnPointerDown(down);down.position+=Vector2.up*60*pad.Unit;pad.Drive.OnDrag(down);
             Assert.IsFalse(pad.GetComponentInChildren<TouchWaveGraphic>().raycastTarget);
         }
+        /// <summary>Verify that drag starts without input modules default pixel delay.</summary>
         [Test] public void DragStartsWithoutInputModulesDefaultPixelDelay()
         {
             var e=Event(pad.Drive,1);e.useDragThreshold=true;pad.Drive.OnInitializePotentialDrag(e);Assert.IsFalse(e.useDragThreshold);

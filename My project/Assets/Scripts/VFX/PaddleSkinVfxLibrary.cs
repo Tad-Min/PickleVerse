@@ -10,6 +10,7 @@ namespace PickleVerse.VFX
         public const string ResourcePath = "VFX/PaddleSkinVfxLibrary";
         public PaddleSkinVfxProfile[] profiles = Array.Empty<PaddleSkinVfxProfile>();
 
+        /// <summary>Find the paddle skin VFX profile.</summary>
         public PaddleSkinVfxProfile Find(string skinId)
         {
             if (string.IsNullOrEmpty(skinId))

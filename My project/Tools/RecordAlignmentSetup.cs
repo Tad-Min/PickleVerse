@@ -9,6 +9,7 @@ using PickleVerse.Settings;
 public static class RecordAlignmentSetup
 {
     sealed class BoundsRow {public string id{get;set;}public float[] bounds{get;set;}}
+    /// <summary>Set up record alignment in the Unity project.</summary>
     public static object Run()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");

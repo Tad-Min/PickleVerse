@@ -9,6 +9,7 @@ namespace PickleVerse.Progression
         public int lossXp = 5;
         public RewardBundle dailyBonus = new RewardBundle(200, 0, 20), weeklyBonus = new RewardBundle(1000, 0, 50);
         public List<ProgressDefinition> definitions = new List<ProgressDefinition>();
+        /// <summary>Set the defaults.</summary>
         public void SetDefaults()
         {
             definitions.Clear();
@@ -40,10 +41,12 @@ namespace PickleVerse.Progression
             Add("W.DoubleWin2", "Thắng 2 trận tìm trận 2v2", ProgressScope.Weekly, ProgressMetric.DoublesWins, 2, 400, 2, 20);
             Add("W.Streak3", "Đạt chuỗi thắng 3 trận trong tuần", ProgressScope.Weekly, ProgressMetric.BestStreak, 3, 350, 2, 20);
         }
+        /// <summary>Add the title.</summary>
         void Add(string id, string title, ProgressScope scope, ProgressMetric metric, int target, int coins, int gems, int xp)
         {
             definitions.Add(new ProgressDefinition(id, title, scope, metric, target, new RewardBundle(coins, 0, xp)));
         }
+        /// <summary>Return the defaults for progression config.</summary>
         public static ProgressionConfig Defaults()
         {
             var config = CreateInstance<ProgressionConfig>();

@@ -17,9 +17,12 @@ public static class LobbyEquipmentValidation
     const string Root="../UnityWork/LobbyPaddlePose20261016/";
     const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static|BindingFlags.FlattenHierarchy;
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the lobby equipment.</summary>
     static void Check(string name,bool pass){checks.Add(new{name,pass});if(!pass)throw new Exception(name);}
+    /// <summary>Save the lobby equipment validation state.</summary>
     static void Save(string name,object data)=>File.WriteAllText(Root+name+".json",Newtonsoft.Json.JsonConvert.SerializeObject(data,Newtonsoft.Json.Formatting.Indented));
     // Actual nontransparent content, measured from the new native Blender tile.
+    /// <summary>Return the paddle content for lobby equipment validation.</summary>
     static Rect PaddleContent(HomeMenuShell s)
     {
         var r=s.paddle.rect;
@@ -27,8 +30,10 @@ public static class LobbyEquipmentValidation
         Vector3 hi=s.play.InverseTransformPoint(s.paddle.TransformPoint(new Vector3(r.xMin+r.width*175/256f,r.yMin+r.height*229/256f,0)));
         return Rect.MinMaxRect(lo.x,lo.y,hi.x,hi.y);
     }
+    /// <summary>Capture the lobby equipment and save the result.</summary>
     static async Task Capture(string name)
     {ScreenCapture.CaptureScreenshot(Path.GetFullPath(Root+name+".png"));await Task.Delay(180);}
+    /// <summary>Obtain the layout through clear.</summary>
     public static async Task<object> Layout()
     {
         checks.Clear();var shell=UnityEngine.Object.FindAnyObjectByType<HomeMenuShell>();
@@ -91,6 +96,7 @@ public static class LobbyEquipmentValidation
             shell.editorPreviewDpi=0;if(touch!=null)InputSystem.RemoveDevice(touch);view.Repaint();Save("layout",checks);
         }
     }
+    /// <summary>Obtain the strike through clear.</summary>
     public static async Task<object> Strike()
     {
         checks.Clear();var shell=UnityEngine.Object.FindAnyObjectByType<HomeMenuShell>();

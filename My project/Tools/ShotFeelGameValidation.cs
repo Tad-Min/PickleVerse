@@ -8,6 +8,7 @@ using PickleVerse.LocalMatch;
 
 public static class ShotFeelGameValidation
 {
+    /// <summary>Obtain the bot through load scene.</summary>
     public static async Task<object> Bot()
     {
         if(!Application.isPlaying)throw new Exception("Play first");
@@ -28,6 +29,7 @@ public static class ShotFeelGameValidation
         File.WriteAllText("../UnityWork/ShotFeel/bot-gameplay.json",Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));
         SceneManager.LoadScene("Menu");return result;
     }
+    /// <summary>Obtain the training through load scene.</summary>
     public static async Task<object> Training()
     {
         SceneManager.LoadScene("Training");await Task.Delay(300);return "Training loaded; use TrainingDiagnostics.All";

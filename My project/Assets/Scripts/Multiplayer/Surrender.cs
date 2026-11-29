@@ -37,6 +37,7 @@ namespace PickleVerse.Multiplayer
         /// <summary>(team, its human players): everyone agreed, the team loses the match.</summary>
         public Action<int, string[]> Surrendered;
 
+        /// <summary>Create the surrender desk from the supplied roster, now, online.</summary>
         public SurrenderDesk(MatchRoster roster, Func<double> now, Func<string, bool> online)
         {
             this.roster = roster;
@@ -44,6 +45,7 @@ namespace PickleVerse.Multiplayer
             this.online = online;
         }
 
+        /// <summary>Check whether the team is open.</summary>
         public bool IsOpen(int team) => team is 0 or 1 && votes[team].open;
 
         /// <summary>The humans of the player's team; empty when the player is not a human of this match.</summary>
@@ -84,6 +86,7 @@ namespace PickleVerse.Multiplayer
             Show(vote, humans);
         }
 
+        /// <summary>Agree the player.</summary>
         public void Agree(string player)
         {
             var humans = Voters(roster, player);
@@ -107,6 +110,7 @@ namespace PickleVerse.Multiplayer
             Surrendered?.Invoke(team, humans);
         }
 
+        /// <summary>Decline the player.</summary>
         public void Refuse(string player)
         {
             var humans = Voters(roster, player);
@@ -128,6 +132,7 @@ namespace PickleVerse.Multiplayer
                 Close(vote, humans, SurrenderEnd.Offline, player);
         }
 
+        /// <summary>Advance the surrender desk state.</summary>
         public void Tick()
         {
             foreach (var vote in votes)
@@ -135,6 +140,7 @@ namespace PickleVerse.Multiplayer
                     Close(vote, Voters(roster, vote.proposer), SurrenderEnd.Expired, vote.proposer);
         }
 
+        /// <summary>Show the vote.</summary>
         void Show(Vote vote, string[] humans)
         {
             var agreed = vote.agreed.ToArray();
@@ -142,6 +148,7 @@ namespace PickleVerse.Multiplayer
                 Opened?.Invoke(id, vote.proposer, vote.closesAt - now(), agreed);
         }
 
+        /// <summary>Close the vote.</summary>
         void Close(Vote vote, string[] humans, SurrenderEnd end, string actor)
         {
             vote.open = false;
@@ -164,8 +171,10 @@ namespace PickleVerse.Multiplayer
         public int Revision { get; private set; }
         string[] agreed = Array.Empty<string>();
 
+        /// <summary>Check whether the surrender request has the agreed.</summary>
         public bool HasAgreed(string player) => Open && Array.IndexOf(agreed, player) >= 0;
 
+        /// <summary>Show the proposer.</summary>
         public void Show(string proposer, double seconds, string[] agreedPlayers, double now)
         {
             Open = true;
@@ -176,6 +185,7 @@ namespace PickleVerse.Multiplayer
             Revision++;
         }
 
+        /// <summary>Finish the actor.</summary>
         public void Finish(SurrenderEnd end, string actor, double seconds)
         {
             Open = false;
@@ -197,18 +207,23 @@ namespace PickleVerse.Multiplayer
         public const string LeaveTitle = "RỜI TRẬN?";
         public const string LeaveBody = "Bạn đang mất kết nối. Nếu rời trận bây giờ và không quay lại kịp, đội của bạn bị xử thua.";
 
+        /// <summary>Format the reward or rating impact displayed in the surrender dialog.</summary>
         static string Cost(bool rated) => rated ? "Bạn không nhận thưởng và có thể bị trừ Elo." : "Phòng riêng không tính Elo.";
 
         /// <param name="partner">Name of the human partner, or null when the player decides alone.</param>
+        /// <summary>Format the confirmation message shown when the player initiates surrender.</summary>
         public static string AskBody(string partner, bool team, bool rated) => partner == null
             ? $"Trận kết thúc ngay và {(team ? "đội bạn" : "bạn")} bị xử thua. {Cost(rated)}"
             : $"{partner} cũng phải xác nhận. Khi cả hai đồng ý, trận kết thúc và đội bạn bị xử thua. {Cost(rated)}";
 
+        /// <summary>Return the partner body for surrender text.</summary>
         public static string PartnerBody(string proposer, bool rated) =>
             $"{proposer} đề nghị đầu hàng. Khi cả hai đồng ý, trận kết thúc và đội bạn bị xử thua. {Cost(rated)}";
 
+        /// <summary>Wait for the body.</summary>
         public static string WaitBody(string partner) => $"Bạn đã đồng ý. Đang chờ {partner} xác nhận.";
 
+        /// <summary>Calculate the countdown from the supplied state.</summary>
         public static string Countdown(double seconds) => $"Tự hủy sau {Math.Max(0, (int)Math.Ceiling(seconds))} giây";
 
         /// <summary>Line shown after a request closed, or null when the player closed it and needs no explanation.</summary>

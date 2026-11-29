@@ -8,11 +8,13 @@ using UnityEngine.SceneManagement;
 
 public static class HomeLobbyMatchTransition
 {
+    /// <summary>Wait for the condition.</summary>
     static async Task Wait(Func<bool> condition)
     {
         var until=DateTime.UtcNow.AddSeconds(8);
         while(!condition()){if(DateTime.UtcNow>until)throw new TimeoutException("Scene load timed out.");await Task.Delay(40);}
     }
+    /// <summary>Run the home lobby match transition and save the result.</summary>
     public static async Task<object> Run()
     {
         var home=UnityEngine.Object.FindAnyObjectByType<HomeLobbyPresentation>();

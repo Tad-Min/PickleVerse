@@ -22,11 +22,13 @@ namespace PickleVerse.Services
         public string SessionNotice { get; private set; }
         public event Action Changed;
         public Func<Task> BeforeSessionEnd { get; set; }
+        /// <summary>Create the account service from the supplied API.</summary>
         public AccountService(ApiClient api)
         {
             this.api = api;
         }
 
+        /// <summary>Register the request.</summary>
         public async Task RegisterAsync(RegisterRequest request, CancellationToken cancellation = default)
         {
             var result = await api.SendAsync<AuthResponse>("POST", "api/Auth/register", request, cancellation: cancellation);
@@ -34,8 +36,10 @@ namespace PickleVerse.Services
                 throw new ApiException(400, result.Message, result.Code);
             ApplyOtpPolicy(result.OtpLifetimeMinutes, result.OtpResendCooldownSeconds);
         }
+        /// <summary>Verify the email.</summary>
         public Task<ApiMessage> VerifyEmailAsync(string email, string code, CancellationToken cancellation = default) =>
             api.SendAsync<ApiMessage>("POST", "api/Auth/verify-email", new VerifyEmailRequest { Email = email, Token = code }, cancellation: cancellation);
+        /// <summary>Resend the OTP.</summary>
         public async Task<ResendOtpResponse> ResendOtpAsync(string email, CancellationToken cancellation = default)
         {
             var result = await api.SendAsync<ResendOtpResponse>("POST", "api/Auth/resend-otp", new EmailRequest { Email = email }, cancellation: cancellation);
@@ -43,6 +47,7 @@ namespace PickleVerse.Services
                 ApplyOtpPolicy(result.OtpLifetimeMinutes, result.OtpResendCooldownSeconds);
             return result;
         }
+        /// <summary>Apply the OTP policy.</summary>
         void ApplyOtpPolicy(int minutes, int cooldown)
         {
             if (minutes <= 0 || cooldown <= 0)
@@ -50,15 +55,18 @@ namespace PickleVerse.Services
             OtpLifetimeMinutes = minutes;
             OtpResendCooldownSeconds = cooldown;
         }
+        /// <summary>Request a password reset code for the supplied email address.</summary>
         public async Task<ResendOtpResponse> ForgotPasswordAsync(string email, CancellationToken cancellation = default)
         {
             var result = await api.SendAsync<ResendOtpResponse>("POST", "api/Auth/forgot-password", new EmailRequest { Email = email }, cancellation: cancellation);
             ApplyOtpPolicy(result.OtpLifetimeMinutes, result.OtpResendCooldownSeconds);
             return result;
         }
+        /// <summary>Reset the password.</summary>
         public Task<ApiMessage> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellation = default) =>
             api.SendAsync<ApiMessage>("POST", "api/Auth/reset-password", request, cancellation: cancellation);
 
+        /// <summary>Sign in to the email.</summary>
         public async Task LoginAsync(string email, string password, CancellationToken cancellation = default)
         {
             if (IsSignedIn && BeforeSessionEnd != null)
@@ -77,6 +85,7 @@ namespace PickleVerse.Services
             Profile = profile;
             Changed?.Invoke();
         }
+        /// <summary>Reload the profile.</summary>
         public async Task<BackendPlayerProfile> ReloadProfileAsync(CancellationToken cancellation = default)
         {
             int version = generation;
@@ -87,6 +96,7 @@ namespace PickleVerse.Services
             Changed?.Invoke();
             return profile;
         }
+        /// <summary>Update the profile.</summary>
         public async Task UpdateProfileAsync(UpdateProfileRequest request, CancellationToken cancellation = default)
         {
             int version = generation;
@@ -94,6 +104,7 @@ namespace PickleVerse.Services
             CheckGeneration(version);
             await ReloadProfileAsync(cancellation);
         }
+        /// <summary>Sign out of the cancellation.</summary>
         public async Task LogoutAsync(CancellationToken cancellation = default)
         {
             int version = generation;
@@ -110,6 +121,7 @@ namespace PickleVerse.Services
                     Clear();
             }
         }
+        /// <summary>Clear the account service state.</summary>
         public void Clear(string notice = null)
         {
             generation++;
@@ -120,10 +132,13 @@ namespace PickleVerse.Services
             refreshTask = null;
             Changed?.Invoke();
         }
+        /// <summary>Check the session.</summary>
         public Task<ApiMessage> CheckSessionAsync(CancellationToken cancellation = default) =>
             SendAuthorizedAsync<ApiMessage>("GET", "api/Auth/session", cancellation: cancellation);
 
+        /// <summary>End the invalid session.</summary>
         void EndInvalidSession() => Clear("Phiên đăng nhập đã hết hiệu lực hoặc tài khoản đã đăng nhập trên thiết bị khác. Vui lòng đăng nhập lại.");
+        /// <summary>Send the authorized.</summary>
         public async Task<T> SendAuthorizedAsync<T>(string method, string path, object body = null, CancellationToken cancellation = default)
         {
             int version = generation;
@@ -131,6 +146,7 @@ namespace PickleVerse.Services
             CheckGeneration(version);
             return result;
         }
+        /// <summary>Obtain the with access token through send.</summary>
         internal async Task<T> WithAccessTokenAsync<T>(Func<string, Task<T>> send, CancellationToken cancellation)
         {
             if (!IsSignedIn) throw new ApiException(401, "Vui lòng đăng nhập để tiếp tục.");
@@ -158,6 +174,7 @@ namespace PickleVerse.Services
                 return result;
             }
         }
+        /// <summary>Obtain the authorized through send.</summary>
         async Task<T> AuthorizedAsync<T>(string method, string path, object body, CancellationToken cancellation)
         {
             if (!IsSignedIn)
@@ -194,6 +211,7 @@ namespace PickleVerse.Services
                 }
             }
         }
+        /// <summary>Refresh the core.</summary>
         async Task RefreshCoreAsync(int version)
         {
             try
@@ -214,16 +232,19 @@ namespace PickleVerse.Services
                 throw;
             }
         }
+        /// <summary>Check the generation.</summary>
         void CheckGeneration(int version)
         {
             if (version != generation)
                 throw new OperationCanceledException("Phiên tài khoản đã thay đổi.");
         }
+        /// <summary>Validate the tokens.</summary>
         static void ValidateTokens(AuthResponse result)
         {
             if (!result.Success || string.IsNullOrEmpty(result.AccessToken) || string.IsNullOrEmpty(result.RefreshToken))
                 throw new ApiException(401, result.Message ?? "Phiên đăng nhập không hợp lệ.", result.Code);
         }
+        /// <summary>Validate the profile.</summary>
         static void ValidateProfile(BackendPlayerProfile profile)
         {
             if (profile.UserId == Guid.Empty || string.IsNullOrWhiteSpace(profile.PlayerName) || profile.Level < 1)

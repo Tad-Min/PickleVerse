@@ -15,12 +15,14 @@ namespace PickleVerse.Services
 {
     public static class SocialTransport
     {
+        /// <summary>Return the URL for social transport.</summary>
         public static string Url(string path)
         {
             var settings = AccountRuntime.Ensure().Settings;
             return ApiUrl.Build(settings.baseUrl, path, Application.isEditor || Debug.isDebugBuild, settings.allowRemoteHttpInDevelopment);
         }
 
+        /// <summary>Upload the video.</summary>
         public static Task<Guid> UploadVideo(string file, IProgress<float> progress, CancellationToken cancellation)
         {
             var account = AccountRuntime.Ensure().Account;
@@ -53,6 +55,7 @@ namespace PickleVerse.Services
             }, cancellation);
         }
 
+        /// <summary>Connect the lobby.</summary>
         public static async Task<ClientWebSocket> ConnectLobby(CancellationToken cancellation)
         {
             var account = AccountRuntime.Ensure().Account;

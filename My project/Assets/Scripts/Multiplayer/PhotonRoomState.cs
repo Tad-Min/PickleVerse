@@ -29,10 +29,12 @@ namespace PickleVerse.Multiplayer
                 return cached;
             }
         }
+        /// <summary>Initialize the data.</summary>
         public void Initialize(PhotonRoomData data)
         {
             initial = data;
         }
+        /// <summary>Initialize the Photon room state when Fusion spawns the network object and update the member.</summary>
         public override void Spawned()
         {
             transform.SetParent(null, true);
@@ -46,6 +48,7 @@ namespace PickleVerse.Multiplayer
             }
             PhotonSession.Bind(this);
         }
+        /// <summary>Render the current state of the Photon room state and update the rendered.</summary>
         public override void Render()
         {
             if (rendered == Payload)
@@ -53,6 +56,7 @@ namespace PickleVerse.Multiplayer
             rendered = Payload;
             PhotonSession.Find(Runner)?.Notify();
         }
+        /// <summary>Advance the Photon room state on the Fusion simulation tick and update the party.</summary>
         public override void FixedUpdateNetwork()
         {
             if (!HasStateAuthority)
@@ -75,6 +79,7 @@ namespace PickleVerse.Multiplayer
             }
             CheckAllConnected();
         }
+        /// <summary>Update the party.</summary>
         void UpdateParty(PhotonRoomData data)
         {
             int authority = Runner.LocalPlayer.RawEncoded;
@@ -99,6 +104,7 @@ namespace PickleVerse.Multiplayer
                 Save(data);
             }
         }
+        /// <summary>Process player gone and update the phase.</summary>
         public void PlayerGone(PlayerRef player)
         {
             if (!Object || !Object.IsValid || !HasStateAuthority)
@@ -119,15 +125,23 @@ namespace PickleVerse.Multiplayer
             else seat.peer = 0;
             Save(data);
         }
+        /// <summary>Check the captain condition for the source.</summary>
         bool Captain(PlayerRef source) => source == Object.StateAuthority;
+        /// <summary>Send the kind.</summary>
         void Send(string kind, object data) => PhotonSession.Find(Runner).Send(Object.StateAuthority, Object, kind, data);
+        /// <summary>Reserve the JSON.</summary>
         public void Reserve(string json) => Send("reserve", json);
+        /// <summary>Send the room command and value through the room state channel.</summary>
         public void Command(string kind, string value) => Send("command", new[] { kind, value });
+        /// <summary>Request the position swap.</summary>
         public void RequestPositionSwap(string id, string targetId, int epoch) =>
             Send("position-swap", new PositionRequest { id = id, targetId = targetId, epoch = epoch, validUntilTick = DeadlineTick(PositionRequestArrivalSeconds) });
+        /// <summary>Respond the to position swap.</summary>
         public void RespondToPositionSwap(string id, bool accepted) =>
             Send("position-response", new PositionResponse { id = id, accepted = accepted });
+        /// <summary>Remove the Photon room state.</summary>
         public void Kick(string id) => Send("kick", id);
+        /// <summary>Publish the expanded matchmaking criteria onto the current session.</summary>
         public void ExpandSearch(bool expanded)
         {
             if (HasStateAuthority && !Data.party)
@@ -136,6 +150,7 @@ namespace PickleVerse.Multiplayer
         sealed class PositionRequest { public string id, targetId; public int epoch, validUntilTick; }
         sealed class PositionResponse { public string id; public bool accepted; }
 
+        /// <summary>Receive the Photon message.</summary>
         public void ReceivePhotonMessage(PlayerRef source, string kind, string payload)
         {
             if (kind == "reject")
@@ -163,6 +178,7 @@ namespace PickleVerse.Multiplayer
             else if (kind == "kick")
                 KickFrom(JsonConvert.DeserializeObject<string>(payload), source);
         }
+        /// <summary>Save the Photon room state state.</summary>
         void Save(PhotonRoomData data)
         {
             data.revision++;
@@ -185,6 +201,7 @@ namespace PickleVerse.Multiplayer
             }
             PhotonSession.Find(Runner)?.Notify();
         }
+        /// <summary>Reserve the from.</summary>
         void ReserveFrom(string json, PlayerRef source)
         {
             var data = Data;
@@ -270,6 +287,7 @@ namespace PickleVerse.Multiplayer
                 BeginReady(data);
             Save(data);
         }
+        /// <summary>Check the all connected.</summary>
         public void CheckAllConnected()
         {
             if (!HasStateAuthority)
@@ -281,20 +299,24 @@ namespace PickleVerse.Multiplayer
                 Save(data);
             }
         }
+        /// <summary>Return the capacity for Photon room state.</summary>
         static int Capacity(PhotonRoomData data)
         {
             if (data.party)
                 return data.custom ? 2 * (int)data.mode : 2;
             return data.assignment?.Count ?? (data.expectedPlayers > 0 ? data.expectedPlayers : 2 * (int)data.mode);
         }
+        /// <summary>Check whether the data allows start ready check.</summary>
         static bool CanStartReadyCheck(PhotonRoomData data, int capacity) => !data.party && data.phase == "searching"
             && data.seats.Count == capacity && data.seats.All(seat => seat.member.bot || seat.peer != 0);
+        /// <summary>Begin the ready.</summary>
         void BeginReady(PhotonRoomData data)
         {
             data.phase = "ready";
             foreach (var seat in data.seats)
                 seat.decision = seat.member.bot ? ReadyDecision.Accepted : ReadyDecision.Pending;
         }
+        /// <summary>Attempt to resolve the begin ranked fallback and report whether it succeeds.</summary>
         public bool TryBeginRankedFallback()
         {
             if (!HasStateAuthority || Data.party || Data.custom || Data.mode != PlayMode.Singles || Data.phase != "searching" || Data.seats.Count != 1 || Data.seats[0].member.bot || Data.seats[0].peer == 0)
@@ -303,6 +325,7 @@ namespace PickleVerse.Multiplayer
             Save(Data);
             return true;
         }
+        /// <summary>Complete the ranked fallback.</summary>
         public void CompleteRankedFallback(RoomMember bot)
         {
             if (!HasStateAuthority || Data.phase != "assigning-bot" || Data.seats.Count != 1 || !bot.bot || !RankedBotAccounts.Contains(bot.id))
@@ -312,6 +335,7 @@ namespace PickleVerse.Multiplayer
             BeginReady(Data);
             Save(Data);
         }
+        /// <summary>Resume the human search.</summary>
         public void ResumeHumanSearch()
         {
             if (HasStateAuthority && Data.phase == "assigning-bot")
@@ -320,7 +344,9 @@ namespace PickleVerse.Multiplayer
                 Save(Data);
             }
         }
+        /// <summary>Reject the player.</summary>
         void Reject(PlayerRef player, string reason) => PhotonSession.Find(Runner).Send(player, Object, "reject", reason);
+        /// <summary>Handle the network from message on the receiving peer.</summary>
         void CommandFrom(string kind, string value, PlayerRef source)
         {
             var data = Data;
@@ -358,12 +384,16 @@ namespace PickleVerse.Multiplayer
             else return;
             Save(data);
         }
+        /// <summary>Return the deadline tick for Photon room state.</summary>
         int DeadlineTick(int seconds) => (int?)TickTimer.CreateFromSeconds(Runner, seconds).TargetTick ?? Runner.Tick.Raw;
+        /// <summary>Check the reached tick condition for the deadline.</summary>
         bool ReachedTick(int deadline) => unchecked(Runner.Tick.Raw - deadline) >= 0;
 
+        /// <summary>Return the committed seat for Photon room state.</summary>
         int CommittedSeat(PhotonRoomData data, string id) => data.seats.FindIndex(seat =>
             seat.member.id == id && seat.peer != 0 && Runner.IsPlayerCommitted(PlayerRef.FromEncoded(seat.peer)));
 
+        /// <summary>Request the position swap from.</summary>
         void RequestPositionSwapFrom(PositionRequest request, PlayerRef source)
         {
             var data = Data;
@@ -390,6 +420,7 @@ namespace PickleVerse.Multiplayer
             Save(data);
         }
 
+        /// <summary>Respond the to position swap from.</summary>
         void RespondToPositionSwapFrom(PositionResponse response, PlayerRef source)
         {
             var data = Data;
@@ -416,17 +447,20 @@ namespace PickleVerse.Multiplayer
             Save(data);
         }
 
+        /// <summary>Record the position result.</summary>
         static void RecordPositionResult(PhotonRoomData data, string requester, string id, RoomPositionSwapStatus status)
         {
             data.positionSwapResults ??= new Dictionary<string, RoomPositionSwapResult>();
             data.positionSwapResults[requester] = new RoomPositionSwapResult { id = id, status = status };
         }
+        /// <summary>Resolve the position swap.</summary>
         static void ResolvePositionSwap(PhotonRoomData data, RoomPositionSwapStatus status)
         {
             var offer = data.positionSwap;
             data.positionSwap = null;
             RecordPositionResult(data, offer.requesterId, offer.id, status);
         }
+        /// <summary>Invalidate the positions.</summary>
         static void InvalidatePositions(PhotonRoomData data)
         {
             data.positionEpoch++;
@@ -438,6 +472,7 @@ namespace PickleVerse.Multiplayer
                         data.positionSwapResults.Remove(playerId);
         }
 
+        /// <summary>Begin the custom match.</summary>
         public List<RoomMember> BeginCustomMatch()
         {
             var data = Data;
@@ -457,6 +492,7 @@ namespace PickleVerse.Multiplayer
             Save(data);
             return roster.members;
         }
+        /// <summary>Remove the from.</summary>
         void KickFrom(string player, PlayerRef source)
         {
             var data = Data;

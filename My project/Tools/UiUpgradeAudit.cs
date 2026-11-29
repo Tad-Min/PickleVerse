@@ -8,6 +8,7 @@ using UnityEngine;
 using TMPro;
 public static class UiUpgradeAudit
 {
+ /// <summary>Run the Editor checks for UI upgrade and save the result.</summary>
  public static object Run()
  {
   if(EditorApplication.isPlaying)throw new Exception("Stop Play first");

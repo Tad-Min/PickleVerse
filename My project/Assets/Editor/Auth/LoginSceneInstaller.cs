@@ -25,6 +25,7 @@ namespace PickleVerse.EditorTools
         static Material glass, quiet, gold;
         static readonly Color Text = new Color32(241,245,255,255), Muted = new Color32(164,181,207,255), Gold = new Color32(232,205,158,255);
         static readonly List<Selectable> navigation = new List<Selectable>();
+        /// <summary>Install the login scene installer and refresh the displayed state.</summary>
         public static object Install()
         {
             if (Application.isPlaying) throw new InvalidOperationException("Stop Play before installation.");
@@ -71,6 +72,7 @@ namespace PickleVerse.EditorTools
             }
             return new {scene=ScenePath,startup=EditorBuildSettings.scenes[0].path};
         }
+        /// <summary>Create the canvas root for login scene installer.</summary>
         static GameObject CanvasRoot(string name)
         {
             var go = new GameObject(name,typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster)); go.layer=5;
@@ -78,6 +80,7 @@ namespace PickleVerse.EditorTools
             var scaler=go.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1280,800); scaler.matchWidthOrHeight=1;
             return go;
         }
+        /// <summary>Return the panel for login scene installer.</summary>
         static AccountPanelView Panel(RectTransform parent,bool profile)
         {
             navigation.Clear();
@@ -119,6 +122,7 @@ namespace PickleVerse.EditorTools
             if (profile) view.close=Button(card,"Close Profile","TRỞ VỀ SẢNH",false,0,32,true);
             view.navigation=navigation.ToArray(); view.FitContent(); return view;
         }
+        /// <summary>Return the field for login scene installer.</summary>
         static TMP_InputField Field(Transform parent,string name,string caption,string hint,int limit,bool secret,out Button reveal)
         {
             var group=Rect(parent,name+" Field"); Height(group.gameObject,72);
@@ -143,6 +147,7 @@ namespace PickleVerse.EditorTools
             }
             return field;
         }
+        /// <summary>Create the button for login scene installer.</summary>
         static Button Button(Transform parent,string name,string text,bool primary,float width,float height,bool link=false)
         {
             var rect=Block(parent,name,Color.white,true); rect.GetComponent<Image>().material=primary?gold:quiet;
@@ -153,15 +158,22 @@ namespace PickleVerse.EditorTools
             var focus=Block(rect,"Focus Indicator",primary?ScreenUiTheme.Ink:Gold); focus.anchorMin=new Vector2(.08f,0); focus.anchorMax=new Vector2(.92f,0); focus.offsetMin=Vector2.zero; focus.offsetMax=new Vector2(0,2); focus.gameObject.SetActive(false); rect.gameObject.AddComponent<AccountInputFocus>().indicator=focus.gameObject;
             Height(rect.gameObject,height); if(width>0) Width(rect.gameObject,width); navigation.Add(button); return button;
         }
+        /// <summary>Create the text label for login scene installer.</summary>
         static TMP_Text Label(Transform parent,string name,string text,float size,Color color)
         {
             var rect=Rect(parent,name); var label=rect.gameObject.AddComponent<TextMeshProUGUI>(); label.font=font; label.fontSize=size; label.text=text; label.color=color; label.alignment=TextAlignmentOptions.MidlineLeft; label.raycastTarget=false; return label;
         }
+        /// <summary>Create the layout RectTransform for login scene installer.</summary>
         static RectTransform Rect(Transform parent,string name) { var go=new GameObject(name,typeof(RectTransform)); go.layer=5; var r=(RectTransform)go.transform; r.SetParent(parent,false); return r; }
+        /// <summary>Block the parent.</summary>
         static RectTransform Block(Transform parent,string name,Color color,bool raycast=false) { var r=Rect(parent,name); var i=r.gameObject.AddComponent<Image>(); i.color=color; i.raycastTarget=raycast; return r; }
+        /// <summary>Resolve its Unity component references for login scene installer.</summary>
         static void Height(GameObject go,float value) { var l=go.GetComponent<LayoutElement>()??go.AddComponent<LayoutElement>(); l.minHeight=l.preferredHeight=value; l.flexibleHeight=0; }
+        /// <summary>Resolve its Unity component references for login scene installer.</summary>
         static void Width(GameObject go,float value) { var l=go.GetComponent<LayoutElement>()??go.AddComponent<LayoutElement>(); l.minWidth=l.preferredWidth=value; l.flexibleWidth=0; }
+        /// <summary>Stretch the r.</summary>
         static void Stretch(RectTransform r) { r.anchorMin=Vector2.zero; r.anchorMax=Vector2.one; r.offsetMin=r.offsetMax=Vector2.zero; }
+        /// <summary>Update the anchor min for login scene installer.</summary>
         static void Anchor(RectTransform r,Vector2 anchor,Vector2 position,Vector2 size) { r.anchorMin=r.anchorMax=anchor; r.pivot=new Vector2(.5f,.5f); r.anchoredPosition=position; r.sizeDelta=size; }
     }
 }

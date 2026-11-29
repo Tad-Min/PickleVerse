@@ -29,15 +29,20 @@ public static class PrivateRoomLiveValidation
     }
     static readonly string Folder=Path.GetFullPath("../UnityWork/AnimeScreens20261016");
     static Report report;
+    /// <summary>Save the private room live validation state and write the result to disk.</summary>
     static void Save(){File.WriteAllText(Path.Combine(Folder,"live-room-validation.json"),Newtonsoft.Json.JsonConvert.SerializeObject(report,Newtonsoft.Json.Formatting.Indented));}
+    /// <summary>Check the private room live.</summary>
     static void Check(string name,bool condition){if(!condition)throw new Exception(name);}
+    /// <summary>Wait for the condition.</summary>
     static async Task Wait(Func<bool> condition,string step,int seconds=35)
     {
         var deadline=DateTime.UtcNow.AddSeconds(seconds);
         while(!condition()){if(DateTime.UtcNow>deadline)throw new TimeoutException(step+": "+MultiplayerApp.Instance?.Notice);await Task.Delay(100);}
     }
+    /// <summary>Capture the private room live and save the result.</summary>
     static async Task Capture(string name)
     {Canvas.ForceUpdateCanvases();await Task.Delay(300);ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"Preview",name+".png"));await Task.Delay(250);}
+    /// <summary>Run the Editor checks for private room live.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Enter Play first");

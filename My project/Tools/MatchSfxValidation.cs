@@ -13,9 +13,13 @@ using UnityEngine;
 public static class MatchSfxValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the match SFX.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});if(!passed)throw new Exception(name);}
+    /// <summary>Invoke the named method on the supplied object through reflection.</summary>
     static void Invoke(BotMatch match,string method,params object[] args)=>typeof(BotMatch).GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(match,args);
+    /// <summary>Set the rules.</summary>
     static void SetRules(BotMatch match,SinglesRules rules)=>typeof(BotMatch).GetProperty("Rules").SetValue(match,rules);
+    /// <summary>Run the Editor checks for match SFX.</summary>
     public static async Task<object> Run()
     {
         checks.Clear();var match=UnityEngine.Object.FindAnyObjectByType<BotMatch>();

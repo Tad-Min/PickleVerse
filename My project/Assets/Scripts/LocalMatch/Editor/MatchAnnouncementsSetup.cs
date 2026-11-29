@@ -7,6 +7,7 @@ namespace PickleVerse.LocalMatch.Editor
 {
     public static class MatchAnnouncementsSetup
     {
+        /// <summary>Configure the match.</summary>
         public static void Configure(BotMatch match)
         {
             var hud = match.hud;
@@ -56,6 +57,7 @@ namespace PickleVerse.LocalMatch.Editor
             EditorUtility.SetDirty(notices);
         }
 
+        /// <summary>Create the layout RectTransform for match announcements setup.</summary>
         static RectTransform Rect(string name, Transform parent)
         {
             var old = parent.Find(name) as RectTransform;
@@ -65,12 +67,14 @@ namespace PickleVerse.LocalMatch.Editor
             rect.SetParent(parent, false);
             return rect;
         }
+        /// <summary>Stretch the rect.</summary>
         static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
         {
             rect.anchorMin = min;
             rect.anchorMax = max;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
+        /// <summary>Create the text label for match announcements setup.</summary>
         static TMP_Text Label(string name, Transform parent, TMP_FontAsset font, float size, Vector2 min, Vector2 max)
         {
             var rect = Rect(name, parent);
@@ -83,6 +87,7 @@ namespace PickleVerse.LocalMatch.Editor
             label.raycastTarget = false;
             return label;
         }
+        /// <summary>Resolve its Unity component references for match announcements setup.</summary>
         static void Button(string name, Transform parent, TMP_FontAsset font, string text, Vector2 min, Vector2 max, Color background, Color foreground, UnityEngine.Events.UnityAction action)
         {
             var rect = Rect(name, parent);

@@ -54,6 +54,10 @@ namespace PickleVerse.Multiplayer.UI
         IPlayerIdentityService identity;
         readonly List<(UnityEngine.UI.Button button, UnityAction action)> listeners = new List<(UnityEngine.UI.Button, UnityAction)>();
 
+        /// <summary>
+        /// Start the play multiplayer presenter after Unity has initialized the scene and resolve its Unity
+        /// component references.
+        /// </summary>
         async void Start()
         {
             var app = MultiplayerApp.Ensure();
@@ -98,6 +102,7 @@ namespace PickleVerse.Multiplayer.UI
             if (this)
                 Refresh();
         }
+        /// <summary>Initialize the room.</summary>
         async Task InitializeRoom()
         {
             if (initializing || returningToModes)
@@ -139,6 +144,7 @@ namespace PickleVerse.Multiplayer.UI
                     Refresh();
             }
         }
+        /// <summary>Show the invite.</summary>
         public void ShowInvite()
         {
             if (!friends || string.IsNullOrEmpty(state?.RoomCode))
@@ -146,6 +152,7 @@ namespace PickleVerse.Multiplayer.UI
             friends.Open(true);
             Refresh();
         }
+        /// <summary>Close the invite.</summary>
         public void CloseInvite()
         {
             if (!inviteDialog)
@@ -155,6 +162,7 @@ namespace PickleVerse.Multiplayer.UI
             if (EventSystem.current && invite && invite.gameObject.activeInHierarchy)
                 EventSystem.current.SetSelectedGameObject(invite.gameObject);
         }
+        /// <summary>Bind the button.</summary>
         void Bind(UnityEngine.UI.Button button, UnityAction action)
         {
             if (!button)
@@ -162,6 +170,7 @@ namespace PickleVerse.Multiplayer.UI
             button.onClick.AddListener(action);
             listeners.Add((button, action));
         }
+        /// <summary>Run the action.</summary>
         async void Run(Func<Task> action)
         {
             try
@@ -175,6 +184,7 @@ namespace PickleVerse.Multiplayer.UI
             if (this)
                 Refresh();
         }
+        /// <summary>Refresh the displayed state for play multiplayer presenter.</summary>
         async void Back()
         {
             if (returningToModes)
@@ -202,6 +212,7 @@ namespace PickleVerse.Multiplayer.UI
                 }
             }
         }
+        /// <summary>Play the play multiplayer presenter.</summary>
         async Task PlayAsync()
         {
             if (state.Searching)
@@ -214,6 +225,7 @@ namespace PickleVerse.Multiplayer.UI
             else if (RoomViewModel.CanStartCustom(state))
                 await rooms.StartCustomAsync();
         }
+        /// <summary>Update the play multiplayer presenter once per rendered frame and update the position dialog.</summary>
         void Update()
         {
             UpdatePositionDialog();
@@ -227,6 +239,7 @@ namespace PickleVerse.Multiplayer.UI
             if (inviteDialog && inviteDialog.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 CloseInvite();
         }
+        /// <summary>Refresh the play multiplayer presenter state and update object visibility.</summary>
         void Refresh()
         {
             if (state == null || !this)
@@ -287,6 +300,7 @@ namespace PickleVerse.Multiplayer.UI
                     Fill(customSlots[team * 2 + seat], seat < teamMembers.Length ? teamMembers[seat] : null, idle);
             }
         }
+        /// <summary>Process arrange custom and update object visibility.</summary>
         void ArrangeCustom(int seats)
         {
             if (arrangedSeats == seats)
@@ -302,6 +316,7 @@ namespace PickleVerse.Multiplayer.UI
                     root.offsetMin = root.offsetMax = Vector2.zero;
                 }
         }
+        /// <summary>Populate the slot.</summary>
         void Fill(RoomPlayerSlot slot, RoomMember member, bool idle)
         {
             if (slot == null)
@@ -342,6 +357,7 @@ namespace PickleVerse.Multiplayer.UI
                     positionRoom.Data.positionSwap == null && positionRequestId == null;
             }
         }
+        /// <summary>Select the mode.</summary>
         static void SelectMode(UnityEngine.UI.Button button, bool selected)
         {
             if (!button)
@@ -353,6 +369,10 @@ namespace PickleVerse.Multiplayer.UI
             if (label)
                 label.color = selected ? new Color32(131, 213, 190, 255) : new Color32(174, 190, 197, 255);
         }
+        /// <summary>
+        /// Clean up the play multiplayer presenter when Unity destroys the component and unregister a UI event
+        /// listener.
+        /// </summary>
         void OnDestroy()
         {
             if (state != null)
@@ -361,6 +381,10 @@ namespace PickleVerse.Multiplayer.UI
                 if (listener.button)
                     listener.button.onClick.RemoveListener(listener.action);
         }
+        /// <summary>
+        /// Deactivate the play multiplayer presenter when Unity disables the component and reset the position
+        /// dialog.
+        /// </summary>
         void OnDisable() => ResetPositionDialog();
     }
 }

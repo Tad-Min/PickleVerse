@@ -27,8 +27,11 @@ public sealed partial class OnlineGameService
         public MatchResult? result;
         public DateTime lastSeen;
     }
+    /// <summary>Parse a nonempty match UUID or reject invalid input.</summary>
     static Guid MatchId(string value) => Guid.TryParse(value, out var id) && id != Guid.Empty ? id : throw Bad("Mã trận không hợp lệ.");
+    /// <summary>Calculate the SHA-256 digest of the supplied UTF-8 text.</summary>
     static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+    /// <summary>Build a stable comparison key for the match settings and roster membership.</summary>
     static string RosterKey(MatchRoster roster) => GameJson.Payload(new
     {
         match = MatchId(roster.matchId),
@@ -38,6 +41,7 @@ public sealed partial class OnlineGameService
         roster.venue,
         members = roster.members.OrderBy(m => m.id, StringComparer.Ordinal).Select(m => new { id = MatchId(m.id), m.team })
     });
+    /// <summary>Verify the proposed roster, participant identities, and match configuration.</summary>
     static void ValidateRoster(Guid caller, OnlineMatchRequest input)
     {
         var r = input.Roster;
@@ -58,6 +62,7 @@ public sealed partial class OnlineGameService
         input.HostPlayerId = MatchId(input.HostPlayerId).ToString("N");
         r.matchId = MatchId(r.matchId).ToString("N");
     }
+    /// <summary>Load the participant seats and their accepted or reported match state.</summary>
     async Task<List<Participant>> Participants(Guid match)
     {
         var record = await _unitOfWork.Game.Match(m => m.Matchid == match) ?? throw new InvalidOperationException("Missing match.");
@@ -67,6 +72,7 @@ public sealed partial class OnlineGameService
             result = p.Reportedat != null || p.Finalizedat != null ? RelationalMatch.Result(record, p) : null
         }).ToList();
     }
+    /// <summary>Reconstruct the online match state from its persisted row and participant seats.</summary>
     static OnlineMatch OnlineRecord(Gamematch record) => new()
     {
         authorityMode = StatusWire.Format(record.Authoritymode), ratingPolicyVersion = record.Ratingpolicyversion, roster = RelationalMatch.Roster(record),
@@ -74,6 +80,7 @@ public sealed partial class OnlineGameService
         host = record.Gamematchplayers.SingleOrDefault(p => p.Isreplaywriter)?.Playerid.ToString("N") ?? "",
         phase = StatusWire.Format(record.Status), startedUtcTicks = record.Startedat?.Ticks ?? 0
     };
+    /// <summary>Update the online match status and its timestamps.</summary>
     async Task SaveOnline(Guid match,OnlineMatch stored)
     {
         var now=Now;DateTime? started=stored.startedUtcTicks>0?new DateTime(stored.startedUtcTicks,DateTimeKind.Utc):null;
@@ -82,6 +89,7 @@ public sealed partial class OnlineGameService
 
     // A match advisory lock serializes consent/results. Profile locks always use UUID order,
     // including across different matches, so wallet and progression transactions cannot race.
+    /// <summary>Lock and load the match, perform the requested operation, and reconcile the cache after commit.</summary>
     async Task<T> OnlineTransaction<T>(Guid caller, Guid match, OnlineMatchRequest? create,
         Func<OnlineMatch, Dictionary<Guid, Session>, List<Participant>, Task<T>> action, bool loadProgression = true)
     {
@@ -129,44 +137,77 @@ public sealed partial class OnlineGameService
             .OrderBy(m => MatchId(m.id)).ToArray();
         if (saved == null)
             foreach (var member in progressionSeats) await _unitOfWork.Users.LockUserAsync(MatchId(member.id));
-        var players = new Dictionary<Guid, Session>();
-        if (saved == null || loadProgression)
-        {
-            var catalog = await catalogs.Load();
-            foreach (var member in progressionSeats)
-            {
-                var id = MatchId(member.id);
-                var s = await Load(id, catalog);
-                players.Add(id, s);
-                if (saved != null) continue;
-                if (s.Player.pendingMatch != null)
-                    throw Conflict("Một người chơi vẫn còn trận chưa hoàn tất.");
-                if (await _unitOfWork.Game.AccountStatus(id) != UserStatus.Active)
-                    throw Bad("Người chơi không còn hoạt động.");
-                member.name = s.Player.playerName;
-                member.elo = member.bot ? botElo : s.Player.elo;
-                member.gender = s.profile.Ismale ? "Male" : "Female";
-                member.paddleId = s.inventory.equippedPaddle;
-                member.ready = false;
-            }
-        }
+        Dictionary<Guid, Session> players = saved == null || loadProgression
+            ? await LoadOnlinePlayers(progressionSeats, saved == null, botElo)
+            : [];
         if (saved == null)
-        {
-            string kind = OnlineKind(stored.roster).ToString();
-            _unitOfWork.Game.AddMatch(new Gamematch {Matchid=match,Kind=kind,Status=StatusWire.Parse<MatchStatus>(stored.phase),Ratingpolicyversion=stored.ratingPolicyVersion,
-                Authoritymode=StatusWire.Parse<MatchAuthorityMode>(stored.authorityMode),
-                Mode=(short)stored.roster.mode,Photonsession=stored.session,Searchid=string.IsNullOrEmpty(stored.searchId)?null:Guid.Parse(stored.searchId),
-                Region=stored.roster.region,Night=stored.roster.night,Venue=(short)stored.roster.venue,Createdat=Now,Updatedat=Now});
-            for(short index=0;index<stored.roster.members.Count;index++)
-            {
-                var member=stored.roster.members[index];
-                _unitOfWork.Game.AddParticipant(RelationalMatch.Seat(match,member,member.id==stored.host,Now,index));
-            }
-            await _unitOfWork.SaveChangesAsync();
-        }
+            await InsertOnlineMatch(match, stored);
+
         var participants = await Participants(match);
         var result = await action(stored, players, participants);
         await tx.CommitAsync();
+        await ReconcileMatchCache(match, stored);
+        return result;
+    }
+
+    /// <summary>Load a gameplay session for each eligible human participant.</summary>
+    async Task<Dictionary<Guid, Session>> LoadOnlinePlayers(IEnumerable<RoomMember> seats, bool newMatch, int botElo)
+    {
+        var players = new Dictionary<Guid, Session>();
+        var catalog = await catalogs.Load();
+        foreach (var member in seats)
+        {
+            var id = MatchId(member.id);
+            var session = await Load(id, catalog);
+            players.Add(id, session);
+            if (!newMatch)
+                continue;
+
+            if (session.Player.pendingMatch != null)
+                throw Conflict("Một người chơi vẫn còn trận chưa hoàn tất.");
+            if (await _unitOfWork.Game.AccountStatus(id) != UserStatus.Active)
+                throw Bad("Người chơi không còn hoạt động.");
+
+            member.name = session.Player.playerName;
+            member.elo = member.bot ? botElo : session.Player.elo;
+            member.gender = session.profile.Ismale ? "Male" : "Female";
+            member.paddleId = session.inventory.equippedPaddle;
+            member.ready = false;
+        }
+        return players;
+    }
+
+    /// <summary>Insert the prepared match and its roster seats in the current transaction.</summary>
+    async Task InsertOnlineMatch(Guid match, OnlineMatch stored)
+    {
+        var roster = stored.roster;
+        _unitOfWork.Game.AddMatch(new Gamematch
+        {
+            Matchid = match,
+            Kind = OnlineKind(roster).ToString(),
+            Status = StatusWire.Parse<MatchStatus>(stored.phase),
+            Ratingpolicyversion = stored.ratingPolicyVersion,
+            Authoritymode = StatusWire.Parse<MatchAuthorityMode>(stored.authorityMode),
+            Mode = (short)roster.mode,
+            Photonsession = stored.session,
+            Searchid = string.IsNullOrEmpty(stored.searchId) ? null : Guid.Parse(stored.searchId),
+            Region = roster.region,
+            Night = roster.night,
+            Venue = (short)roster.venue,
+            Createdat = Now,
+            Updatedat = Now
+        });
+        for (short index = 0; index < roster.members.Count; index++)
+        {
+            var member = roster.members[index];
+            _unitOfWork.Game.AddParticipant(RelationalMatch.Seat(match, member, member.id == stored.host, Now, index));
+        }
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    /// <summary>Release matchmaking and lease state and invalidate the leaderboard when the committed match phase requires it.</summary>
+    async Task ReconcileMatchCache(Guid match, OnlineMatch stored)
+    {
         try
         {
             if (stored.phase is "FINISHED" or "CANCELLED")
@@ -181,9 +222,10 @@ public sealed partial class OnlineGameService
             // SQL already committed the result. Transient reservations/cache expire or are reconciled on retry.
             System.Diagnostics.Trace.TraceWarning("Redis cleanup after durable online match {0}: {1}", match, error.GetType().Name);
         }
-        return result;
     }
+    /// <summary>Resolve the match kind from the roster's custom flag and game mode.</summary>
     static MatchKind OnlineKind(MatchRoster r) => r.custom ? MatchKind.Custom : r.mode == PlayMode.Singles ? MatchKind.RankedSingles : MatchKind.MatchedDoubles;
+    /// <summary>Build the caller's online match ticket with the roster and current ready-check state.</summary>
     static OnlineMatchTicket Ticket(OnlineMatch m, List<Participant> participants, Guid caller)
     {
         foreach (var member in m.roster.members)
@@ -197,6 +239,7 @@ public sealed partial class OnlineGameService
                 !string.IsNullOrEmpty(own.group) && member.group == own.group).All(member => member.ready)
         };
     }
+    /// <summary>Prepare a participant's result from the stored match, roster, and rating policy.</summary>
     MatchResult OnlineResult(OnlineMatch match, RoomMember member) => new()
     {
         ratingPolicyVersion = match.ratingPolicyVersion,
@@ -208,6 +251,7 @@ public sealed partial class OnlineGameService
         opponentElo = (int)Math.Round(match.roster.members.Where(m => m.team != member.team).Average(m => m.elo)),
         opponents = match.roster.members.Where(m => m.team != member.team).Select(m => new OpponentInfo { id = m.id, name = m.name, elo = m.elo }).ToList()
     };
+    /// <summary>Read or register the caller's acceptance of the proposed match.</summary>
     async Task<OnlineMatchTicket> ConsentOnline(Guid id, OnlineMatchRequest request, bool accept)
     {
         ValidateRoster(id, request);
@@ -253,6 +297,7 @@ public sealed partial class OnlineGameService
             ticket.readyRemainingSeconds = Math.Max(0, (ready.Deadline - Milliseconds) / 1000d);
             return ticket;
 
+            // Save the cancelled match phase and return the caller's updated ticket.
             async Task<OnlineMatchTicket> CancelOffer()
             {
                 await ReadPreviousConsents();
@@ -260,6 +305,7 @@ public sealed partial class OnlineGameService
                 await SaveOnline(match, m);
                 return Ticket(m, participants, id);
             }
+            // Restore the accepted flags from the existing ready check.
             async Task ReadPreviousConsents()
             {
                 var accepted = await matchmaking.ReadyAccepted(m.roster.matchId);
@@ -268,8 +314,11 @@ public sealed partial class OnlineGameService
             }
         }, loadProgression: false);
     }
+    /// <summary>Open or inspect online match consent without accepting on behalf of the caller.</summary>
     public Task<OnlineMatchTicket> OfferOnline(Guid id, OnlineMatchRequest request) => ConsentOnline(id, request, false);
+    /// <summary>Record the caller's consent for their seat in the proposed online match.</summary>
     public Task<OnlineMatchTicket> PrepareOnline(Guid id, OnlineMatchRequest request) => ConsentOnline(id, request, true);
+    /// <summary>Move an eligible, accepted online match to the playing state.</summary>
     public async Task<OnlineMatchTicket> StartOnline(Guid id, OnlineMatchRequest request)
     {
         ValidateRoster(id, request);
@@ -313,12 +362,14 @@ public sealed partial class OnlineGameService
             await leases.Activate(match.ToString("N"), settings.Dedicated.LeaseSeconds);
         return ticket;
     }
+    /// <summary>Hash the match result in canonical team order to compare reports from either side.</summary>
     static string ResultFingerprint(MatchResult r, int team) => Hash(GameJson.Payload(new
     {
         a = team == 0 ? r.gamesWon : r.gamesLost,
         b = team == 0 ? r.gamesLost : r.gamesWon,
         scores = r.scores.Select(g => new { a = team == 0 ? g.own : g.opponent, b = team == 0 ? g.opponent : g.own, g.teamAStartSide })
     }));
+    /// <summary>Check that the result belongs to the reporting participant and contains valid match statistics.</summary>
     static void ValidateReport(OnlineMatch match, Guid id, MatchResult r)
     {
         if (r == null || MatchId(r.id) != MatchId(match.roster.matchId) || MatchId(r.playerId) != id || r.kind != OnlineKind(match.roster)
@@ -333,6 +384,7 @@ public sealed partial class OnlineGameService
         if (r.scores.Take(r.scores.Count - 1).Count(g => g.own > g.opponent) >= 2 || r.scores.Take(r.scores.Count - 1).Count(g => g.own < g.opponent) >= 2)
             throw Bad("Trận đã kết thúc trước game cuối được gửi.");
     }
+    /// <summary>Accept a participant result and finalize the match when the required results agree.</summary>
     public Task<GameSnapshot> ReportOnline(Guid id, MatchFinishRequest request)
     {
         var input = request.Result;
@@ -396,6 +448,7 @@ public sealed partial class OnlineGameService
             return players[id].Snapshot();
         });
     }
+    /// <summary>Finalize a match once and persist its participant results, rewards, scores, and replay state.</summary>
     async Task FinishOnline(Guid match, OnlineMatch m, Dictionary<Guid, Session> players,
         IReadOnlyList<GameScore>? authoritativeScores = null, int? replayChunkCount = null)
     {
@@ -427,6 +480,7 @@ public sealed partial class OnlineGameService
         await SaveOnline(match, m);
         await replays.PublishAvailable(match, replayChunkCount);
     }
+    /// <summary>Build forfeit or interruption results for the roster and finalize the match.</summary>
     async Task EndOnline(Guid match, OnlineMatch m, Dictionary<Guid, Session> players, int? loser, string reason,
         HashSet<Guid> forfeits, IReadOnlyList<GameScore>? authoritativeScores = null, int? replayChunkCount = null)
     {
@@ -440,6 +494,7 @@ public sealed partial class OnlineGameService
         });
         await FinishOnline(match, m, players, authoritativeScores, replayChunkCount);
     }
+    /// <summary>Cancel a pending match or process a participant leaving an active online match.</summary>
     public Task<GameSnapshot> LeaveOnline(Guid id, OnlineMatchCommand request)
     {
         var match = MatchId(request.MatchId);
@@ -459,6 +514,7 @@ public sealed partial class OnlineGameService
             return players[id].Snapshot();
         });
     }
+    /// <summary>End a player-hosted match when a participant exceeds the reconnect window.</summary>
     async Task<bool> ExpireDisconnected(Guid match, OnlineMatch m, Dictionary<Guid, Session> players, List<Participant> participants)
     {
         if (m.phase != "PLAYING")
@@ -471,6 +527,7 @@ public sealed partial class OnlineGameService
         await EndOnline(match, m, players, disconnectedTeams.Count == 1 ? disconnectedTeams[0] : null, "Hết thời gian kết nối lại trận.", disconnectedTeams.Count == 1 ? stale : []);
         return true;
     }
+    /// <summary>Update a participant's connection timestamp and check for expired reconnect windows.</summary>
     public Task<GameSnapshot> HeartbeatOnline(Guid id, OnlineMatchCommand request)
     {
         var match = MatchId(request.MatchId);
@@ -484,6 +541,7 @@ public sealed partial class OnlineGameService
             return players[id].Snapshot();
         });
     }
+    /// <summary>Reconcile the player's pending online match before exposing the current game state.</summary>
     async Task ReconcileOnline(Guid id)
     {
         var pending = await _unitOfWork.Game.PendingOnline(id);

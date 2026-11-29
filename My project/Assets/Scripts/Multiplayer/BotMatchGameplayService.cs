@@ -8,13 +8,17 @@ namespace PickleVerse.Multiplayer
 {
     public interface IGameplayShotService
     {
+        /// <summary>Return the target for gameplay shot service.</summary>
         Vector3 Target(MatchActor actor, LocalIntent shot, Vector3 ball, float serverX);
+        /// <summary>Launch the actor.</summary>
         Vector3 Launch(MatchActor actor, LocalIntent shot, Vector3 ball, float serverX);
+        /// <summary>Check whether the actor allows contact.</summary>
         bool CanContact(MatchActor actor, Vector3 previous, Vector3 ball, int bounces, float radius);
     }
     /// <summary>BotMatch shot selection, reach checks and ballistic trajectory adapted for two teams.</summary>
     public sealed class BotMatchGameplayService : IGameplayShotService
     {
+        /// <summary>Convert the supplied shot to local.</summary>
         public static LocalIntent ToLocal(ShotIntent shot)
         {
             var kind = shot.kind == ShotKind.Serve ? LocalKind.Serve : shot.kind == ShotKind.Smash ? LocalKind.Smash :
@@ -22,6 +26,7 @@ namespace PickleVerse.Multiplayer
                 shot.kind == ShotKind.ResetVolley ? LocalKind.Reset : shot.kind == ShotKind.Volley || shot.kind == ShotKind.Punch ? LocalKind.Volley : LocalKind.Drive;
             return new LocalIntent(kind, shot.attack || shot.kind == ShotKind.Punch || shot.kind == ShotKind.SpeedUp, shot.crossCourt);
         }
+        /// <summary>Create the shot intent from local.</summary>
         public static ShotIntent FromLocal(LocalIntent shot) => new ShotIntent
         {
             kind = shot.kind == LocalKind.Serve || shot.kind == LocalKind.Drive ? ShotKind.Groundstroke :
@@ -30,6 +35,7 @@ namespace PickleVerse.Multiplayer
             attack = shot.power,
             crossCourt = shot.cross
         };
+        /// <summary>Check whether the actor allows contact.</summary>
         public bool CanContact(MatchActor actor, Vector3 previous, Vector3 ball, int bounces, float radius)
         {
             if (!actor.ContactActive || ball.z * actor.end <= .05f)
@@ -41,8 +47,11 @@ namespace PickleVerse.Multiplayer
                 return false;
             return actor.CanContact(previous, ball, radius, out _);
         }
+        /// <summary>Return the target for bot match gameplay service.</summary>
         public Vector3 Target(MatchActor actor, LocalIntent shot, Vector3 ball, float serverX) => ShotTrajectory.Target(actor, shot, ball, serverX);
+        /// <summary>Launch the actor.</summary>
         public Vector3 Launch(MatchActor actor, LocalIntent shot, Vector3 ball, float serverX) => ShotTrajectory.Launch(shot, ball, Target(actor, shot, ball, serverX));
+        /// <summary>Return the segment distance for bot match gameplay service.</summary>
         public static float SegmentDistance(Vector3 a, Vector3 b, Vector3 point)
         {
             var d = b - a;

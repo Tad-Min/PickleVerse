@@ -14,13 +14,20 @@ public static class PracticeMovementValidation
 {
     const string Folder="../UnityWork/PracticeSmooth20261019";
     static Task running;static readonly List<object> checks=new List<object>();
+    /// <summary>Save the practice movement validation state and write the result to disk.</summary>
     static void Save(object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/movement.json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Check the practice movement.</summary>
     static void Check(string name,bool passed){checks.Add(new{name,passed});}
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene){var op=SceneManager.LoadSceneAsync(scene);while(!op.isDone)await Task.Delay(20);await Task.Delay(200);}
+    /// <summary>Check the idle condition for the practice movement validation.</summary>
     static bool Idle(MatchActor a)=>a.Velocity.sqrMagnitude<.0001f&&a.CurrentClip=="PKV_Idle_Ready";
+    /// <summary>Check the inside condition for the practice movement validation.</summary>
     static bool Inside(MatchActor a){var p=a.transform.position;var r=MatchMovement.PracticeBounds(a.end);return p.x>=r.xMin-.001f&&p.x<=r.xMax+.001f&&p.z>=r.yMin-.001f&&p.z<=r.yMax+.001f;}
-    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> values=new Dictionary<string,int>();public int Read(string k)=>values.TryGetValue(k,out var v)?v:0;public void Write(string k,int v){values[k]=v;}}
+    sealed class Memory:ITutorialProgressStore{readonly Dictionary<string,int> values=new Dictionary<string,int>();/* Read the k. */ public int Read(string k)=>values.TryGetValue(k,out var v)?v:0;/* Write the k. */ public void Write(string k,int v){values[k]=v;}}
+    /// <summary>Start the practice movement validation.</summary>
     public static object Start(){if(!Application.isPlaying)throw new Exception("Play Mode required");checks.Clear();running=Run();return new{started=true};}
+    /// <summary>Run the Editor checks for practice movement.</summary>
     static async Task Run()
     {
         Save(new{status="running"});var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="PracticeMove"+Guid.NewGuid().ToString("N").Substring(0,8);

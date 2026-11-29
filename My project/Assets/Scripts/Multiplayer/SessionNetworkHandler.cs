@@ -19,7 +19,9 @@ namespace PickleVerse.Multiplayer
         static SessionNetworkHandler active;
         Task starting;
         int epoch;
+        /// <summary>Create the session network handler from the supplied manager, current.</summary>
         public SessionNetworkHandler(NetworkManager manager,Func<bool> current) { network=manager; valid=current; }
+        /// <summary>Start the configuration.</summary>
         public Task StartAsync(NetworkConfiguration configuration)
         {
             if(starting!=null&&!starting.IsCompleted) return starting;
@@ -27,6 +29,7 @@ namespace PickleVerse.Multiplayer
             if(active==this&&network.IsListening&&(network.IsHost||network.IsConnectedClient)) return Task.CompletedTask;
             return starting=StartOnce(configuration,epoch);
         }
+        /// <summary>Start the once.</summary>
         async Task StartOnce(NetworkConfiguration configuration,int generation)
         {
             if(configuration.Type!=NetworkType.Relay) throw new InvalidOperationException("PickleVerse requires Relay.");
@@ -42,6 +45,7 @@ namespace PickleVerse.Multiplayer
             if(generation!=epoch||!valid()) return;
             if(!network.IsConnectedClient) throw new TimeoutException("Không kết nối được host.");
         }
+        /// <summary>Stop the session network handler.</summary>
         public async Task StopAsync()
         {
             epoch++;
@@ -50,6 +54,7 @@ namespace PickleVerse.Multiplayer
             while(network.ShutdownInProgress) await Task.Delay(50);
             if(active==this) active=null;
         }
+        /// <summary>Resume the session.</summary>
         public async Task ResumeAsync(ISession session,Func<bool> stillActive)
         {
             // MPS 2.3.3 publishes its Relay join code in session network metadata.

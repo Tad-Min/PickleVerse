@@ -13,11 +13,13 @@ namespace Services.Implementations
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        /// <summary>Uses the unit of work to read training content and apply legacy drill results.</summary>
         public TrainingService(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
         }
 
+        /// <summary>Read the training lessons and their associated drills.</summary>
         public async Task<List<LessonDto>> GetLessonsAsync(Guid playerId)
         {
             var lessons = await _unitOfWork.Training.GetAllLessonsWithDrillsAsync();
@@ -35,7 +37,7 @@ namespace Services.Implementations
                     Description = l.Description
                 };
 
-                // Trạng thái mở khóa
+                // Determine whether the lesson is unlocked.
                 if (previousLessonCompleted)
                 {
                     lessonDto.Status = "UNLOCKED";
@@ -86,6 +88,7 @@ namespace Services.Implementations
             return result;
         }
 
+        /// <summary>Record a drill result and update the player's training progress.</summary>
         public async Task<SubmitDrillResponse> SubmitDrillResultAsync(Guid playerId, SubmitDrillRequest request)
         {
             var record = await _unitOfWork.Training.GetPlayerLessonDrillAsync(playerId, request.LessonId, request.DrillId);
@@ -128,7 +131,7 @@ namespace Services.Implementations
                 await _unitOfWork.Training.UpdatePlayerLessonDrillAsync(record);
             }
 
-            // Cộng Exp và tính Level Up
+            // Apply earned experience and calculate the resulting level.
             if (expGained > 0 && profile != null)
             {
                 profile.Exp += expGained;

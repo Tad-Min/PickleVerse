@@ -13,26 +13,35 @@ namespace PickleVerse.Settings
         Selectable button;
         bool hover, selected;
         float amount;
+        /// <summary>
+        /// Initialize the UI button motion when Unity loads the component and resolve its Unity component
+        /// references.
+        /// </summary>
         void Awake()
         {
             button = GetComponent<Selectable>();
         }
+        /// <summary>Handle the pointer entering the control and update the hover.</summary>
         public void OnPointerEnter(PointerEventData data)
         {
             hover = true;
         }
+        /// <summary>Handle the pointer leaving the control and update the hover.</summary>
         public void OnPointerExit(PointerEventData data)
         {
             hover = false;
         }
+        /// <summary>Handle the select callback and update the selected.</summary>
         public void OnSelect(BaseEventData data)
         {
             selected = true;
         }
+        /// <summary>Handle the deselect callback and update the selected.</summary>
         public void OnDeselect(BaseEventData data)
         {
             selected = false;
         }
+        /// <summary>Update the UI button motion once per rendered frame and update the amount.</summary>
         void Update()
         {
             float target = button && button.IsInteractable() && (hover || selected || keepFocus) ? 1 : 0;
@@ -49,6 +58,7 @@ namespace PickleVerse.Settings
             if (symbol)
                 symbol.localScale = Vector3.one * (1 + .06f * amount);
         }
+        /// <summary>Deactivate the UI button motion when Unity disables the component and update the hover.</summary>
         void OnDisable()
         {
             hover = selected = false;

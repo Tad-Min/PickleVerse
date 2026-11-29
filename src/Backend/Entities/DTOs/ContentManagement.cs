@@ -4,7 +4,7 @@ using PickleVerse.Progression;
 
 namespace Entities.DTOs;
 
-/// <summary>Bài tập trong một bài học: bản đang soạn và bản đã xuất bản.</summary>
+/// <summary>A drill in a lesson with its draft and published versions.</summary>
 public sealed class AdminDrillContent
 {
     public int DrillId { get; set; }
@@ -12,11 +12,11 @@ public sealed class AdminDrillContent
     public int Order { get; set; }
     public TrainingDrill Draft { get; set; } = new();
     public TrainingDrill? Published { get; set; }
-    /// <summary>Bản đang soạn khác bản đã xuất bản (hoặc chưa từng xuất bản).</summary>
+    /// <summary>The draft differs from the published version or has never been published.</summary>
     public bool HasChanges { get; set; }
 }
 
-/// <summary>Bài học: nhóm nhiều bài tập.</summary>
+/// <summary>A lesson groups related drills.</summary>
 public sealed class AdminLessonContent
 {
     public int LessonId { get; set; }
@@ -45,7 +45,7 @@ public sealed class SaveLessonRequest
     public int Order { get; set; }
 }
 
-/// <summary>Tạo hoặc cập nhật một bài tập của bài học; mã bài tập là Config.id.</summary>
+/// <summary>Creates or updates a lesson drill identified by Config.id.</summary>
 public sealed class SaveDrillRequest
 {
     [Range(1, long.MaxValue)] public long ExpectedVersion { get; set; }

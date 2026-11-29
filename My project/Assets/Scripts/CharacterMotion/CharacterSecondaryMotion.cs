@@ -26,6 +26,7 @@ namespace PickleVerse.CharacterMotion
         float previousStepDelta;
         Matrix4x4 hipsToMesh, meshToHips;
 
+        /// <summary>Attach the visual.</summary>
         public static CharacterSecondaryMotion Attach(GameObject visual, bool female)
         {
             var component = visual.GetComponent<CharacterSecondaryMotion>();
@@ -36,6 +37,7 @@ namespace PickleVerse.CharacterMotion
                 component.Initialize(asset);
             return component;
         }
+        /// <summary>Initialize the settings.</summary>
         public void Initialize(CharacterMotionProfile settings)
         {
             if (nodes != null)
@@ -101,20 +103,24 @@ namespace PickleVerse.CharacterMotion
             rightKnee = Array.Find(original, b => b.name == "mixamorig:RightLeg");
             ResetMotion();
         }
+        /// <summary>Start the character secondary motion after Unity has initialized the scene.</summary>
         void Start()
         {
             if (profile && nodes == null)
                 Initialize(profile);
         }
+        /// <summary>Activate the character secondary motion when Unity enables the component and update the needs reset.</summary>
         void OnEnable()
         {
             needsReset = true;
         }
+        /// <summary>Update the character secondary motion after the frame's regular updates.</summary>
         void LateUpdate()
         {
             if (Application.isPlaying)
                 Step(Time.deltaTime);
         }
+        /// <summary>Reset the motion.</summary>
         public void ResetMotion()
         {
             if (nodes == null)
@@ -138,6 +144,7 @@ namespace PickleVerse.CharacterMotion
                         renderer.SetBlendShapeWeight(joint.blendShapeZ, 0);
                     }
         }
+        /// <summary>Advance the character secondary motion state.</summary>
         public void Step(float delta)
         {
             if (nodes == null || delta <= 0)
@@ -213,6 +220,7 @@ namespace PickleVerse.CharacterMotion
                 renderer.SetBlendShapeWeight(joint.blendShapeZ, Mathf.Clamp(displacement.z / .03f * 100, -100, 100));
             }
         }
+        /// <summary>Check collision for the point.</summary>
         Vector3 Collide(Vector3 point, SecondaryPart part)
         {
             if (part == SecondaryPart.ShortHair)
@@ -235,6 +243,7 @@ namespace PickleVerse.CharacterMotion
             }
             return point;
         }
+        /// <summary>Send the outside.</summary>
         static Vector3 PushOutside(Vector3 point, Vector3 a, Vector3 b, float radius)
         {
             Vector3 ab = b - a;

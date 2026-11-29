@@ -7,6 +7,7 @@ namespace PickleVerse.Settings
     {
         public SettingsScreen screen;
         public int index;
+        /// <summary>Refresh the touch layout handle state and update object visibility.</summary>
         public void Refresh()
         {
             if (screen.Draft == null)
@@ -29,10 +30,12 @@ namespace PickleVerse.Settings
             if (group)
                 group.alpha = screen.Draft.touchOpacity;
         }
+        /// <summary>Begin tracking the pointer drag.</summary>
         public void OnBeginDrag(PointerEventData e)
         {
             OnDrag(e);
         }
+        /// <summary>Process the current pointer drag position.</summary>
         public void OnDrag(PointerEventData e)
         {
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(screen.touchBoard, e.position, e.pressEventCamera, out var p))

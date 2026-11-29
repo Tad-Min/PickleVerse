@@ -9,6 +9,7 @@ namespace PickleVerse.Shop
     public sealed class ShopPanelPresentation : MonoBehaviour
     {
         ShopScreen screen; GameObject backdrop; Camera sceneCamera; bool cameraEnabled; bool? inspecting;
+        /// <summary>Install the owner.</summary>
         public static ShopPanelPresentation Install(ShopScreen owner)
         {
             var presentation = owner.GetComponent<ShopPanelPresentation>() ?? owner.gameObject.AddComponent<ShopPanelPresentation>();
@@ -16,6 +17,7 @@ namespace PickleVerse.Shop
             presentation.Apply();
             return presentation;
         }
+        /// <summary>Apply the shop panel presentation and resolve its Unity component references.</summary>
         public void Apply()
         {
             if (!screen || !screen.browser)
@@ -76,10 +78,12 @@ namespace PickleVerse.Shop
             inspecting = null;
             RefreshCamera();
         }
+        /// <summary>Update the shop panel presentation once per rendered frame and refresh the camera.</summary>
         void Update()
         {
             RefreshCamera();
         }
+        /// <summary>Refresh the camera.</summary>
         void RefreshCamera()
         {
             if (!screen || !screen.browser)
@@ -96,6 +100,7 @@ namespace PickleVerse.Shop
             if (backdrop)
                 backdrop.SetActive(!detail);
         }
+        /// <summary>Clean up the shop panel presentation when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (sceneCamera)

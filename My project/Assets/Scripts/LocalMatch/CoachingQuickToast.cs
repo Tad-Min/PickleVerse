@@ -8,6 +8,7 @@ namespace PickleVerse.LocalMatch
     {
         TMP_Text label;
         float until;
+        /// <summary>Show the owner.</summary>
         public static void Show(GameObject owner, string tip)
         {
             var view = owner.GetComponent<CoachingQuickToast>() ?? owner.AddComponent<CoachingQuickToast>();
@@ -26,6 +27,7 @@ namespace PickleVerse.LocalMatch
             }
             view.label.text = string.IsNullOrEmpty(tip) ? "" : "HLV • " + tip; view.until = Time.unscaledTime + 3;
         }
+        /// <summary>Update the coaching quick toast once per rendered frame.</summary>
         void Update() { if (label && Time.unscaledTime >= until) label.text = ""; }
     }
 }

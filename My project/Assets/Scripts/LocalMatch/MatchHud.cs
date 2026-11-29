@@ -24,6 +24,7 @@ namespace PickleVerse.LocalMatch
         int modalPointsA = -1, modalPointsB = -1, modalGamesA = -1, modalGamesB = -1;
         float nextHint;
         string rallyHint = "", driveKey, shownKeys, shownSelection;
+        /// <summary>Bind the owner.</summary>
         public void Bind(BotMatch owner)
         {
             match = owner;
@@ -46,6 +47,7 @@ namespace PickleVerse.LocalMatch
                 touchControls.SetActive(Application.isMobilePlatform);
             }
         }
+        /// <summary>Update the match HUD once per rendered frame and update object visibility.</summary>
         void Update()
         {
             if (!match || match.Rules == null)
@@ -147,21 +149,25 @@ namespace PickleVerse.LocalMatch
             continueButton.gameObject.SetActive(match.Phase != MatchPhase.MatchOver);
             restartButton.gameObject.SetActive(!intro);
         }
+        /// <summary>Continue the match HUD.</summary>
         public void Continue()
         {
             if (match)
                 match.Continue();
         }
+        /// <summary>Restart the match HUD.</summary>
         public void Restart()
         {
             if (match)
                 match.RestartWithIntro();
         }
+        /// <summary>Pause the match HUD.</summary>
         public void Pause()
         {
             if (match)
                 match.TogglePause();
         }
+        /// <summary>Toggle the help.</summary>
         public void ToggleHelp()
         {
             bool show = !help.activeSelf;
@@ -179,17 +185,21 @@ namespace PickleVerse.LocalMatch
                 helpPaused = false;
             }
         }
+        /// <summary>Choose the mode.</summary>
         public void ChooseMode()
         {
             UnityEngine.SceneManagement.SceneManager.LoadScene("ModeSelection");
         }
+        /// <summary>Open the settings.</summary>
         public void OpenSettings()
         {
             if (match)
                 SettingsOverlay.Open(match);
         }
+        /// <summary>Refresh the bindings.</summary>
         void RefreshBindings()
         {
+            // Return the k for match HUD.
             string K(GameAction action) => GameSettings.KeyName(GameSettings.Current.KeyFor(action));
             bool mobile = Application.isMobilePlatform;
             driveKey = mobile ? "DRIVE" : K(GameAction.Drive);
@@ -212,6 +222,7 @@ namespace PickleVerse.LocalMatch
                     helpButton.text = K(GameAction.Help) + " / Hướng dẫn";
             }
         }
+        /// <summary>Clean up the match HUD when Unity destroys the component and update the changed.</summary>
         void OnDestroy()
         {
             GameSettings.Changed -= RefreshBindings;

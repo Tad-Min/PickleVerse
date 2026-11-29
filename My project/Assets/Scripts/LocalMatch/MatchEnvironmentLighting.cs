@@ -50,6 +50,7 @@ namespace PickleVerse.LocalMatch
         /// <summary>Procedural golden-hour sky (Resources/Lighting). Falls back to the authored day sky.</summary>
         public static Material GoldenHourSky => goldenHourSky ? goldenHourSky : goldenHourSky = Resources.Load<Material>("Lighting/GoldenHourSky");
 
+        /// <summary>Resolve the scene lighting references needed to apply court lighting.</summary>
         void Awake()
         {
             if (stadium && !GetComponent<PickleVerse.Settings.MatchRenderBudget>())
@@ -59,12 +60,14 @@ namespace PickleVerse.LocalMatch
             Apply(selectedNight);
         }
 
+        /// <summary>Select the for match.</summary>
         public void SelectForMatch(bool night)
         {
             selectedNight = night;
             Apply(night);
         }
 
+        /// <summary>Apply the night.</summary>
         public void Apply(bool night)
         {
             IsNight = night;

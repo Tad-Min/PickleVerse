@@ -17,6 +17,7 @@ public sealed class PracticeFrameDiagnosisProbe:MonoBehaviour
     public readonly Dictionary<string,ProfilerRecorder> recorders=new Dictionary<string,ProfilerRecorder>();
     public readonly List<object> frames=new List<object>(2000);
     readonly FrameTiming[] timings=new FrameTiming[1];
+    /// <summary>Update the practice frame diagnosis probe once per rendered frame and update the touch movement.</summary>
     void Update()
     {
         if(training){training.TouchMovement=new Vector2(Mathf.Sin(Time.time*1.2f),Mathf.Cos(Time.time*.8f));training.TouchRun=true;}
@@ -29,10 +30,15 @@ public sealed class PracticeFrameDiagnosisProbe:MonoBehaviour
 public static class PracticeFrameDiagnosis
 {
     const string Folder="../UnityWork/PracticeSmooth20261019";static Task running;
+    /// <summary>Save the practice frame diagnosis state and write the result to disk.</summary>
     static void Save(object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/frame-diagnosis.json",JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Load the scene.</summary>
     static async Task Load(string scene){var op=SceneManager.LoadSceneAsync(scene);while(!op.isDone)await Task.Delay(30);await Task.Delay(400);}
+    /// <summary>Start the practice frame diagnosis.</summary>
     public static object Start(){if(!Application.isPlaying)throw new Exception("Play required");running=Run();return "Detailed frame diagnosis started";}
+    /// <summary>Return the visual start for practice frame diagnosis.</summary>
     public static object VisualStart(){if(!Application.isPlaying)throw new Exception("Play required");running=Visual();return "Boundary visual check started";}
+    /// <summary>Write the result to disk for practice frame diagnosis.</summary>
     static async Task Visual()
     {
         try
@@ -45,6 +51,7 @@ public static class PracticeFrameDiagnosis
         }
         finally{await Load("Menu");}
     }
+    /// <summary>Run the Editor checks for practice frame.</summary>
     static async Task Run()
     {
         Save(new{status="running"});var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="FrameQA"+Guid.NewGuid().ToString("N").Substring(0,8);var rows=new List<object>();PracticeFrameDiagnosisProbe p=null;

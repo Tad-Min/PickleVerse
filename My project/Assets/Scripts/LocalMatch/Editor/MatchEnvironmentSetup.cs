@@ -16,12 +16,14 @@ namespace PickleVerse.LocalMatch.Editor
         public const string DayImage = Images + "Epic_BlueSunset_EquiRect_flat.png";
         const string Materials = "Assets/LocalMatchContent/Lighting";
 
+        /// <summary>Configure the menu.</summary>
         [MenuItem("PickleVerse/Configure BotMatch day and night lighting")]
         public static void ConfigureMenu()
         {
             Configure();
         }
 
+        /// <summary>Configure the match environment setup and save the scene.</summary>
         public static string Configure()
         {
             if (EditorApplication.isPlaying)
@@ -106,6 +108,7 @@ namespace PickleVerse.LocalMatch.Editor
             EditorSceneManager.SaveScene(scene);
             return "BotMatch saved with two sky materials, a morning sun and four shadow-casting corner spotlights.";
         }
+        /// <summary>Return the sky material for match environment setup.</summary>
         static Material SkyMaterial(string image, string name, float exposure, float rotation)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(image);
@@ -141,6 +144,7 @@ namespace PickleVerse.LocalMatch.Editor
             AssetDatabase.SaveAssetIfDirty(material);
             return material;
         }
+        /// <summary>Return the lamp material for match environment setup.</summary>
         static Material LampMaterial(string name, bool glowing)
         {
             string path = Materials + "/" + name + ".mat";
@@ -167,6 +171,7 @@ namespace PickleVerse.LocalMatch.Editor
             AssetDatabase.SaveAssetIfDirty(material);
             return material;
         }
+        /// <summary>Delete the unused sky pack assets.</summary>
         public static string DeleteUnusedSkyPackAssets()
         {
             if (EditorApplication.isPlaying)

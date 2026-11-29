@@ -23,12 +23,14 @@ namespace PickleVerse.Progression
     public struct RewardBundle
     {
         public int coins, gems, xp;
+        /// <summary>Sets the coin, premium currency, and experience amounts in a reward.</summary>
         public RewardBundle(int coins, int gems, int xp)
         {
             this.coins = coins;
             this.gems = gems;
             this.xp = xp;
         }
+        /// <summary>Format the Tokenpad and XP amounts for reward display.</summary>
         public override string ToString() => $"{coins} TOKENPAD  ·  {xp} XP";
     }
     [Serializable]
@@ -39,6 +41,7 @@ namespace PickleVerse.Progression
         public ProgressMetric metric;
         public int target;
         public RewardBundle reward;
+        /// <summary>Sets a progression objective's identifier, scope, metric, target, and reward.</summary>
         public ProgressDefinition(string id, string title, ProgressScope scope, ProgressMetric metric, int target, RewardBundle reward)
         {
             this.id = id;
@@ -54,6 +57,7 @@ namespace PickleVerse.Progression
     {
         public long matches, wins, points, returns, serves, botMatches, humanMatches, humanWins, rankedWins, doublesWins, higherRatedWins;
         public int streak, bestStreak;
+        /// <summary>Return the accumulated value of the requested progression metric.</summary>
         public long Get(ProgressMetric metric)
         {
             switch (metric)
@@ -93,7 +97,9 @@ namespace PickleVerse.Progression
         public int own, opponent;
         public bool completed;
         public int? teamAStartSide;
+        /// <summary>Create an empty game score for field-based deserialization.</summary>
         public GameScore() { }
+        /// <summary>Create a game score with both participant scores, completion state, and any recorded starting side.</summary>
         public GameScore(int own, int opponent, bool completed, int? teamAStartSide = null)
         {
             this.own = own;

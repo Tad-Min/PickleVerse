@@ -20,6 +20,7 @@ namespace PickleVerse.LocalMatch
         bool touchLayoutDirty = true;
         int lastProgressShot = -1;
         TutorialKind? lastProgressKind;
+        /// <summary>Bind the tutorial director.</summary>
         public void Bind(TutorialDirector value)
         {
             tutorial = value;
@@ -47,6 +48,7 @@ namespace PickleVerse.LocalMatch
             skipDialog.SetActive(false);
             GameSettings.Changed += ShowLesson;
         }
+        /// <summary>Show the lesson.</summary>
         public void ShowLesson()
         {
             touchLayoutDirty = true;
@@ -84,11 +86,14 @@ namespace PickleVerse.LocalMatch
             touchToggle.gameObject.SetActive(shot || move);
             Refresh();
         }
+        /// <summary>Calculate the movement keys from the supplied state.</summary>
         static string MovementKeys() => GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Forward)) + " / " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Left)) + " / " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Backward)) + " / " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Right)) + "  +  " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Run));
+        /// <summary>Return the touch keys for tutorial HUD.</summary>
         static string TouchKeys(int mask)
         {
             return TouchShotGesture.Hint(mask);
         }
+        /// <summary>Refresh the tutorial HUD state.</summary>
         public void Refresh()
         {
             if (!tutorial)
@@ -102,6 +107,7 @@ namespace PickleVerse.LocalMatch
                 progress.text = tutorial.Lesson.kind == TutorialKind.Shot ? "ĐÃ LÀM QUEN  " + tutorial.ShotsCompleted + " / 9 CÚ ĐÁNH" : "Khoảng 2–3 phút • Chỉ hướng dẫn cơ bản";
             }
         }
+        /// <summary>Update the tutorial HUD once per rendered frame and update object visibility.</summary>
         void Update()
         {
             if (skipDialog.activeSelf && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
@@ -123,6 +129,7 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Update the tutorial HUD after the frame's regular updates and update the touch layout dirty.</summary>
         void LateUpdate()
         {
             if (!tutorial || !touchRoot.activeSelf || !touchLayoutDirty)
@@ -143,6 +150,7 @@ namespace PickleVerse.LocalMatch
                 rect.anchoredPosition = Vector2.zero;
             }
         }
+        /// <summary>Clean up the tutorial HUD when Unity destroys the component and update the changed.</summary>
         void OnDestroy()
         {
             GameSettings.Changed -= ShowLesson;

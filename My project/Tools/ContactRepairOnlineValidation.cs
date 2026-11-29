@@ -22,16 +22,26 @@ public static class ContactRepairOnlineValidation
     static Task running;
     static bool smashOnly;
     static readonly List<object> rows=new List<object>();
+    /// <summary>Save the contact repair online validation state and write the result to disk.</summary>
     static void Save(object value){Directory.CreateDirectory(Folder);File.WriteAllText(Folder+(smashOnly?"/online-smash.json":"/online.json"),JsonConvert.SerializeObject(value,Formatting.Indented));}
+    /// <summary>Write the named member on the supplied object through reflection.</summary>
     static void Set(object target,string property,object value)=>target.GetType().GetProperty(property).GetSetMethod(true).Invoke(target,new[]{value});
+    /// <summary>Set a private fixture field through reflection.</summary>
     static void Field(object target,string field,object value)=>target.GetType().GetField(field,Hidden).SetValue(target,value);
+    /// <summary>Select the many for contact repair online validation.</summary>
     static void Loaded(Scene scene,LoadSceneMode mode){foreach(var b in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<MonoBehaviour>(true)))if(b is CourtBootstrap)b.enabled=false;}
+    /// <summary>Load the contact repair online validation and load the target scene asynchronously.</summary>
     static async Task Load(){var op=SceneManager.LoadSceneAsync("MultiplayerCourt");while(!op.isDone)await Task.Delay(20);await Task.Delay(250);}
+    /// <summary>Wait for the ready.</summary>
     static async Task<bool> Wait(Func<bool> ready,float seconds){var end=DateTime.UtcNow.AddSeconds(seconds);while(!ready()&&DateTime.UtcNow<end)await Task.Delay(8);return ready();}
+    /// <summary>Press the player.</summary>
     static void Press(NetworkPlayer player,int mask,bool serve)
     {var tick=typeof(NetworkPlayer).GetMethod("TickShot",Hidden);tick.Invoke(player,new object[]{0,false,serve});tick.Invoke(player,new object[]{mask,false,serve});tick.Invoke(player,new object[]{mask&24,false,serve});}
+    /// <summary>Start the contact repair online validation.</summary>
     public static object Start(){rows.Clear();running=Run();return new{started=true};}
+    /// <summary>Return the smash start for contact repair online validation.</summary>
     public static object SmashStart(){smashOnly=true;rows.Clear();running=Run();return new{started=true};}
+    /// <summary>Run the Editor checks for contact repair online.</summary>
     static async Task Run()
     {
         Save(new{status="running"});var runtime=ProgressionRuntime.Instance;string original=runtime.Player.id,qa="NetContactQA"+Guid.NewGuid().ToString("N").Substring(0,10);

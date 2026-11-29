@@ -27,6 +27,7 @@ namespace PickleVerse.ArtDirection.Editor
             public float vignette, vignetteSmooth;
         }
 
+        /// <summary>Build the all.</summary>
         [MenuItem("PickleVerse/Art Direction/Rebuild looks")]
         public static void BuildAll()
         {
@@ -108,6 +109,7 @@ namespace PickleVerse.ArtDirection.Editor
             Debug.Log("[ArtDirection] Looks rebuilt: " + string.Join(", ", looks.looks.Select(l => l.name)));
         }
 
+        /// <summary>Load the or create.</summary>
         static VolumeProfile LoadOrCreate(string name)
         {
             string path = Folder + "/" + name + ".asset";
@@ -125,6 +127,7 @@ namespace PickleVerse.ArtDirection.Editor
             return profile;
         }
 
+        /// <summary>Add the profile.</summary>
         static T Add<T>(VolumeProfile profile) where T : VolumeComponent
         {
             var c = profile.Add<T>(false);
@@ -133,6 +136,7 @@ namespace PickleVerse.ArtDirection.Editor
             return c;
         }
 
+        /// <summary>Return the profile for art direction look builder.</summary>
         static VolumeProfile Profile(string name, Grade g)
         {
             var p = LoadOrCreate(name);
@@ -166,6 +170,7 @@ namespace PickleVerse.ArtDirection.Editor
             return p;
         }
 
+        /// <summary>Return the cinematic profile for art direction look builder.</summary>
         static VolumeProfile CinematicProfile()
         {
             var p = LoadOrCreate("Look_Cinematic");
@@ -183,6 +188,7 @@ namespace PickleVerse.ArtDirection.Editor
             return p;
         }
 
+        /// <summary>Return the low quality profile for art direction look builder.</summary>
         static VolumeProfile LowQualityProfile()
         {
             var p = LoadOrCreate("Look_QualityLow");

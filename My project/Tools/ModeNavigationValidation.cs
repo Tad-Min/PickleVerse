@@ -14,9 +14,12 @@ using PickleVerse.Shop;
 public static class ModeNavigationValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the mode navigation.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Wait for the named scene and its lobby navigation components to become ready.</summary>
     static async Task Ready(string scene)
     {float deadline=Time.realtimeSinceStartup+10;while(SceneManager.GetActiveScene().name!=scene||UnityEngine.Object.FindAnyObjectByType<LobbyNavigation>()?.Busy==true){if(Time.realtimeSinceStartup>deadline)throw new Exception("Navigation timeout");await Task.Delay(10);}await Task.Delay(50);}
+    /// <summary>Run the Editor checks for mode navigation.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");checks.Clear();

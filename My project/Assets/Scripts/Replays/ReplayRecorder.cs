@@ -26,6 +26,7 @@ namespace PickleVerse.Replays
         double began, nextSample, offset;
         bool stopped, discontinuity, initializing;
         static readonly Dictionary<string, Task> completions = new Dictionary<string, Task>();
+        /// <summary>Reset the completions.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCompletions()
         {
@@ -38,6 +39,7 @@ namespace PickleVerse.Replays
         public string MatchId => metadata?.matchId;
         public int BufferedFrames => buffer.frames.Count;
         public double Duration => offset + Time.realtimeSinceStartupAsDouble - began;
+        /// <summary>Begin the info.</summary>
         public void Begin(ReplayMetadata info, ReplayActorSource[] actors, Func<Vector3> ballPosition, Func<ReplayFrame> state, IReplayRepository storage = null, Transform visualBall = null)
         {
             ballVisual = visualBall;
@@ -67,6 +69,7 @@ namespace PickleVerse.Replays
                 Fail(e);
             }
         }
+        /// <summary>Initialize the online.</summary>
         async Task InitializeOnlineAsync(IOnlineReplayRepository online)
         {
             try
@@ -91,6 +94,7 @@ namespace PickleVerse.Replays
                 initializing = false;
             }
         }
+        /// <summary>Return the path for replay recorder.</summary>
         public static string Path(Transform root, Transform child)
         {
             if (root == child)
@@ -104,6 +108,7 @@ namespace PickleVerse.Replays
             parts.Reverse();
             return string.Join("/", parts);
         }
+        /// <summary>Find the transform.</summary>
         public static Transform Find(Transform root, string path)
         {
             if (string.IsNullOrEmpty(path))
@@ -117,6 +122,7 @@ namespace PickleVerse.Replays
             }
             return root;
         }
+        /// <summary>Update the discontinuity for replay recorder.</summary>
         public void Event(string kind, string detail = "")
         {
             if (stopped || initializing || metadata == null)
@@ -126,6 +132,7 @@ namespace PickleVerse.Replays
             if (kind == "EndChange" || kind == "NewRally")
                 discontinuity = true;
         }
+        /// <summary>Update the replay recorder after the frame's regular updates and update the next sample.</summary>
         void LateUpdate()
         {
             if (stopped || initializing || metadata == null || Time.realtimeSinceStartupAsDouble < nextSample)
@@ -135,6 +142,7 @@ namespace PickleVerse.Replays
                 nextSample = Time.realtimeSinceStartupAsDouble + 1d / 30;
             Capture();
         }
+        /// <summary>Capture the replay recorder.</summary>
         public void Capture()
         {
             if (stopped || initializing || metadata == null || sources.Any(a => !a.root))
@@ -164,6 +172,7 @@ namespace PickleVerse.Replays
                 Fail(e);
             }
         }
+        /// <summary>Capture the actor's current pose for a replay frame.</summary>
         static float[] Pose(Transform t, bool world)
         {
             Vector3 p = world ? t.position : t.localPosition;
@@ -171,6 +180,7 @@ namespace PickleVerse.Replays
             Vector3 s = t.localScale;
             return new[] { p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z };
         }
+        /// <summary>Flush the replay recorder.</summary>
         void Flush()
         {
             if (buffer.frames.Count == 0)
@@ -192,11 +202,13 @@ namespace PickleVerse.Replays
                 writing = Task.Run(() => repository.WriteChunk(metadata, chunk));
             else repository.WriteChunk(metadata, chunk);
         }
+        /// <summary>Commit the pending.</summary>
         void CommitPending()
         {
             writing?.GetAwaiter().GetResult();
             writing = null;
         }
+        /// <summary>Finish the complete.</summary>
         public void Finish(bool complete)
         {
             if (stopped || metadata == null)
@@ -228,6 +240,7 @@ namespace PickleVerse.Replays
                 Fail(e);
             }
         }
+        /// <summary>Finish the online.</summary>
         async Task FinishOnlineAsync(IOnlineReplayRepository online, ReplayChunk final, bool complete)
         {
             try
@@ -244,11 +257,13 @@ namespace PickleVerse.Replays
                 Fail(error);
             }
         }
+        /// <summary>Update the stopped for replay recorder.</summary>
         void Fail(Exception e)
         {
             stopped = true;
             Debug.LogWarning("Replay ngừng ghi: " + e.Message);
         }
+        /// <summary>Handle application pause or resume for the replay recorder.</summary>
         void OnApplicationPause(bool pause)
         {
             if (pause && !stopped && metadata != null)
@@ -268,10 +283,12 @@ namespace PickleVerse.Replays
                     Fail(e);
                 }
         }
+        /// <summary>Finalize the replay recorder before the application exits.</summary>
         void OnApplicationQuit()
         {
             Finish(false);
         }
+        /// <summary>Clean up the replay recorder when Unity destroys the component.</summary>
         void OnDestroy()
         {
             Finish(false);

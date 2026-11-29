@@ -13,8 +13,11 @@ public static class TrainingPolishValidation
 {
     static readonly List<object> checks=new List<object>();
     static bool successCaptured;
+    /// <summary>Check the training polish.</summary>
     static void Check(string name,bool ok){checks.Add(new{name,passed=ok});if(!ok)throw new Exception(name);}
+    /// <summary>Wait for the ready.</summary>
     static async Task Wait(Func<bool> ready){float until=Time.realtimeSinceStartup+12;while(!ready()){if(Time.realtimeSinceStartup>until)throw new Exception("Music timeout");await Task.Delay(60);}}
+    /// <summary>Complete the d.</summary>
     static void Complete(TrainingDirector d)
     {
         int trial=-1;bool issued=false;int frames=0;
@@ -31,6 +34,7 @@ public static class TrainingPolishValidation
         File.WriteAllText("../UnityWork/TrainingPolish/physical-"+d.Lesson.id+".json",JsonUtility.ToJson(d.Session,true));
         Check("Physical "+d.Lesson.id+" completes with three stars",d.Phase==TrainingPhase.Finished&&d.Session.passed&&d.Session.stars==3);
     }
+    /// <summary>Run the Editor checks for training polish.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying||SceneManager.GetActiveScene().name!="Training")throw new Exception("Play Training first.");
@@ -93,6 +97,7 @@ public static class TrainingPolishValidation
             foreach(var suffix in new[]{".json",".json.bak",".lock"}){string path=Path.Combine(root,qa+suffix);if(File.Exists(path))File.Delete(path);}
         }
     }
+    /// <summary>Capture the training polish and save the result.</summary>
     static void Capture(Camera camera,string name)
     {
         var target=new RenderTexture(1280,720,24);var image=new Texture2D(1280,720,TextureFormat.RGB24,false);var previousTarget=camera.targetTexture;var previousActive=RenderTexture.active;

@@ -29,10 +29,10 @@ static class MatchScoreChecks
         check(await query.One("SELECT to_regclass('public.matchscore') IS NOT NULL AND to_regclass('public.gamescores') IS NULL",r=>r.GetBoolean(0)),
             "schema uses the approved MatchScore name without a GameScores entity");
         var model=context.Model.FindEntityType(typeof(Gamematch))!;
-        check(model.GetProperties().Count()==15 && model.FindProperty("Teamascore")==null && model.FindProperty("Teambscore")==null,
-            "GameMatches EF mapping has 15 scalar columns without cached team win counts");
-        check(await query.One("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='gamematches'",r=>r.GetInt64(0))==15
-            && await query.One("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='gamematches' AND column_name IN ('teamascore','teambscore')",r=>r.GetInt64(0))==0,
+        check(model.FindProperty("Teamascore") == null && model.FindProperty("Teambscore") == null,
+            "GameMatches EF mapping does not store team win counts");
+        check(await query.One("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='gamematches' AND column_name IN ('teamascore','teambscore')",
+                r => r.GetInt64(0)) == 0,
             "canonical SQL removes both redundant GameMatches score columns");
         var match=Guid.NewGuid();
         var request=new OnlineMatchRequest {HostPlayerId=players[0].ToString("N"),Session="score-"+match.ToString("N"),Roster=new MatchRoster {

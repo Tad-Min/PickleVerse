@@ -25,6 +25,7 @@ namespace PickleVerse.Shop
         public int Selected { get; private set; }
         public PaddleOffer[] Items => collectionMode ? PlayerEconomy.Catalog.CollectionItems : PlayerEconomy.Catalog.paddles;
         public PaddleOffer Offer => Items[Selected];
+        /// <summary>Initialize the shop screen when Unity loads the component and update object visibility.</summary>
         async void Awake()
         {
             ShopPanelPresentation.Install(this);
@@ -37,6 +38,7 @@ namespace PickleVerse.Shop
             if (this)
                 Refresh(wallet);
         }
+        /// <summary>Start the shop screen after Unity has initialized the scene.</summary>
         void Start()
         {
             if (browser)
@@ -44,6 +46,7 @@ namespace PickleVerse.Shop
             else if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(cardBorders[0].gameObject);
         }
+        /// <summary>Update the shop screen once per rendered frame and update the last safe area.</summary>
         void Update()
         {
             var a = PickleVerse.Settings.UiSafeArea.Area;
@@ -63,6 +66,7 @@ namespace PickleVerse.Shop
                 else Back();
             }
         }
+        /// <summary>Select the item.</summary>
         public void Select(int item)
         {
             if (busy || confirmation.activeSelf || item < 0 || item >= Items.Length)
@@ -81,6 +85,7 @@ namespace PickleVerse.Shop
             if (wallet != null)
                 Refresh(wallet);
         }
+        /// <summary>Refresh the shop screen state.</summary>
         void Refresh(PlayerEconomyState state)
         {
             if (browser)
@@ -119,6 +124,7 @@ namespace PickleVerse.Shop
             }
             status.text = ShopBuyButtons.Problem(Offer, wallet) ?? status.text;
         }
+        /// <summary>Show the buy buttons.</summary>
         void ShowBuyButtons(bool owned)
         {
             var buttons = new ShopBuyButtons(Offer, owned);
@@ -129,6 +135,7 @@ namespace PickleVerse.Shop
             Place(tokenpadBuy, 0, buttons.elite ? .48f : 1);
             Place(eliteBuy, buttons.tokenpad ? .52f : 0, 1);
         }
+        /// <summary>Place the button.</summary>
         static void Place(Button button, float left, float right)
         {
             var r = (RectTransform)button.transform;
@@ -136,16 +143,19 @@ namespace PickleVerse.Shop
             r.anchorMax = new Vector2(right, 1);
             r.offsetMin = r.offsetMax = Vector2.zero;
         }
+        /// <summary>Purchase the selected shop item using Tokenpad.</summary>
         public void BuyTokenpad()
         {
             RequestPurchase(ShopCurrency.Tokenpad);
         }
+        /// <summary>Buy the elite.</summary>
         public void BuyElite()
         {
             if (collectionMode)
                 EquipSelected();
             else RequestPurchase(ShopCurrency.Elite);
         }
+        /// <summary>Equip the selected.</summary>
         public async void EquipSelected()
         {
             if (!collectionMode || busy || wallet == null || !wallet.Owns(Offer.id))
@@ -173,6 +183,7 @@ namespace PickleVerse.Shop
                     Refresh(wallet);
             }
         }
+        /// <summary>Request the purchase.</summary>
         public void RequestPurchase(ShopCurrency currency)
         {
             if (collectionMode || busy || confirmation.activeSelf || wallet == null || wallet.Owns(Offer.id) || Offer.Price(currency) <= 0)
@@ -187,6 +198,7 @@ namespace PickleVerse.Shop
             if (EventSystem.current && cancelBuy)
                 EventSystem.current.SetSelectedGameObject(cancelBuy.gameObject);
         }
+        /// <summary>Confirm the purchase.</summary>
         public async void ConfirmPurchase()
         {
             if (busy || !confirmation.activeSelf)
@@ -221,6 +233,7 @@ namespace PickleVerse.Shop
                 }
             }
         }
+        /// <summary>Focus the product.</summary>
         void FocusProduct()
         {
             if (browser)
@@ -228,6 +241,7 @@ namespace PickleVerse.Shop
             else if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(cardBorders[Selected].gameObject);
         }
+        /// <summary>Open the product.</summary>
         public void OpenProduct(int index)
         {
             if (busy || confirmation.activeSelf || index < 0 || index >= Items.Length)
@@ -236,6 +250,7 @@ namespace PickleVerse.Shop
             if (browser)
                 browser.OpenDetails();
         }
+        /// <summary>Cancel the purchase.</summary>
         public void CancelPurchase()
         {
             if (!busy)
@@ -244,6 +259,7 @@ namespace PickleVerse.Shop
                 FocusProduct();
             }
         }
+        /// <summary>Close the details for shop screen.</summary>
         public void Back()
         {
             if (confirmation.activeSelf)
@@ -260,19 +276,23 @@ namespace PickleVerse.Shop
             }
             LobbyNavigation.ReturnToLobby();
         }
+        /// <summary>Return to the lobby when the shop has no active operation.</summary>
         public void GoLobby()
         {
             if (!busy)
                 LobbyNavigation.ReturnToLobby();
         }
+        /// <summary>Select the gemstone.</summary>
         public void SelectGemstone()
         {
             OpenProduct(0);
         }
+        /// <summary>Select the thot.</summary>
         public void SelectThot()
         {
             OpenProduct(1);
         }
+        /// <summary>Clean up the shop screen when Unity destroys the component and update the changed.</summary>
         void OnDestroy()
         {
             if (economy != null)

@@ -18,6 +18,7 @@ namespace PickleVerse.LocalMatch.Editor
             public bool jumpExcluded, referencesValid;
             public string[] humanAnimations, botAnimations;
         }
+        /// <summary>Return the inspect for bot match diagnostics.</summary>
         public static string Inspect()
         {
             var match = UnityEngine.Object.FindAnyObjectByType<BotMatch>();
@@ -42,6 +43,7 @@ namespace PickleVerse.LocalMatch.Editor
         }
         [Serializable]
         class SmokeResult { public int seconds, hits, rallies, longest; public string snapshot; public string[] log; }
+        /// <summary>Return the smoke for bot match diagnostics.</summary>
         public static string Smoke(int seconds = 60)
         {
             if (!EditorApplication.isPlaying)
@@ -64,6 +66,7 @@ namespace PickleVerse.LocalMatch.Editor
             match.enabled = true;
             return json;
         }
+        /// <summary>Return the pose audit for bot match diagnostics.</summary>
         public static string PoseAudit()
         {
             var match = UnityEngine.Object.FindAnyObjectByType<BotMatch>();
@@ -86,6 +89,7 @@ namespace PickleVerse.LocalMatch.Editor
         class ContactResult { public int mask; public string shot, clip, fault; public int hits; public bool passed; public string face; }
         [Serializable]
         class ContactReport { public ContactResult[] results; public bool passed; }
+        /// <summary>Return the contact checks for bot match diagnostics.</summary>
         public static string ContactChecks()
         {
             if (!EditorApplication.isPlaying)
@@ -138,10 +142,12 @@ namespace PickleVerse.LocalMatch.Editor
             match.enabled = true;
             return json;
         }
+        /// <summary>Write the named member on the supplied object through reflection.</summary>
         static void Set(BotMatch match, string property, object value)
         {
             typeof(BotMatch).GetField("<" + property + ">k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(match, value);
         }
+        /// <summary>Return the input devices for bot match diagnostics.</summary>
         public static string InputDevices()
         {
             if (!EditorApplication.isPlaying)
@@ -238,6 +244,7 @@ namespace PickleVerse.LocalMatch.Editor
             match.enabled = true;
             return json;
         }
+        /// <summary>Save the bot match diagnostics state.</summary>
         static void Save(string name, string text)
         {
             Directory.CreateDirectory("../UnityWork/BotMatch/QA");

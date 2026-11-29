@@ -33,10 +33,12 @@ namespace PickleVerse.LocalMatch
         public float Elapsed => elapsed;
         public int PendingCount => pending.Count;
 
+        /// <summary>Initialize the match announcements when Unity loads the component.</summary>
         void Awake()
         {
             Clear();
         }
+        /// <summary>Update the match announcements once per rendered frame and update object visibility.</summary>
         void Update()
         {
             if (externallyDriven)
@@ -51,6 +53,7 @@ namespace PickleVerse.LocalMatch
             Advance(Mathf.Min(Time.unscaledDeltaTime, .1f));
         }
 
+        /// <summary>Queue the title.</summary>
         public void Enqueue(string title, string body, AnnouncementTone tone = AnnouncementTone.Neutral, float duration = 1.25f, Action started = null, Action finished = null)
         {
             pending.Enqueue(new Notice { title = title, body = body, tone = tone, duration = Mathf.Max(.6f, duration), started = started, finished = finished });
@@ -58,6 +61,7 @@ namespace PickleVerse.LocalMatch
                 StartNext();
         }
 
+        /// <summary>Start the next.</summary>
         void StartNext()
         {
             if (pending.Count == 0)
@@ -75,6 +79,7 @@ namespace PickleVerse.LocalMatch
             Render();
         }
 
+        /// <summary>Advance the match announcements state and update object visibility.</summary>
         public void Advance(float dt)
         {
             if (Suspended || match && match.Paused)
@@ -101,6 +106,7 @@ namespace PickleVerse.LocalMatch
             }
         }
 
+        /// <summary>Render the current state of the match announcements and update object visibility.</summary>
         void Render()
         {
             panel.gameObject.SetActive(true);
@@ -113,6 +119,7 @@ namespace PickleVerse.LocalMatch
             opacity.alpha = elapsed < enter ? Mathf.Clamp01(elapsed / enter) : elapsed > current.duration - exit ? Mathf.Clamp01((current.duration - elapsed) / exit) : 1;
         }
 
+        /// <summary>Clear the match announcements state and update object visibility.</summary>
         public void Clear()
         {
             pending.Clear();

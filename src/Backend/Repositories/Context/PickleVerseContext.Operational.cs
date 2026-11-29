@@ -15,6 +15,7 @@ public partial class PickleVerseContext
     public DbSet<AiCoachingSession> AiCoachingSessions => Set<AiCoachingSession>();
     public DbSet<AiCoachingProfile> AiCoachingProfiles => Set<AiCoachingProfile>();
 
+    /// <summary>Add operational and extended mappings to the base EF Core model.</summary>
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
         ConfigureStatusMappings(modelBuilder);

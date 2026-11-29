@@ -16,7 +16,9 @@ public static class VenueRefinementInstaller
     const string Folder="Assets/LocalMatchContent/Stadiums";
     const string Textures=Folder+"/RefinedTextures";
     static string[] Keys={"Professional","LowPoly"};
+    /// <summary>Return the file name for venue refinement installer.</summary>
     static string FileName(string id)=>id=="Professional"?"ProfessionalStadium":"PickleballCourt_LowPoly";
+    /// <summary>Calculate the geometry from the supplied state.</summary>
     static object Geometry(StadiumEnvironment e)
     {
         return new { surfaces=new[]{e.competitionSurface,e.kitchenSurface,e.courtLines,e.netStructure}.Select(f=>new{
@@ -24,12 +26,14 @@ public static class VenueRefinementInstaller
         }).ToArray(), anchors=new[]{e.nearEntrance,e.farEntrance,e.nearResult,e.farResult}.Select(t=>new{t.name,position=t.localPosition.ToString("F5")}).ToArray(),limits=e.courtsideCameraLimits.ToString("F5"),
             lights=e.poleIllumination.Select(l=>new{position=l.transform.localPosition.ToString("F5"),rotation=l.transform.localRotation.ToString("F5"),l.range,l.spotAngle,l.intensity,color=l.color.ToString("F5")}).ToArray()};
     }
+    /// <summary>Capture the original.</summary>
     public static object CaptureOriginal()
     {
         if(EditorApplication.isPlaying)throw new Exception("Edit mode required");
         var records=Keys.ToDictionary(id=>id,id=>Geometry(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Courts/"+id+".prefab").GetComponent<StadiumEnvironment>()));
         File.WriteAllText(Work+"/geometry-before.json",JsonConvert.SerializeObject(records,Formatting.Indented));return new{captured=records.Count};
     }
+    /// <summary>Configure the textures.</summary>
     static void ConfigureTextures()
     {
         foreach(var path in Directory.GetFiles(Textures,"*.png"))
@@ -42,6 +46,7 @@ public static class VenueRefinementInstaller
             t.SaveAndReimport();
         }
     }
+    /// <summary>Convert the source.</summary>
     static Material Convert(Material source,string key,JObject textureMap)
     {
         bool shared=source.name.StartsWith("Garden_")||source.name.StartsWith("Venue_");
@@ -64,6 +69,7 @@ public static class VenueRefinementInstaller
         m.SetTexture("_BumpMap",null);m.DisableKeyword("_EMISSION");m.SetColor("_EmissionColor",Color.black);
         EditorUtility.SetDirty(m);AssetDatabase.SaveAssetIfDirty(m);return m;
     }
+    /// <summary>Apply the key.</summary>
     static object Apply(string key)
     {
         string path="Assets/Resources/Courts/"+key+".prefab";var root=PrefabUtility.LoadPrefabContents(path);
@@ -107,12 +113,14 @@ public static class VenueRefinementInstaller
         }
         finally{PrefabUtility.UnloadPrefabContents(root);}
     }
+    /// <summary>Install the venue refinement installer.</summary>
     public static object Install()
     {
         if(EditorApplication.isPlaying||EditorApplication.isCompiling)throw new Exception("Clean Edit mode required");
         ConfigureTextures();
         return InstallFrom(Path.Combine(Work,"Exports"));
     }
+    /// <summary>Install the from.</summary>
     public static object InstallFrom(string exportFolder)
     {
         if(EditorApplication.isPlaying||EditorApplication.isCompiling)throw new Exception("Clean Edit mode required");
@@ -120,6 +128,7 @@ public static class VenueRefinementInstaller
         var rows=Keys.Select(Apply).ToArray();
         File.WriteAllText(Work+"/installation.json",JsonConvert.SerializeObject(rows,Formatting.Indented));return rows;
     }
+    /// <summary>Validate the venue refinement installer and write the result to disk.</summary>
     public static object Validate()
     {
         var before=JObject.Parse(File.ReadAllText(Work+"/geometry-before.json"));var checks=new List<object>();
@@ -138,6 +147,7 @@ public static class VenueRefinementInstaller
         }
         var result=new{checks};File.WriteAllText(Work+"/geometry-validation.json",JsonConvert.SerializeObject(result,Formatting.Indented));return result;
     }
+    /// <summary>Create the isolated baseline.</summary>
     public static object CreateIsolatedBaseline()
     {
         if(EditorApplication.isPlaying)throw new Exception("Edit mode required");

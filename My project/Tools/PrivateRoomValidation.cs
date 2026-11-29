@@ -19,19 +19,24 @@ public static class PrivateRoomValidation
   public event Action Changed{add{}remove{}}
   public FlowState State=>FlowState.WaitingRoom;public PlayMode Mode=>mode;public bool Custom=>custom;public bool IsCaptain=>captain;public bool Busy=>busy;public bool Searching=>false;
   public string PlayerId=>"ui-preview-local";public string DisplayName{get;set;}="Bạn";public string Notice=>"Phòng riêng — chia sẻ mã để mời bạn bè.";public string Elapsed=>"00:00";public string RoomCode=>"QA1234";
-  public List<RoomMember> members=new List<RoomMember>();public List<RoomMember> Members()=>members;
+  public List<RoomMember> members=new List<RoomMember>();/* Return the members for preview state. */ public List<RoomMember> Members()=>members;
  }
  static readonly BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
  public static PreviewState State;public static PlayMultiplayerPresenter Presenter;
+ /// <summary>Load the private room validation and load the target scene.</summary>
  public static async Task Load()
  {
+  // Prepare the scene.
   void Prepare(Scene scene,LoadSceneMode mode){if(scene.name!="PlayMultiplayer")return;Presenter=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<PlayMultiplayerPresenter>(true)).Single();Presenter.enabled=false;}
   SceneManager.sceneLoaded+=Prepare;
   try{SceneManager.LoadScene("PlayMultiplayer");await Task.Delay(300);}finally{SceneManager.sceneLoaded-=Prepare;}
   State=new PreviewState();typeof(PlayMultiplayerPresenter).GetField("state",Flags).SetValue(Presenter,State);
  }
+ /// <summary>Refresh the private room validation state.</summary>
  public static void Refresh(){typeof(PlayMultiplayerPresenter).GetMethod("Refresh",Flags).Invoke(Presenter,null);}
+ /// <summary>Capture the private room and save the result.</summary>
  static async Task Capture(string name){await Task.Delay(500);ScreenCapture.CaptureScreenshot(Path.GetFullPath("../UnityWork/AnimeScreens20261016/Preview/"+name+".png"));await Task.Delay(200);}
+ /// <summary>Run the Editor checks for private room and save the result.</summary>
  public static async Task<object> Run()
  {
   if(!Application.isPlaying)throw new Exception("Play first");
@@ -47,6 +52,7 @@ public static class PrivateRoomValidation
   var preview=new GameObject("Offline ready check preview");var ready=preview.AddComponent<MatchReadyOverlay>();ready.enabled=false;typeof(MatchReadyOverlay).GetMethod("Build",Flags).Invoke(ready,null);preview.transform.Find("MatchFound").gameObject.SetActive(true);await Capture("15-Ready-Check");UnityEngine.Object.Destroy(preview);
   var result=new{offlineOnly=true,singles,doubles,guest,locked,once,normalized,networkSessionsCreated=0};File.WriteAllText(Path.GetFullPath("../UnityWork/AnimeScreens20261016/room-validation.json"),Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented));return result;
  }
+ /// <summary>Obtain the layout through load.</summary>
  public static async Task<object> Layout()
  {
   if(!Application.isPlaying)throw new Exception("Play first");await Load();State.mode=PlayMode.Doubles;State.members.AddRange(new[]{new RoomMember{id=State.PlayerId,name="Bạn",team=0},new RoomMember{id="qa-a2",name="Đồng đội",team=0},new RoomMember{id="qa-b1",name="Đối thủ 1",team=1},new RoomMember{id="qa-b2",name="Đối thủ 2",team=1}});Refresh();

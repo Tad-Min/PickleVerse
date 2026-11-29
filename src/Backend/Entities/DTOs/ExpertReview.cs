@@ -70,8 +70,11 @@ public sealed class ExpertSessionEvidence
     public string GameVersion { get; set; } = "";
 }
 
+/// <summary>Contains an exported dataset, its SHA-256 digest, and its download name.</summary>
 public sealed record ExpertDatasetFile(byte[] Content, string Sha256, string Name);
 
+/// <summary>Identifies one simulated session and its example tier and dataset split.</summary>
 public sealed record CoachingDemoSession(string SessionId, string PlayerCode, ExpertTier Tier, DatasetSplit Split);
 
+/// <summary>Combines a simulated session with its game version and observed shots.</summary>
 public sealed record CoachingDemoEvidence(CoachingDemoSession Session, string GameVersion, List<ShotTelemetry> Shots);

@@ -8,8 +8,11 @@ public partial class PickleVerseContext
     public DbSet<PlayerLoginDay> PlayerLoginDays => Set<PlayerLoginDay>();
     public DbSet<PlayerActivityDay> PlayerActivityDays => Set<PlayerActivityDay>();
     public DbSet<MatchmakingSearchRecord> MatchmakingSearches => Set<MatchmakingSearchRecord>();
+    /// <summary>Map the tables that store login, activity, and matchmaking statistics.</summary>
     static void ConfigureAnalytics(ModelBuilder model)
     {
+        // Map the entity to a table, configure its key, and normalize its mapped column names to
+        // lowercase.
         void Map<T>(string table, params string[] key) where T : class
         {
             var e = model.Entity<T>();e.ToTable(table).HasKey(key);

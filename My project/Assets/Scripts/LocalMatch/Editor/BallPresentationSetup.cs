@@ -10,6 +10,7 @@ namespace PickleVerse.LocalMatch.Editor
 {
     public static class BallPresentationSetup
     {
+        /// <summary>Configure the match.</summary>
         public static void Configure(BotMatch match)
         {
             if (match.ballShadow)
@@ -99,6 +100,7 @@ namespace PickleVerse.LocalMatch.Editor
             EditorUtility.SetDirty(hud);
         }
 
+        /// <summary>Apply the ball presentation setup and mark the edited scene as dirty.</summary>
         [MenuItem("PickleVerse/Update ball and compact shot HUD")]
         public static void Apply()
         {

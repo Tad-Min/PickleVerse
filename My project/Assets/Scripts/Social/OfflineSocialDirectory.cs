@@ -47,6 +47,7 @@ namespace PickleVerse.Social
         static readonly string[] SeedFriends = { "DEMO-004", "DEMO-009", "DEMO-014", "DEMO-019", "DEMO-024", "DEMO-029" };
         readonly Dictionary<string, HashSet<string>> friends = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
 
+        /// <summary>Compute the friends for the supplied player ID.</summary>
         HashSet<string> FriendsFor(string playerId)
         {
             if (string.IsNullOrEmpty(playerId))
@@ -55,21 +56,28 @@ namespace PickleVerse.Social
                 friends.Add(playerId, list = new HashSet<string>(SeedFriends, StringComparer.Ordinal));
             return list;
         }
+        /// <summary>Return the friend count for offline social directory.</summary>
         public int FriendCount(string playerId) => FriendsFor(playerId).Count;
+        /// <summary>Check whether the player ID matches the friend condition.</summary>
         public bool IsFriend(string playerId, string friendId) => FriendsFor(playerId).Contains(friendId);
+        /// <summary>Add the friend.</summary>
         public bool AddFriend(string playerId, string friendId)
         {
             if (playerId == friendId || !players.Any(p => p.Id == friendId))
                 return false;
             return FriendsFor(playerId).Add(friendId);
         }
+        /// <summary>Remove the friend.</summary>
         public bool RemoveFriend(string playerId, string friendId) => FriendsFor(playerId).Remove(friendId);
+        /// <summary>Return the search for offline social directory.</summary>
         public IReadOnlyList<SocialPlayer> Search(string query) => players.Where(p => Matches(p, query)).ToArray();
+        /// <summary>Read the friends.</summary>
         public IReadOnlyList<SocialPlayer> GetFriends(string playerId, string query = "")
         {
             var list = FriendsFor(playerId);
             return players.Where(p => list.Contains(p.Id) && Matches(p, query)).ToArray();
         }
+        /// <summary>Calculate the leaderboard from the supplied state.</summary>
         public IReadOnlyList<LeaderboardEntry> Leaderboard(PlayerProfile current, string query = "")
         {
             // Fixtures have hyphens in their IDs; local player IDs are strictly alphanumeric.
@@ -78,11 +86,13 @@ namespace PickleVerse.Social
                 .OrderByDescending(p => p.Elo).ThenBy(p => p.Id, StringComparer.Ordinal)
                 .Select((p, i) => new LeaderboardEntry(i + 1, p)).Where(e => Matches(e.Player, query)).ToArray();
         }
+        /// <summary>Check the matches condition for the player.</summary>
         static bool Matches(SocialPlayer player, string query)
         {
             string key = SearchKey(query);
             return key.Length == 0 || SearchKey(player.Name).Contains(key) || SearchKey(player.Id).Contains(key);
         }
+        /// <summary>Return the search key for offline social directory.</summary>
         static string SearchKey(string text)
         {
             var result = new StringBuilder();
@@ -98,6 +108,7 @@ namespace PickleVerse.Social
         // This memory-only session never writes friends or fixture data to player JSON.
         public static OfflineSocialDirectory Directory { get; private set; } = new OfflineSocialDirectory();
         // Also resets fixtures when entering Play with domain reload disabled.
+        /// <summary>Reset the offline social session state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {

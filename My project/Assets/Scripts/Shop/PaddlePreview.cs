@@ -13,17 +13,20 @@ namespace PickleVerse.Shop
         Vector3 cameraStart;
         bool dragging;
         public int Selected { get; private set; }
+        /// <summary>Initialize the paddle preview when Unity loads the component and update the camera start.</summary>
         void Awake()
         {
             cameraStart = previewCamera.transform.localPosition;
             Apply();
         }
+        /// <summary>Use the camera.</summary>
         public void UseCamera(Camera camera)
         {
             previewCamera = camera;
             cameraStart = camera.transform.localPosition;
             Apply();
         }
+        /// <summary>Update the paddle preview once per rendered frame.</summary>
         void Update()
         {
             if (autoRotate && !dragging)
@@ -32,6 +35,7 @@ namespace PickleVerse.Shop
                 Apply();
             }
         }
+        /// <summary>Select the paddle preview and update object visibility.</summary>
         public void Select(int index)
         {
             Selected = index;
@@ -39,6 +43,7 @@ namespace PickleVerse.Shop
                 models[i].SetActive(i == index);
             ResetView();
         }
+        /// <summary>Select the offer.</summary>
         public void SelectOffer(PaddleOffer offer, int index, int count)
         {
             if (models.Length > count)
@@ -68,6 +73,7 @@ namespace PickleVerse.Shop
                     models[i].SetActive(i == index);
             ResetView();
         }
+        /// <summary>Reset the view.</summary>
         public void ResetView()
         {
             yaw = -18;
@@ -76,48 +82,58 @@ namespace PickleVerse.Shop
             autoRotate = true;
             Apply();
         }
+        /// <summary>Rotate the horizontal.</summary>
         public void Rotate(float horizontal, float vertical)
         {
             yaw = Mathf.Repeat(yaw + horizontal, 360);
             pitch = Mathf.Clamp(pitch + vertical, -65, 65);
             Apply();
         }
+        /// <summary>Adjust the preview zoom by the requested step and clamp it to the supported range.</summary>
         public void ZoomBy(float amount)
         {
             zoom = Mathf.Clamp(zoom + amount, .42f, 1.65f);
             Apply();
         }
+        /// <summary>Move the preview a step closer to the paddle.</summary>
         public void ZoomIn()
         {
             ZoomBy(-.12f);
         }
+        /// <summary>Move the preview a step farther from the paddle.</summary>
         public void ZoomOut()
         {
             ZoomBy(.12f);
         }
+        /// <summary>Apply the paddle preview.</summary>
         void Apply()
         {
             pivot.localRotation = Quaternion.Euler(pitch, yaw, 0);
             if (cameraStart != Vector3.zero)
                 previewCamera.transform.localPosition = cameraStart * zoom;
         }
+        /// <summary>Toggle the rotation.</summary>
         public void ToggleRotation()
         {
             autoRotate = !autoRotate;
         }
+        /// <summary>Begin tracking the pointer drag and update the dragging.</summary>
         public void OnBeginDrag(PointerEventData e)
         {
             dragging = true;
             autoRotate = false;
         }
+        /// <summary>Process the current pointer drag position.</summary>
         public void OnDrag(PointerEventData e)
         {
             Rotate(-e.delta.x * .42f, e.delta.y * .28f);
         }
+        /// <summary>Finish tracking the pointer drag and update the dragging.</summary>
         public void OnEndDrag(PointerEventData e)
         {
             dragging = false;
         }
+        /// <summary>Handle the scroll callback for paddle preview.</summary>
         public void OnScroll(PointerEventData e)
         {
             ZoomBy(-e.scrollDelta.y * .07f);

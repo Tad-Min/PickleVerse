@@ -117,9 +117,9 @@ public partial class Lesson
 public partial class Drill
 {
     public string? Code { get; set; }
-    /// <summary>Cấu hình đã xuất bản (null nếu bài tập chưa từng xuất bản).</summary>
+    /// <summary>The published configuration, or null until the drill is first published.</summary>
     public string? Config { get; set; }
-    /// <summary>Cấu hình đang soạn.</summary>
+    /// <summary>The current draft configuration.</summary>
     public string? DraftConfig { get; set; }
 }
 

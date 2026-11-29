@@ -8,6 +8,10 @@ namespace PickleVerse.Tests.Multiplayer
 {
     public sealed class MatchFoundChoreographyTests
     {
+        /// <summary>
+        /// Verify behavior for hits bullet time and lock happen in order within three seconds in the match found
+        /// choreography.
+        /// </summary>
         [Test]
         public void HitsBulletTimeAndLockHappenInOrderWithinThreeSeconds()
         {
@@ -19,6 +23,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(C.LockSeconds, Is.InRange(2.5f, 3.2f), "the intro must not delay the decision for long");
         }
 
+        /// <summary>Verify that action time always moves forward.</summary>
         [Test]
         public void ActionTimeAlwaysMovesForward()
         {
@@ -31,6 +36,10 @@ namespace PickleVerse.Tests.Multiplayer
             }
         }
 
+        /// <summary>
+        /// Verify behavior for ball locks at the crossing with versus facing the camera in the match found
+        /// choreography.
+        /// </summary>
         [Test]
         public void BallLocksAtTheCrossingWithVsFacingTheCamera()
         {
@@ -40,6 +49,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(Quaternion.Angle(C.BallRotation(C.Lock), Quaternion.identity), Is.LessThan(.5f));
         }
 
+        /// <summary>Verify behavior for paddle face meets the ball on every hit in the match found choreography.</summary>
         [TestCase(-1, C.H1)]
         [TestCase(1, C.H2)]
         [TestCase(-1, C.H3)]
@@ -54,6 +64,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(Mathf.Abs(local.x), Is.LessThan(.6f), "ball is within the face width");
         }
 
+        /// <summary>Verify behavior for paddles end crossed as a mirrored x in the match found choreography.</summary>
         [Test]
         public void PaddlesEndCrossedAsAMirroredX()
         {
@@ -68,6 +79,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(rightAxis.x, Is.LessThan(0));
         }
 
+        /// <summary>Verify behavior for camera settles on the hero shot in the match found choreography.</summary>
         [Test]
         public void CameraSettlesOnTheHeroShot()
         {
@@ -78,6 +90,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(target.y - cam.y, Is.GreaterThan(5), "looking into the stage");
         }
 
+        /// <summary>Verify that blender to Unity conversion keeps rotations consistent.</summary>
         [Test]
         public void BlenderToUnityConversionKeepsRotationsConsistent()
         {
@@ -94,6 +107,7 @@ namespace PickleVerse.Tests.Multiplayer
             }
         }
 
+        /// <summary>Verify that vertical field of view matches the blender lens.</summary>
         [Test]
         public void VerticalFieldOfViewMatchesTheBlenderLens()
         {
@@ -104,8 +118,13 @@ namespace PickleVerse.Tests.Multiplayer
 
     public sealed class MatchReadyOverlayRulesTests
     {
+        /// <summary>Create the ready check seat for match ready overlay rules test fixture.</summary>
         static ReadyCheckSeat Seat(string id, int team, bool ready = false) => new ReadyCheckSeat { id = id, name = id, team = team, ready = ready };
 
+        /// <summary>
+        /// Verify behavior for doubles put the local team left with the local player first in the match ready
+        /// overlay rules.
+        /// </summary>
         [Test]
         public void DoublesPutTheLocalTeamLeftWithTheLocalPlayerFirst()
         {
@@ -117,6 +136,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(right.ConvertAll(s => s.id), Is.EqualTo(new[] { "b", "c" }));
         }
 
+        /// <summary>Verify behavior for singles show one player per side in the match ready overlay rules.</summary>
         [Test]
         public void SinglesShowOnePlayerPerSide()
         {
@@ -129,6 +149,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(right[0].id, Is.EqualTo("rival"));
         }
 
+        /// <summary>Verify that timeout text counts whole seconds up.</summary>
         [Test]
         public void TimeoutTextCountsWholeSecondsUp()
         {
@@ -137,6 +158,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(MatchReadyOverlay.TimerText(3.0f, true), Is.EqualTo("CHỜ MỌI NGƯỜI XÁC NHẬN · 03 GIÂY"));
         }
 
+        /// <summary>Verify that controls wait for the intro when the server grants grace.</summary>
         [Test]
         public void ControlsWaitForTheIntroWhenTheServerGrantsGrace()
         {
@@ -148,6 +170,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(MatchReadyOverlay.VisibleSeconds(13.8f - intro, 10), Is.EqualTo(10).Within(1e-4f));
         }
 
+        /// <summary>Verify behavior for controls never eat into decision time in the match ready overlay rules.</summary>
         [Test]
         public void ControlsNeverEatIntoDecisionTime()
         {
@@ -159,6 +182,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(MatchReadyOverlay.VisibleSeconds(-1, 10), Is.EqualTo(0));
         }
 
+        /// <summary>Verify that default avatar uses the first letter.</summary>
         [Test]
         public void DefaultAvatarUsesTheFirstLetter()
         {
@@ -167,6 +191,7 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(MatchReadyOverlay.Initial(""), Is.EqualTo("?"));
         }
 
+        /// <summary>Verify that snapshot counts ready players.</summary>
         [Test]
         public void SnapshotCountsReadyPlayers()
         {

@@ -5,9 +5,12 @@ using Repositories.Caching;
 namespace Repositories.Game;
 public sealed partial class GameRepository
 {
+    /// <summary>Read the projected database record for the matchmaking search.</summary>
     public Task<MatchmakingSearchRecord?> SearchRecord(Guid search) => db.MatchmakingSearches.AsNoTracking().SingleOrDefaultAsync(x=>x.SearchId==search);
+    /// <summary>Find old search records that need their status reconciled.</summary>
     public Task<List<MatchmakingSearchRecord>> StaleSearches(DateTime cutoff) => db.MatchmakingSearches.AsNoTracking()
         .Where(x=>x.State==MatchmakingSearchStatus.Searching && x.LastSeenAt<cutoff).OrderBy(x=>x.LastSeenAt).Take(100).ToListAsync();
+    /// <summary>Insert or update the reported matchmaking search state.</summary>
     public Task RecordSearch(QueueEntry entry,int leaseSeconds)
     {
         var state=entry.state;bool cancelledAfter=state is MatchmakingSearchStatus.Cancelled or MatchmakingSearchStatus.TimedOut && entry.assigned>0;
@@ -29,6 +32,7 @@ public sealed partial class GameRepository
             WHERE matchmakingsearches.playerid=EXCLUDED.playerid
             """);
     }
+    /// <summary>Mark a projected search as timed out after it disappears from temporary state.</summary>
     public Task TimeoutMissingSearch(Guid search,DateTime cutoff,int leaseSeconds) => db.MatchmakingSearches
         .Where(x=>x.SearchId==search && x.State==MatchmakingSearchStatus.Searching && x.LastSeenAt<cutoff)
         .ExecuteUpdateAsync(s=>s.SetProperty(x=>x.State,MatchmakingSearchStatus.TimedOut).SetProperty(x=>x.EndedAt,x=>x.LastSeenAt.AddSeconds(leaseSeconds))

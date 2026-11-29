@@ -14,8 +14,10 @@ public sealed class NetworkShotLockTests
     AnimationClip clip;
     ShotInput Input => (ShotInput)typeof(NetworkPlayer).GetField("shotInput", Private).GetValue(player);
     ShotRequestHistory Predictions => (ShotRequestHistory)typeof(NetworkPlayer).GetField("predictedShots", Private).GetValue(player);
+    /// <summary>Advance the network shot lock test fixture state.</summary>
     void Tick(int mask, bool serve) => typeof(NetworkPlayer).GetMethod("TickShot", Private).Invoke(player, new object[] { mask, false, serve });
 
+    /// <summary>Prepare the scene objects and state for the network shot lock test fixture.</summary>
     [SetUp]
     public void SetUp()
     {
@@ -40,6 +42,7 @@ public sealed class NetworkShotLockTests
         typeof(NetworkPlayer).GetProperty("Actor").SetValue(player, actor);
     }
 
+    /// <summary>Release the scene objects and state created by the network shot lock test fixture.</summary>
     [TearDown]
     public void TearDown()
     {
@@ -47,6 +50,7 @@ public sealed class NetworkShotLockTests
         Object.DestroyImmediate(clip);
     }
 
+    /// <summary>Verify that repeated input cannot restart animation or rearm contact.</summary>
     [TestCase(1, false)] [TestCase(2, false)] [TestCase(4, false)]
     [TestCase(3, false)] [TestCase(5, false)] [TestCase(6, false)]
     [TestCase(9, false)] [TestCase(17, false)]
@@ -76,6 +80,7 @@ public sealed class NetworkShotLockTests
         Assert.That(Input.SelectionMask, Is.Zero);
     }
 
+    /// <summary>Verify that press during swing is discarded even when released after recovery.</summary>
     [TestCase(false)] [TestCase(true)]
     public void PressDuringSwingIsDiscardedEvenWhenReleasedAfterRecovery(bool serve)
     {

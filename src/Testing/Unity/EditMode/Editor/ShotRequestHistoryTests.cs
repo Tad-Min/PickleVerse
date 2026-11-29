@@ -4,6 +4,7 @@ using PickleVerse.Multiplayer;
 
 public sealed class ShotRequestHistoryTests
 {
+    /// <summary>Verify that old rejection cannot cancel the next predicted strike.</summary>
     [Test]
     public void OldRejectionCannotCancelTheNextPredictedStrike()
     {
@@ -16,6 +17,7 @@ public sealed class ShotRequestHistoryTests
         Assert.That(history.RejectCurrent(b), Is.True);
         Assert.That(history.Contains(b), Is.True, "Rejected predictions must not be replayed by an echo.");
     }
+    /// <summary>Verify that duplicate and malformed requests do not start another strike.</summary>
     [Test]
     public void DuplicateAndMalformedRequestsDoNotStartAnotherStrike()
     {

@@ -6,10 +6,12 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+/// <summary>Coordinates activity checkpoints between Redis and the player's durable activity total.</summary>
 public sealed class AppActivityService(IUnitOfWork unitOfWork, RedisAppActivity journal, TimeProvider clock) : IAppActivityService
 {
     private readonly IAppActivityRepository activity = unitOfWork.Activity;
 
+    /// <summary>Record a retry-safe activity opening before sign-in.</summary>
     public async Task<AppActivityReceipt> OpenActivity(AppActivityRequest request)
     {
         ValidateActivity(request);
@@ -17,6 +19,7 @@ public sealed class AppActivityService(IUnitOfWork unitOfWork, RedisAppActivity 
         await journal.Open(request.SessionId, clock.GetUtcNow().ToUnixTimeSeconds() - request.ElapsedSeconds);
         return new AppActivityReceipt();
     }
+    /// <summary>Reject an invalid or expired activity checkpoint.</summary>
     static void ValidateActivity(AppActivityRequest request)
     {
         if (request.SessionId == Guid.Empty || request.ElapsedSeconds < 0)
@@ -24,6 +27,7 @@ public sealed class AppActivityService(IUnitOfWork unitOfWork, RedisAppActivity 
         if (request.ElapsedSeconds > RedisAppActivity.MaxElapsedSeconds)
             throw RedisAppActivity.Expired();
     }
+    /// <summary>Persist only newly credited session time, reconciling retries between Redis and PostgreSQL.</summary>
     public async Task<AppActivityReceipt> Activity(Guid id, AppActivityRequest request)
     {
         ValidateActivity(request);

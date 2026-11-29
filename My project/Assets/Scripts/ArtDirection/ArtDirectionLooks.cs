@@ -45,6 +45,7 @@ namespace PickleVerse.ArtDirection
         [Tooltip("Renderers whose Screen Space Ambient Occlusion feature runs only on the High preset in Look scenes.")]
         public UnityEngine.Rendering.Universal.ScriptableRendererData[] ssaoRenderers = Array.Empty<UnityEngine.Rendering.Universal.ScriptableRendererData>();
 
+        /// <summary>Find the look.</summary>
         public Look Find(string scene)
         {
             if (string.IsNullOrEmpty(scene))

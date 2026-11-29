@@ -8,6 +8,7 @@ using UnityEngine;
 public static class LoadingNetworkBuild
 {
     static Task running;
+    /// <summary>Start the loading network build and write the result to disk.</summary>
     public static object Start()
     {
         File.WriteAllText("../UnityWork/Loading20261019/build.json","{\"status\":\"queued\"}");
@@ -15,12 +16,15 @@ public static class LoadingNetworkBuild
         running=Later();
         return "QA build queued outside the CLI request";
     }
+    /// <summary>Write the result to disk for loading network build.</summary>
     static async Task Later(){await Task.Delay(700);try{Run();}catch(Exception e){File.WriteAllText("../UnityWork/Loading20261019/build.json",Newtonsoft.Json.JsonConvert.SerializeObject(new{error=e.ToString()}));Debug.LogException(e);}}
+    /// <summary>Prepare the loading network build and refresh the displayed state.</summary>
     public static object Prepare()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");
         File.Copy("Tools/LoadingNetworkSmokeSource.txt","Assets/Scripts/Multiplayer/LoadingNetworkSmoke.cs",true);AssetDatabase.Refresh();return "QA source staged (excluded from normal game builds)";
     }
+    /// <summary>Run the loading network build and save the result.</summary>
     public static object Run()
     {
         const string folder="../UnityWork/Loading20261019/Build";Directory.CreateDirectory(folder);
@@ -37,5 +41,6 @@ public static class LoadingNetworkBuild
         }
         finally{PlayerSettings.SetScriptingBackend(target,backend);PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64,graphics);PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64,defaultGraphics);}
     }
+    /// <summary>Clean up the loading network build.</summary>
     public static object Cleanup(){AssetDatabase.DeleteAsset("Assets/Scripts/Multiplayer/LoadingNetworkSmoke.cs");return "QA-only bootstrap removed";}
 }

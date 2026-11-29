@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 
 public static class TrainingVisuals
 {
+    /// <summary>Run the training visuals.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first.");
@@ -35,6 +36,7 @@ public static class TrainingVisuals
             string root=Path.Combine(Application.persistentDataPath,"LocalPlayers");foreach(var suffix in new[]{".json",".json.bak",".lock"}){string path=Path.Combine(root,qa+suffix);if(File.Exists(path))File.Delete(path);}
         }
     }
+    /// <summary>Capture the training visuals and save the result.</summary>
     static void Capture(Camera camera,string name)
     {
         var target=new RenderTexture(1280,720,24);var image=new Texture2D(1280,720,TextureFormat.RGB24,false);var previousTarget=camera.targetTexture;var previousActive=RenderTexture.active;

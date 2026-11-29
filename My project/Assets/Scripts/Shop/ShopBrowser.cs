@@ -28,6 +28,7 @@ namespace PickleVerse.Shop
         public int Tab { get; private set; }
         public bool Inspecting => detailRoot.activeSelf;
         public int[] VisibleProducts { get; private set; } = Array.Empty<int>();
+        /// <summary>Initialize the shop browser when Unity loads the component and register a UI event listener.</summary>
         void Awake()
         {
             search.onValueChanged.AddListener(_ => RebuildAll());
@@ -39,6 +40,7 @@ namespace PickleVerse.Shop
                 ShowAll();
             else ShowSignature();
         }
+        /// <summary>Update the shop browser once per rendered frame and update the last width.</summary>
         void Update()
         {
             float width = allScroll.viewport.rect.width;
@@ -48,14 +50,17 @@ namespace PickleVerse.Shop
                 LayoutCards();
             }
         }
+        /// <summary>Show the signature.</summary>
         public void ShowSignature()
         {
             Show(0);
         }
+        /// <summary>Show the all.</summary>
         public void ShowAll()
         {
             Show(1);
         }
+        /// <summary>Show the tab.</summary>
         void Show(int tab)
         {
             if (screen.confirmation.activeSelf)
@@ -79,6 +84,7 @@ namespace PickleVerse.Shop
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject((tab == 0 ? signatureTab : allTab).gameObject);
         }
+        /// <summary>Open the details.</summary>
         public void OpenDetails()
         {
             browseRoot.SetActive(false);
@@ -89,20 +95,24 @@ namespace PickleVerse.Shop
             detailBreadcrumb.text = screen.collectionMode ? "‹  QUAY LẠI BỘ SƯU TẬP" : Tab == 0 ? "‹  QUAY LẠI SIGNATURE" : "‹  QUAY LẠI TẤT CẢ SẢN PHẨM";
             FocusDetail();
         }
+        /// <summary>Close the details.</summary>
         public void CloseDetails()
         {
             Show(Tab);
         }
+        /// <summary>Focus the detail.</summary>
         public void FocusDetail()
         {
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(detailBack.gameObject);
         }
+        /// <summary>Focus the tab.</summary>
         public void FocusTab()
         {
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject((Tab == 0 ? signatureTab : allTab).gameObject);
         }
+        /// <summary>Build the featured.</summary>
         void BuildFeatured()
         {
             Clear(featuredCards);
@@ -122,6 +132,7 @@ namespace PickleVerse.Shop
             foreach (int index in order.Skip(1).Take(3))
                 featuredCards.Add(Create(index, signatureContent));
         }
+        /// <summary>Rebuild the all.</summary>
         public void RebuildAll()
         {
             Clear(allCards);
@@ -136,7 +147,9 @@ namespace PickleVerse.Shop
             allScroll.verticalNormalizedPosition = 1;
             LayoutCards();
         }
+        /// <summary>Check the matches condition for the offer.</summary>
         static bool Matches(PaddleOffer offer, string term) => string.IsNullOrEmpty(term) || (offer.title ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0 || (offer.collection ?? "").IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
+        /// <summary>Create the shop product card.</summary>
         ShopProductCard Create(int index, Transform parent)
         {
             var card = Instantiate(cardPrefab, parent);
@@ -144,6 +157,7 @@ namespace PickleVerse.Shop
             card.Bind(screen, index, wallet?.Owns(screen.Items[index].id) ?? (screen.Items[index].id == ShopCatalog.DefaultPaddleId));
             return card;
         }
+        /// <summary>Clear the shop browser state.</summary>
         static void Clear(List<ShopProductCard> cards)
         {
             foreach (var card in cards)
@@ -154,6 +168,7 @@ namespace PickleVerse.Shop
                 }
             cards.Clear();
         }
+        /// <summary>Process layout cards and update the constraint count.</summary>
         void LayoutCards()
         {
             float width = Mathf.Max(1, allScroll.viewport.rect.width);
@@ -167,6 +182,7 @@ namespace PickleVerse.Shop
             if (allPage.activeInHierarchy)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(allContent);
         }
+        /// <summary>Refresh the wallet.</summary>
         public void RefreshWallet(PlayerEconomyState state)
         {
             wallet = state;

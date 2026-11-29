@@ -15,9 +15,11 @@ namespace PickleVerse.LocalMatch.Editor
     {
         public static string Output => Path.GetFullPath(Path.Combine(Application.dataPath, "../../artifacts/audience-20261031"));
 
+        /// <summary>Verify the audience verification and resolve its Unity component references.</summary>
         public static object Verify()
         {
             var checks = new List<string>();
+            // Check the audience verification.
             void Check(bool value, string name)
             {
                 if (!value) throw new InvalidOperationException("Audience check failed: " + name);
@@ -89,11 +91,13 @@ namespace PickleVerse.LocalMatch.Editor
             return result;
         }
 
+        /// <summary>Return the JSON utility safe for audience verification.</summary>
         static string JsonUtilitySafe(object value) => Newtonsoft.Json.JsonConvert.SerializeObject(value, Newtonsoft.Json.Formatting.Indented);
 
         const string RuntimeScene = "Assets/Temp/AudienceVerification20261031.unity";
         const string SetupKey = "PickleVerse.AudienceVerification.SceneSetup";
 
+        /// <summary>Prepare the play check.</summary>
         public static void PreparePlayCheck()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Already playing.");
@@ -108,10 +112,12 @@ namespace PickleVerse.LocalMatch.Editor
             EditorApplication.isPlaying = true;
         }
 
+        /// <summary>Run the play checks.</summary>
         public static object RunPlayChecks()
         {
             if (!Application.isPlaying) throw new InvalidOperationException("Start the isolated audience runtime probe first.");
             var checks = new List<string>();
+            // Check the audience verification.
             void Check(bool value, string name) { if (!value) throw new InvalidOperationException("Runtime audience check failed: " + name); checks.Add(name); }
             // AccountScreen deliberately redirects unauthenticated startup scenes to
             // Menu. Create the offline probe additively after that guard has completed.
@@ -157,6 +163,7 @@ namespace PickleVerse.LocalMatch.Editor
             return result;
         }
 
+        /// <summary>Restore the after play check.</summary>
         public static void RestoreAfterPlayCheck()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play first.");
@@ -167,6 +174,7 @@ namespace PickleVerse.LocalMatch.Editor
             SessionState.EraseString(SetupKey);
         }
 
+        /// <summary>Render the venue.</summary>
         public static object Render(string venue, string mood = "cheering", bool close = false, bool night = false, int forceLod = -1, bool originalSample = false)
         {
             if (EditorApplication.isPlaying) throw new InvalidOperationException("Render in Edit mode.");

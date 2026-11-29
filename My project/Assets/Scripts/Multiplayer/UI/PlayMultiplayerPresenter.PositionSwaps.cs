@@ -31,6 +31,7 @@ namespace PickleVerse.Multiplayer.UI
         string PositionSwapNotice => positionRequestId != null ? "Đang chờ phản hồi đổi vị trí…" :
             state.IsCaptain && positionRoom?.Data.positionSwap != null ? "Đang có yêu cầu đổi vị trí trong phòng." : null;
 
+        /// <summary>Add the position button.</summary>
         void AddPositionButton(RoomPlayerSlot slot)
         {
             var card = slot.name.transform.parent;
@@ -60,6 +61,7 @@ namespace PickleVerse.Multiplayer.UI
             RoomInvitationsRuntime.Instance?.Responding != true &&
             (!FrontEndModalInput.IsOpen || FrontEndModalInput.IsOwnedBy(this));
 
+        /// <summary>Refresh the position dialog.</summary>
         void RefreshPositionDialog(List<RoomMember> members)
         {
             var room = MultiplayerApp.Instance?.Room;
@@ -130,6 +132,7 @@ namespace PickleVerse.Multiplayer.UI
             }
         }
 
+        /// <summary>Update the position dialog.</summary>
         void UpdatePositionDialog()
         {
             bool visible = positionDialog && positionDialog.activeSelf;
@@ -144,6 +147,7 @@ namespace PickleVerse.Multiplayer.UI
                 ActOnPositionDialog(false);
         }
 
+        /// <summary>Process act on position dialog and refresh the displayed state.</summary>
         void ActOnPositionDialog(bool primary)
         {
             if (!FrontEndModalInput.IsOwnedBy(this) || !CanShowPositionDialog || positionRoom == null || positionRoom != MultiplayerApp.Instance?.Room)
@@ -183,6 +187,7 @@ namespace PickleVerse.Multiplayer.UI
             Refresh();
         }
 
+        /// <summary>Build the position dialog.</summary>
         void BuildPositionDialog()
         {
             var overlay = Ui.Rect("Yêu cầu đổi vị trí", transform, Vector2.zero, Vector2.one);
@@ -205,6 +210,7 @@ namespace PickleVerse.Multiplayer.UI
             positionMessage.fontSizeMax = 27;
         }
 
+        /// <summary>Build the position actions.</summary>
         void BuildPositionActions(string primary, string secondary)
         {
             // A pointer held on the previous dialog must not click a newly arrived request.
@@ -231,6 +237,7 @@ namespace PickleVerse.Multiplayer.UI
             positionPrimary.navigation = new Navigation { mode = hasSecondary ? Navigation.Mode.Explicit : Navigation.Mode.None, selectOnLeft = positionSecondary };
         }
 
+        /// <summary>Show the position dialog.</summary>
         void ShowPositionDialog(PositionDialogKind kind, string id, string message, string primary, string secondary)
         {
             positionDialogDeferred = !CanShowPositionDialog || !FrontEndModalInput.TryAcquire(this);
@@ -258,6 +265,7 @@ namespace PickleVerse.Multiplayer.UI
                 EventSystem.current.SetSelectedGameObject((positionSecondary ? positionSecondary : positionPrimary).gameObject);
         }
 
+        /// <summary>Hide the position dialog.</summary>
         void HidePositionDialog()
         {
             FrontEndModalInput.Release(this);
@@ -272,6 +280,7 @@ namespace PickleVerse.Multiplayer.UI
             positionDialogId = null;
         }
 
+        /// <summary>Reset the position dialog.</summary>
         void ResetPositionDialog()
         {
             HidePositionDialog();

@@ -21,6 +21,7 @@ namespace PickleVerse.LocalMatch
         int filter = -1;
         Rect lastSafe; Vector2 lastScreen;
         static readonly Color White = new Color(.95f, .97f, 1), Muted = new Color(.67f, .74f, .84f), Gold = new Color(.94f, .81f, .59f), Mint = new Color(.45f, .89f, .8f);
+        /// <summary>Bind the owner.</summary>
         public void Bind(TrainingDirector owner)
         {
             training = owner;
@@ -60,6 +61,7 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>Build the owner.</summary>
         public void Build(TrainingDirector owner, TMP_FontAsset textFont, Material panel, Material card, Material gold)
         {
             training = owner;
@@ -133,6 +135,7 @@ namespace PickleVerse.LocalMatch
             next = Button("Next", results, "BÀI TIẾP THEO", () => training.NextLesson(), .525f, .15f, .94f, .255f, true);
             Button("Lessons", results, "DANH SÁCH BÀI", () => training.Catalogue(), .06f, .025f, .94f, .115f, false);
         }
+        /// <summary>Update the training HUD once per rendered frame and update the last safe.</summary>
         void Update()
         {
             var area = UiSafeArea.Area;
@@ -146,6 +149,7 @@ namespace PickleVerse.LocalMatch
                 safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
             }
         }
+        /// <summary>Update object visibility for training HUD.</summary>
         void Pages(TrainingPhase phase)
         {
             catalogue.gameObject.SetActive(phase == TrainingPhase.Catalogue);
@@ -153,6 +157,7 @@ namespace PickleVerse.LocalMatch
             practice.gameObject.SetActive(phase == TrainingPhase.Practice || phase == TrainingPhase.Recovery);
             results.gameObject.SetActive(phase == TrainingPhase.Finished);
         }
+        /// <summary>Show the catalogue.</summary>
         public void ShowCatalogue()
         {
             Pages(TrainingPhase.Catalogue);
@@ -179,10 +184,12 @@ namespace PickleVerse.LocalMatch
                 b.interactable = unlocked;
             }
         }
+        /// <summary>Continue the training HUD.</summary>
         void Continue()
         {
             training.Select(TrainingEngine.Recommended(TrainingEngine.Ensure(ProgressionRuntime.Instance.Player)));
         }
+        /// <summary>Show the briefing.</summary>
         public void ShowBriefing()
         {
             Pages(TrainingPhase.Briefing);
@@ -195,11 +202,13 @@ namespace PickleVerse.LocalMatch
             lessonBody.fontSizeMin = 14;
             lessonBody.fontSizeMax = 18;
         }
+        /// <summary>Show the practice.</summary>
         public void ShowPractice()
         {
             Pages(TrainingPhase.Practice);
             Refresh();
         }
+        /// <summary>Refresh the training HUD state.</summary>
         public void Refresh()
         {
             if (training == null || training.Lesson == null || training.Session == null)
@@ -211,6 +220,7 @@ namespace PickleVerse.LocalMatch
             coachText.text = Controls(training.Lesson.coaching) + "\n\n" + training.Feedback;
             status.text = training.Phase == TrainingPhase.Recovery ? training.Feedback : "";
         }
+        /// <summary>Show the results.</summary>
         public void ShowResults()
         {
             Pages(TrainingPhase.Finished);
@@ -225,6 +235,7 @@ namespace PickleVerse.LocalMatch
             retry.GetComponentInChildren<TMP_Text>().text = TrainingEngine.Completed(ProgressionRuntime.Instance.Player.training, d.id) ? "ÔN LẠI" : "LUYỆN LẠI";
             next.interactable = a.passed;
         }
+        /// <summary>Resolve the rating and initialize it when needed.</summary>
         public void EnsureRating()
         {
             if (!resultStars)
@@ -243,6 +254,7 @@ namespace PickleVerse.LocalMatch
             resultBody.fontSizeMin = 14;
             resultBody.fontSizeMax = 19;
         }
+        /// <summary>Resolve the announcements and initialize it when needed.</summary>
         public void EnsureAnnouncements()
         {
             if (!announcements)
@@ -276,6 +288,7 @@ namespace PickleVerse.LocalMatch
             announcements.detail.fontSizeMax = 20;
             announcements.Clear();
         }
+        /// <summary>Ensure the practice navigation is initialized for use.</summary>
         public void EnsurePracticeNavigation()
         {
             var back = practice.Find("Course");
@@ -285,12 +298,14 @@ namespace PickleVerse.LocalMatch
             trial.rectTransform.anchorMax = new Vector2(.75f, .87f);
             trial.rectTransform.offsetMin = trial.rectTransform.offsetMax = Vector2.zero;
         }
+        /// <summary>Return the controls for training HUD.</summary>
         string Controls(string text)
         {
             if (Application.isMobilePlatform || training && training.touchRoot && training.touchRoot.activeSelf)
                 return text.Replace("A/D", "cần di chuyển ngang").Replace("di chuyển W", "kéo cần lên");
             return text.Replace("A/D", GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Left)) + "/" + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Right))).Replace("di chuyển W", "di chuyển " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Forward)));
         }
+        /// <summary>Create the layout RectTransform for training HUD.</summary>
         RectTransform Rect(string name, Transform parent, float x, float y, float right, float top)
         {
             var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -301,6 +316,7 @@ namespace PickleVerse.LocalMatch
             r.offsetMin = r.offsetMax = Vector2.zero;
             return r;
         }
+        /// <summary>Block the parent.</summary>
         RectTransform Block(string name, Transform parent, float x, float y, float right, float top, Material material)
         {
             var r = Rect(name, parent, x, y, right, top);
@@ -310,6 +326,7 @@ namespace PickleVerse.LocalMatch
             image.raycastTarget = false;
             return r;
         }
+        /// <summary>Create the text label for training HUD.</summary>
         TMP_Text Text(string name, Transform parent, string value, float x, float y, float right, float top, float size, Color color)
         {
             var r = Rect(name, parent, x, y, right, top);
@@ -322,6 +339,7 @@ namespace PickleVerse.LocalMatch
             t.alignment = TextAlignmentOptions.MidlineLeft;
             return t;
         }
+        /// <summary>Create the button for training HUD.</summary>
         Button Button(string name, Transform parent, string label, UnityEngine.Events.UnityAction callback, float x, float y, float right, float top, bool primary)
         {
             var r = Block(name, parent, x, y, right, top, primary ? action : tab);

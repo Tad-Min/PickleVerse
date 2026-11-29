@@ -17,6 +17,7 @@ namespace PickleVerse.Services.Api
     {
         public BackendApiSettings Settings { get; set; }
         readonly Dictionary<UnityWebRequest, TaskCompletionSource<ApiHttpResponse>> pending = new Dictionary<UnityWebRequest, TaskCompletionSource<ApiHttpResponse>>();
+        /// <summary>Send the method.</summary>
         public Task<ApiHttpResponse> SendAsync(string method, string path, string json, string bearerToken, CancellationToken cancellation)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -45,6 +46,7 @@ namespace PickleVerse.Services.Api
             StartCoroutine(Send(request, completion, cancellation));
             return completion.Task;
         }
+        /// <summary>Send the request.</summary>
         IEnumerator Send(UnityWebRequest request, TaskCompletionSource<ApiHttpResponse> completion, CancellationToken cancellation)
         {
             UnityWebRequestAsyncOperation operation;
@@ -72,6 +74,7 @@ namespace PickleVerse.Services.Api
             pending.Remove(request);
             request.Dispose();
         }
+        /// <summary>Clean up the Unity API transport when Unity destroys the component and stop its coroutines.</summary>
         void OnDestroy()
         {
             StopAllCoroutines();

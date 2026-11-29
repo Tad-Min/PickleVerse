@@ -21,6 +21,7 @@ namespace PickleVerse.Services
         Receipt receipt;
         Task pending = Task.CompletedTask;
 
+        /// <summary>Create the app activity session from the supplied account, API, now.</summary>
         public AppActivitySession(AccountService account, ApiClient api, Func<double> now)
         {
             this.account = account;
@@ -34,6 +35,7 @@ namespace PickleVerse.Services
         public double Seconds => receipt == null ? 0 : receipt.totalSeconds + Math.Max(0, Elapsed - receipt.elapsedSeconds);
         double Elapsed => Math.Max(0, now() - began);
 
+        /// <summary>Handle the account changed event and update the receipt.</summary>
         void AccountChanged()
         {
             var currentOwner = account.Profile?.UserId;
@@ -49,6 +51,7 @@ namespace PickleVerse.Services
             next = 0;
         }
 
+        /// <summary>Renew the session.</summary>
         void RenewSession()
         {
             sessionId = Guid.NewGuid();
@@ -56,6 +59,7 @@ namespace PickleVerse.Services
             opened = false;
         }
 
+        /// <summary>Advance the app activity session state.</summary>
         public void Tick()
         {
             if (disposed || closing || !pending.IsCompleted || now() < next)
@@ -64,10 +68,13 @@ namespace PickleVerse.Services
             pending = SendAsync(false);
         }
 
+        /// <summary>Send the close.</summary>
         async Task SendAsync(bool close, bool renewExpired = true)
         {
             var key = sessionId;
+            // Check whether the app activity session matches the current condition.
             bool IsCurrent() => !disposed && key == sessionId;
+            // Request the final.
             object Request(bool final) => new { SessionId = key, ElapsedSeconds = (long)Elapsed, Close = final };
             try
             {
@@ -100,6 +107,7 @@ namespace PickleVerse.Services
             }
         }
 
+        /// <summary>Flush the close.</summary>
         public Task FlushAsync(bool close = false)
         {
             if (disposed) return Task.CompletedTask;
@@ -108,6 +116,7 @@ namespace PickleVerse.Services
             return pending;
         }
 
+        /// <summary>Flush the after.</summary>
         async Task FlushAfterAsync(Task previous, int version, bool close)
         {
             await previous;
@@ -115,6 +124,7 @@ namespace PickleVerse.Services
                 await SendAsync(close);
         }
 
+        /// <summary>Release the resources owned by the app activity session.</summary>
         public void Dispose()
         {
             disposed = true;

@@ -18,6 +18,7 @@ namespace PickleVerse.Replays
         public static Task<IOnlineReplayRepository> ExternalRepository { get; private set; }
         public static TaskCompletionSource<bool> PresentationReady { get; private set; }
         public static bool IsExternal => ExternalRepository != null;
+        /// <summary>Select the player.</summary>
         public static void Select(string player, string match, Action onReturn = null, long? socialPostId = null)
         {
             ClearExternal();
@@ -26,12 +27,14 @@ namespace PickleVerse.Replays
             Return = onReturn;
             SocialPostId = socialPostId;
         }
+        /// <summary>Select the external.</summary>
         public static void SelectExternal(string match, Task<IOnlineReplayRepository> repository, Action onReturn)
         {
             Select("", match, onReturn);
             ExternalRepository = repository;
             PresentationReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         }
+        /// <summary>Clear the external.</summary>
         public static void ClearExternal()
         {
             if (ExternalRepository?.Status == TaskStatus.RanToCompletion && ExternalRepository.Result is IDisposable disposable)
@@ -39,6 +42,7 @@ namespace PickleVerse.Replays
             PresentationReady?.TrySetCanceled();
             ExternalRepository = null; PresentationReady = null;
         }
+        /// <summary>Close the replay launch and load the target scene.</summary>
         public static void Close()
         {
             var callback = Return;
@@ -50,6 +54,7 @@ namespace PickleVerse.Replays
                 callback();
             else SceneManager.LoadScene("Menu");
         }
+        /// <summary>Reset the replay launch state and clear the external.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -81,6 +86,7 @@ namespace PickleVerse.Replays
         public float PlaybackSpeed => speed;
         public bool IsPlaying => playing;
         public int CachedFrames => (current?.frames.Count ?? 0) + (next?.frames.Count ?? 0);
+        /// <summary>Start the replay view after Unity has initialized the scene and resolve its Unity component references.</summary>
         async void Start()
         {
             var external = ReplayLaunch.ExternalRepository;
@@ -135,6 +141,7 @@ namespace PickleVerse.Replays
                 Error(e);
             }
         }
+        /// <summary>Update the replay view once per rendered frame and update the playing.</summary>
         void Update()
         {
             if (!playing || metadata == null || loading)
@@ -146,6 +153,7 @@ namespace PickleVerse.Replays
                 playLabel.text = "PHÁT";
             }
         }
+        /// <summary>Seek the replay view.</summary>
         public async void Seek(double time)
         {
             if (metadata == null)
@@ -223,6 +231,7 @@ namespace PickleVerse.Replays
                     loading = false;
             }
         }
+        /// <summary>Validate the f.</summary>
         void Validate(ReplayFrame f)
         {
             if (f.ball == null || f.ball.Length != 3 || f.actors == null || f.actors.Length != actors.Length)
@@ -231,6 +240,7 @@ namespace PickleVerse.Replays
                 if (f.actors[i]?.root?.Length != 10 || f.actors[i].bones == null || f.actors[i].bones.Length != bones[i].Length * 10)
                     throw new InvalidDataException("Pose replay không hợp lệ.");
         }
+        /// <summary>Apply the pose.</summary>
         static void ApplyPose(Transform target, float[] a, float[] b, int offset, float t, bool world)
         {
             var p = Vector3.Lerp(new Vector3(a[offset], a[offset + 1], a[offset + 2]), new Vector3(b[offset], b[offset + 1], b[offset + 2]), t);
@@ -244,6 +254,7 @@ namespace PickleVerse.Replays
             }
             target.localScale = Vector3.Lerp(new Vector3(a[offset + 7], a[offset + 8], a[offset + 9]), new Vector3(b[offset + 7], b[offset + 8], b[offset + 9]), t);
         }
+        /// <summary>Update the playing for replay view.</summary>
         void Error(Exception e)
         {
             presentationReady?.TrySetException(e);
@@ -254,6 +265,7 @@ namespace PickleVerse.Replays
                 seek.interactable = false;
             Debug.LogWarning("Replay: " + e.Message);
         }
+        /// <summary>Create the layout RectTransform for replay view.</summary>
         RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -263,6 +275,7 @@ namespace PickleVerse.Replays
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             return rect;
         }
+        /// <summary>Create the text label for replay view.</summary>
         TMP_Text Text(string name, Transform parent, string text, Vector2 min, Vector2 max, int size = 20)
         {
             var rect = Rect(name, parent, min, max);
@@ -275,6 +288,7 @@ namespace PickleVerse.Replays
             tmp.raycastTarget = false;
             return tmp;
         }
+        /// <summary>Create the button for replay view.</summary>
         UnityEngine.UI.Button Button(string name, Transform parent, string text, Vector2 min, Vector2 max, UnityEngine.Events.UnityAction action)
         {
             var rect = Rect(name, parent, min, max);
@@ -287,6 +301,7 @@ namespace PickleVerse.Replays
             ScreenUiTheme.ButtonStyle(button);
             return button;
         }
+        /// <summary>Build the controls.</summary>
         void BuildControls()
         {
             var canvas = new GameObject("Replay Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -362,6 +377,7 @@ namespace PickleVerse.Replays
             seek.onValueChanged.AddListener(v => Seek(v));
             safe.gameObject.AddComponent<UiPanelReveal>();
         }
+        /// <summary>Create the panel for replay view.</summary>
         RectTransform Panel(string name, Transform parent, Vector2 min, Vector2 max)
         {
             var r = Rect(name, parent, min, max);
@@ -370,6 +386,7 @@ namespace PickleVerse.Replays
             image.raycastTarget = false;
             return r;
         }
+        /// <summary>Clean up the replay view when Unity destroys the component.</summary>
         void OnDestroy()
         {
             presentationReady?.TrySetCanceled();

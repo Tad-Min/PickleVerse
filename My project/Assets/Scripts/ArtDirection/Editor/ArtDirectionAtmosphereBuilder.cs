@@ -18,6 +18,7 @@ namespace PickleVerse.ArtDirection.Editor
         const string Mat = "Assets/Materials/ArtDirection/FX";
         const string LooksPath = "Assets/Resources/ArtDirection/ArtDirectionLooks.asset";
 
+        /// <summary>Build the art direction atmosphere builder.</summary>
         [MenuItem("PickleVerse/Art Direction/Rebuild atmosphere")]
         public static string Build()
         {
@@ -56,6 +57,7 @@ namespace PickleVerse.ArtDirection.Editor
             return "atmosphere rebuilt";
         }
 
+        /// <summary>Configure the texture.</summary>
         static void ConfigureTexture(string path)
         {
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -68,6 +70,7 @@ namespace PickleVerse.ArtDirection.Editor
             importer.SaveAndReimport();
         }
 
+        /// <summary>Return the particle material for art direction atmosphere builder.</summary>
         static Material ParticleMaterial(string name, string texture, Color tint, bool additive, float nightDarken)
         {
             string path = Mat + "/" + name + ".mat";
@@ -88,6 +91,7 @@ namespace PickleVerse.ArtDirection.Editor
             return m;
         }
 
+        /// <summary>Return the shaft material for art direction atmosphere builder.</summary>
         static Material ShaftMaterial()
         {
             string path = Mat + "/M_FX_LightShaft.mat";
@@ -122,6 +126,7 @@ namespace PickleVerse.ArtDirection.Editor
             return mesh;
         }
 
+        /// <summary>Return the system for art direction atmosphere builder.</summary>
         static ParticleSystem System(Transform parent, string name, Vector3 position, Material material, int max)
         {
             var go = new GameObject(name);
@@ -146,6 +151,7 @@ namespace PickleVerse.ArtDirection.Editor
             return ps;
         }
 
+        /// <summary>Attach the required component for art direction atmosphere builder.</summary>
         static void Motes(Transform parent, string name, Vector3 centre, Vector3 size, Material material, int max)
         {
             var ps = System(parent, name, centre, material, max);
@@ -171,6 +177,7 @@ namespace PickleVerse.ArtDirection.Editor
             ps.gameObject.AddComponent<AtmosphereNightResponse>().night = .12f;
         }
 
+        /// <summary>Attach the required component for art direction atmosphere builder.</summary>
         static void Leaves(Transform parent, Material material)
         {
             // Leaves leave the tree belts around the venue: emitted from the edges of a box much larger than the court.
@@ -207,6 +214,7 @@ namespace PickleVerse.ArtDirection.Editor
             ps.gameObject.AddComponent<AtmosphereNightResponse>().night = .25f;
         }
 
+        /// <summary>Attach the required component for art direction atmosphere builder.</summary>
         static void Shafts(Transform parent, Mesh quad, Material material)
         {
             // Skylight direction = MatchEnvironmentLighting.ArenaSkylight (62, 35): beams lean the same way as the shadows.
@@ -238,6 +246,7 @@ namespace PickleVerse.ArtDirection.Editor
                 }
         }
 
+        /// <summary>Fade the gradient.</summary>
         static Gradient Fade()
         {
             var g = new Gradient();
@@ -246,6 +255,7 @@ namespace PickleVerse.ArtDirection.Editor
             return g;
         }
 
+        /// <summary>Save the art direction atmosphere builder state.</summary>
         static void Save(GameObject go, string path, out GameObject prefab)
         {
             prefab = PrefabUtility.SaveAsPrefabAsset(go, path);

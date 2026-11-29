@@ -11,7 +11,8 @@ using PickleVerse.LocalMatch;
 public static class TutorialUiLayoutValidation
 {
  static readonly BindingFlags Flags=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.FlattenHierarchy;
- sealed class Memory:ITutorialProgressStore{public int Read(string key)=>0;public void Write(string key,int value){}}
+ sealed class Memory:ITutorialProgressStore{/* Read the key. */ public int Read(string key)=>0;/* Provide the write hook without additional work in this memory. */ public void Write(string key,int value){}}
+ /// <summary>Run the Editor checks for tutorial UI layout.</summary>
  public static async Task<object> Run()
  {
   if(!Application.isPlaying)throw new Exception("Play first");TutorialProgress.Configure(new Memory());

@@ -7,6 +7,7 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    /// <summary>Record the player's experience choice and apply its onboarding progression effects.</summary>
     public Task<GameSnapshot> Onboarding(Guid player, OnboardingRequest request) => Execute(player, request.RequestId, "onboarding", request, s =>
     {
         if (request.Choice is not ("NEW" or "EXPERIENCED")) throw Bad("Lựa chọn kinh nghiệm không hợp lệ.");
@@ -15,9 +16,11 @@ public sealed partial class OnlineGameService
         return Task.CompletedTask;
     });
 
+    /// <summary>Hash the canonical measurements and identity of an uploaded training attempt.</summary>
     static string TrainingFingerprint(TrainingAttempt a) => Hash(GameJson.Payload(new { a.id, a.playerId, a.lessonId, a.catalogVersion, a.progressEpoch,
         a.trials, a.successes, a.contacts, a.seconds, a.timingTotal, errors = a.errors.OrderBy(e => e.error).Select(e => new { e.error, e.count }).ToArray() }));
 
+    /// <summary>Check that the submitted training measurements are consistent with the drill and each other.</summary>
     static void ValidateMeasurements(TrainingAttempt input, TrainingDrill lesson)
     {
         if (input.trials != lesson.trials || input.successes < 0 || input.successes > input.trials || input.contacts < input.successes
@@ -28,6 +31,7 @@ public sealed partial class OnlineGameService
             throw Bad("Số liệu lượt luyện tập không hợp lệ hoặc chưa hoàn tất.");
     }
 
+    /// <summary>Synchronize a locally recorded practice attempt and handle retries with the same attempt ID.</summary>
     public async Task<TrainingSyncResult> SyncTraining(Guid player, TrainingSyncRequest request)
     {
         if (request.Attempts == null || request.Attempts.Count is < 1 or > 50) throw Bad("Mỗi lần chỉ đồng bộ từ 1 đến 50 lượt.");

@@ -8,6 +8,7 @@ namespace API.Filters;
 // FileResult downloads retain their media type and binary/file contents.
 public sealed class ApiResponseFilter : IAlwaysRunResultFilter
 {
+    /// <summary>Wrap controller JSON results in ApiResponse while leaving file and other special results intact.</summary>
     public void OnResultExecuting(ResultExecutingContext context)
     {
         if (context.Result is ObjectResult result && result.Value is not IApiResponse)
@@ -38,11 +39,16 @@ public sealed class ApiResponseFilter : IAlwaysRunResultFilter
         }
     }
 
+    /// <summary>Finish the result filter lifecycle without changing the response that was sent.</summary>
     public void OnResultExecuted(ResultExecutedContext context) { }
+    /// <summary>Extract a message from an object result using either supported property casing.</summary>
     static string? Message(object? value) => value is ProblemDetails problem ? problem.Title : Text(value, "Message", "message");
+    /// <summary>Extract a code from an object result using either supported property casing.</summary>
     static string? Code(object? value) => Text(value, "Code", "code");
+    /// <summary>Read a string property from an object result using the two specified property names.</summary>
     static string? Text(object? value, string first, string second) => value == null ? null :
         (value.GetType().GetProperty(first) ?? value.GetType().GetProperty(second))?.GetValue(value) as string;
+    /// <summary>Select the fallback message for an HTTP status code.</summary>
     public static string DefaultMessage(int status) => status switch
     {
         400 => "Dữ liệu yêu cầu không hợp lệ.",

@@ -10,6 +10,7 @@ namespace PickleVerse.FrontEnd
     public sealed partial class PlayerProgressionMenu
     {
         public Button trainingTab;
+        /// <summary>Configure the training UI.</summary>
         public void ConfigureTrainingUI()
         {
             if (!trainingTab)
@@ -25,6 +26,7 @@ namespace PickleVerse.FrontEnd
             if (!Application.isPlaying)
                 trainingTab.gameObject.SetActive(false);
         }
+        /// <summary>Set the training tab rect.</summary>
         static void SetTrainingTabRect(Button b, float bottom, float top)
         {
             var r = (RectTransform)b.transform;
@@ -32,6 +34,7 @@ namespace PickleVerse.FrontEnd
             r.anchorMax = new Vector2(.92f, top);
             r.offsetMin = r.offsetMax = Vector2.zero;
         }
+        /// <summary>Build the training progress.</summary>
         void BuildTrainingProgress(PlayerProfile player, bool rebuild = true)
         {
             EnsureCoachingSummary(player.id);
@@ -89,6 +92,7 @@ namespace PickleVerse.FrontEnd
         string coachingOwner, coachingError;
         bool coachingLoading;
         CoachingSummary coaching;
+        /// <summary>Ensure the coaching summary is initialized for use.</summary>
         void EnsureCoachingSummary(string owner)
         {
             if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridCoachingEnabled != true) return;
@@ -101,6 +105,7 @@ namespace PickleVerse.FrontEnd
             coaching = null;
             FetchCoaching(false);
         }
+        /// <summary>Process fetch coaching and refresh the displayed state.</summary>
         async void FetchCoaching(bool refresh)
         {
             if (coachingLoading) return;
@@ -121,6 +126,7 @@ namespace PickleVerse.FrontEnd
                 if (this) { listRevision++; Refresh(); }
             }
         }
+        /// <summary>Build the coaching rows.</summary>
         void BuildCoachingRows()
         {
             if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridCoachingEnabled != true) return;

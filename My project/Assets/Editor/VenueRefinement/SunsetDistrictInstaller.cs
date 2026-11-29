@@ -21,15 +21,18 @@ public static class SunsetDistrictInstaller
     static readonly string Art = Path.GetFullPath("../ArtSource/Stadiums/SunsetDistrict");
     static readonly string Work = Path.GetFullPath("../BlenderWork/SunsetDistrict20261115");
     static readonly string[] Keys = { "Professional", "LowPoly" };
+    /// <summary>Return the model file for sunset district installer.</summary>
     static string ModelFile(string key) => key == "Professional" ? "ProfessionalStadium" : "PickleballCourt_LowPoly";
     // District ground height relative to each venue's court surface (matches assemble.py / bake).
     public static readonly Dictionary<string, float> Ground = new Dictionary<string, float> { { "Professional", -0.47f }, { "LowPoly", -0.16f } };
     static readonly string[] Cutouts = { "SD_Foliage", "SD_ChainLink", "SD_Net", "SD_Skyline", "SD_TreeImpostors" };
     static readonly string[] GroundMaps = { "SD_Asphalt", "SD_Paving", "SD_Acrylic", "SD_Grass", "SD_Concrete", "SD_Asphalt_N", "SD_Paving_N", "SD_Acrylic_N" };
 
+    /// <summary>Ping the sunset district installer.</summary>
     public static object Ping() => new { ready = !EditorApplication.isCompiling, playing = EditorApplication.isPlaying, unity = Application.unityVersion };
 
     // ------------------------------------------------------------------ geometry guard
+    /// <summary>Calculate the geometry from the supplied state.</summary>
     static object Geometry(StadiumEnvironment e)
     {
         return new
@@ -48,6 +51,7 @@ public static class SunsetDistrictInstaller
         };
     }
 
+    /// <summary>Capture the geometry.</summary>
     public static object CaptureGeometry(string label)
     {
         Directory.CreateDirectory(Work);
@@ -61,6 +65,7 @@ public static class SunsetDistrictInstaller
         return new { captured = rows.Count };
     }
 
+    /// <summary>Validate the geometry.</summary>
     public static object ValidateGeometry()
     {
         var before = JObject.Parse(File.ReadAllText(Path.Combine(Work, "geometry-before.json")));
@@ -76,6 +81,7 @@ public static class SunsetDistrictInstaller
     }
 
     // ------------------------------------------------------------------ textures
+    /// <summary>Configure the textures.</summary>
     public static object ConfigureTextures()
     {
         var rows = new List<object>();
@@ -121,8 +127,10 @@ public static class SunsetDistrictInstaller
     }
 
     // ------------------------------------------------------------------ materials
+    /// <summary>Calculate the t from the supplied state.</summary>
     static Texture2D T(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + "/" + name + ".png");
 
+    /// <summary>Return the mat for sunset district installer.</summary>
     static Material Mat(string name, string shader, Action<Material> setup, string folder = Mats)
     {
         Directory.CreateDirectory(folder);
@@ -139,6 +147,7 @@ public static class SunsetDistrictInstaller
         return m;
     }
 
+    /// <summary>Return the surface for sunset district installer.</summary>
     static Action<Material> Surface(string map, string normal, float normalStrength, float smooth, float metal = 0, bool sunMask = false, bool cutout = false,
         float glass = 0, float glow = 0, bool water = false, bool unlit = false, bool a2c = false, bool dither = false)
     {
@@ -162,6 +171,7 @@ public static class SunsetDistrictInstaller
         };
     }
 
+    /// <summary>Return the foliage for sunset district installer.</summary>
     static Action<Material> Foliage(string map, bool cutout, float wind, float translucency, float cutoff = 0.45f, bool billboard = false)
     {
         return m =>
@@ -182,6 +192,7 @@ public static class SunsetDistrictInstaller
     }
 
     static Dictionary<string, Material> materials;
+    /// <summary>Create the materials.</summary>
     public static object CreateMaterials()
     {
         const string S = "PickleVerse/Environment/Sunset Surface", F = "PickleVerse/Environment/Sunset Foliage";
@@ -214,6 +225,7 @@ public static class SunsetDistrictInstaller
     }
 
     // ------------------------------------------------------------------ night glare sprites
+    /// <summary>Calculate the halo material from the supplied state.</summary>
     static Material HaloMaterial() => Mat("SD_Halo", "PickleVerse/Environment/Lamp Halo", m =>
     {
         m.SetColor("_Color", new Color(1.0f, .70f, .40f));
@@ -251,6 +263,7 @@ public static class SunsetDistrictInstaller
         return mesh;
     }
 
+    /// <summary>Create the halo object for sunset district installer.</summary>
     static GameObject HaloObject(string name, Transform parent, Mesh mesh)
     {
         var old = parent.Find(name);
@@ -267,6 +280,7 @@ public static class SunsetDistrictInstaller
         return go;
     }
 
+    /// <summary>Return the remap for sunset district installer.</summary>
     static Material Remap(Material source)
     {
         string n = source ? source.name.Replace(" (Instance)", "") : "";
@@ -275,6 +289,7 @@ public static class SunsetDistrictInstaller
         throw new Exception("No material mapping for " + n);
     }
 
+    /// <summary>Update the shadow casting mode for sunset district installer.</summary>
     static void Flags(Renderer r, bool castShadows)
     {
         r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
@@ -286,6 +301,7 @@ public static class SunsetDistrictInstaller
     }
 
     // ------------------------------------------------------------------ prefabs
+    /// <summary>Create the model for sunset district installer.</summary>
     static GameObject Model(string path)
     {
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -293,8 +309,10 @@ public static class SunsetDistrictInstaller
         return model;
     }
 
+    /// <summary>Calculate the tree prefab from the supplied state.</summary>
     static string TreePrefab(string species) => Prefabs + "/Tree_" + species + ".prefab";
 
+    /// <summary>Build the tree prefabs.</summary>
     public static object BuildTreePrefabs()
     {
         Directory.CreateDirectory(Prefabs);
@@ -332,6 +350,7 @@ public static class SunsetDistrictInstaller
         return rows;
     }
 
+    /// <summary>Build the district prefab.</summary>
     public static object BuildDistrictPrefab()
     {
         var layout = JObject.Parse(File.ReadAllText(Path.Combine(Art, "district_layout.json")));
@@ -376,6 +395,7 @@ public static class SunsetDistrictInstaller
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
+    /// <summary>Return the upgrade venue for sunset district installer.</summary>
     static object UpgradeVenue(string key)
     {
         string path = "Assets/Resources/Courts/" + key + ".prefab";
@@ -416,6 +436,7 @@ public static class SunsetDistrictInstaller
 
             // Sculpted masts and luminaires replace the primitive cubes in place (same objects, same lights).
             var fixtures = Model(Models + "/District/VenueFixtures.glb");
+            // Return the node for sunset district installer.
             Transform Node(string n) => fixtures.GetComponentsInChildren<Transform>(true).Single(t => t.name == n);
             var mast = Node(key == "Professional" ? "Mast_Professional" : "Mast_LowPoly");
             var lum = Node("Luminaire");

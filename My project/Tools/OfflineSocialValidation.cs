@@ -15,8 +15,10 @@ using UnityEngine.InputSystem.LowLevel;
 public static class OfflineSocialValidation
 {
     static readonly List<object> checks=new List<object>();
+    /// <summary>Check the offline social.</summary>
     static void Check(string name,bool passed)
     { checks.Add(new{name,passed}); if(!passed) throw new InvalidOperationException(name); }
+    /// <summary>Click the button.</summary>
     static async Task Click(UnityEngine.UI.Button button)
     {
         Canvas.ForceUpdateCanvases(); await Task.Delay(80);
@@ -26,8 +28,10 @@ public static class OfflineSocialValidation
         Check(button.name+" receives pointer",hits.Count>0 && (hits[0].gameObject==button.gameObject || hits[0].gameObject.transform.IsChildOf(button.transform)));
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,data,ExecuteEvents.pointerClickHandler); await Task.Delay(80);
     }
+    /// <summary>Report the path.</summary>
     static object Report(string path)
     { var result=new{passed=true,count=checks.Count,checks}; File.WriteAllText(path,Newtonsoft.Json.JsonConvert.SerializeObject(result,Newtonsoft.Json.Formatting.Indented)); return result; }
+    /// <summary>Run the Editor checks for offline social.</summary>
     public static async Task<object> Run()
     {
         if(!Application.isPlaying) throw new InvalidOperationException("Play Menu first.");
@@ -103,8 +107,10 @@ public static class OfflineSocialValidation
         }
         return Report("Docs/Social/InteractionValidation.json");
     }
+    /// <summary>Check the inside condition for the child.</summary>
     static bool Inside(RectTransform child,RectTransform parent)
     { var corners=new Vector3[4]; child.GetWorldCorners(corners); return corners.All(c=>RectTransformUtility.RectangleContainsScreenPoint(parent,RectTransformUtility.WorldToScreenPoint(null,c),null)); }
+    /// <summary>Obtain the layout through clear.</summary>
     public static async Task<object> Layout()
     {
         if(!Application.isPlaying) throw new InvalidOperationException("Play Menu first.");

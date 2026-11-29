@@ -61,6 +61,7 @@ namespace PickleVerse.VFX
             }
         }
 
+        /// <summary>Reset the ball skin VFX static state at the start of a new play session and update the ball registered.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -69,6 +70,7 @@ namespace PickleVerse.VFX
             library = null;
         }
 
+        /// <summary>Start the ball skin VFX.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -78,6 +80,7 @@ namespace PickleVerse.VFX
             BallPresentationRegistry.BallRegistered += Attach;
         }
 
+        /// <summary>Attach the ball.</summary>
         static void Attach(Transform ball, TrailRenderer trail) => Attach(ball.gameObject, trail);
 
         /// <summary>Adds (or reuses) the effect on a ball and remembers its standard trail settings.</summary>
@@ -97,6 +100,7 @@ namespace PickleVerse.VFX
             return appearance ? appearance.CurrentId : ShopCatalog.DefaultPaddleId;
         }
 
+        /// <summary>Bind the target.</summary>
         void Bind(TrailRenderer target)
         {
             if (trail == target && trail)
@@ -112,12 +116,14 @@ namespace PickleVerse.VFX
             defaultTextureMode = trail.textureMode;
         }
 
+        /// <summary>Activate the ball skin VFX when Unity enables the component and update the successful contact.</summary>
         void OnEnable()
         {
             BallPresentationRegistry.SuccessfulContact -= OnContact;
             BallPresentationRegistry.SuccessfulContact += OnContact;
         }
 
+        /// <summary>Stop the active ball effect and clear presentation state when the component is disabled.</summary>
         void OnDisable()
         {
             BallPresentationRegistry.SuccessfulContact -= OnContact;
@@ -126,6 +132,7 @@ namespace PickleVerse.VFX
                 Show(pair.Value, 0, false);
         }
 
+        /// <summary>Clean up the ball skin VFX when Unity destroys the component.</summary>
         void OnDestroy()
         {
             foreach (var pair in impacts)
@@ -133,6 +140,7 @@ namespace PickleVerse.VFX
                     Destroy(pair.Value[0].transform.root.gameObject);
         }
 
+        /// <summary>Handle the contact callback for ball skin VFX.</summary>
         void OnContact(MatchActor actor, Vector3 point)
         {
             var profile = Library ? Library.Find(SkinOf(actor)) : null;
@@ -176,6 +184,7 @@ namespace PickleVerse.VFX
             EnsureBallEffect(profile);
         }
 
+        /// <summary>Resolve the ball effect and initialize it when needed.</summary>
         void EnsureBallEffect(PaddleSkinVfxProfile profile)
         {
             if (!profile || !profile.ballEffect || ballEffects.TryGetValue(profile, out var known) && known.root)
@@ -192,6 +201,7 @@ namespace PickleVerse.VFX
             Show(effect, 0, false);
         }
 
+        /// <summary>Fit the shell.</summary>
         void FitShell(Transform shell)
         {
             var ballRenderer = GetComponent<MeshRenderer>() ? GetComponent<MeshRenderer>() : GetComponentInChildren<MeshRenderer>();
@@ -230,6 +240,7 @@ namespace PickleVerse.VFX
             }
         }
 
+        /// <summary>Play the impact.</summary>
         void PlayImpact(PaddleSkinVfxProfile profile, Vector3 point)
         {
             if (!impacts.TryGetValue(profile, out var systems) || systems == null || systems.Length == 0 || !systems[0])
@@ -250,6 +261,7 @@ namespace PickleVerse.VFX
             }
         }
 
+        /// <summary>Update the ball skin VFX after the frame's regular updates.</summary>
         void LateUpdate() => Advance(Time.deltaTime, !trail || trail.emitting);
 
         /// <summary>

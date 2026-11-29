@@ -11,12 +11,14 @@ using UnityEngine;
 
 public sealed class GameplayRegressionTests
 {
+    /// <summary>Verify that dedicated client normalizes receiver but server preserves sender.</summary>
     [Test] public void DedicatedClientNormalizesReceiverButServerPreservesSender()
     {
         var client = PlayerRef.FromEncoded(4);
         Assert.That(PhotonSession.DedicatedMessageSource(false, client), Is.EqualTo(PlayerRef.None));
         Assert.That(PhotonSession.DedicatedMessageSource(true, client), Is.EqualTo(client));
     }
+    /// <summary>Verify that bot feedback uses confirmed fault without telemetry.</summary>
     [TestCase("ServeTimeout", "10 giây")]
     [TestCase("DoubleBounce", "nảy thứ hai")]
     [TestCase("Out", "ra ngoài")]
@@ -26,6 +28,7 @@ public sealed class GameplayRegressionTests
         Assert.That(QuickCoachingRules.RallyTip(true, fault), Does.Contain(expected));
         Assert.That(QuickCoachingRules.RallyTip(false, fault), Does.Contain("Bạn thắng lượt bóng"));
     }
+    /// <summary>Verify that bot queues feedback as soon as ball stops without coaching session.</summary>
     [Test] public void BotQueuesFeedbackAsSoonAsBallStopsWithoutCoachingSession()
     {
         var root = new GameObject("Bot coaching regression");
@@ -42,6 +45,7 @@ public sealed class GameplayRegressionTests
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
+    /// <summary>Verify that training view mirrors ends and frames doubles.</summary>
     [Test] public void TrainingViewMirrorsEndsAndFramesDoubles()
     {
         var p = new Vector3(1.2f, 0, -6);
@@ -53,6 +57,7 @@ public sealed class GameplayRegressionTests
         Assert.That(CourtFollowView.Position(p,-1,true).y, Is.EqualTo(6.5f));
         Assert.That(CourtFollowView.Fov(false), Is.EqualTo(56)); Assert.That(CourtFollowView.Fov(true), Is.EqualTo(64));
     }
+    /// <summary>Verify that follow view keeps feet above HUD band and far baseline in view.</summary>
     [Test] public void FollowViewKeepsFeetAboveHudBandAndFarBaselineInView()
     {
         foreach (bool doubles in new[] { false, true })
@@ -68,6 +73,7 @@ public sealed class GameplayRegressionTests
             Assert.That(fov, Is.InRange(CourtFollowView.Fov(doubles), CourtFollowView.Fov(doubles) + 8));
         }
     }
+    /// <summary>Verify that analysis shows current measured summary and supports older results.</summary>
     [Test] public void AnalysisShowsCurrentMeasuredSummaryAndSupportsOlderResults()
     {
         Assert.That(CoachingAnalysisText.Describe(new CoachingAnalysis {summary="Đã ghi nhận 4 lượt đánh."}), Does.Contain("4 lượt đánh"));

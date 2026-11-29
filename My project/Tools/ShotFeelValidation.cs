@@ -9,6 +9,7 @@ using PickleVerse.Audio;
 
 public static class ShotFeelValidation
 {
+    /// <summary>Run the Editor checks for shot feel.</summary>
     public static object Run()
     {
         if(!Application.isPlaying)throw new Exception("Play first");

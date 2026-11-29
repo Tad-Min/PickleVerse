@@ -7,6 +7,7 @@ using UnityEngine;
 using PickleVerse.Progression;
 public static class LoadingFinalize
 {
+    /// <summary>Clean up the loading finalize and mark the edited asset as dirty.</summary>
     public static object Cleanup()
     {
         if(Application.isPlaying)throw new Exception("Stop Play first");
