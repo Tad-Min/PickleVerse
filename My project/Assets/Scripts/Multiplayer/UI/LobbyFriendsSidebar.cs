@@ -17,7 +17,6 @@ namespace PickleVerse.Multiplayer.UI
     {
         const string OpenPreference = "PickleVerse.Lobby.FriendsOpen";
         const float Left = .025f, Right = .975f, Column = .755f, Gap = .015f, StageBottom = .205f, StageTop = .862f;
-        static Sprite dot;
         PlayMultiplayerPresenter presenter;
         RectTransform panel, content, stage;
         CanvasGroup panelGroup;
@@ -367,7 +366,7 @@ namespace PickleVerse.Multiplayer.UI
                 var presence = Image("Presence", avatar, new Vector2(1, 0), new Vector2(1, 0), Color.white).rectTransform;
                 presence.sizeDelta = new Vector2(13, 13);
                 presence.anchoredPosition = new Vector2(-2, 2);
-                presence.GetComponent<UnityEngine.UI.Image>().sprite = Dot();
+                presence.GetComponent<UnityEngine.UI.Image>().sprite = UiSpriteLibrary.Current.presenceDot;
             }
             avatar.Find("Initial").GetComponent<TMP_Text>().text = Initial(friend.Name);
             avatar.Find("Presence").GetComponent<UnityEngine.UI.Image>().color = PresenceColor(friend.Status);
@@ -451,29 +450,6 @@ namespace PickleVerse.Multiplayer.UI
             var trimmed = (name ?? "").Trim();
             return trimmed.Length == 0 ? "?" : char.ToUpperInvariant(trimmed[0]).ToString();
         }
-        /// <summary>Return the dot for lobby friends sidebar.</summary>
-        static Sprite Dot()
-        {
-            if (dot)
-                return dot;
-            const int size = 32;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Presence Dot", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var pixels = new Color32[size * size];
-            float radius = size * .5f - 1;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float distance = new Vector2(x + .5f - size * .5f, y + .5f - size * .5f).magnitude;
-                    float rim = Mathf.Clamp01(radius - distance + .5f), core = Mathf.Clamp01(radius - 4 - distance + .5f);
-                    byte shade = (byte)(Mathf.Lerp(10, 255, core));
-                    pixels[y * size + x] = new Color32(shade, shade, shade, (byte)(rim * 255));
-                }
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            dot = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100);
-            return dot;
-        }
-
         /// <summary>Place the x min.</summary>
         static void Place(Component component, float xMin, float yMin, float xMax, float yMax)
         {

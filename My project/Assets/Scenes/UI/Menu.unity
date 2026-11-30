@@ -5456,9 +5456,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 256899071}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.95686275, g: 0.9647059, b: 0.9882353, a: 1}
   m_RaycastTarget: 0
@@ -5467,8 +5467,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 5
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 2b380716d2264469ba3fcbd7daa22f88, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &256899074
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7939,9 +7947,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 469333301}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.45, g: 0.53, b: 0.65, a: 1}
   m_RaycastTarget: 0
@@ -7950,8 +7958,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 2
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 59c6a308cce044049835f38605f9df63, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &469333304
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9837,9 +9853,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 558619821}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.90588236, g: 0.8039216, b: 0.627451, a: 1}
   m_RaycastTarget: 0
@@ -9848,8 +9864,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 14
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 1c031dd042f24d858fe69887e4aab237, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &558619824
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10223,9 +10247,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 598616457}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.90588236, g: 0.8039216, b: 0.627451, a: 1}
   m_RaycastTarget: 0
@@ -10234,8 +10258,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 14
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 1c031dd042f24d858fe69887e4aab237, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &598616460
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -14595,6 +14627,81 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 600
   m_TargetDisplay: 0
+--- !u!1 &879343601
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 879343602}
+  - component: {fileID: 879343604}
+  - component: {fileID: 879343603}
+  m_Layer: 0
+  m_Name: Icon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &879343602
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879343601}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1767720951}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.2, y: 0.2}
+  m_AnchorMax: {x: 0.8, y: 0.8}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &879343603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879343601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.56078434, g: 0.9137255, b: 0.84705883, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 07b47bc44706467ba480aaa508811fa2, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &879343604
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879343601}
+  m_CullTransparentMesh: 1
 --- !u!1 &882025612
 GameObject:
   m_ObjectHideFlags: 0
@@ -15980,9 +16087,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 960754040}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.95686275, g: 0.9647059, b: 0.9882353, a: 1}
   m_RaycastTarget: 0
@@ -15991,8 +16098,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 3
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 34a66267cc844801acb074c56b908370, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &960754043
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -23698,9 +23813,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1308874650}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.0627451, g: 0.105882354, b: 0.1882353, a: 1}
   m_RaycastTarget: 0
@@ -23709,8 +23824,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 8
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 1112de334010436ca16875e767e76aff, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &1308874653
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -27173,6 +27296,8 @@ RectTransform:
   - {fileID: 1741483203}
   - {fileID: 2001068250}
   - {fileID: 233720033}
+  - {fileID: 1767720951}
+  - {fileID: 1833523543}
   m_Father: {fileID: 1751756983}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.018, y: 0.025}
@@ -31638,6 +31763,127 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1756329650}
   m_CullTransparentMesh: 1
+--- !u!1 &1767720950
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1767720951}
+  - component: {fileID: 1767720954}
+  - component: {fileID: 1767720953}
+  - component: {fileID: 1767720952}
+  m_Layer: 0
+  m_Name: CopyPlayerId
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1767720951
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767720950}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 879343602}
+  m_Father: {fileID: 1484496755}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0.575}
+  m_AnchorMax: {x: 1, y: 0.575}
+  m_AnchoredPosition: {x: -30, y: 0}
+  m_SizeDelta: {x: 32, y: 32}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1767720952
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767720950}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 1767720953}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1767720953
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767720950}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.101960786, g: 0.16078432, b: 0.2509804, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 43d413d1d9d662d488f47d178d4d13d8, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1767720954
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767720950}
+  m_CullTransparentMesh: 1
 --- !u!1 &1783753292
 GameObject:
   m_ObjectHideFlags: 0
@@ -32726,9 +32972,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1824063486}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.94, g: 0.97, b: 0.96, a: 1}
   m_RaycastTarget: 0
@@ -32737,8 +32983,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 1
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 0e4dde00b4164dca9d00ef7364182f26, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &1824063489
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -32779,6 +33033,127 @@ Transform:
   - {fileID: 1131631027}
   m_Father: {fileID: 2077477641}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1833523542
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1833523543}
+  - component: {fileID: 1833523546}
+  - component: {fileID: 1833523545}
+  - component: {fileID: 1833523544}
+  m_Layer: 0
+  m_Name: EditPlayerName
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1833523543
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1833523542}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1904191078}
+  m_Father: {fileID: 1484496755}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 0.68}
+  m_AnchorMax: {x: 1, y: 0.68}
+  m_AnchoredPosition: {x: -30, y: 0}
+  m_SizeDelta: {x: 32, y: 32}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1833523544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1833523542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 1833523545}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1833523545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1833523542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.101960786, g: 0.16078432, b: 0.2509804, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 43d413d1d9d662d488f47d178d4d13d8, type: 3}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1833523546
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1833523542}
+  m_CullTransparentMesh: 1
 --- !u!1 &1839401703
 GameObject:
   m_ObjectHideFlags: 0
@@ -33370,9 +33745,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1877452763}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.95686275, g: 0.9647059, b: 0.9882353, a: 1}
   m_RaycastTarget: 0
@@ -33381,8 +33756,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 4
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 89745b5dfac749a49d159d51a418fd7e, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &1877452766
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -34118,6 +34501,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1902470151}
+  m_CullTransparentMesh: 1
+--- !u!1 &1904191077
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1904191078}
+  - component: {fileID: 1904191080}
+  - component: {fileID: 1904191079}
+  m_Layer: 0
+  m_Name: Icon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1904191078
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1904191077}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1833523543}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.2, y: 0.2}
+  m_AnchorMax: {x: 0.8, y: 0.8}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1904191079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1904191077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.56078434, g: 0.9137255, b: 0.84705883, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 0809208f65e2457f99e16ce7cf75f90f, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1904191080
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1904191077}
   m_CullTransparentMesh: 1
 --- !u!1 &1906602009
 GameObject:
@@ -36975,9 +37433,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2019926011}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.90588236, g: 0.8039216, b: 0.627451, a: 1}
   m_RaycastTarget: 0
@@ -36986,8 +37444,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 15
-  stroke: 0.028
+  m_Sprite: {fileID: 21300000, guid: c7e3ce44dae64094a7227e1c40512649, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &2019926014
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -39418,6 +39884,311 @@ Transform:
   - {fileID: 601012084}
   m_Father: {fileID: 1512282154}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &9000000000002000000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9000000000002000001}
+  - component: {fileID: 9000000000002000002}
+  m_Layer: 0
+  m_Name: UI Style Bindings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9000000000002000001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000000000002000000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9000000000002000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000000000002000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
+  colors:
+  - role: 3
+    targets:
+    - {fileID: 879343603}
+    - {fileID: 1904191079}
+  - role: 7
+    targets:
+    - {fileID: 1767720953}
+    - {fileID: 1833523545}
+  - role: 11
+    targets:
+    - {fileID: 12022263}
+    - {fileID: 35657612}
+    - {fileID: 59689737}
+    - {fileID: 122479572}
+    - {fileID: 144025398}
+    - {fileID: 147834319}
+    - {fileID: 164052257}
+    - {fileID: 176898995}
+    - {fileID: 183078729}
+    - {fileID: 211688868}
+    - {fileID: 213006028}
+    - {fileID: 266442731}
+    - {fileID: 272758829}
+    - {fileID: 291651800}
+    - {fileID: 319379333}
+    - {fileID: 368406046}
+    - {fileID: 405712813}
+    - {fileID: 443013249}
+    - {fileID: 470427621}
+    - {fileID: 484871237}
+    - {fileID: 485567624}
+    - {fileID: 500100197}
+    - {fileID: 524695673}
+    - {fileID: 549542196}
+    - {fileID: 663427992}
+    - {fileID: 669722144}
+    - {fileID: 692880035}
+    - {fileID: 708046191}
+    - {fileID: 749065709}
+    - {fileID: 773584807}
+    - {fileID: 797494736}
+    - {fileID: 798306249}
+    - {fileID: 815846501}
+    - {fileID: 819277701}
+    - {fileID: 822915310}
+    - {fileID: 837134748}
+    - {fileID: 927255689}
+    - {fileID: 945007666}
+    - {fileID: 949411835}
+    - {fileID: 962866696}
+    - {fileID: 977497559}
+    - {fileID: 993106733}
+    - {fileID: 1016868496}
+    - {fileID: 1048254781}
+    - {fileID: 1075296955}
+    - {fileID: 1089373977}
+    - {fileID: 1106743907}
+    - {fileID: 1130925742}
+    - {fileID: 1136971217}
+    - {fileID: 1137010378}
+    - {fileID: 1161266685}
+    - {fileID: 1244828953}
+    - {fileID: 1263982820}
+    - {fileID: 1329790411}
+    - {fileID: 1335813222}
+    - {fileID: 1352350940}
+    - {fileID: 1371335667}
+    - {fileID: 1373355559}
+    - {fileID: 1424324967}
+    - {fileID: 1470122749}
+    - {fileID: 1493624205}
+    - {fileID: 1501622949}
+    - {fileID: 1505690836}
+    - {fileID: 1532608786}
+    - {fileID: 1539047120}
+    - {fileID: 1568958192}
+    - {fileID: 1580949498}
+    - {fileID: 1584991325}
+    - {fileID: 1608127970}
+    - {fileID: 1710557165}
+    - {fileID: 1735022533}
+    - {fileID: 1756329652}
+    - {fileID: 1785874281}
+    - {fileID: 1788382862}
+    - {fileID: 1791655885}
+    - {fileID: 1846280153}
+    - {fileID: 1870681376}
+    - {fileID: 1901637983}
+    - {fileID: 1902470153}
+    - {fileID: 1911647581}
+    - {fileID: 1937205786}
+    - {fileID: 1960893269}
+    - {fileID: 1962977533}
+    - {fileID: 1970929422}
+    - {fileID: 1973805830}
+    - {fileID: 1982383167}
+    - {fileID: 1986262170}
+    - {fileID: 2005347665}
+    - {fileID: 2013264655}
+    - {fileID: 2031658863}
+    - {fileID: 2039818156}
+    - {fileID: 2040697093}
+    - {fileID: 2051580884}
+    - {fileID: 2054989193}
+    - {fileID: 2058005848}
+    - {fileID: 2097070716}
+    - {fileID: 2123796799}
+    - {fileID: 2138818362}
+  - role: 13
+    targets:
+    - {fileID: 189811851}
+    - {fileID: 233761801}
+    - {fileID: 558619823}
+    - {fileID: 598616459}
+    - {fileID: 957740763}
+    - {fileID: 1000959252}
+    - {fileID: 1229129634}
+    - {fileID: 1232263873}
+    - {fileID: 1255542767}
+    - {fileID: 1272153443}
+    - {fileID: 1577021354}
+    - {fileID: 2019926013}
+  materials: []
+  fonts:
+  - role: 1
+    targets:
+    - {fileID: 12022263}
+    - {fileID: 59689737}
+    - {fileID: 122479572}
+    - {fileID: 144025398}
+    - {fileID: 147834319}
+    - {fileID: 164052257}
+    - {fileID: 176898995}
+    - {fileID: 183078729}
+    - {fileID: 213006028}
+    - {fileID: 266442731}
+    - {fileID: 272758829}
+    - {fileID: 291651800}
+    - {fileID: 368406046}
+    - {fileID: 405712813}
+    - {fileID: 443013249}
+    - {fileID: 470427621}
+    - {fileID: 484871237}
+    - {fileID: 485567624}
+    - {fileID: 549542196}
+    - {fileID: 669722144}
+    - {fileID: 692880035}
+    - {fileID: 708046191}
+    - {fileID: 749065709}
+    - {fileID: 773584807}
+    - {fileID: 797494736}
+    - {fileID: 798306249}
+    - {fileID: 815846501}
+    - {fileID: 819277701}
+    - {fileID: 927255689}
+    - {fileID: 945007666}
+    - {fileID: 949411835}
+    - {fileID: 977497559}
+    - {fileID: 993106733}
+    - {fileID: 1016868496}
+    - {fileID: 1075296955}
+    - {fileID: 1106743907}
+    - {fileID: 1130925742}
+    - {fileID: 1136971217}
+    - {fileID: 1161266685}
+    - {fileID: 1244828953}
+    - {fileID: 1263982820}
+    - {fileID: 1329790411}
+    - {fileID: 1335813222}
+    - {fileID: 1352350940}
+    - {fileID: 1371335667}
+    - {fileID: 1470122749}
+    - {fileID: 1493624205}
+    - {fileID: 1501622949}
+    - {fileID: 1532608786}
+    - {fileID: 1539047120}
+    - {fileID: 1568958192}
+    - {fileID: 1584991325}
+    - {fileID: 1608127970}
+    - {fileID: 1710557165}
+    - {fileID: 1735022533}
+    - {fileID: 1756329652}
+    - {fileID: 1785874281}
+    - {fileID: 1788382862}
+    - {fileID: 1846280153}
+    - {fileID: 1901637983}
+    - {fileID: 1911647581}
+    - {fileID: 1937205786}
+    - {fileID: 1960893269}
+    - {fileID: 1962977533}
+    - {fileID: 1970929422}
+    - {fileID: 1973805830}
+    - {fileID: 1982383167}
+    - {fileID: 2005347665}
+    - {fileID: 2013264655}
+    - {fileID: 2031658863}
+    - {fileID: 2039818156}
+    - {fileID: 2040697093}
+    - {fileID: 2051580884}
+    - {fileID: 2054989193}
+    - {fileID: 2058005848}
+    - {fileID: 2097070716}
+    - {fileID: 2138818362}
+  - role: 4
+    targets:
+    - {fileID: 35657612}
+    - {fileID: 211688868}
+    - {fileID: 319379333}
+    - {fileID: 500100197}
+    - {fileID: 524695673}
+    - {fileID: 663427992}
+    - {fileID: 822915310}
+    - {fileID: 837134748}
+    - {fileID: 962866696}
+    - {fileID: 1048254781}
+    - {fileID: 1089373977}
+    - {fileID: 1137010378}
+    - {fileID: 1373355559}
+    - {fileID: 1424324967}
+    - {fileID: 1505690836}
+    - {fileID: 1580949498}
+    - {fileID: 1791655885}
+    - {fileID: 1870681376}
+    - {fileID: 1902470153}
+    - {fileID: 1986262170}
+    - {fileID: 2123796799}
+  textSizes: []
+  buttons:
+  - role: 3
+    targets:
+    - {fileID: 17927475}
+    - {fileID: 61845037}
+    - {fileID: 177208763}
+    - {fileID: 188678205}
+    - {fileID: 233720034}
+    - {fileID: 293554520}
+    - {fileID: 526757243}
+    - {fileID: 719527528}
+    - {fileID: 882025614}
+    - {fileID: 1220596182}
+    - {fileID: 1376790803}
+    - {fileID: 1427337840}
+    - {fileID: 1673856644}
+    - {fileID: 1741483204}
+    - {fileID: 1899063839}
+    - {fileID: 1999467907}
+    - {fileID: 2001068251}
+  - role: 6
+    targets:
+    - {fileID: 9528282}
+    - {fileID: 88924166}
+    - {fileID: 821632037}
+    - {fileID: 1267565756}
+    - {fileID: 1839401705}
+  - role: 7
+    targets:
+    - {fileID: 1026439235}
+    - {fileID: 1767720952}
+    - {fileID: 1833523544}
+    - {fileID: 1898600892}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -39433,3 +40204,4 @@ SceneRoots:
   - {fileID: 93016434}
   - {fileID: 1555705560}
   - {fileID: 1214531440}
+  - {fileID: 9000000000002000001}

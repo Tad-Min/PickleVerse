@@ -6,7 +6,9 @@ namespace PickleVerse.Settings
 {
     public static class LobbyPanelStyle
     {
-        public static readonly Color Background = new Color32(10, 17, 32, 255), Surface = new Color32(22, 35, 56, 255), Card = new Color32(26, 41, 64, 255);
+        public static Color Background => ScreenUiTheme.ColorFor(UiColorRole.Background);
+        public static Color Surface => ScreenUiTheme.ColorFor(UiColorRole.Surface);
+        public static Color Card => ScreenUiTheme.ColorFor(UiColorRole.Card);
         /// <summary>Process surface style and resolve its Unity component references.</summary>
         public static void SurfaceStyle(RectTransform rect, bool ornament = false, bool quiet = false)
         {
@@ -30,13 +32,7 @@ namespace PickleVerse.Settings
         /// <summary>Update the disabled color for lobby panel style.</summary>
         public static void Button(Button button, bool primary = false)
         {
-            ScreenUiTheme.ButtonStyle(button, primary);
-            if (button)
-            {
-                var c = button.colors;
-                c.disabledColor = new Color(.65f, .69f, .75f, 1);
-                button.colors = c;
-            }
+            ScreenUiTheme.ButtonStyle(button, primary, UiButtonRole.Lobby);
         }
         /// <summary>Resolve its Unity component references for lobby panel style.</summary>
         public static void Tab(Button button, bool selected)
@@ -50,9 +46,9 @@ namespace PickleVerse.Settings
             {
                 marker = new GameObject("Selection Mark", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
                 marker.SetParent(rect, false);
-                marker.GetComponent<Image>().color = ScreenUiTheme.Gold;
                 marker.GetComponent<Image>().raycastTarget = false;
             }
+            marker.GetComponent<Image>().color = ScreenUiTheme.Gold;
             marker.anchorMin = new Vector2(.08f, 0);
             marker.anchorMax = new Vector2(.92f, 0);
             marker.pivot = new Vector2(.5f, 0);

@@ -22,7 +22,8 @@ namespace PickleVerse.Audio
         public Button miniButton, closeButton, previousButton, playButton, nextButton, settingsButton;
         public Slider progress;
         public MusicTrackRow rowPrefab;
-        public UiLineIcon playSymbol;
+        public UnityEngine.UI.Image playSymbol;
+        [SerializeField] Sprite playSprite, pauseSprite;
         public bool IsOpen => panel.activeSelf;
         public float MarqueeOffset => miniCaption.anchoredPosition.x;
         readonly List<MusicTrackRow> rows = new List<MusicTrackRow>();
@@ -227,7 +228,10 @@ namespace PickleVerse.Audio
                 trackIndex.text = (player.CurrentIndex + 1).ToString("00") + "  /  LOBBY RADIO";
             playLabel.text = player.UserPaused ? "PHÁT" : "TẠM DỪNG";
             if (playSymbol)
-                playSymbol.SetGlyph(player.UserPaused ? ArenaGlyph.Play : ArenaGlyph.Pause);
+            {
+                var sprite = player.UserPaused ? playSprite : pauseSprite;
+                playSymbol.sprite = sprite ? sprite : UiSpriteLibrary.Current.Glyph(player.UserPaused ? ArenaGlyph.Play : ArenaGlyph.Pause);
+            }
             miniState.text = player.Loading ? "ĐANG TẢI" : player.UserPaused ? "ĐÃ TẠM DỪNG" : "ĐANG PHÁT";
             status.text = !string.IsNullOrEmpty(player.Error) ? player.Error : player.Loading ? "Đang chuẩn bị bài nhạc…" : player.UserPaused ? "Nhấn Phát để tiếp tục." : "Tự động phát tiếp • Nhạc dừng khi vào trận đấu";
             duration.text = TimeText(player.Duration);

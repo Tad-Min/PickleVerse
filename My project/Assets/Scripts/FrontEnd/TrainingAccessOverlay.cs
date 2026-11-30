@@ -46,7 +46,7 @@ namespace PickleVerse.FrontEnd
         Canvas viewCanvas;
         RectTransform loginEntry, banner, modal, cover, choices, pager;
         TMP_Text bannerTitle, bannerDetail, syncLabel, title, detail, hint;
-        UiLineIcon bannerIcon, modalIcon;
+        UnityEngine.UI.Image bannerIcon, modalIcon;
         Button newcomer, experienced, previous, next, close, sync, failures, offlineEntry;
         bool busy, showingFailures, modalShown;
         int shownMode;    // 0 hidden, 1 onboarding choice, 2 sync details
@@ -112,7 +112,7 @@ namespace PickleVerse.FrontEnd
                 if (runtime.TryEnterOffline()) SceneLoading.Load("Menu");
             });
             ArenaForms.Fill((RectTransform)offlineEntry.transform, Vector2.zero, Vector2.one);
-            var arrow = ArenaForms.Icon("Go", offlineEntry.transform, ArenaGlyph.Arrow, ScreenUiTheme.Gold, .09f);
+            var arrow = ArenaForms.Icon("Go", offlineEntry.transform, ArenaGlyph.Arrow, ScreenUiTheme.Gold);
             ArenaForms.Pin(arrow.rectTransform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-22, 0), new Vector2(22, 22));
             LobbyEtching.AddTo((RectTransform)offlineEntry.transform, true);
             foreach (var label in offlineEntry.GetComponentsInChildren<TMP_Text>(true))
@@ -131,7 +131,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Pin(banner, new Vector2(.5f, docked ? 0 : 1), new Vector2(.5f, docked ? 0 : 1), BannerPosition(1), new Vector2(docked ? 780 : 940, height));
             var badge = ArenaForms.Inset("Badge", banner);
             ArenaForms.Pin(badge, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(docked ? 8 : 14, 0), new Vector2(badgeSize, badgeSize));
-            bannerIcon = ArenaForms.Icon("State", badge, ArenaGlyph.CloudOff, ArenaForms.Warning, .1f);
+            bannerIcon = ArenaForms.Icon("State", badge, ArenaGlyph.CloudOff, ArenaForms.Warning);
             float pad = docked ? 8 : 10;
             ArenaForms.Fill(bannerIcon.rectTransform, Vector2.zero, Vector2.one, pad, pad, pad, pad);
             bannerTitle = ArenaForms.Label("Title", banner, "", docked ? 19 : 21, ScreenUiTheme.Gold);
@@ -238,7 +238,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Set(bannerTitle, text.title);
             ArenaForms.Set(bannerDetail, text.detail);
             ArenaForms.Set(syncLabel, text.action);
-            bannerIcon.SetGlyph(text.glyph);
+            UiSpriteLibrary.SetGlyph(bannerIcon, text.glyph);
             bannerIcon.color = text.attention ? ArenaForms.Warning : ScreenUiTheme.Mint;
             bool details = failed > 0 || !string.IsNullOrEmpty(runtime.SyncMessage);
             ArenaForms.Show(failures, details);
@@ -258,7 +258,7 @@ namespace PickleVerse.FrontEnd
             {
                 if (opening)
                 {
-                    modalIcon.SetGlyph(ArenaGlyph.Book);
+                    UiSpriteLibrary.SetGlyph(modalIcon, ArenaGlyph.Book);
                     ArenaForms.Set(title, "Bạn đã quen với pickleball chưa?");
                     ShowDetail("Người mới sẽ được hướng dẫn luật, cách di chuyển và các cú đánh cơ bản. Nếu đã thành thạo, bạn có thể vào sảnh ngay.", false);
                     ArenaForms.Show(choices, true); ArenaForms.Show(hint, !Application.isMobilePlatform); ArenaForms.Show(pager, false);
@@ -269,7 +269,7 @@ namespace PickleVerse.FrontEnd
             }
             if (opening)
             {
-                modalIcon.SetGlyph(ArenaGlyph.Sync);
+                UiSpriteLibrary.SetGlyph(modalIcon, ArenaGlyph.Sync);
                 ArenaForms.Show(choices, false); ArenaForms.Show(hint, false); ArenaForms.Show(pager, true);
                 shownFailureIndex = shownFailureCount = -1;
                 shownPaging = -1;

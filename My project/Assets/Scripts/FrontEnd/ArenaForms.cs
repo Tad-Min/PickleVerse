@@ -14,9 +14,15 @@ namespace PickleVerse.FrontEnd
     /// </summary>
     public static class ArenaForms
     {
-        public const float TitleSize = 34, HeadingSize = 24, BodySize = 22, CaptionSize = 18, HintSize = 16;
-        public static readonly Color Error = new Color32(255, 150, 140, 255), Success = ScreenUiTheme.Mint, Warning = new Color32(255, 200, 120, 255);
-        public static readonly Color Dim = new Color(.01f, .02f, .05f, .78f);
+        public static float TitleSize => ScreenUiTheme.SizeFor(UiTextRole.Title);
+        public static float HeadingSize => ScreenUiTheme.SizeFor(UiTextRole.Heading);
+        public static float BodySize => ScreenUiTheme.SizeFor(UiTextRole.Body);
+        public static float CaptionSize => ScreenUiTheme.SizeFor(UiTextRole.Caption);
+        public static float HintSize => ScreenUiTheme.SizeFor(UiTextRole.Hint);
+        public static Color Error => ScreenUiTheme.ColorFor(UiColorRole.Error);
+        public static Color Success => ScreenUiTheme.Mint;
+        public static Color Warning => ScreenUiTheme.ColorFor(UiColorRole.Warning);
+        public static Color Dim => ScreenUiTheme.ColorFor(UiColorRole.Dim);
 
         public static TMP_FontAsset Font => ScreenUiTheme.Current && ScreenUiTheme.Current.font ? ScreenUiTheme.Current.font : TMP_Settings.defaultFontAsset;
 
@@ -115,16 +121,8 @@ namespace PickleVerse.FrontEnd
         }
 
         /// <summary>Return the icon for arena forms.</summary>
-        public static UiLineIcon Icon(string name, Transform parent, ArenaGlyph glyph, Color colour, float stroke = .08f)
-        {
-            var icon = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(UiLineIcon)).GetComponent<UiLineIcon>();
-            icon.transform.SetParent(parent, false);
-            icon.glyph = glyph;
-            icon.stroke = stroke;
-            icon.color = colour;
-            icon.raycastTarget = false;
-            return icon;
-        }
+        public static UnityEngine.UI.Image Icon(string name, Transform parent, ArenaGlyph glyph, Color colour)
+            => UiSpriteLibrary.CreateGlyph(name, parent, glyph, colour);
 
         /// <summary>A thin gold rule (used under headings and on top of banners).</summary>
         public static Image Rule(string name, Transform parent, Color colour)
@@ -136,12 +134,12 @@ namespace PickleVerse.FrontEnd
         }
 
         /// <summary>Champagne (primary) or glass (secondary) action with an optional leading icon.</summary>
-        public static Button Action(string name, Transform parent, string label, bool primary, UnityAction onClick, ArenaGlyph? glyph = null, float size = HeadingSize)
+        public static Button Action(string name, Transform parent, string label, bool primary, UnityAction onClick, ArenaGlyph? glyph = null, float? size = null)
         {
             var rect = Rect(name, parent);
             rect.gameObject.AddComponent<Image>();
             var button = rect.gameObject.AddComponent<Button>();
-            var text = Label("Label", rect, label, size, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Text, TextAlignmentOptions.Center);
+            var text = Label("Label", rect, label, size ?? HeadingSize, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Text, TextAlignmentOptions.Center);
             if (glyph.HasValue)
             {
                 var icon = Icon("Icon", rect, glyph.Value, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Gold);
@@ -164,7 +162,7 @@ namespace PickleVerse.FrontEnd
             var rect = Rect(name, parent);
             rect.gameObject.AddComponent<Image>();
             var button = rect.gameObject.AddComponent<Button>();
-            var icon = Icon("Icon", rect, glyph, ScreenUiTheme.Text, .09f);
+            var icon = Icon("Icon", rect, glyph, ScreenUiTheme.Text);
             Fill(icon.rectTransform, Vector2.zero, Vector2.one, 14, 14, 14, 14);
             LobbyPanelStyle.Button(button, false);
             if (!ScreenUiTheme.Current)
@@ -184,7 +182,7 @@ namespace PickleVerse.FrontEnd
             rect.gameObject.AddComponent<Image>();
             var button = rect.gameObject.AddComponent<Button>();
             Color ink = primary ? ScreenUiTheme.Ink : ScreenUiTheme.Text;
-            var icon = Icon("Icon", rect, glyph, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Gold, .085f);
+            var icon = Icon("Icon", rect, glyph, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Gold);
             Pin(icon.rectTransform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(26, 0), new Vector2(44, 44));
             var head = Label("Title", rect, title, 27, ink);
             Fill(head.rectTransform, new Vector2(0, .5f), new Vector2(1, 1), 88, 0, 18, 14);

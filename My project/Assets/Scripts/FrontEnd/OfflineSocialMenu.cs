@@ -33,7 +33,13 @@ namespace PickleVerse.FrontEnd
         PickleVerse.Settings.UiListPages listPages;
         CanvasGroup menuInteraction;
         GameObject priorSelection;
-        static readonly Color Ink = PickleVerse.Settings.LobbyPanelStyle.Background, Surface = PickleVerse.Settings.LobbyPanelStyle.Surface, Card = PickleVerse.Settings.LobbyPanelStyle.Card, Mint = PickleVerse.Settings.ScreenUiTheme.Mint, Lime = PickleVerse.Settings.ScreenUiTheme.Gold, White = PickleVerse.Settings.ScreenUiTheme.Text, Muted = PickleVerse.Settings.ScreenUiTheme.Muted;
+        static Color Ink => PickleVerse.Settings.LobbyPanelStyle.Background;
+        static Color Surface => PickleVerse.Settings.LobbyPanelStyle.Surface;
+        static Color Card => PickleVerse.Settings.LobbyPanelStyle.Card;
+        static Color Mint => PickleVerse.Settings.ScreenUiTheme.Mint;
+        static Color Lime => PickleVerse.Settings.ScreenUiTheme.Gold;
+        static Color White => PickleVerse.Settings.ScreenUiTheme.Text;
+        static Color Muted => PickleVerse.Settings.ScreenUiTheme.Muted;
         [Serializable]
         sealed class OnlinePlayer { public string id, name, relationship; public int elo, position, requestId; }
         [Serializable]

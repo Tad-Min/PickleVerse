@@ -13,9 +13,15 @@ namespace PickleVerse.FrontEnd
         public TextMeshProUGUI text;
         public GameObject[] decorativeHandles;
         public Button button;
-        public UIGradient hoverGradient;
+        [SerializeField] Sprite hoverSprite;
         public Outline hoverOutline;
+        Sprite restingSprite;
         bool hovered;
+        void Awake()
+        {
+            if (background)
+                restingSprite = background.sprite;
+        }
         /// <summary>Activate the equip button behavior when Unity enables the component and update the visuals.</summary>
         void OnEnable()
         {
@@ -55,7 +61,10 @@ namespace PickleVerse.FrontEnd
             if (button)
                 button.interactable = available;
             if (background)
+            {
+                background.sprite = glow && hoverSprite ? hoverSprite : restingSprite;
                 background.color = available ? glow ? Color.white : cream : new Color(.1f, .1f, .15f, .6f);
+            }
             if (border)
             {
                 border.color = available ? glow ? Color.cyan : navy : grey;
@@ -67,14 +76,6 @@ namespace PickleVerse.FrontEnd
             {
                 text.text = currentState == EquipState.Unowned ? "CHƯA SỞ HỮU" : currentState == EquipState.Equipped ? "ĐÃ TRANG BỊ" : "TRANG BỊ";
                 text.color = available ? glow ? cream : navy : grey;
-            }
-            if (hoverGradient)
-            {
-                hoverGradient.enabled = glow;
-                hoverGradient.colorLeft = new Color(0, .6f, .5f);
-                hoverGradient.colorRight = new Color(0, .3f, .3f);
-                if (glow)
-                    hoverGradient.GetComponent<Graphic>()?.SetVerticesDirty();
             }
             if (hoverOutline)
             {

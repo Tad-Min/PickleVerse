@@ -70,8 +70,8 @@ namespace PickleVerse.FrontEnd
             if (!frame)
             {
                 frame = Rect("Avatar Engraving", face, Vector2.zero, Vector2.one);
-                var icon = frame.gameObject.AddComponent<UiLineIcon>();
-                icon.glyph = ArenaGlyph.RecordFrame;
+                var icon = frame.gameObject.AddComponent<UnityEngine.UI.Image>();
+                UiSpriteLibrary.SetGlyph(icon, ArenaGlyph.RecordFrame);
                 icon.color = ScreenUiTheme.Gold;
                 icon.raycastTarget = false;
             }

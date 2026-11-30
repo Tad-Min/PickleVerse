@@ -75,7 +75,7 @@ namespace PickleVerse.FrontEnd
         {
             var badge = ArenaForms.Inset("Membership Lock", parent);
             ArenaForms.Pin(badge, Vector2.one, Vector2.one, new Vector2(-10, -10), Vector2.one * size);
-            var icon = ArenaForms.Icon("Lock", badge, ArenaGlyph.Lock, ScreenUiTheme.Gold, .10f);
+            var icon = ArenaForms.Icon("Lock", badge, ArenaGlyph.Lock, ScreenUiTheme.Gold);
             ArenaForms.Fill(icon.rectTransform, Vector2.zero, Vector2.one, 7, 7, 7, 7);
             foreach (var graphic in badge.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
                 graphic.raycastTarget = false;

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using PickleVerse.FrontEnd;
 using PickleVerse.Settings;
@@ -55,6 +54,33 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.That(ArenaForms.TitleSize, Is.GreaterThan(ArenaForms.HeadingSize));
         }
 
+        [Test]
+        public void RuntimeActionsReadTheCurrentSharedStyle()
+        {
+            var theme = ScreenUiTheme.Current;
+            var oldGold = theme.palette.gold;
+            var oldHeading = theme.typeScale.heading;
+            try
+            {
+                theme.palette.gold = new Color(.91f, .57f, .27f);
+                theme.typeScale.heading = 28;
+
+                var button = ArenaForms.Action("Shared", parent, "Đồng bộ", false, null, ArenaGlyph.Sync);
+                var label = button.transform.Find("Label").GetComponent<TMP_Text>();
+                var icon = button.transform.Find("Icon").GetComponent<Image>();
+                Assert.That(label.font, Is.SameAs(theme.font));
+                Assert.That(label.fontSize, Is.EqualTo(28));
+                Assert.That(icon.color, Is.EqualTo(theme.palette.gold));
+                Assert.That(theme.TryGetButtonColors(UiButtonRole.Lobby, out var colors), Is.True);
+                Assert.That(button.colors, Is.EqualTo(colors));
+            }
+            finally
+            {
+                theme.palette.gold = oldGold;
+                theme.typeScale.heading = oldHeading;
+            }
+        }
+
         /// <summary>Verify that labels use the theme font and never block clicks.</summary>
         [Test]
         public void LabelsUseTheThemeFontAndNeverBlockClicks()
@@ -74,9 +100,9 @@ namespace PickleVerse.Tests.FrontEnd
             var button = ArenaForms.Action("Sync", parent, "Đồng bộ", true, () => clicks++, ArenaGlyph.Sync);
             button.onClick.Invoke();
             Assert.That(clicks, Is.EqualTo(1));
-            var icon = button.GetComponentInChildren<UiLineIcon>(true);
+            var icon = button.transform.Find("Icon").GetComponent<Image>();
             Assert.That(icon, Is.Not.Null);
-            Assert.That(icon.glyph, Is.EqualTo(ArenaGlyph.Sync));
+            Assert.That(icon.sprite, Is.SameAs(UiSpriteLibrary.Current.Glyph(ArenaGlyph.Sync)));
             Assert.That(icon.raycastTarget, Is.False);
             Assert.That(button.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("Đồng bộ"));
         }
@@ -88,7 +114,7 @@ namespace PickleVerse.Tests.FrontEnd
             var button = ArenaForms.Action("Idle", parent, "Đóng", false, null);
             Assert.That(button.onClick.GetPersistentEventCount(), Is.Zero);
             Assert.DoesNotThrow(() => button.onClick.Invoke());
-            Assert.That(button.GetComponentInChildren<UiLineIcon>(true), Is.Null);
+            Assert.That(button.transform.Find("Icon"), Is.Null);
         }
 
         /// <summary>Verify that secondary choice keeps a muted caption under its title.</summary>
@@ -157,19 +183,15 @@ namespace PickleVerse.Tests.FrontEnd
         }
 
         /// <summary>Verify behavior for new glyphs draw geometry in the arena forms.</summary>
-        [TestCase(ArenaGlyph.Shield)]
-        [TestCase(ArenaGlyph.Sync)]
-        [TestCase(ArenaGlyph.CloudOff)]
-        public void NewGlyphsDrawGeometry(ArenaGlyph glyph)
+        [Test]
+        public void EveryGlyphHasAnImageSprite()
         {
-            var icon = ArenaForms.Icon("Icon", parent, glyph, ScreenUiTheme.Gold);
-            icon.rectTransform.sizeDelta = new Vector2(48, 48);
-            var populate = typeof(UiLineIcon).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(VertexHelper) }, null);
-            using (var mesh = new VertexHelper())
+            foreach (ArenaGlyph glyph in System.Enum.GetValues(typeof(ArenaGlyph)))
             {
-                populate.Invoke(icon, new object[] { mesh });
-                Assert.That(mesh.currentVertCount, Is.GreaterThan(8), glyph + " should draw more than a single stroke.");
-                Assert.That(mesh.currentIndexCount % 3, Is.Zero);
+                var icon = ArenaForms.Icon("Icon", parent, glyph, ScreenUiTheme.Gold);
+                Assert.That(icon.sprite, Is.Not.Null, glyph.ToString());
+                Assert.That(icon.preserveAspect, Is.True);
+                Assert.That(icon.raycastTarget, Is.False);
             }
         }
     }

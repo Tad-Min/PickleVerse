@@ -834,9 +834,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 42761890}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
   m_RaycastTarget: 0
@@ -845,8 +845,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 7
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 5fd3fdd7e6204abdb29137c4c9089e07, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &42761893
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4227,9 +4235,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 526801974}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
   m_RaycastTarget: 0
@@ -4238,8 +4246,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 5
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 2b380716d2264469ba3fcbd7daa22f88, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &526801977
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -14817,9 +14833,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1734300944}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
   m_RaycastTarget: 0
@@ -14828,8 +14844,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 8
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 1112de334010436ca16875e767e76aff, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &1734300947
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -16933,9 +16957,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2078292217}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1b0fe65d36fe1904f9ffc68a9371adff, type: 3}
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiLineIcon
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
   m_RaycastTarget: 0
@@ -16944,8 +16968,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  glyph: 13
-  stroke: 0.065
+  m_Sprite: {fileID: 21300000, guid: 923ee30fbb6f4a1aa4d92d0b12df6e33, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &2078292220
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17029,6 +17061,251 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2083752441}
   m_CullTransparentMesh: 1
+--- !u!1 &9000000000002000000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9000000000002000001}
+  - component: {fileID: 9000000000002000002}
+  m_Layer: 0
+  m_Name: UI Style Bindings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9000000000002000001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000000000002000000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9000000000002000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000000000002000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
+  colors:
+  - role: 1
+    targets:
+    - {fileID: 1723839486}
+  - role: 2
+    targets:
+    - {fileID: 447509434}
+    - {fileID: 1481198982}
+  - role: 3
+    targets:
+    - {fileID: 1133228771}
+  - role: 4
+    targets:
+    - {fileID: 42761892}
+    - {fileID: 165993956}
+    - {fileID: 434326570}
+    - {fileID: 526801976}
+    - {fileID: 1286600565}
+    - {fileID: 1706789077}
+    - {fileID: 1734300946}
+    - {fileID: 2078292219}
+    - {fileID: 2083752443}
+  - role: 11
+    targets:
+    - {fileID: 3697802}
+    - {fileID: 7725337}
+    - {fileID: 17368253}
+    - {fileID: 26673192}
+    - {fileID: 49789141}
+    - {fileID: 81579692}
+    - {fileID: 147666269}
+    - {fileID: 192097297}
+    - {fileID: 216950905}
+    - {fileID: 224100670}
+    - {fileID: 285393877}
+    - {fileID: 315987453}
+    - {fileID: 329694304}
+    - {fileID: 353271396}
+    - {fileID: 381762012}
+    - {fileID: 416793363}
+    - {fileID: 458114134}
+    - {fileID: 477333930}
+    - {fileID: 529244435}
+    - {fileID: 533574347}
+    - {fileID: 537070888}
+    - {fileID: 614470048}
+    - {fileID: 616796120}
+    - {fileID: 616952911}
+    - {fileID: 619844737}
+    - {fileID: 645509203}
+    - {fileID: 662597433}
+    - {fileID: 691659687}
+    - {fileID: 696287624}
+    - {fileID: 724042926}
+    - {fileID: 807257988}
+    - {fileID: 841954508}
+    - {fileID: 960344758}
+    - {fileID: 969405651}
+    - {fileID: 976996445}
+    - {fileID: 1070291895}
+    - {fileID: 1114426875}
+    - {fileID: 1114479626}
+    - {fileID: 1118119287}
+    - {fileID: 1141622812}
+    - {fileID: 1156136749}
+    - {fileID: 1159473268}
+    - {fileID: 1186539479}
+    - {fileID: 1230997774}
+    - {fileID: 1294880785}
+    - {fileID: 1362948145}
+    - {fileID: 1364684536}
+    - {fileID: 1433110548}
+    - {fileID: 1459253748}
+    - {fileID: 1488009397}
+    - {fileID: 1489931333}
+    - {fileID: 1497420709}
+    - {fileID: 1527397474}
+    - {fileID: 1539194331}
+    - {fileID: 1539889372}
+    - {fileID: 1563287811}
+    - {fileID: 1583581189}
+    - {fileID: 1593387633}
+    - {fileID: 1604382111}
+    - {fileID: 1619276402}
+    - {fileID: 1654736143}
+    - {fileID: 1776778214}
+    - {fileID: 1879634497}
+    - {fileID: 1893969958}
+    - {fileID: 1970923089}
+    - {fileID: 1995703841}
+    - {fileID: 2020280447}
+    - {fileID: 2058574753}
+  materials:
+  - role: 0
+    targets:
+    - {fileID: 273634970}
+    - {fileID: 288195371}
+    - {fileID: 826332257}
+    - {fileID: 1142985193}
+    - {fileID: 1222369571}
+    - {fileID: 1355574093}
+    - {fileID: 1405819099}
+    - {fileID: 1419652474}
+    - {fileID: 1878912373}
+    - {fileID: 1990059962}
+  - role: 1
+    targets:
+    - {fileID: 525328422}
+  fonts:
+  - role: 0
+    targets:
+    - {fileID: 3697802}
+    - {fileID: 7725337}
+    - {fileID: 17368253}
+    - {fileID: 26673192}
+    - {fileID: 416793363}
+    - {fileID: 529244435}
+    - {fileID: 616796120}
+    - {fileID: 616952911}
+    - {fileID: 662597433}
+    - {fileID: 696287624}
+    - {fileID: 960344758}
+    - {fileID: 1118119287}
+    - {fileID: 1159473268}
+    - {fileID: 1294880785}
+    - {fileID: 1362948145}
+    - {fileID: 1433110548}
+    - {fileID: 1489931333}
+    - {fileID: 1497420709}
+    - {fileID: 1539889372}
+    - {fileID: 1619276402}
+    - {fileID: 1879634497}
+    - {fileID: 1970923089}
+    - {fileID: 2020280447}
+  - role: 1
+    targets:
+    - {fileID: 381762012}
+    - {fileID: 1114479626}
+    - {fileID: 1488009397}
+    - {fileID: 1539194331}
+    - {fileID: 1563287811}
+    - {fileID: 1893969958}
+  - role: 2
+    targets:
+    - {fileID: 49789141}
+    - {fileID: 81579692}
+    - {fileID: 147666269}
+    - {fileID: 192097297}
+    - {fileID: 216950905}
+    - {fileID: 224100670}
+    - {fileID: 285393877}
+    - {fileID: 315987453}
+    - {fileID: 329694304}
+    - {fileID: 353271396}
+    - {fileID: 458114134}
+    - {fileID: 477333930}
+    - {fileID: 533574347}
+    - {fileID: 537070888}
+    - {fileID: 614470048}
+    - {fileID: 619844737}
+    - {fileID: 645509203}
+    - {fileID: 691659687}
+    - {fileID: 724042926}
+    - {fileID: 807257988}
+    - {fileID: 841954508}
+    - {fileID: 1156136749}
+    - {fileID: 1186539479}
+    - {fileID: 1230997774}
+    - {fileID: 1364684536}
+    - {fileID: 1527397474}
+    - {fileID: 1583581189}
+    - {fileID: 1593387633}
+    - {fileID: 1604382111}
+    - {fileID: 1654736143}
+    - {fileID: 1776778214}
+    - {fileID: 1995703841}
+    - {fileID: 2058574753}
+  - role: 3
+    targets:
+    - {fileID: 969405651}
+    - {fileID: 976996445}
+    - {fileID: 1070291895}
+    - {fileID: 1114426875}
+    - {fileID: 1141622812}
+    - {fileID: 1459253748}
+  textSizes: []
+  buttons:
+  - role: 0
+    targets:
+    - {fileID: 273634969}
+    - {fileID: 1142985192}
+    - {fileID: 1222369570}
+    - {fileID: 1355574095}
+    - {fileID: 1405819098}
+    - {fileID: 1419652473}
+    - {fileID: 1990059961}
+  - role: 7
+    targets:
+    - {fileID: 871132364}
+    - {fileID: 878143451}
+    - {fileID: 1838671975}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -17058,3 +17335,4 @@ SceneRoots:
   - {fileID: 748487074}
   - {fileID: 510363279}
   - {fileID: 1181835547}
+  - {fileID: 9000000000002000001}

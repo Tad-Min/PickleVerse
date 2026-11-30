@@ -242,12 +242,9 @@ namespace PickleVerse.LocalMatch
             {
                 var existing = results.Find("Star Rating");
                 var r = existing ? (RectTransform)existing : Rect("Star Rating", results, .35f, .675f, .65f, .77f);
-                if (!r.GetComponent<CanvasRenderer>())
-                    r.gameObject.AddComponent<CanvasRenderer>();
                 resultStars = r.GetComponent<TrainingStars>();
                 if (!resultStars)
                     resultStars = r.gameObject.AddComponent<TrainingStars>();
-                resultStars.raycastTarget = false;
             }
             resultBody.rectTransform.anchorMax = new Vector2(.93f, .655f);
             resultBody.enableAutoSizing = true;

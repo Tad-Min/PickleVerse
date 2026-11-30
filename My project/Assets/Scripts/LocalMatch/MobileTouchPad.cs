@@ -135,8 +135,8 @@ namespace PickleVerse.LocalMatch
             Prepare(Volley, 3, 4);
             Prepare(Run, 4, 1);
             var runIcon = Rect("Run icon", Run.transform, new Vector2(48, 48));
-            var glyph = runIcon.gameObject.AddComponent<UiLineIcon>();
-            glyph.glyph = ArenaGlyph.Run;
+            var glyph = runIcon.gameObject.AddComponent<UnityEngine.UI.Image>();
+            UiSpriteLibrary.SetGlyph(glyph, ArenaGlyph.Run);
             glyph.color = Color.white;
             glyph.raycastTarget = false;
             if (Joystick.knob)
@@ -157,7 +157,7 @@ namespace PickleVerse.LocalMatch
                 hint.gameObject.SetActive(false);
             waveRoot = Rect("Swipe waves", root, new Vector2(200, 200));
             wave = waveRoot.gameObject.AddComponent<TouchWaveGraphic>();
-            wave.raycastTarget = false;
+            wave.Initialize();
             for (int i = 0; i < 4; i++)
             {
                 var backing = Rect("Direction " + i, waveRoot, new Vector2(i == 0 ? 94 : 76, 28));
@@ -495,10 +495,7 @@ namespace PickleVerse.LocalMatch
             center.y = Mathf.Clamp(center.y, SafeRect.yMin + 118 * Unit, SafeRect.yMax - 118 * Unit);
             waveRoot.anchoredPosition = center - root.rect.center;
             waveRoot.localScale = Vector3.one * Unit;
-            wave.direction = Gesture.Direction;
-            wave.progress = Gesture.Progress;
-            wave.serving = serving;
-            wave.SetVerticesDirty();
+            wave.Show(Gesture.Direction, Gesture.Progress, serving);
             waveLabels[0].text = Gesture.BaseMask == 1 ? "SMASH" : Gesture.BaseMask == 2 ? "DROP" : "RESET";
             for (int i = 0; i < 4; i++)
             {

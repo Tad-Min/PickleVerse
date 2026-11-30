@@ -25,12 +25,7 @@ namespace PickleVerse.FrontEnd
             rect.anchoredPosition = new Vector2(-34, -26);
             rect.sizeDelta = Size;
 
-            var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(UiLineIcon)).GetComponent<UiLineIcon>();
-            icon.transform.SetParent(rect, false);
-            icon.glyph = ArenaGlyph.Power;
-            icon.stroke = .1f;
-            icon.color = ScreenUiTheme.Gold;
-            icon.raycastTarget = false;
+            var icon = UiSpriteLibrary.CreateGlyph("Icon", rect, ArenaGlyph.Power, ScreenUiTheme.Gold);
             var iconRect = icon.rectTransform;
             iconRect.anchorMin = iconRect.anchorMax = new Vector2(0, .5f);
             iconRect.anchoredPosition = new Vector2(30, 0);

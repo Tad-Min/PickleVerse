@@ -107,7 +107,9 @@ namespace PickleVerse.EditorTools
                 var rect=(RectTransform)button.transform;rect.anchorMin=rect.anchorMax=Vector2.one;rect.pivot=Vector2.one;rect.anchoredPosition=new Vector2(-15,-188);
                 button.GetComponentInChildren<TMP_Text>().text=button==ui.leave?SurrenderText.Button:"Về phòng";
                 var cap=button.transform.Find("ShortcutCap");if(cap)cap.gameObject.SetActive(false);
-                var symbol=button.GetComponentInChildren<PickleVerse.Settings.UiLineIcon>();if(symbol)symbol.SetGlyph(button==ui.leave?PickleVerse.Settings.ArenaGlyph.Close:PickleVerse.Settings.ArenaGlyph.Arrow);
+                var symbol = button.GetComponentsInChildren<UnityEngine.UI.Image>(true).FirstOrDefault(image => image.name == "Symbol");
+                if (symbol)
+                    PickleVerse.Settings.UiSpriteLibrary.SetGlyph(symbol, button == ui.leave ? PickleVerse.Settings.ArenaGlyph.Close : PickleVerse.Settings.ArenaGlyph.Arrow);
             }
             if(ui.layout){ui.layout.leave=(RectTransform)ui.leave.transform;ui.layout.returnToRoom=(RectTransform)ui.returnToRoom.transform;ui.layout.ApplyInsets(0,0,0,0);}
             ui.leave.gameObject.SetActive(true);ui.returnToRoom.gameObject.SetActive(false);

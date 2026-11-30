@@ -356,7 +356,7 @@ namespace PickleVerse.Multiplayer
                 root = Box("Avatar " + seat.name, parent, position, new Vector2(d, d));
                 // Stacked 2v2 avatars keep their aura tighter so neighbours and names stay readable.
                 float aura = d >= 200 ? 2.15f : 1.85f;
-                halo = Img("Halo", root, MatchFoundArt.Halo, new Vector2(d * aura, d * aura), new Color(.28f, .58f, 1f, 0));
+                halo = Img("Halo", root, UiSpriteLibrary.Current.matchHalo, new Vector2(d * aura, d * aura), new Color(.28f, .58f, 1f, 0));
                 waves = Img("Waves", root, null, new Vector2(d * aura, d * aura), new Color(1, 1, 1, 0));
                 var wavesTemplate = Resources.Load<Material>("MatchFound/Materials/UI Waves");
                 if (wavesTemplate)
@@ -365,23 +365,17 @@ namespace PickleVerse.Multiplayer
                     waves.material = wavesMaterial;
                 }
                 else waves.enabled = false;
-                pulse = Img("Pulse", root, MatchFoundArt.Ring, new Vector2(d, d), new Color(.75f, .9f, 1f, 0));
-                disc = Img("Disc", root, MatchFoundArt.Circle, new Vector2(d * .92f, d * .92f), new Color(.025f, .04f, .07f, 1));
-                ring = Img("Ring", root, MatchFoundArt.Ring, new Vector2(d, d), new Color(Gold.r, Gold.g, Gold.b, .85f));
+                pulse = Img("Pulse", root, UiSpriteLibrary.Current.matchRing, new Vector2(d, d), new Color(.75f, .9f, 1f, 0));
+                disc = Img("Disc", root, UiSpriteLibrary.Current.matchCircle, new Vector2(d * .92f, d * .92f), new Color(.025f, .04f, .07f, 1));
+                ring = Img("Ring", root, UiSpriteLibrary.Current.matchRing, new Vector2(d, d), new Color(Gold.r, Gold.g, Gold.b, .85f));
                 initial = Text("Initial", root, font, Initial(seat.name), d * .42f, Muted, new Vector2(0, -d * .02f), new Vector2(d, d * .6f));
                 check = Box("Check", root, new Vector2(d * .36f, -d * .36f), new Vector2(d * .27f, d * .27f));
-                badge = Img("Badge", check, MatchFoundArt.Circle, check.sizeDelta, Mint);
-                var icon = new GameObject("Tick", typeof(RectTransform), typeof(CanvasRenderer), typeof(UiLineIcon)).GetComponent<UiLineIcon>();
-                icon.transform.SetParent(check, false);
-                icon.rectTransform.sizeDelta = check.sizeDelta * .62f;
-                icon.glyph = ArenaGlyph.Check;
-                icon.stroke = .16f;
-                icon.color = Ink;
-                icon.raycastTarget = false;
+                badge = Img("Badge", check, UiSpriteLibrary.Current.matchCircle, check.sizeDelta, Mint);
+                Img("Tick", check, UiSpriteLibrary.Current.matchCheck, check.sizeDelta * .62f, Ink);
                 check.localScale = Vector3.zero;
                 float labelSize = d >= 200 ? 32 : 26;
                 // Soft dark plate so the name stays legible over the energy waves.
-                Img("Name Plate", root, MatchFoundArt.Halo, new Vector2(d * 1.9f, labelSize * 3.4f), new Color(0, .01f, .03f, .78f)).rectTransform.anchoredPosition = new Vector2(0, -d * .5f - labelSize * 1.5f);
+                Img("Name Plate", root, UiSpriteLibrary.Current.matchHalo, new Vector2(d * 1.9f, labelSize * 3.4f), new Color(0, .01f, .03f, .78f)).rectTransform.anchoredPosition = new Vector2(0, -d * .5f - labelSize * 1.5f);
                 string label = local ? seat.name + "  (Bạn)" : seat.bot ? seat.name + "  · MÁY" : seat.name;
                 name = Text("Name", root, font, label, labelSize, local ? Gold : Color.white, new Vector2(0, -d * .5f - labelSize * .95f), new Vector2(460, labelSize * 1.4f));
                 status = Text("Status", root, font, "ĐANG CHỜ…", labelSize * .7f, Muted, new Vector2(0, -d * .5f - labelSize * 2.05f), new Vector2(420, labelSize));
@@ -574,31 +568,4 @@ namespace PickleVerse.Multiplayer
         }
     }
 
-    /// <summary>Anti-aliased circle, ring and soft halo sprites generated once.</summary>
-    static class MatchFoundArt
-    {
-        static Sprite circle, ring, halo;
-        public static Sprite Circle => circle ? circle : (circle = Make("Circle", (r, px) => Mathf.Clamp01((1 - r) / px)));
-        public static Sprite Ring => ring ? ring : (ring = Make("Ring", (r, px) => Mathf.Clamp01((1 - r) / px) * Mathf.Clamp01((r - .9f) / px)));
-        public static Sprite Halo => halo ? halo : (halo = Make("Halo", (r, px) => Mathf.Pow(Mathf.Clamp01(1 - r), 2.2f)));
-
-        /// <summary>Create the alpha.</summary>
-        static Sprite Make(string name, Func<float, float, float> alpha)
-        {
-            const int size = 256;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "MatchFound " + name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
-            var px = new Color32[size * size];
-            float aa = 2f / size;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float u = (x + .5f) / size * 2 - 1, v = (y + .5f) / size * 2 - 1;
-                    float r = Mathf.Sqrt(u * u + v * v);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(255 * alpha(r, aa)));
-                }
-            tex.SetPixels32(px);
-            tex.Apply(true, true);
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100);
-        }
-    }
 }

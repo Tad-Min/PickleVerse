@@ -39,7 +39,13 @@ namespace PickleVerse.FrontEnd
         long listRevision;
         int menuRequest;
         PickleVerse.Settings.UiListPages listPages;
-        static readonly Color Ink = PickleVerse.Settings.LobbyPanelStyle.Background, Surface = PickleVerse.Settings.LobbyPanelStyle.Surface, Card = PickleVerse.Settings.LobbyPanelStyle.Card, Mint = PickleVerse.Settings.ScreenUiTheme.Mint, Lime = PickleVerse.Settings.ScreenUiTheme.Gold, White = PickleVerse.Settings.ScreenUiTheme.Text, Muted = PickleVerse.Settings.ScreenUiTheme.Muted;
+        static Color Ink => PickleVerse.Settings.LobbyPanelStyle.Background;
+        static Color Surface => PickleVerse.Settings.LobbyPanelStyle.Surface;
+        static Color Card => PickleVerse.Settings.LobbyPanelStyle.Card;
+        static Color Mint => PickleVerse.Settings.ScreenUiTheme.Mint;
+        static Color Lime => PickleVerse.Settings.ScreenUiTheme.Gold;
+        static Color White => PickleVerse.Settings.ScreenUiTheme.Text;
+        static Color Muted => PickleVerse.Settings.ScreenUiTheme.Muted;
 
         /// <summary>Initialize the player progression menu when Unity loads the component and register a UI event listener.</summary>
         void Awake()
@@ -715,7 +721,8 @@ namespace PickleVerse.FrontEnd
             rect.offsetMin = offsetMin;
             rect.offsetMax = offsetMax;
             var text = rect.GetComponent<TextMeshProUGUI>() ?? rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = font;
+            var theme = PickleVerse.Settings.ScreenUiTheme.Current;
+            text.font = theme && theme.modeFont ? theme.modeFont : font;
             text.text = value;
             text.fontSize = size;
             text.color = color;

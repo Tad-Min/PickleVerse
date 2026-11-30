@@ -1014,6 +1014,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 168076971708212420}
+  - component: {fileID: 9000000000002000002}
   m_Layer: 0
   m_Name: CollectionComponent
   m_TagString: Untagged
@@ -3687,7 +3688,6 @@ GameObject:
   - component: {fileID: 8005546420219101274}
   - component: {fileID: 4609261607277369590}
   - component: {fileID: 7957942638904466094}
-  - component: {fileID: 4809384829269746700}
   - component: {fileID: 869079987568192545}
   - component: {fileID: 6095913320217976965}
   m_Layer: 0
@@ -3802,20 +3802,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &4809384829269746700
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8272463141922294840}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fcccbc819cf5845439c65c826eebdc0b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UI.UIGradient
-  colorLeft: {r: 1, g: 1, b: 1, a: 1}
-  colorRight: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &869079987568192545
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3851,7 +3837,7 @@ MonoBehaviour:
   - {fileID: 7886766921216627555}
   - {fileID: 7213688131906144365}
   button: {fileID: 7957942638904466094}
-  hoverGradient: {fileID: 4809384829269746700}
+  hoverSprite: {fileID: 21300000, guid: 051853eda06f439898f294adce6340dc, type: 3}
   hoverOutline: {fileID: 869079987568192545}
 --- !u!1 &8316131087595600902
 GameObject:
@@ -4194,3 +4180,34 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &9000000000002000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1491514548502191705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
+  colors:
+  - role: 11
+    targets:
+    - {fileID: 8378576328327331457}
+    - {fileID: 9155461874337387139}
+    - {fileID: 7115672579845670292}
+  materials: []
+  fonts:
+  - role: 4
+    targets:
+    - {fileID: 8378576328327331457}
+    - {fileID: 9155461874337387139}
+    - {fileID: 7115672579845670292}
+  textSizes: []
+  buttons:
+  - role: 7
+    targets:
+    - {fileID: 7050935926079553624}
+    - {fileID: 7957942638904466094}

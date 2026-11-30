@@ -23,8 +23,13 @@ namespace PickleVerse.FrontEnd
     internal sealed partial class SocialLobbyMenu : MonoBehaviour
     {
         const string Base = "api/Game/social/";
-        static readonly Color Ink = LobbyPanelStyle.Background, Surface = LobbyPanelStyle.Surface, Card = LobbyPanelStyle.Card,
-            Mint = ScreenUiTheme.Mint, Gold = ScreenUiTheme.Gold, White = ScreenUiTheme.Text, Muted = ScreenUiTheme.Muted;
+        static Color Ink => LobbyPanelStyle.Background;
+        static Color Surface => LobbyPanelStyle.Surface;
+        static Color Card => LobbyPanelStyle.Card;
+        static Color Mint => ScreenUiTheme.Mint;
+        static Color Gold => ScreenUiTheme.Gold;
+        static Color White => ScreenUiTheme.Text;
+        static Color Muted => ScreenUiTheme.Muted;
         OfflineSocialMenu friends;
         PlayerProgressionMenu ui;
         AccountService Account => AccountRuntime.Ensure().Account;

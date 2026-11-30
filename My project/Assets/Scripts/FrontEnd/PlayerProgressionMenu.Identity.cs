@@ -2,7 +2,6 @@ using System;
 using PickleVerse.Multiplayer;
 using PickleVerse.Services;
 using PickleVerse.Services.Api;
-using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,7 +20,7 @@ namespace PickleVerse.FrontEnd
         /// <summary>Configure the identity actions.</summary>
         void ConfigureIdentityActions()
         {
-            copyIdentity = IdentityIcon("CopyPlayerId", ArenaGlyph.Copy, () =>
+            copyIdentity = IdentityIcon("CopyPlayerId", () =>
             {
                 var id = AccountRuntime.Ensure().Account.Profile?.UserId.ToString("N");
                 if (string.IsNullOrEmpty(id)) return;
@@ -29,7 +28,7 @@ namespace PickleVerse.FrontEnd
                 identityNotice.text = "Đã sao chép mã người chơi";
                 identityNoticeUntil = Time.unscaledTime + 3;
             });
-            renameIdentity = IdentityIcon("EditPlayerName", ArenaGlyph.Edit, OpenRename);
+            renameIdentity = IdentityIcon("EditPlayerName", OpenRename);
             identityNotice = Text("IdentityNotice", left, "", 11, Mint, new Vector2(.05f, .50f), new Vector2(.95f, .56f), Vector2.zero, Vector2.zero);
             identityNotice.raycastTarget = false;
             renameDialog = Panel("RenamePlayer", modal, Ink, new Vector2(.27f, .28f), new Vector2(.73f, .72f));
@@ -46,11 +45,20 @@ namespace PickleVerse.FrontEnd
             presentationSize = Vector2.zero; LayoutPresentation();
         }
         /// <summary>Create the identity icon for player progression menu.</summary>
-        Button IdentityIcon(string name, ArenaGlyph glyph, UnityEngine.Events.UnityAction action)
+        Button IdentityIcon(string name, UnityEngine.Events.UnityAction action)
         {
             var button = MakeButton(name, left, "", action, new Vector2(.83f, .6f), new Vector2(.96f, .68f), Card, Mint, 12);
-            var iconRect = Rect("Icon", button.transform, new Vector2(.2f, .2f), new Vector2(.8f, .8f));
-            var icon = iconRect.gameObject.AddComponent<UiLineIcon>(); icon.glyph = glyph; icon.color = Mint; icon.raycastTarget = false;
+            var icon = button.transform.Find("Icon")?.GetComponent<UnityEngine.UI.Image>();
+            if (!icon)
+            {
+                var iconRect = Rect("Icon", button.transform, new Vector2(.2f, .2f), new Vector2(.8f, .8f));
+                icon = iconRect.gameObject.AddComponent<UnityEngine.UI.Image>();
+                icon.color = Mint;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+            if (!icon.sprite)
+                icon.sprite = Resources.Load<Sprite>("Progression/" + name);
             return button;
         }
         bool CanRename => AccountRuntime.Ensure().Account.IsSignedIn && (!MultiplayerApp.Instance || MultiplayerApp.Instance.CanChangeLocalProfile);

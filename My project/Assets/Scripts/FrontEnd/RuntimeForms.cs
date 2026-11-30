@@ -1,4 +1,5 @@
 #if !UNITY_SERVER
+using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,8 @@ namespace PickleVerse.FrontEnd
         {
             foreach (var text in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 if (text.font && (!outside || !text.transform.IsChildOf(outside))) return text.font;
-            return TMP_Settings.defaultFontAsset;
+            var theme = ScreenUiTheme.Current;
+            return theme && theme.font ? theme.font : TMP_Settings.defaultFontAsset;
         }
         /// <summary>Create the canvas for runtime forms.</summary>
         public static GameObject Canvas(string name, int order)

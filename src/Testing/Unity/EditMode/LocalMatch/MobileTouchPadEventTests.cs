@@ -118,12 +118,17 @@ namespace PickleVerse.LocalMatch.Tests
             Assert.AreEqual(20,receiver.mask);
         }
         /// <summary>Verify that wave has renderer and visible geometry.</summary>
-        [Test] public void WaveHasRendererAndVisibleGeometry()
+        [Test] public void WaveShowsItsFocusedAndEchoSprites()
         {
             var e=Event(pad.Drive,1);pad.Drive.OnPointerDown(e);e.position+=Vector2.down*70*pad.Unit;pad.Drive.OnDrag(e);
-            Canvas.ForceUpdateCanvases();var wave=pad.GetComponentInChildren<TouchWaveGraphic>();
-            Assert.IsNotNull(wave.GetComponent<CanvasRenderer>());
-            Assert.Greater(wave.canvasRenderer.GetMesh().vertexCount,100);
+            Canvas.ForceUpdateCanvases();
+            var wave = pad.GetComponentInChildren<TouchWaveGraphic>();
+            var activeArc = wave.transform.GetChild((int)wave.direction - 1).GetComponent<UnityEngine.UI.Image>();
+            var echo = wave.transform.Find("Focused Arc Echo").GetComponent<UnityEngine.UI.Image>();
+            Assert.IsTrue(activeArc.enabled);
+            Assert.IsTrue(echo.enabled);
+            Assert.IsNotNull(activeArc.sprite);
+            Assert.IsNotNull(echo.sprite);
         }
         /// <summary>
         /// Verify behavior for round targets accept centers and ignore transparent corners in the mobile touch
@@ -140,7 +145,11 @@ namespace PickleVerse.LocalMatch.Tests
                 Assert.IsFalse(c.IsRaycastLocationValid(corner,null));
             }
             var down=Event(pad.Drive,1);pad.Drive.OnPointerDown(down);down.position+=Vector2.up*60*pad.Unit;pad.Drive.OnDrag(down);
-            Assert.IsFalse(pad.GetComponentInChildren<TouchWaveGraphic>().raycastTarget);
+            foreach (var image in pad.GetComponentInChildren<TouchWaveGraphic>().GetComponentsInChildren<UnityEngine.UI.Image>())
+            {
+                if (image.transform.name.StartsWith("Arc ") || image.transform.name == "Focused Arc Echo")
+                    Assert.IsFalse(image.raycastTarget);
+            }
         }
         /// <summary>Verify that drag starts without input modules default pixel delay.</summary>
         [Test] public void DragStartsWithoutInputModulesDefaultPixelDelay()

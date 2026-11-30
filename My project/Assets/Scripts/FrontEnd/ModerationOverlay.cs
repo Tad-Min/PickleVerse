@@ -20,7 +20,7 @@ namespace PickleVerse.FrontEnd
         static ModerationOverlay instance;
         GameObject root, cover; TMP_Text heading, details, feedback, selected, statementLabel, counter, entryLabel, submitLabel, closeLabel;
         TMP_InputField statement; Button submit, refresh, close, previous, next, entry, dismiss;
-        ScrollRect detailScroll; UiLineIcon selectedIcon; RectTransform panel;
+        ScrollRect detailScroll; UnityEngine.UI.Image selectedIcon; RectTransform panel;
         int shownResult = -1, shownRestricted = -1; bool currentHasAppeal; Scene nameScene; string sceneName = "";
         readonly List<SanctionDecision> decisions=new List<SanctionDecision>();readonly List<PlayerAppeal> appeals=new List<PlayerAppeal>();
         readonly List<ReportTarget> targets=new List<ReportTarget>();
@@ -69,7 +69,7 @@ namespace PickleVerse.FrontEnd
             accent.rectTransform.pivot=new Vector2(0,.5f);
 
             // Item line with its own pager.
-            selectedIcon=ArenaForms.Icon("State",panel,ArenaGlyph.Shield,ScreenUiTheme.Mint,.08f);
+            selectedIcon=ArenaForms.Icon("State",panel,ArenaGlyph.Shield,ScreenUiTheme.Mint);
             ArenaForms.Pin(selectedIcon.rectTransform,new Vector2(0,1),new Vector2(.5f,.5f),new Vector2(56,-150),new Vector2(24,24));
             selected=ArenaForms.Label("Selected",panel,"",ArenaForms.HeadingSize,ScreenUiTheme.Text);
             ArenaForms.Pin(selected.rectTransform,new Vector2(0,1),new Vector2(0,.5f),new Vector2(82,-150),new Vector2(880,40));
@@ -275,12 +275,12 @@ namespace PickleVerse.FrontEnd
                 ArenaForms.Set(statementLabel,"Mô tả hành vi vi phạm");
                 ArenaForms.Set(statement.placeholder.GetComponent<TMP_Text>(),"Mô tả hành vi vi phạm (3–254 ký tự)…");
                 ArenaForms.Set(submitLabel,"Gửi tố cáo");
-                selectedIcon.SetGlyph(ArenaGlyph.Shield);selectedIcon.color=empty?ScreenUiTheme.Muted:ArenaForms.Warning;
+                UiSpriteLibrary.SetGlyph(selectedIcon,ArenaGlyph.Shield);selectedIcon.color=empty?ScreenUiTheme.Muted:ArenaForms.Warning;
             }
             else
             {
                 ArenaForms.Set(selected,empty?"Tài khoản đang hoạt động bình thường":"Quyết định "+(index+1)+"/"+count);
-                selectedIcon.SetGlyph(empty?ArenaGlyph.Shield:ArenaGlyph.Star);selectedIcon.color=empty?ScreenUiTheme.Mint:ArenaForms.Warning;
+                UiSpriteLibrary.SetGlyph(selectedIcon,empty?ArenaGlyph.Shield:ArenaGlyph.Star);selectedIcon.color=empty?ScreenUiTheme.Mint:ArenaForms.Warning;
                 if(empty)ArenaForms.Set(details,"Tài khoản của bạn chưa có quyết định xử lý nào, nên không có gì cần khiếu nại.\n\nNếu sau này tài khoản bị tạm ngưng hoặc khóa, quyết định sẽ hiện tại đây kèm lý do, thời hạn và nơi gửi khiếu nại.");
                 else
                 {

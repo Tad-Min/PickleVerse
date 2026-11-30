@@ -90,6 +90,7 @@ GameObject:
   - component: {fileID: 343989541581910107}
   - component: {fileID: 460575827134789349}
   - component: {fileID: 613183542223399287}
+  - component: {fileID: 9000000000002000002}
   m_Layer: 5
   m_Name: Music Track
   m_TagString: Untagged
@@ -1099,3 +1100,40 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &9000000000002000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1639202987647219741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
+  colors:
+  - role: 11
+    targets:
+    - {fileID: 2514622138955333126}
+    - {fileID: 994689216014741549}
+    - {fileID: 5490976626894066097}
+    - {fileID: 7456741204565565696}
+    - {fileID: 7380036067091838102}
+  - role: 13
+    targets:
+    - {fileID: 3133627206226871961}
+  materials: []
+  fonts:
+  - role: 1
+    targets:
+    - {fileID: 2514622138955333126}
+    - {fileID: 994689216014741549}
+    - {fileID: 5490976626894066097}
+    - {fileID: 7456741204565565696}
+    - {fileID: 7380036067091838102}
+  textSizes: []
+  buttons:
+  - role: 5
+    targets:
+    - {fileID: 460575827134789349}
