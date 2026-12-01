@@ -284,9 +284,14 @@ jobs:
               raise SystemExit(1)
           run = ET.parse(files[0]).getroot()
           total, passed, failed = run.get("total"), run.get("passed"), run.get("failed")
+          # One log line per test, so the report can name the cases that ran in CI.
           for case in run.iter("test-case"):
+              print(f"PKV-TEST {case.get('result')} {case.get('fullname')}")
               if case.get("result") == "Failed":
                   print(f"::error title=Unity EditMode::FAILED: {case.get('fullname')}")
+          for suite in run.iter("test-suite"):
+              if suite.get("type") == "Assembly":
+                  print(f"::notice title=Unity EditMode assembly::{suite.get('name')}: {suite.get('passed')} of {suite.get('testcasecount')} passed")
           print(f"::notice title=Unity EditMode::{passed} of {total} EditMode tests passed, {failed} failed ({run.get('result')}).")
           raise SystemExit(0 if run.get("result") == "Passed" else 1)
           PY
