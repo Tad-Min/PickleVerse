@@ -12,6 +12,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Luồng video tách object lớn khỏi database: DB giữ owner/trạng thái/byte count,
+// còn nội dung MP4 nằm trong object storage và được truy cập qua media ID gắn với post.
 /// <summary>Validates, stores, streams, and cleans up uploaded social videos.</summary>
 public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService content, ISocialObjectStorage storage,
     IConfiguration config, TimeProvider clock, ILogger<SocialMediaService> logger) : ISocialMediaService
@@ -21,6 +23,9 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
     static string Key(Guid id) => $"social/video/{id:N}.mp4";
     static readonly SemaphoreSlim Uploads = new(4, 4);
 
+    // Upload: giới hạn số upload đồng thời và kích thước -> spool file tạm -> ffprobe kiểm tra
+    // định dạng/codec/thời lượng -> ghi metadata draft -> tải object -> đánh dấu Ready.
+    // Nếu object upload lỗi, draft được đánh dấu Deleted để cleanup có thể thử dọn lại.
     /// <summary>Limit concurrent uploads, validate the spooled video, and store the file and metadata.</summary>
     public async Task<SocialMediaReceipt> Upload(Guid actor, Stream input, long length, CancellationToken cancellation)
     {
@@ -138,6 +143,8 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         stream.TryGetProperty("codec_type", out var kind) && kind.GetString() == type &&
         stream.TryGetProperty("codec_name", out var format) && format.GetString() == codec;
 
+    // Tìm media ID thông qua bài mà viewer được phép xem, kiểm tra asset Ready/chưa xóa,
+    // phân tích Range header rồi mở đúng đoạn byte từ storage.
     /// <summary>Authorize the video's post and open the requested byte range from object storage.</summary>
     public async Task<SocialVideo> Open(Guid viewer, long postId, string? range, CancellationToken cancellation)
     {
@@ -167,6 +174,8 @@ public sealed class SocialMediaService(IUnitOfWork unit, ISocialContentService c
         return (first, Math.Min(last, length - 1), true);
     }
 
+    // Worker gọi định kỳ: xóa spool cũ và object không còn được dùng/đã retire;
+    // khóa metadata trước khi kiểm tra lại tham chiếu để tránh xóa file vừa được gắn vào post.
     /// <summary>Remove expired spool files and unreferenced video objects eligible for cleanup.</summary>
     public async Task Cleanup(CancellationToken cancellation)
     {

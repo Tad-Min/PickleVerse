@@ -2,6 +2,8 @@ using Entities.DTOs;
 
 namespace Services.Interfaces;
 
+// Hợp đồng cho hộp thư/tin nhắn riêng. Luồng Send lưu tin trước rồi phát notification;
+// Whisper là thông báo realtime không tạo bản ghi lịch sử.
 public interface ISocialDirectService
 {
     /// <summary>Return a page of the player's conversations and unread counts.</summary>

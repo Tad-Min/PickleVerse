@@ -8,6 +8,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Nơi áp dụng quyền và nghiệp vụ cho feed, bài đăng, like/comment và media/replay đính kèm.
+// Service dùng IUnitOfWork để đọc/ghi dữ liệu qua GameRepository trong transaction phù hợp.
 /// <summary>Applies access rules to posts, reactions, comments, and attached media or replays.</summary>
 public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService replays, TimeProvider clock) : ISocialContentService
 {
@@ -16,9 +18,12 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
     /// <summary>Load the post only if it is visible to the requesting player.</summary>
     async Task<SocialPost> View(Guid viewer, long postId)
         => await unit.Game.VisiblePost(viewer, postId) ?? throw Missing();
+    // Repo áp dụng audience, quan hệ bạn bè, block và danh sách loại trừ rồi phân trang theo cursor.
     /// <summary>Read a page of posts visible to the requesting player.</summary>
     public Task<SocialPage<SocialPostItem>> Feed(Guid viewer, long? before) => unit.Game.Feed(viewer, before ?? long.MaxValue);
 
+    // Tạo/sửa đi chung một transaction: kiểm tra audience/nội dung, chủ sở hữu và attachment,
+    // lưu bài + danh sách loại trừ, rồi dựng DTO feed trả về.
     /// <summary>Validate the text, audience, and attachment before creating or editing the player's post.</summary>
     public async Task<SocialPostItem> Save(Guid actor, long? postId, SocialPostInput input)
     {
@@ -79,6 +84,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         if (media != null) media.Deleted = true;
     }
 
+    // Xóa bài trong transaction; media gắn với bài được đánh dấu Deleted để cleanup xóa object an toàn sau.
     /// <summary>Remove a post owned by the player and retire any detached media.</summary>
     public async Task Delete(Guid actor, long postId)
     {
@@ -91,6 +97,8 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         await transaction.CommitAsync();
     }
 
+    // Dùng chung cho like/comment/delete-comment: khóa bài, xác nhận actor nhìn thấy bài,
+    // và khóa liên quan để quyền bạn bè/block không đổi giữa lúc kiểm tra và cập nhật.
     /// <summary>Lock the post and verify the actor can interact with it.</summary>
     async Task<SocialPost> LockInteraction(Guid actor, long postId)
     {
@@ -101,6 +109,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return await View(actor, postId);
     }
 
+    // Upsert trạng thái like trong transaction, sau đó trả lại post item mới với tổng like và trạng thái của viewer.
     /// <summary>Set or remove the acting player's like on an accessible post.</summary>
     public async Task<SocialPostItem> Like(Guid actor, long postId, bool liked)
     {
@@ -113,6 +122,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return result;
     }
 
+    // Kiểm tra visibility trước khi repository lấy trang comment theo cursor.
     /// <summary>Read a page of comments for a post that the viewer can access.</summary>
     public async Task<SocialPage<SocialCommentItem>> Comments(Guid viewer, long postId, long? before)
     {
@@ -120,6 +130,7 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         return await unit.Game.PostComments(viewer, postId, before ?? long.MaxValue);
     }
 
+    // Chuẩn hóa giới hạn text, kiểm tra quyền tương tác, lưu comment rồi trả DTO vừa tạo.
     /// <summary>Validate and store a comment on a post that the actor can access.</summary>
     public async Task<SocialCommentItem> Comment(Guid actor, long postId, string? body)
     {
@@ -143,6 +154,8 @@ public sealed class SocialContentService(IUnitOfWork unit, IMatchReplayService r
         await transaction.CommitAsync();
     }
 
+    // Quyền phát replay/video bắt đầu từ post visible; sau đó replay service/media service
+    // kiểm tra tiếp quyền trên tài nguyên và trả manifest, chunk hoặc media ID tương ứng.
     /// <summary>Load the attached replay manifest after checking post visibility.</summary>
     public async Task<ReplayMetadata> Replay(Guid viewer, long postId)
     {

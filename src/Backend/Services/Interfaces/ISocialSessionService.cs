@@ -2,6 +2,7 @@ using Entities.DTOs;
 
 namespace Services.Interfaces;
 
+// Hợp đồng truy cập trạng thái social tạm thời trên Redis: presence cho hub và grant playback.
 public interface ISocialSessionService
 {
     /// <summary>Refresh the player's presence for one SignalR connection.</summary>

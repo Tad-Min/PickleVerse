@@ -5,6 +5,7 @@ using Services.Interfaces;
 
 namespace Services.Workers;
 
+// Worker nền gọi SocialMediaService.Cleanup theo chu kỳ; lỗi được ghi log và lần sau tự thử lại.
 /// <summary>Periodically removes social media that is eligible for retention cleanup.</summary>
 public sealed class SocialMediaCleanup(IServiceScopeFactory scopes, ILogger<SocialMediaCleanup> logger) : BackgroundService
 {
