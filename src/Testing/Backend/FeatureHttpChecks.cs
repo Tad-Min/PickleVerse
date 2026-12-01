@@ -75,9 +75,13 @@ static class FeatureHttpChecks
             async Task<string> Login(Guid id)
             {
                 using var response = await http.PostAsJsonAsync("api/Auth/login", new { Email = id.ToString("N") + "@example.invalid", Password = "TestPass!234" });
-                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                return json.RootElement.GetProperty("data").GetProperty("accessToken").GetString()
-                    ?? throw new InvalidOperationException("The test account did not receive an access token.");
+                string body = await response.Content.ReadAsStringAsync();
+                using var json = JsonDocument.Parse(body);
+                if (json.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+                    && data.TryGetProperty("accessToken", out var token) && token.GetString() is { Length: > 0 } value)
+                    return value;
+                // No token was issued, so the body holds only the error envelope.
+                throw new InvalidOperationException($"Test sign-in failed: HTTP {(int)response.StatusCode} {body[..Math.Min(400, body.Length)]}");
             }
             async Task<HttpStatusCode> Send(HttpMethod method, string url, object? body = null, string? token = null)
             {
