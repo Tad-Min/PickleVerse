@@ -152,8 +152,12 @@ static class LifecycleChecks
         var leases = new DedicatedLeaseRepository(TestRedis.Connection, TestRedis.Settings);
         string worker = NewId(), leaseMatch = NewId();
         await leases.Poll(worker, 30);
+        // Redis cjson writes an empty list as an object, so the roster carries its two seats as in a real match.
+        var roster = new PickleVerse.Multiplayer.MatchRoster { matchId = leaseMatch, region = "asia" };
+        roster.members.Add(new() { id = NewId(), team = 0, name = "LeaseA", elo = 400 });
+        roster.members.Add(new() { id = NewId(), team = 1, name = "LeaseB", elo = 400 });
         var job = new DedicatedAllocation { MatchId = leaseMatch, LeaseId = NewId(), Session = "ds-lifecycle-" + leaseMatch, Region = "asia",
-            Roster = new PickleVerse.Multiplayer.MatchRoster { matchId = leaseMatch, region = "asia" }, Protocol = settings.Dedicated.Protocol };
+            Roster = roster, Protocol = settings.Dedicated.Protocol };
         var reserved = await leases.Reserve(job, 4, 30);
         check(reserved?.State == DedicatedAllocationStatus.Reserved && reserved.WorkerId == worker, "SM-09 an idle worker is reserved for the match");
         await leases.Activate(leaseMatch, 30);
