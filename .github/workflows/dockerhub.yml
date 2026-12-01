@@ -152,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet build src/Testing/Backend/IntegrationChecks.csproj --configuration Release
-          for check in client-security api-contract schema status-enums content training-sync progress-reset moderation single-session analytics expert-review room-invitations dedicated ranked-doubles social-content hybrid lifecycles feature-http online-social shared-replays; do
+          for check in client-security api-contract schema status-enums content training-sync progress-reset moderation single-session analytics expert-review room-invitations dedicated ranked-doubles social-content hybrid lifecycles feature-http online-social shared-replays password-recovery membership replay-launch; do
             dotnet run --project src/Testing/Backend --configuration Release --no-build -- "--check-$check"
           done
 
