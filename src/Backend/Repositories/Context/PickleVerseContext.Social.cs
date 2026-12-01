@@ -5,6 +5,8 @@ namespace Repositories.Context;
 
 public partial class PickleVerseContext
 {
+    // Ánh xạ entity social sang bảng PostgreSQL và khóa ngoại: post nối profile/media/replay,
+    // like/comment/exclusion nối post và player, còn message nối conversation/member.
     /// <summary>Map posts, media, likes, comments, conversations, and messages.</summary>
     static void ConfigureSocial(ModelBuilder modelBuilder)
     {

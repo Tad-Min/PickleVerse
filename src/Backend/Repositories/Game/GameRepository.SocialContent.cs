@@ -6,8 +6,12 @@ namespace Repositories.Game;
 
 public sealed partial class GameRepository
 {
+    // Repository gom các truy vấn EF cho social content và DM; service gọi các hàm này
+    // để kiểm tra visibility/quyền và lưu dữ liệu, không tự viết truy vấn ở controller.
     const int SocialPageSize = 20;
 
+    // Quy tắc visibility tập trung tại đây để feed và truy vấn một bài dùng cùng điều kiện:
+    // bài của mình, community, bạn bè hoặc friends-except, đồng thời loại trừ block.
     /// <summary>Build the query for posts visible to the viewer.</summary>
     IQueryable<SocialPost> VisiblePosts(Guid viewer) => db.Set<SocialPost>().Where(post =>
         post.AuthorId == viewer ||
@@ -25,6 +29,8 @@ public sealed partial class GameRepository
     /// <summary>Track an existing post for deletion.</summary>
     public void RemoveSocialPost(SocialPost post) => db.Remove(post);
 
+    // Chuyển entity thành feed DTO bằng phép chiếu SQL, gồm tên tác giả, số like/comment
+    // và trạng thái like hiện tại; danh sách loại trừ chỉ trả cho chính tác giả.
     /// <summary>Build feed items with the linked author, reactions, and media details.</summary>
     IQueryable<SocialPostItem> PostItems(Guid viewer, IQueryable<SocialPost> posts) =>
         from post in posts
@@ -38,6 +44,7 @@ public sealed partial class GameRepository
             post.AuthorId == viewer ? post.MediaId : null,
             db.Set<SocialPostExclusion>().Where(x => x.PostId == post.PostId && post.AuthorId == viewer).Select(x => x.PlayerId).ToList());
 
+    // Trả tối đa một trang + một dòng nhìn trước; dòng phụ chỉ dùng để tính cursor trang kế.
     /// <summary>Read a cursor page of posts visible to the viewer in reverse post order.</summary>
     public async Task<SocialPage<SocialPostItem>> Feed(Guid viewer, long before)
     {
@@ -167,3 +174,5 @@ public sealed partial class GameRepository
         return SocialPage(rows, message => message.MessageId);
     }
 }
+    // Các phương thức dưới đây là điểm ghi dữ liệu của service cho exclusion, like/comment,
+    // metadata media và dữ liệu direct conversation/message.
