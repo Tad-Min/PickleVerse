@@ -12,6 +12,8 @@ namespace Repositories.Implementations
 {
     public class MatchRepository : GenericRepository<Gamematch>, IMatchRepository
     {
+        // Repository này phục vụ API lịch sử/chi tiết/tố cáo trận đã hoàn tất;
+        // service gọi interface, còn các Include/Where/OrderBy ở đây quyết định dữ liệu EF tải.
         /// <summary>Uses the supplied context to access match history, replay references, and reports.</summary>
         public MatchRepository(PickleVerseContext context) : base(context)
         {

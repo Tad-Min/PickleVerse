@@ -7,6 +7,9 @@ using Services.Interfaces;
 
 namespace API.Controllers
 {
+    // Nhóm endpoint đọc lịch sử/chi tiết trận đã hoàn tất và gửi tố cáo.
+    // Khác với GameMatchesController (điều khiển trận đang tìm/chơi), controller này
+    // chuyển truy vấn và quy tắc quyền cho IMatchService rồi trả DTO cho client.
     [ApiController]
     [Route("api/[controller]")]
     public class MatchesController : ControllerBase
@@ -33,6 +36,7 @@ namespace API.Controllers
         [HttpGet("my-history")]
         public async Task<IActionResult> GetMyMatchHistory([FromQuery] int pageSize = 20)
         {
+            // Player ID lấy từ JWT; service lấy các trận đã hoàn tất và tổng hợp score/Elo/replay.
             var userId = User.GetPlayerIdOrEmpty();
             var history = await _matchService.GetMyMatchHistoryAsync(userId, pageSize);
             return Ok(history);
@@ -41,6 +45,7 @@ namespace API.Controllers
         /// <summary>Return the completed match details available to the signed-in player.</summary>
         [Authorize]
         [HttpGet("{id:guid}")]
+        // Trả chi tiết theo góc nhìn player hiện tại; service tự xác nhận player thuộc trận.
         public Task<MatchDetail> Detail(Guid id) => _matchService.Detail(User.GetPlayerIdOrEmpty(), id);
 
         /// <summary>List the real players eligible to be reported from the caller's completed match.</summary>
@@ -53,6 +58,7 @@ namespace API.Controllers
         [HttpPost("report")]
         public async Task<IActionResult> ReportPlayer([FromBody] ReportPlayerRequest request)
         {
+            // Service xác nhận trận và hai người đều đủ điều kiện, sau đó lưu tố cáo chờ moderation.
             var reporterId = User.GetPlayerIdOrEmpty();
             var success = await _matchService.ReportPlayerAsync(reporterId, request);
             if (!success)

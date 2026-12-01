@@ -18,6 +18,8 @@ namespace Services.Implementations
     {
         private readonly IUnitOfWork _unitOfWork;
 
+        // Luồng đọc lịch sử/chi tiết/tố cáo tách khỏi luồng gameplay: service kiểm tra quyền
+        // tham gia và quy tắc báo cáo, gọi repository lấy dữ liệu rồi dựng DTO trả về API.
         /// <summary>Builds participant match history and applies player reporting rules.</summary>
         public MatchService(IUnitOfWork unitOfWork)
         {
@@ -31,6 +33,8 @@ namespace Services.Implementations
         /// <summary>Read the player's completed matches with game wins and available replay links.</summary>
         public async Task<List<MatchItemDto>> GetMyMatchHistoryAsync(Guid playerId, int take = 20)
         {
+            // Repository chỉ trả các trận đã hoàn tất của player; bên dưới gắn tổng game thắng,
+            // Elo thay đổi và replay URL để controller trả danh sách lịch sử.
             var matches = await _unitOfWork.Matches.GetPlayerMatchesAsync(playerId, take);
 
             var result = new List<MatchItemDto>();
@@ -73,6 +77,8 @@ namespace Services.Implementations
         /// <summary>Read a completed match from the participant's perspective, including its roster and scores.</summary>
         public async Task<MatchDetail> Detail(Guid player, Guid id)
         {
+            // Chỉ participant đã finalize mới xem được chi tiết. Từ các quan hệ đã load,
+            // service dựng score từng game, phân tích coaching và trạng thái tag cho mỗi player.
             var match = await _unitOfWork.Game.Match(m => m.Matchid == id && m.Status == Entities.Enums.MatchStatus.Finished
                 && m.Gamematchplayers.Any(seat => seat.Playerid == player && seat.Finalizedat != null))
                 ?? throw new NotFoundException("Không tìm thấy trận đã hoàn tất của bạn.");
@@ -102,6 +108,8 @@ namespace Services.Implementations
         /// <summary>Record a report about another eligible participant in a completed match.</summary>
         public async Task<bool> ReportPlayerAsync(Guid reporterId, ReportPlayerRequest request)
         {
+            // Kiểm tra lý do và quyền của hai participant, khóa chống gửi trùng rồi lưu report Pending;
+            // phần duyệt report do luồng moderation đảm nhiệm.
             if (request.Reason == null || request.Reason.Trim().Length < 3 || request.Reason.Trim().Length > 254)
                 throw new Entities.Exceptions.BadRequestException("Lý do tố cáo cần từ 3 đến 254 ký tự.");
             if (PickleVerse.Multiplayer.RankedBotAccounts.Contains(request.ReportedPlayerId.ToString("N"))) return false;
