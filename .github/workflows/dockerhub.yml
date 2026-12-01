@@ -253,8 +253,8 @@ jobs:
           digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | jq -er 'select(test("^sha256:[0-9a-f]{64}$"))')
           printf 'image=unityci/editor@%s\n' "$digest" >> "$GITHUB_OUTPUT"
       - name: Run the EditMode tests
-        # v4.3.1 runs the editor image directly; v4.4.0 goes through the game-ci CLI, which rejected the coverage flag.
-        uses: game-ci/unity-test-runner@0ff419b913a3630032cbe0de48a0099b5a9f0ed9 # v4.3.1
+        # v4.4.0 activates through the game-ci CLI like unity-builder v5 in the native job (v4.3.1 could not activate).
+        uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4.4.0
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -265,7 +265,7 @@ jobs:
           unityVersion: auto
           customImage: ${{ steps.editor.outputs.image }}
           testMode: editmode
-          coverageOptions: ''
+          cliVersion: v0.1.77
           githubToken: ''
           artifactsPath: artifacts/ci/editmode
       - name: Report the EditMode result

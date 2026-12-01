@@ -33,10 +33,10 @@ static class FeatureHttpChecks
         using (var db = new PickleVerseContext(options))
         {
             db.Gamematches.Add(new Gamematch { Matchid = match, Kind = "Custom", Status = MatchStatus.Finished, Authoritymode = MatchAuthorityMode.Dedicated,
-                Createdat = now, Updatedat = now, Endedat = now });
+                Createdat = now, Updatedat = now, Endedat = now, Sequence = now.Ticks });
             db.Gamematchplayers.AddRange(
-                new Gamematchplayer { Matchid = match, Playerid = player, Team = 0, Lastseenat = now, Finalizedat = now },
-                new Gamematchplayer { Matchid = match, Playerid = other, Team = 1, Lastseenat = now, Finalizedat = now });
+                new Gamematchplayer { Matchid = match, Playerid = player, Team = 0, Lastseenat = now, Finalizedat = now, Outcome = "WIN" },
+                new Gamematchplayer { Matchid = match, Playerid = other, Team = 1, Lastseenat = now, Finalizedat = now, Outcome = "LOSE" });
             await db.SaveChangesAsync();
         }
 
