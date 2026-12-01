@@ -7,6 +7,8 @@ using Services.Interfaces;
 
 namespace API.Hubs;
 
+// SignalR của social: xác thực session trước khi cập nhật presence hoặc gửi whisper.
+// Tin nhắn đã lưu được báo cho client bằng event; whisper chỉ gửi realtime khi hai bên đang ở sảnh.
 /// <summary>Tracks SignalR presence and authorizes direct real-time messages against the current session.</summary>
 [Authorize]
 public sealed class SocialHub(ISocialSessionService sessions, IAuthService auth, ISocialDirectService direct) : Hub
@@ -49,6 +51,7 @@ public sealed class SocialHub(ISocialSessionService sessions, IAuthService auth,
 /// <summary>Publishes social event notifications to players through SignalR.</summary>
 public sealed class SocialEvents(IHubContext<SocialHub> hub, ISocialSessionService sessions) : ISocialEvents
 {
+    // Event này chỉ báo hội thoại có thay đổi sau khi message đã được lưu; client tải nội dung qua API history.
     /// <summary>Notify both conversation participants that a direct message has changed.</summary>
     public Task Message(Guid recipient, SocialMessageItem message) =>
         hub.Clients.Users(recipient.ToString(), message.SenderId.ToString()).SendAsync("MessageChanged", message.ConversationId);

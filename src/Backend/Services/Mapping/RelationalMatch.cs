@@ -6,6 +6,8 @@ using PickleVerse.Progression;
 namespace Services.Mapping;
 
 // DTOs are assembled from scalar columns and relations, never deserialized from a match document.
+// Mapper này là cầu nối giữa bảng gamematches/gamematchplayers/matchscore và contract multiplayer:
+// lúc tạo trận thì đổi RoomMember thành seat; lúc đọc lại thì dựng roster/result theo góc nhìn từng player.
 public static class RelationalMatch
 {
     /// <summary>Build one roster member from the relational match seat and linked player details.</summary>

@@ -4,6 +4,8 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    // Các bước ghi kết quả chung: cập nhật outcome/statistics của từng participant trước,
+    // rồi chuyển bản ghi gamematches sang FINISHED; repository giới hạn cập nhật để không finalize hai lần.
     /// <summary>Write the final outcome and per-seat statistics to a participant record.</summary>
     async Task FinalizeParticipant(Guid player,MatchResult result)
     {

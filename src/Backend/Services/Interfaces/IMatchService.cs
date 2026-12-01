@@ -5,6 +5,8 @@ using Entities.DTOs;
 
 namespace Services.Interfaces
 {
+    // Hợp đồng của luồng hậu trận: đọc lịch sử/chi tiết và quản lý tố cáo participant.
+    // Không dùng để client tự khai báo kết quả trận; kết quả phải đi qua luồng server-authoritative ở api/Game.
     public interface IMatchService
     {
         /// <summary>Return HTTP 410 for the retired endpoint so clients submit through the authenticated match flow.</summary>

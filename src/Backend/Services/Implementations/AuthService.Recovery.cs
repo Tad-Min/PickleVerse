@@ -11,11 +11,11 @@ namespace Services.Implementations;
 
 public sealed partial class AuthService
 {
-    /// <summary>Compute the stored password reset verifier for the account, challenge, and submitted code.</summary>
+    /// <summary>Tạo hash OTP đặt lại gắn với user và challenge để mã không được lưu trực tiếp.</summary>
     string RecoveryHash(Guid user, Guid challenge, string token) => Convert.ToHexString(HMACSHA256.HashData(
         Encoding.UTF8.GetBytes(SigningKey), Encoding.UTF8.GetBytes($"password-reset:{user:D}:{challenge:D}:{token}")));
 
-    /// <summary>Check that the authentication version and access scope still agree with the account state.</summary>
+    /// <summary>Middleware gọi hàm này trên request có JWT để so auth_version/scope với trạng thái user hiện tại.</summary>
     public async Task<bool> ValidateSessionAsync(Guid userId, int version, string scope = "game")
     {
         if (scope is not ("game" or "appeals") || PickleVerse.Multiplayer.RankedBotAccounts.Contains(userId.ToString("N"))) return false;
@@ -28,7 +28,7 @@ public sealed partial class AuthService
         await unitOfWork.SaveChangesAsync(); await tx.CommitAsync(); return valid;
     }
 
-    /// <summary>Synchronize an account's stored restriction with the active moderation record.</summary>
+    /// <summary>Đồng bộ trạng thái hạn chế theo quyết định moderation; nếu đổi thì tăng auth_version và thu hồi refresh token.</summary>
     async Task ReconcileRestriction(Entities.Models.User user)
     {
         if (!await unitOfWork.Game.HasSanctionHistory(user.Userid)) return;
@@ -38,7 +38,7 @@ public sealed partial class AuthService
         await unitOfWork.Users.RevokeAllRefreshTokensAsync(user.Userid);
     }
 
-    /// <summary>Request a password reset code with the same public response for known and unknown email addresses.</summary>
+    /// <summary>Luồng quên mật khẩu: tạo challenge cho email đủ điều kiện, gửi OTP và luôn trả thông báo chung để tránh dò tài khoản.</summary>
     public async Task<ResendOtpResponse> ForgotPasswordAsync(ForgotPasswordRequest request)
     {
         var started = Stopwatch.StartNew();
@@ -63,7 +63,7 @@ public sealed partial class AuthService
                         challenge.Tokenhash = RecoveryHash(user.Userid, challenge.Challengeid, code);
                         await unitOfWork.Users.SavePasswordResetAsync(challenge);
                         await unitOfWork.CommitTransactionAsync();
-                        // Production delivery is queued; SMTP duration never identifies a registered email.
+                        // Production đưa email vào hàng đợi; thời gian SMTP không làm lộ email có đăng ký hay không.
                         if (recoveryMail != null) recoveryMail.TryEnqueue(user.Email, code);
                         else await emailSender.SendPasswordResetCodeAsync(user.Email, code);
                     }
@@ -82,13 +82,13 @@ public sealed partial class AuthService
         }
     }
 
-    /// <summary>Verify the one-time reset code, change the password, and revoke prior sessions.</summary>
+    /// <summary>Luồng reset: khóa user, kiểm tra challenge/OTP, đổi password hash, tiêu thụ mã và thu hồi các phiên cũ.</summary>
     public async Task ResetPasswordAsync(ResetPasswordRequest request)
     {
         if (request.Password.Length is < 6 or > 128 || request.Password != request.ConfirmPassword)
             throw new AppException("Mật khẩu cần từ 6 đến 128 ký tự và xác nhận phải khớp.", HttpStatusCode.BadRequest);
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
-        // Create the generic failure used for an invalid password reset challenge.
+        // Dùng chung lỗi cho challenge sai/hết hạn để không tiết lộ trạng thái tài khoản.
         static AppException Invalid() => new("Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.", HttpStatusCode.BadRequest);
         if (user == null) throw Invalid();
         await unitOfWork.BeginTransactionAsync();

@@ -7,6 +7,8 @@ namespace Services.Implementations;
 
 public sealed partial class OnlineGameService
 {
+    // Tạo trận luyện với bot: dùng Execute để khóa/cam kết tiến trình player và receipt,
+    // tạo record match cùng các ghế người chơi/bot, rồi trả snapshot có trận đang chờ.
     /// <summary>Open a bot match and return the player's pending match state.</summary>
     public Task<GameSnapshot> StartBot(Guid id, MatchStartRequest request) => Execute(id, request.RequestId, "bot-start", request, async s =>
     {
@@ -58,6 +60,8 @@ public sealed partial class OnlineGameService
         await _unitOfWork.SaveChangesAsync();
         s.Player.pendingMatch = match;
     });
+    // Nhận kết quả từ client nhưng tự kiểm tra roster, luật tính điểm và outcome trước khi áp dụng.
+    // Kết quả hợp lệ đi tiếp qua RecordMatch để lưu score, phần thưởng/Elo và trạng thái FINISHED.
     /// <summary>Record a bot match result and apply eligible progression and rewards.</summary>
     public Task<GameSnapshot> FinishBot(Guid id, MatchFinishRequest request) => Execute(id, request.RequestId, "bot-complete", request, async s =>
     {
@@ -109,6 +113,8 @@ public sealed partial class OnlineGameService
     /// <summary>Hash the outcome, statistics, and scores used to identify a repeated bot match result.</summary>
     static string BotResultFingerprint(MatchResult result) => Hash(GameJson.Payload(new
         { result.outcome, result.localForfeit, result.validReturns, result.validServes, result.scores }));
+    // Điểm hội tụ của kết quả bot: cập nhật progression, lưu score chuẩn, chốt từng ghế và trận,
+    // ghi Elo đủ điều kiện, rồi công bố replay nếu dữ liệu đã sẵn sàng.
     /// <summary>Apply a completed match to player progression and persist its scores and rating effects.</summary>
     async Task RecordMatch(Session s, Guid id, MatchResult result)
     {

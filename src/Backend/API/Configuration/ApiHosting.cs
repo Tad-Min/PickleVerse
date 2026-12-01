@@ -38,12 +38,14 @@ internal static class ApiHosting
         });
     }
 
-    /// <summary>Register JWT authentication, authorization, and the per-address authentication rate limit.</summary>
+    /// <summary>Đăng ký JWT, authorization và giới hạn tần suất cho các endpoint auth theo địa chỉ client.</summary>
     internal static void RegisterSecurity(IServiceCollection services, IConfiguration configuration, string jwtKey)
     {
         var jwtIssuer = configuration["Jwt:Issuer"] ?? "PickleVerseAPI";
         var jwtAudience = configuration["Jwt:Audience"] ?? "PickleVerseClient";
 
+        // Khi request mang Bearer token, handler kiểm chữ ký, issuer/audience và hạn JWT.
+        // Nếu các bước này đạt, OnTokenValidated tiếp tục đối chiếu phiên trong database.
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -95,7 +97,7 @@ internal static class ApiHosting
         await storageService.EnsureBucketExistsAsync();
     }
 
-    /// <summary>Install the HTTP middleware in the order required for error handling, authentication, and authorization.</summary>
+    /// <summary>Lắp middleware HTTP theo thứ tự xử lý lỗi -> xác thực danh tính -> kiểm soát quyền truy cập.</summary>
     internal static void ConfigureRequestPipeline(WebApplication app)
     {
         app.UseExceptionHandler();
@@ -123,6 +125,8 @@ internal static class ApiHosting
 
         app.UseCors("AdminWebPolicy");
         app.UseRateLimiter();
+        // Authentication tạo ClaimsPrincipal từ JWT trước; RestrictedSessionMiddleware
+        // và Authorization phía sau dùng danh tính/scope đó để quyết định request được đi tiếp.
         app.UseAuthentication();
         app.UseMiddleware<RestrictedSessionMiddleware>();
         app.UseAuthorization();
@@ -132,9 +136,11 @@ internal static class ApiHosting
     internal static async Task<IResult> Readiness(IReadinessService readiness, CancellationToken ct) =>
         await readiness.Check(ct) ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503);
 
-    /// <summary>Check the identity, authentication version, and scope of the session behind an accepted JWT.</summary>
+    /// <summary>Sau khi JWT hợp lệ về chữ ký, kiểm tra user/auth_version/scope còn khớp trạng thái hiện tại hay không.</summary>
     static async Task ValidateActiveSession(TokenValidatedContext context)
     {
+        // Logout, đổi mật khẩu hoặc thay đổi trạng thái sẽ tăng auth_version; vì vậy JWT cũ
+        // bị từ chối tại đây trước khi controller xử lý endpoint có [Authorize].
         var principal = context.Principal;
         if (!Guid.TryParse(principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ||
             !int.TryParse(principal?.FindFirst("auth_version")?.Value, out int version) ||

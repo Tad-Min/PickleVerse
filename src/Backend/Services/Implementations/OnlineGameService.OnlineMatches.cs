@@ -89,6 +89,8 @@ public sealed partial class OnlineGameService
 
     // A match advisory lock serializes consent/results. Profile locks always use UUID order,
     // including across different matches, so wallet and progression transactions cannot race.
+    // Hàm dùng chung cho offer/prepare/start/report/leave/heartbeat: mở transaction và khóa trận,
+    // nạp hoặc khởi tạo state, xác minh caller thuộc roster, chạy thao tác rồi commit và đồng bộ cache.
     /// <summary>Lock and load the match, perform the requested operation, and reconcile the cache after commit.</summary>
     async Task<T> OnlineTransaction<T>(Guid caller, Guid match, OnlineMatchRequest? create,
         Func<OnlineMatch, Dictionary<Guid, Session>, List<Participant>, Task<T>> action, bool loadProgression = true)
@@ -252,6 +254,8 @@ public sealed partial class OnlineGameService
         opponents = match.roster.members.Where(m => m.team != member.team).Select(m => new OpponentInfo { id = m.id, name = m.name, elo = m.elo }).ToList()
     };
     /// <summary>Read or register the caller's acceptance of the proposed match.</summary>
+    // Offer chỉ đọc/trình bày trạng thái; Prepare đánh dấu người gọi đã đồng ý.
+    // Cả hai đi qua cùng một luồng để kiểm tra roster, hạn xác nhận và reservation máy chủ.
     async Task<OnlineMatchTicket> ConsentOnline(Guid id, OnlineMatchRequest request, bool accept)
     {
         ValidateRoster(id, request);
@@ -319,6 +323,8 @@ public sealed partial class OnlineGameService
     /// <summary>Record the caller's consent for their seat in the proposed online match.</summary>
     public Task<OnlineMatchTicket> PrepareOnline(Guid id, OnlineMatchRequest request) => ConsentOnline(id, request, true);
     /// <summary>Move an eligible, accepted online match to the playing state.</summary>
+    // Chỉ chuyển PREPARING -> PLAYING khi mọi ghế đã đồng ý, phòng/roster khớp và người chơi sẵn sàng;
+    // sau đó đặt pendingMatch cho từng người và lưu thời điểm bắt đầu.
     public async Task<OnlineMatchTicket> StartOnline(Guid id, OnlineMatchRequest request)
     {
         ValidateRoster(id, request);
@@ -385,6 +391,8 @@ public sealed partial class OnlineGameService
             throw Bad("Trận đã kết thúc trước game cuối được gửi.");
     }
     /// <summary>Accept a participant result and finalize the match when the required results agree.</summary>
+    // Mỗi người gửi kết quả một lần. Service chuẩn hóa góc nhìn về team A, lưu báo cáo,
+    // chờ các người thật đồng thuận rồi FinishOnline mới chốt score, phần thưởng và match.
     public Task<GameSnapshot> ReportOnline(Guid id, MatchFinishRequest request)
     {
         var input = request.Result;
@@ -449,6 +457,8 @@ public sealed partial class OnlineGameService
         });
     }
     /// <summary>Finalize a match once and persist its participant results, rewards, scores, and replay state.</summary>
+    // Điểm chốt chung cho trận online: áp dụng kết quả cho từng người, lưu participant/score,
+    // hoàn tất match, cập nhật Elo và kiểm tra việc công bố replay trong cùng transaction nghiệp vụ.
     async Task FinishOnline(Guid match, OnlineMatch m, Dictionary<Guid, Session> players,
         IReadOnlyList<GameScore>? authoritativeScores = null, int? replayChunkCount = null)
     {
@@ -495,6 +505,8 @@ public sealed partial class OnlineGameService
         await FinishOnline(match, m, players, authoritativeScores, replayChunkCount);
     }
     /// <summary>Cancel a pending match or process a participant leaving an active online match.</summary>
+    // Nếu còn PREPARING thì hủy lời mời; nếu PLAYING thì ghi nhận rời trận và chốt thua/forfeit,
+    // trừ trận dedicated do máy chủ thi đấu quản lý quyết định rời.
     public Task<GameSnapshot> LeaveOnline(Guid id, OnlineMatchCommand request)
     {
         var match = MatchId(request.MatchId);
@@ -528,6 +540,8 @@ public sealed partial class OnlineGameService
         return true;
     }
     /// <summary>Update a participant's connection timestamp and check for expired reconnect windows.</summary>
+    // Heartbeat cập nhật last-seen khi trận còn chơi; đồng thời phát hiện người mất kết nối quá hạn
+    // để kết thúc trận theo luật reconnect.
     public Task<GameSnapshot> HeartbeatOnline(Guid id, OnlineMatchCommand request)
     {
         var match = MatchId(request.MatchId);

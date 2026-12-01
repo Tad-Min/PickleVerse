@@ -8,6 +8,8 @@ public partial class PickleVerseContext
     /// <summary>Map matches, participant seats, per-game scores, ratings, and replay indexes.</summary>
     static void ConfigureMatches(ModelBuilder modelBuilder)
     {
+        // Ánh xạ aggregate trận với participant, score, replay và rating ledger;
+        // các quan hệ này là nguồn dữ liệu mà service/repository dùng để dựng lại roster và kết quả.
         modelBuilder.Entity<Gamematch>(entity =>
         {
             entity.HasKey(e => e.Matchid).HasName("gamematches_pkey");
