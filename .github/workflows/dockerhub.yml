@@ -82,6 +82,7 @@ jobs:
       test_api: ${{ steps.plan.outputs.test_api }}
       test_ai: ${{ steps.plan.outputs.test_ai }}
       test_web: ${{ steps.plan.outputs.test_web }}
+      test_unity: ${{ steps.plan.outputs.test_unity }}
       native: ${{ steps.plan.outputs.native }}
       release: ${{ steps.plan.outputs.release }}
       images: ${{ steps.plan.outputs.images }}
@@ -151,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet build src/Testing/Backend/IntegrationChecks.csproj --configuration Release
-          for check in client-security api-contract schema status-enums content training-sync progress-reset moderation single-session analytics expert-review room-invitations dedicated ranked-doubles social-content hybrid; do
+          for check in client-security api-contract schema status-enums content training-sync progress-reset moderation single-session analytics expert-review room-invitations dedicated ranked-doubles social-content hybrid lifecycles feature-http online-social shared-replays; do
             dotnet run --project src/Testing/Backend --configuration Release --no-build -- "--check-$check"
           done
 
@@ -206,9 +207,88 @@ jobs:
           npm run test:session
           npm run test:shop
 
+  unity:
+    name: Unity EditMode tests
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.test_unity == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The Linux Editor cannot import the client-only H.264 artwork.
+          sparse-checkout: |
+            /*
+            !/My project/Assets/FrontEndContent/Login/Playback/Login.mp4
+            !/My project/Assets/FrontEndContent/Login/Playback/Login.mp4.meta
+            !/My project/Assets/FrontEndContent/Loading/Artwork/Playback/PKV_*.mp4
+            !/My project/Assets/FrontEndContent/Loading/Artwork/Playback/PKV_*.mp4.meta
+          sparse-checkout-cone-mode: false
+      - name: Copy the EditMode tests into the project
+        # Same result as src/Testing/Sync-UnityTests.ps1: the generated folder is not tracked by Git.
+        run: |
+          set -euo pipefail
+          target='My project/Assets/PickleVerse.Testing.Generated'
+          mkdir -p "$target"
+          touch "$target/.pickleverse-testing-generated"
+          cp -R src/Testing/Unity/EditMode/. "$target/"
+          cp src/Testing/Unity/EditMode.meta "$target.meta"
+      - name: Verify license configuration and resolve exact Unity image
+        id: editor
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$UNITY_EMAIL" || -z "$UNITY_PASSWORD" ]] || [[ -z "$UNITY_LICENSE" && -z "$UNITY_SERIAL" ]] || [[ -n "$UNITY_LICENSE" && -n "$UNITY_SERIAL" ]]; then
+            echo 'Configure UNITY_EMAIL, UNITY_PASSWORD and exactly one of UNITY_LICENSE or UNITY_SERIAL.' >&2
+            exit 1
+          fi
+          version=$(sed -n 's/^m_EditorVersion: \([^[:space:]]*\).*/\1/p' 'My project/ProjectSettings/ProjectVersion.txt')
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+[abfp][0-9]+$ ]]
+          tag="unityci/editor:ubuntu-$version-linux-il2cpp-3.2.2"
+          digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | jq -er 'select(test("^sha256:[0-9a-f]{64}$"))')
+          printf 'image=unityci/editor@%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Run the EditMode tests
+        uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4.4.0
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: My project
+          unityVersion: auto
+          customImage: ${{ steps.editor.outputs.image }}
+          testMode: editmode
+          coverageEnabled: false
+          githubToken: ''
+          artifactsPath: artifacts/ci/editmode
+      - name: Report the EditMode result
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("artifacts/ci/editmode/*.xml")
+          if not files:
+              print("::error title=Unity EditMode::No test result file was written.")
+              raise SystemExit(1)
+          run = ET.parse(files[0]).getroot()
+          total, passed, failed = run.get("total"), run.get("passed"), run.get("failed")
+          for case in run.iter("test-case"):
+              if case.get("result") == "Failed":
+                  print(f"::error title=Unity EditMode::FAILED: {case.get('fullname')}")
+          print(f"::notice title=Unity EditMode::{passed} of {total} EditMode tests passed, {failed} failed ({run.get('result')}).")
+          raise SystemExit(0 if run.get("result") == "Passed" else 1)
+          PY
+
   validate:
     name: Validate .NET, FastAPI and admin web
-    needs: [plan, backend, ai, web]
+    needs: [plan, backend, ai, web, unity]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -217,9 +297,11 @@ jobs:
       TEST_API: ${{ needs.plan.outputs.test_api }}
       TEST_AI: ${{ needs.plan.outputs.test_ai }}
       TEST_WEB: ${{ needs.plan.outputs.test_web }}
+      TEST_UNITY: ${{ needs.plan.outputs.test_unity }}
       API_RESULT: ${{ needs.backend.result }}
       AI_RESULT: ${{ needs.ai.result }}
       WEB_RESULT: ${{ needs.web.result }}
+      UNITY_RESULT: ${{ needs.unity.result }}
     steps:
       - name: Require every selected check to pass
         run: |
@@ -231,6 +313,7 @@ jobs:
           verify "$TEST_API" "$API_RESULT"
           verify "$TEST_AI" "$AI_RESULT"
           verify "$TEST_WEB" "$WEB_RESULT"
+          verify "$TEST_UNITY" "$UNITY_RESULT"
 
   native:
     name: Build Unity Linux Dedicated Server
