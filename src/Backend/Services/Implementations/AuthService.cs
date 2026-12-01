@@ -15,7 +15,7 @@ using Services.Configuration;
 
 namespace Services.Implementations;
 
-/// <summary>Coordinates credentials, profile creation, email verification, and versioned login sessions.</summary>
+/// <summary>Điều phối đăng ký, xác thực email, đăng nhập và vòng đời các token phiên.</summary>
 public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService profiles,
     IConfiguration configuration, IEmailSender emailSender, TimeProvider clock, ServerSettings settings,
     Services.Workers.PasswordRecoveryMailQueue? recoveryMail = null) : IAuthService
@@ -33,7 +33,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
     /// <summary>Generate the fallback display name for a newly registered player.</summary>
     static string DefaultPlayerName() => "player" + RandomNumberGenerator.GetHexString(12, lowercase: true);
 
-    /// <summary>Create the account, initialize the player profile, and issue an email verification code.</summary>
+    /// <summary>Luồng đăng ký: kiểm tra email/mật khẩu, tạo user và profile, lưu OTP rồi gửi email; chưa cấp token ở bước này.</summary>
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
@@ -87,7 +87,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
                 throw;
             }
         }
-        // Failed delivery leaves an unverified account that resend-otp can recover.
+        // Nếu gửi email lỗi, user vẫn ở trạng thái chưa xác thực và có thể gọi resend-otp để nhận mã khác.
         await emailSender.SendVerificationCodeAsync(email, code);
         return new AuthResponse
         {
@@ -99,7 +99,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         };
     }
 
-    /// <summary>Create a verification record with the OTP verifier and expiry.</summary>
+    /// <summary>Tạo bản ghi xác thực: lưu hash của OTP cùng thời điểm hết hạn, không lưu mã gốc.</summary>
     Verificationemail NewVerification(User user, string code) => new()
     {
         Userid = user.Userid,
@@ -110,7 +110,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         Isverified = false
     };
 
-    /// <summary>Verify an email address using the account's current one-time code.</summary>
+    /// <summary>Luồng verify: tìm user, khóa bản ghi, kiểm tra OTP/hạn/số lần thử rồi đánh dấu email đã xác thực.</summary>
     public async Task<bool> VerifyEmailAsync(VerifyEmailRequest request)
     {
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
@@ -140,7 +140,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         }
     }
 
-    /// <summary>Request a replacement email verification code subject to the resend limit.</summary>
+    /// <summary>Luồng gửi lại OTP: khóa user, kiểm tra đã xác thực/cooldown, lưu mã mới rồi gửi email.</summary>
     public async Task<ResendOtpResponse> ResendOtpAsync(ResendOtpRequest request)
     {
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
@@ -177,14 +177,14 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         return OtpReceipt();
     }
 
-    /// <summary>Return the OTP lifetime and resend cooldown after a request.</summary>
+    /// <summary>Đóng gói thời hạn OTP và thời gian chờ để API trả cho client.</summary>
     ResendOtpResponse OtpReceipt() => new()
     {
         OtpLifetimeMinutes = settings.Otp.LifetimeMinutes,
         OtpResendCooldownSeconds = settings.Otp.ResendCooldownSeconds
     };
 
-    /// <summary>Check the credentials and issue a session for an eligible account.</summary>
+    /// <summary>Luồng login: xác minh mật khẩu và điều kiện tài khoản, thu hồi token cũ, lưu refresh token mới rồi tạo phản hồi phiên.</summary>
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
     {
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
@@ -209,7 +209,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         catch { await unitOfWork.RollbackTransactionAsync(); throw; }
     }
 
-    /// <summary>Check whether the account can sign in and return its failure response when ineligible.</summary>
+    /// <summary>Kiểm tra tài khoản có được đăng nhập không: đồng bộ hạn chế hiện hành và yêu cầu email đã xác thực.</summary>
     async Task<AuthResponse?> RejectIneligibleUserAsync(User user)
     {
         if (PickleVerse.Multiplayer.RankedBotAccounts.Contains(user.Userid.ToString("N")))
@@ -220,7 +220,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
             ? Failure("Email chưa được xác thực. Hãy nhập OTP hoặc yêu cầu gửi lại mã.", "email_not_verified") : null;
     }
 
-    /// <summary>Exchange an eligible refresh token for a renewed authentication session.</summary>
+    /// <summary>Luồng refresh: tìm token bằng hash, khóa user, kiểm tra hạn/thu hồi, xoay vòng token và trả JWT mới.</summary>
     public async Task<AuthResponse> RefreshTokenAsync(RefreshTokenRequest request)
     {
         var hash = HashRefreshToken(request.RefreshToken);
@@ -257,7 +257,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         }
     }
 
-    /// <summary>Revoke the requested login session while preserving a newer session for the same account.</summary>
+    /// <summary>Luồng logout: xác nhận refresh token thuộc user, tăng phiên bản auth và thu hồi token để JWT cũ mất hiệu lực.</summary>
     public async Task<bool> LogoutAsync(Guid userId, string refreshToken)
     {
         await unitOfWork.BeginTransactionAsync();
@@ -265,7 +265,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         {
             await unitOfWork.Users.LockUserAsync(userId);
             var token = await unitOfWork.Users.GetRefreshTokenAsync(HashRefreshToken(refreshToken));
-            // A delayed logout from a replaced device cannot end the current login.
+            // Lệnh logout đến trễ từ thiết bị cũ không được kết thúc phiên mới hơn.
             if (token != null && token.Userid == userId && !token.Isrevoked && token.Expiresat > UtcNow)
             {
                 var user = await unitOfWork.Users.GetByIdAsync(userId);
@@ -279,7 +279,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         catch { await unitOfWork.RollbackTransactionAsync(); throw; }
     }
 
-    /// <summary>Generate a new refresh token and prepare the hashed record for storage.</summary>
+    /// <summary>Tạo refresh token ngẫu nhiên; chỉ hash được lưu trong database, token thô chỉ trả cho client.</summary>
     (string Raw, Refreshtoken Entity) NewRefreshToken(Guid userId)
     {
         string raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
@@ -287,7 +287,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         { Userid = userId, Tokenhash = HashRefreshToken(raw), Createdat = UtcNow, Expiresat = UtcNow.AddDays(settings.Authentication.RefreshTokenDays) });
     }
 
-    /// <summary>Build the sign-in response with tokens, profile, and the account's permitted access scope.</summary>
+    /// <summary>Ghép phản hồi đăng nhập/gia hạn gồm access JWT, refresh token, profile và phạm vi truy cập.</summary>
     async Task<AuthResponse> SignedInAsync(User user, string refreshToken) => new()
     {
         Success = true,
@@ -298,7 +298,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         Profile = await profiles.GetMyProfileAsync(user.Userid)
     };
 
-    /// <summary>Issue an expiring access token with the player's identity, role, session version, and scope.</summary>
+    /// <summary>Tạo JWT ngắn hạn chứa định danh, role, auth_version và scope; middleware dùng các claim này để kiểm tra request sau.</summary>
     string GenerateJwtToken(User user)
     {
         var claims = new[]
