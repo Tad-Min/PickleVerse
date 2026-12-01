@@ -63,6 +63,8 @@ static class FeatureHttpChecks
         builder.Services.Replace(ServiceDescriptor.Singleton<IStorageService>(TestReplayStorage.Shared));
         builder.Services.Replace(ServiceDescriptor.Scoped<IEmailSender>(_ => new CapturedMail()));
         ApiHosting.RegisterHttpServices(builder.Services);
+        // The entry assembly here is IntegrationChecks, so MVC would not discover the controllers of the API on its own.
+        builder.Services.AddControllers().AddApplicationPart(typeof(ApiHosting).Assembly);
         ApiHosting.RegisterSecurity(builder.Services, configuration, configuration["Jwt:Key"]!);
         ApiHosting.RegisterApiResponses(builder.Services);
         await using var app = builder.Build();
