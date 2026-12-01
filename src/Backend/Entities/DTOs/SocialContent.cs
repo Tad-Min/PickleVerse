@@ -1,5 +1,7 @@
 namespace Entities.DTOs;
 
+// DTO là hợp đồng HTTP cho bài đăng, media và tin nhắn: *Input nhận dữ liệu từ client,
+// *Item/Receipt/Playback là dữ liệu service trả lại sau khi đã áp dụng quyền và nghiệp vụ.
 /// <summary>Contains the returned social items and the cursor for the next page.</summary>
 public sealed record SocialPage<T>(IReadOnlyList<T> Items, long? NextBefore);
 /// <summary>Describes a post's text, audience, attachment, and excluded viewers.</summary>
