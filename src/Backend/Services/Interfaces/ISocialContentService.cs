@@ -4,6 +4,8 @@ using PickleVerse.Replays;
 
 namespace Services.Interfaces;
 
+// Hợp đồng nghiệp vụ cho nội dung bài đăng: controller gọi feed/CRUD/interactions,
+// còn service thực thi quyền xem và phối hợp GameRepository/replay service.
 public interface ISocialContentService
 {
     /// <summary>Read a page of posts visible to the requesting player.</summary>

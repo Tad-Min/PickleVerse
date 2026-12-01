@@ -2,6 +2,8 @@ using Entities.DTOs;
 
 namespace Services.Interfaces;
 
+// Hợp đồng cho upload, stream và dọn video; dữ liệu lớn đi qua object storage,
+// còn service trả metadata/stream cho controller.
 public interface ISocialMediaService
 {
     /// <summary>Limit concurrent uploads, validate the spooled video, and store the file and metadata.</summary>

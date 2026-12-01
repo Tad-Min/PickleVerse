@@ -8,6 +8,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Nghiệp vụ hội thoại riêng: xác minh quan hệ bạn bè/block, lưu message có idempotency,
+// cập nhật trạng thái đọc và phát event sau commit để kết nối realtime nhận được tin.
 /// <summary>Stores authorized direct messages and publishes updates to conversation participants.</summary>
 public sealed class SocialDirectService(IUnitOfWork unit, ISocialEvents events, TimeProvider clock,
     ILogger<SocialDirectService> logger) : ISocialDirectService
@@ -27,6 +29,7 @@ public sealed class SocialDirectService(IUnitOfWork unit, ISocialEvents events, 
     /// <summary>Return a page of the player's conversations and unread counts.</summary>
     public async Task<IReadOnlyList<SocialConversationItem>> Inbox(Guid player, int offset)
     {
+        // Repository dựng preview, số chưa đọc và quyền gửi cho từng hội thoại.
         if (offset is < 0 or > 100000) throw new BadRequestException("Trang hộp thư không hợp lệ.");
         return await unit.Game.SocialInbox(player, offset);
     }
@@ -59,6 +62,8 @@ public sealed class SocialDirectService(IUnitOfWork unit, ISocialEvents events, 
     /// <summary>Persist a direct message once per client message ID and notify the participants.</summary>
     public async Task<SocialMessageItem> Send(Guid player, SocialMessageInput input)
     {
+        // Khóa hai tài khoản và client message ID, nhận diện retry, kiểm tra friendship/block,
+        // lưu message trong transaction; chỉ sau commit mới gửi event cho recipient.
         Guid recipient = input.PlayerId;
         ValidateTarget(player, recipient);
         if (input.ClientMessageId == Guid.Empty) throw new BadRequestException("Thiếu mã gửi tin.");

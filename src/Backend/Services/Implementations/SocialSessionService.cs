@@ -4,6 +4,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Adapter giữa API/SignalR và Redis: giữ presence kết nối realtime, đồng thời lưu grant
+// phát video ngắn hạn để URL video không cần đưa JWT dài hạn vào query string.
 /// <summary>Handles social presence and grants through the underlying Redis repository.</summary>
 public sealed class SocialSessionService(SocialPresenceRepository presence) : ISocialSessionService
 {
