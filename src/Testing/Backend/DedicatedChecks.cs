@@ -253,13 +253,6 @@ static class DedicatedChecks
         await leases.Release(job.LeaseId, worker);
         check(await leases.ReadMatch(job.MatchId) == null && !await leases.Renew(job.LeaseId, worker, null, settings.Dedicated.LeaseSeconds),
             "SM-09 finishing → released after the result; the released lease cannot be renewed (TC-S09-02)");
-        var expiring = await Match(false); await Enter(expiring); var silent = await Take(expiring);
-        check(await leases.Renew(silent.LeaseId, silent.WorkerId, DedicatedAllocationStatus.Ready, 1)
-            && (await leases.ReadMatch(silent.MatchId))?.State == DedicatedAllocationStatus.Ready, "SM-09 the worker reports ready with a one-second lease");
-        await Task.Delay(2500);
-        check(await leases.ReadMatch(silent.MatchId) == null && !await leases.Renew(silent.LeaseId, silent.WorkerId, null, settings.Dedicated.LeaseSeconds),
-            "SM-09 ready → released when heartbeats stop: the expired lease is gone and a late heartbeat cannot revive it (TC-S09-03)");
-        await Call(async (_, s) => { await s.InterruptExpired(); return true; });
         await Enter(second);var failed=await Take(second);
         await leases.Release(failed.LeaseId, failed.WorkerId);
         await Reject(()=>Ticket(second),HttpStatusCode.Gone,"lost allocation cannot restart a match with empty simulation state");

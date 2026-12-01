@@ -147,6 +147,24 @@ static class LifecycleChecks
         await Reject(() => Review(reported, reporter, ReportStatus.Accepted, "Đổi kết luận"), HttpStatusCode.Conflict,
             "TR-17 a declined report is final (409)");
 
+        // ------------------------------------------------------------ dedicated lease expiry (SM-09)
+        // This process has its own Redis key prefix, so the pool holds only this worker and this match.
+        var leases = new DedicatedLeaseRepository(TestRedis.Connection, TestRedis.Settings);
+        string worker = NewId(), leaseMatch = NewId();
+        await leases.Poll(worker, 30);
+        var job = new DedicatedAllocation { MatchId = leaseMatch, LeaseId = NewId(), Session = "ds-lifecycle-" + leaseMatch, Region = "asia",
+            Roster = new PickleVerse.Multiplayer.MatchRoster { matchId = leaseMatch, region = "asia" }, Protocol = settings.Dedicated.Protocol };
+        var reserved = await leases.Reserve(job, 4, 30);
+        check(reserved?.State == DedicatedAllocationStatus.Reserved && reserved.WorkerId == worker, "SM-09 an idle worker is reserved for the match");
+        await leases.Activate(leaseMatch, 30);
+        var assigned = await leases.Poll(worker, 30);
+        check(assigned?.State == DedicatedAllocationStatus.Starting && assigned.LeaseId == job.LeaseId, "SM-09 the worker takes the assignment (starting)");
+        check(await leases.Renew(job.LeaseId, worker, DedicatedAllocationStatus.Ready, 1) && (await leases.ReadMatch(leaseMatch))?.State == DedicatedAllocationStatus.Ready,
+            "SM-09 the worker reports ready with a one-second lease");
+        await Task.Delay(2500);
+        check(await leases.ReadMatch(leaseMatch) == null && !await leases.Renew(job.LeaseId, worker, null, 30),
+            "SM-09 ready → released when heartbeats stop: the expired lease is gone and a late heartbeat cannot revive it (TC-S09-03)");
+
         // ------------------------------------------------------------ sanction appeal (SM-12)
         var sanction = await Moderation(s => s.Apply(actor, new() { UserId = reported, Restriction = UserStatus.Suspended,
             Reason = "Tạm ngưng để kiểm tra khiếu nại", ExpiresAt = clock.Now.UtcDateTime.AddHours(1) }));
