@@ -8,6 +8,8 @@ namespace Repositories.Game;
 // One score per game and match. Player-facing scores are oriented using the participant's team.
 public static class MatchScoreStore
 {
+    // Score được ghi ở repository trong transaction kết thúc trận; lịch sử và tổng game thắng
+    // sau đó đều đọc lại từ các hàng matchscore này.
     // MatchScore is the sole persisted source of game wins. An unfinished game
     // contributes points but cannot count as a won/lost game, including forfeits.
     /// <summary>Count completed games won by each team using the MatchScore rows.</summary>

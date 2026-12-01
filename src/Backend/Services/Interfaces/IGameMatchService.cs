@@ -3,6 +3,8 @@ using PickleVerse.Multiplayer;
 
 namespace Services.Interfaces;
 
+// Hợp đồng nghiệp vụ mà GameMatchesController gọi tới. Các hàm ở đây điều phối
+// tìm trận, xác nhận roster, chơi trận và chốt kết quả; controller không tự ghi DB.
 public interface IGameMatchService
 {
     /// <summary>Open a bot match and return the player's pending match state.</summary>

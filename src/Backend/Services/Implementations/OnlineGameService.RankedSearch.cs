@@ -7,6 +7,8 @@ namespace Services.Implementations;
 public sealed partial class OnlineGameService
 {
     long Milliseconds => new DateTimeOffset(Now).ToUnixTimeMilliseconds();
+    // Bắt đầu/tiếp tục hàng đợi: kiểm tra request và party, nạp trạng thái player,
+    // ghi dấu lượt tìm vào DB/Redis rồi trả ticket sau khi poll lượt đó.
     /// <summary>Validate the players and create or resume their ranked matchmaking entry.</summary>
     public async Task<RankedSearchTicket> BeginRankedSearch(Guid id, RankedSearchRequest request)
     {
@@ -66,6 +68,8 @@ public sealed partial class OnlineGameService
         region = e.region,
         roster = e.roster
     };
+    // Poll là bước tiến của matchmaking: gia hạn lease, loại lượt hết hạn,
+    // tìm nhóm cùng mode/region/protocol và Elo phù hợp rồi ghép roster nếu đủ chỗ.
     /// <summary>Refresh the ranked search and form a match if compatible players are available.</summary>
     public async Task<RankedSearchTicket> PollRankedSearch(Guid id, RankedSearchRequest request)
     {
@@ -202,6 +206,7 @@ public sealed partial class OnlineGameService
         await matchmaking.Compare(seats.Select(x => x.raw).ToArray(), seats.Select(x => x.entry).ToArray());
         return await QueueTicket(await matchmaking.Get(id, request.SearchId, false));
     }
+    // Host gọi sau khi đã dựng phòng kết nối; Redis ghi session sẵn sàng để các client khác vào phòng.
     /// <summary>Publish the assigned matchmaking room and return the refreshed search ticket.</summary>
     public async Task<RankedSearchTicket> PublishRankedRoom(Guid id, RankedSearchRequest request)
     {
@@ -209,6 +214,8 @@ public sealed partial class OnlineGameService
         await matchmaking.PublishRoom(entry);
         return await QueueTicket(entry);
     }
+    // Hủy có kiểm tra phase dưới transaction/lock: assignment đang chơi được giữ nguyên,
+    // còn search hoặc match đang chuẩn bị sẽ bị hủy và giải phóng reservation.
     /// <summary>Cancel a ranked search and reconcile any pending assignment or reservation.</summary>
     public async Task<RankedSearchTicket> CancelRankedSearch(Guid id, RankedSearchRequest request)
     {
@@ -234,6 +241,8 @@ public sealed partial class OnlineGameService
         }
         throw Conflict("Lượt tìm trận đang thay đổi. Vui lòng thử hủy lại.");
     }
+    // Cấp bot dự phòng cho ranked singles sau thời gian chờ; bot phải rảnh và assignment
+    // được ghi nguyên tử để nhiều request đồng thời không chiếm cùng bot.
     /// <summary>Assign a bot to the ranked search after its fallback delay and eligibility checks.</summary>
     public async Task<RoomMember> AssignRankedBot(Guid id, RankedBotRequest request)
     {

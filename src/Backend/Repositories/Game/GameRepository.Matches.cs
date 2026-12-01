@@ -8,6 +8,8 @@ namespace Repositories.Game;
 
 public sealed partial class GameRepository
 {
+    // Lớp truy cập EF Core cho vòng đời dữ liệu trận: đọc match/roster/history,
+    // tạo record và cập nhật trạng thái/participant/score trong transaction do service mở.
     /// <summary>Read a single match that satisfies the predicate using the shared match query.</summary>
     public Task<Gamematch?> Match(Expression<Func<Gamematch, bool>> predicate) => MatchQueries.Query(db).SingleOrDefaultAsync(predicate);
     /// <summary>Track a new game match for persistence.</summary>

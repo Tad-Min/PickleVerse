@@ -137,6 +137,9 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         }
     }
 
+    // Các lệnh trận/practice đi qua đây: nạp catalog và session trong transaction,
+    // nhận diện request retry bằng requestId + fingerprint, chạy nghiệp vụ rồi lưu snapshot/receipt.
+    // Vì receipt và thay đổi tiến trình commit cùng nhau, gửi lại cùng request không phát thưởng lần hai.
     /// <summary>Run the player's idempotent game command under a profile lock and commit its effects and receipt together.</summary>
     async Task<GameSnapshot> Execute(Guid id, string? requestId, string kind, object? payload, Func<Session, Task> operation)
     {
