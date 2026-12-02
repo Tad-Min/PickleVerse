@@ -3,6 +3,7 @@ using Entities.DTOs;
 
 namespace Services.Interfaces;
 
+// Service contract cho trạng thái membership, checkout, refresh/webhook và gate quyền lợi.
 public interface IMembershipService
 {
     /// <summary>Return the player's current membership and eligible checkout offer.</summary>

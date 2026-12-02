@@ -3,6 +3,7 @@ using Entities.DTOs;
 
 namespace Services.Interfaces;
 
+// Ranh giới giữa nghiệp vụ membership và PayOS API: tạo link, đọc đơn, xác thực webhook.
 public interface IPayOsGateway
 {
     /// <summary>Create a signed PayOS payment link for the membership order.</summary>

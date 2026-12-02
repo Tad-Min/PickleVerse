@@ -64,6 +64,7 @@ public sealed class OnlineInventory
 public sealed class GameSnapshot
 {
     public long revision;
+    // Server-derived entitlement flag; client hiển thị quyền lợi, service vẫn tự kiểm tra khi thực thi.
     public bool hasMembership;
     public long learningEpoch;
     public string? experienceChoice;

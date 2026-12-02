@@ -1,5 +1,7 @@
 namespace Entities.DTOs;
 
+// Contract đi qua API ↔ MembershipService ↔ PayOsGateway; phân biệt offer của client
+// với dữ liệu checkout/payment/notification từ merchant.
 /// <summary>Contains the order code, checkout URL, and expiry for a pending membership payment.</summary>
 public sealed record MembershipCheckout(long OrderCode, string CheckoutUrl, DateTime ExpiresAt);
 /// <summary>Contains the member's current status, price, benefit, and any pending checkout.</summary>
