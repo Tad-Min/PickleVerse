@@ -1,5 +1,6 @@
 namespace Services.Configuration;
 
+// Cấu hình PayOS được bind một lần lúc khởi động; không đọc IConfiguration trực tiếp trong gateway.
 public sealed class PayOsSettings
 {
     public bool Enabled { get; set; }
@@ -13,6 +14,7 @@ public sealed class PayOsSettings
     /// <summary>Validate the credentials, redirect URLs, and checkout lifetime when PayOS is enabled.</summary>
     public void Validate()
     {
+        // Enabled=true -> bắt buộc credentials, HTTPS redirect URL và hạn checkout hợp lệ.
         if (!Enabled) return;
         if (string.IsNullOrWhiteSpace(ClientId) || string.IsNullOrWhiteSpace(ApiKey) || string.IsNullOrWhiteSpace(ChecksumKey))
             throw new InvalidOperationException("PayOs requires ClientId, ApiKey and ChecksumKey when enabled.");

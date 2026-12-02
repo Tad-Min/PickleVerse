@@ -87,6 +87,7 @@ public static class DependencyInjection
     /// <summary>Register membership settings, checkout services, and the PayOS HTTP client.</summary>
     static void AddMembershipServices(IServiceCollection services, IConfiguration configuration)
     {
+        // Composition root: bind/validate PayOsSettings, đăng ký nghiệp vụ/gateway và HTTP client có timeout riêng.
         var payos = configuration.GetSection("PayOs").Get<PayOsSettings>() ?? new();
         payos.Validate();
         services.AddSingleton(payos);
