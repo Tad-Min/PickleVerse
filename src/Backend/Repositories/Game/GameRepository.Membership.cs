@@ -5,6 +5,8 @@ namespace Repositories.Game;
 
 public sealed partial class GameRepository
 {
+    // Truy vấn EF của entitlement/order: service dùng để đọc trạng thái, khóa/định danh đơn
+    // và lưu lịch sử đối soát; membership không nằm trong cờ client tự gửi lên.
     /// <summary>Check whether the player has a paid membership order.</summary>
     public Task<bool> HasMembership(Guid player) =>
         db.MembershipOrders.AnyAsync(order => order.PlayerId == player && order.PaidAt != null);
@@ -35,6 +37,7 @@ public sealed partial class GameRepository
     /// <summary>Reserve a payment reconciliation attempt according to the order's throttle.</summary>
     public async Task<bool> ReserveMembershipCheck(long code, DateTime now, TimeSpan interval)
     {
+        // UPDATE có điều kiện chỉ cho một request giành quyền gọi PayOS trong mỗi khoảng throttle.
         var cutoff = now - interval;
         return await db.MembershipOrders.Where(order => order.OrderCode == code && order.Status == MembershipOrder.Pending &&
             (order.LastCheckedAt == null || order.LastCheckedAt <= cutoff))

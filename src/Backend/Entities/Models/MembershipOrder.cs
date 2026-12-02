@@ -1,5 +1,6 @@
 namespace Entities.Models;
 
+// Bản ghi nội bộ nối player với PayOS order; PaidAt là dấu entitlement đã được cấp.
 public sealed class MembershipOrder
 {
     public long OrderCode { get; set; }

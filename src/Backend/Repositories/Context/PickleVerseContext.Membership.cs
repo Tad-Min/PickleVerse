@@ -7,6 +7,7 @@ public partial class PickleVerseContext
 {
     public DbSet<MembershipOrder> MembershipOrders => Set<MembershipOrder>();
 
+    // Mapping + unique index bảo đảm một payment link duy nhất và tối đa một đơn Pending/player.
     /// <summary>Map membership orders and their database constraints.</summary>
     static void ConfigureMembership(ModelBuilder modelBuilder)
     {
