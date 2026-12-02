@@ -12,26 +12,31 @@ namespace PickleVerse.Settings
         [Serializable] struct TintGroup
         {
             public UiColorRole role;
+            [UiStyleTargetPath]
             public Graphic[] targets;
         }
         [Serializable] struct MaterialGroup
         {
             public UiMaterialRole role;
+            [UiStyleTargetPath]
             public UnityEngine.UI.Image[] targets;
         }
         [Serializable] struct FontGroup
         {
             public UiFontRole role;
+            [UiStyleTargetPath]
             public TMP_Text[] targets;
         }
         [Serializable] struct TextSizeGroup
         {
             public UiTextRole role;
+            [UiStyleTargetPath]
             public TMP_Text[] targets;
         }
         [Serializable] struct ButtonGroup
         {
             public UiButtonRole role;
+            [UiStyleTargetPath]
             public UnityEngine.UI.Button[] targets;
         }
 
@@ -142,4 +147,8 @@ namespace PickleVerse.Settings
         }
 #endif
     }
+
+    [AttributeUsage(AttributeTargets.Field)]
+    [System.Diagnostics.Conditional("UNITY_EDITOR")]
+    public sealed class UiStyleTargetPathAttribute : PropertyAttribute { }
 }
