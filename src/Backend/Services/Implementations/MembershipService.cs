@@ -11,6 +11,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Điều phối đơn membership: checkout -> đối soát trạng thái PayOS -> cấp entitlement/token.
+// PayOS chỉ xác nhận giao dịch; MembershipOrder là nguồn trạng thái membership trong ứng dụng.
 /// <summary>Coordinates membership orders, checkout, and verified payment processing.</summary>
 public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, PayOsSettings settings, TimeProvider clock) : IMembershipService
 {
@@ -25,6 +27,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Check that all supplied players have active membership.</summary>
     public async Task Require(params Guid[] players)
     {
+        // Gate dùng bởi lobby/match: mọi player trong danh sách phải có ít nhất một đơn đã thanh toán.
         var ids = players.Distinct().ToArray();
         if (await unit.Game.CountMembers(ids) != ids.Length) throw new ForbiddenException(UnlockMessage);
     }
@@ -32,6 +35,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Return the player's current membership and eligible checkout offer.</summary>
     public async Task<MembershipOffer> Read(Guid player)
     {
+        // Đọc local state; đơn Paid thắng ưu tiên so với đơn Pending.
         var order = await unit.Game.CurrentMembership(player);
         return order?.PaidAt != null ? Offer(true, null) : Offer(false, order);
     }
@@ -39,6 +43,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Reuse an eligible payment order or create a new checkout for the player.</summary>
     public async Task<MembershipOffer> Checkout(Guid player, CancellationToken cancellation)
     {
+        // Bước 1: mở transaction + khóa checkout riêng của player để không sinh hai đơn cùng lúc.
         if (!settings.Enabled) throw new AppException("Thanh toán PayOS hiện chưa khả dụng.", HttpStatusCode.ServiceUnavailable);
         await using var tx = await unit.Game.BeginTransactionAsync(cancellationToken: cancellation);
         // Only payment work uses this lock. Calls to PayOS do not hold the wallet/profile lock.
@@ -47,6 +52,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         var existing = await unit.Game.PendingMembership(player, tracking: true);
         if (existing != null)
         {
+            // Đơn Pending còn hạn -> trả lại link cũ; hết hạn -> hỏi PayOS và chốt trạng thái trước khi tạo lại.
             if (existing.ExpiresAt > Now) return Offer(false, existing);
             var status = await payos.Read(existing.OrderCode, cancellation);
             await Apply(existing, status);
@@ -67,6 +73,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
         } while (await unit.Game.MembershipOrderByCode(orderCode) != null);
         DateTime now = Now;
         DateTime expiresAt = settings.CheckoutExpiresAt(new DateTimeOffset(now));
+        // Bước 2: PayOS tạo checkout; bước 3: lưu order/link vào PostgreSQL rồi trả URL cho client.
         var checkout = await payos.Create(orderCode, PriceVnd, expiresAt, cancellation);
         var order = new MembershipOrder
         {
@@ -82,6 +89,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Reconcile the player's pending checkout with PayOS and return the latest membership state.</summary>
     public async Task<MembershipOffer> Refresh(Guid player, CancellationToken cancellation)
     {
+        // Poll có throttle 10 giây/đơn để tránh gọi merchant API liên tục.
         if (!settings.Enabled) return await Read(player);
         var order = await unit.Game.PendingMembership(player);
         if (order != null && await unit.Game.ReserveMembershipCheck(order.OrderCode, Now, ReconcileInterval))
@@ -92,6 +100,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Verify a PayOS payment notification and reconcile the referenced membership order.</summary>
     public async Task ReceiveWebhook(JsonElement body, CancellationToken cancellation)
     {
+        // Webhook chỉ là tín hiệu để tra cứu; chữ ký hợp lệ xong vẫn đọc trạng thái đơn trực tiếp từ PayOS.
         var eventData = payos.VerifyWebhook(body);
         if (eventData == null) return;
         var order = await unit.Game.MembershipOrderByCode(eventData.OrderCode);
@@ -103,6 +112,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Refresh a pending membership order within the allowed remote-check interval.</summary>
     async Task Reconcile(MembershipOrder order, CancellationToken cancellation)
     {
+        // Đọc trạng thái merchant trước; sau đó khóa checkout và áp dụng kết quả vào đơn đang được track.
         // A redirect or webhook alone is not a receipt. Check the merchant order.
         var status = await payos.Read(order.OrderCode, cancellation);
         await using var tx = await unit.Game.BeginTransactionAsync(cancellationToken: cancellation);
@@ -117,6 +127,7 @@ public sealed class MembershipService(IUnitOfWork unit, IPayOsGateway payos, Pay
     /// <summary>Apply the verified payment state and grant membership once the order is paid.</summary>
     async Task Apply(MembershipOrder order, PayOsPayment payment)
     {
+        // Chỉ khớp đúng order/link/số tiền và thanh toán đủ mới chuyển Paid/cấp bonus.
         if (order.Status == MembershipOrder.Paid) return;
         if (payment.OrderCode != order.OrderCode || payment.PaymentLinkId != order.PaymentLinkId || payment.Amount != order.AmountVnd)
             throw new AppException("PayOS trả về đơn hoặc số tiền không khớp.", HttpStatusCode.BadGateway);

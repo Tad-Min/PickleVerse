@@ -51,6 +51,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         public OnlineInventory inventory = new();
         public GameCatalog catalog = new();
         public long revision, beforeCoins, beforeElite;
+        // Membership snapshot dùng cho các rule có khóa quyền lợi trong cùng gameplay transaction.
         public bool hasMembership;
         public bool trainingChanged;
         public Dictionary<(ProgressScope,string,string),(int,bool,int)> missionRows = [];
@@ -74,6 +75,7 @@ public sealed partial class OnlineGameService : IOnlineGameService, IGameTrainin
         var profile = await _unitOfWork.Game.LockProfile(id)
             ?? throw new AppException("Không tìm thấy hồ sơ.", HttpStatusCode.NotFound);
         var s = new Session { profile=profile, catalog=catalog };
+        // Nạp entitlement từ đơn Paid để các rule gameplay kiểm tra ở service, không tin client.
         s.hasMembership = await _unitOfWork.Game.HasMembership(id);
         var p = s.Player;
         p.id = id.ToString("N");

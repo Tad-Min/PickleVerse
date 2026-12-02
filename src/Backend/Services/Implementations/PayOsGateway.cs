@@ -12,6 +12,7 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Adapter PayOS: ký request tạo link, xác minh phản hồi merchant và kiểm chữ ký webhook.
 /// <summary>Sends payment requests and verifies webhook data through the configured PayOS integration.</summary>
 public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings settings) : IPayOsGateway
 {
@@ -22,6 +23,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
     /// <summary>Create a signed PayOS payment link for the membership order.</summary>
     public async Task<PayOsCheckout> Create(long orderCode, int amount, DateTime expiresAt, CancellationToken cancellation)
     {
+        // Tạo chữ ký từ field canonical -> gọi API -> kiểm tra order/amount/VND/link/checkout URL trước khi trả.
         const string description = "PKVTV";
         string data = FormattableString.Invariant(
             $"amount={amount}&cancelUrl={settings.CancelUrl}&description={description}&orderCode={orderCode}&returnUrl={settings.ReturnUrl}");
@@ -48,6 +50,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
     /// <summary>Query PayOS for the current status of a payment order.</summary>
     public async Task<PayOsPayment> Read(long orderCode, CancellationToken cancellation)
     {
+        // Không tin redirect/webhook payload làm biên nhận; đọc merchant API và kiểm tra order/link/amount.
         var payment = await Send(HttpMethod.Get, PaymentRequests + "/" + orderCode.ToString(Invariant), null, cancellation);
         string id = Text(payment, "id");
         if (Number(payment, "orderCode") != orderCode || !ValidLinkId(id))
@@ -61,6 +64,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
     /// <summary>Verify the PayOS webhook signature before reading the payment notification.</summary>
     public PayOsNotification? VerifyWebhook(JsonElement body)
     {
+        // Sai chữ ký -> từ chối; đúng chữ ký nhưng không phải sự kiện thanh toán thành công -> bỏ qua.
         RequireEnabled();
         if (!TryProperty(body, "data", out var data) || !Verify(data, Text(body, "signature")))
             throw new ForbiddenException("Chữ ký PayOS không hợp lệ.");
@@ -75,6 +79,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
     /// <summary>Send an authenticated PayOS request and validate the provider's response.</summary>
     async Task<JsonElement> Send(HttpMethod method, string path, object? body, CancellationToken cancellation)
     {
+        // Gắn API credentials -> gửi HTTP -> kiểm code và chữ ký response; lỗi mạng/dữ liệu được chuẩn hóa thành gateway error.
         RequireEnabled();
         using var client = clients.CreateClient(ClientName);
         using var request = new HttpRequestMessage(method, path);
@@ -120,6 +125,7 @@ public sealed class PayOsGateway(IHttpClientFactory clients, PayOsSettings setti
     /// <summary>Compare the supplied PayOS signature against the expected signature.</summary>
     bool Verify(JsonElement data, string hex)
     {
+        // Chuẩn hóa field theo thứ tự cố định và so HMAC theo constant-time.
         if (data.ValueKind != JsonValueKind.Object || hex.Length != 64) return false;
         try
         {

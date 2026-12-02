@@ -15,6 +15,7 @@ public sealed partial class OnlineGameService
         if (request.Kind != MatchKind.BotPractice)
             throw Bad("Rank phải tìm trận online và chờ đủ 6 phút để được cấp đối thủ dự phòng.");
         if (request.Difficulty is < 0 or > 3) throw Bad("Độ khó bot không hợp lệ.");
+        // Difficulty 3 -> entitlement đã nạp từ MembershipOrder.Paid trong Load(session).
         if (request.Difficulty == 3 && !s.hasMembership) throw new ForbiddenException(MembershipService.UnlockMessage);
         if (s.Player.pendingMatch is { } pending)
         {
