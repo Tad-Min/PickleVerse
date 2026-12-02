@@ -22,6 +22,7 @@ public sealed class GameMatchesController(IGameMatchService matches, IMembership
     /// <summary>Run a matchmaking operation after checking membership for the caller and supplied players.</summary>
     async Task<T> MemberAction<T>(Func<Task<T>> action, params Guid[] otherPlayers)
     {
+        // Gate membership chạy trước khi action tìm trận/đưa party vào luồng tiếp theo.
         await membership.Require([Player, .. otherPlayers]);
         return await action();
     }

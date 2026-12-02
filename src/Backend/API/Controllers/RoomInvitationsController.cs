@@ -22,6 +22,7 @@ public sealed class RoomInvitationsController(IRoomInvitationService invitations
     [HttpGet("rooms/{code}")]
     public async Task<RoomJoinInfo> JoinInfo(string code)
     {
+        // Membership gate -> chỉ sau khi đủ quyền mới đọc thông tin vào phòng.
         await membership.Require(Player);
         return await invitations.JoinInfo(code);
     }
@@ -29,6 +30,7 @@ public sealed class RoomInvitationsController(IRoomInvitationService invitations
     [HttpPost("invitations")]
     public async Task<RoomInvitation> Send(SendRoomInvitationRequest request)
     {
+        // Kiểm tra người gửi và (nếu nhận diện được) người nhận trước khi tạo invitation.
         if (Guid.TryParse(request.PlayerId, out var friend)) await membership.Require(Player, friend);
         else await membership.Require(Player);
         return await invitations.Send(Player, request);
@@ -37,6 +39,7 @@ public sealed class RoomInvitationsController(IRoomInvitationService invitations
     [HttpPost("invitations/{id}/respond")]
     public async Task<RoomInvitation> Respond(string id, RespondRoomInvitationRequest request)
     {
+        // Chấp nhận cần membership; từ chối lời mời không yêu cầu gói thành viên.
         if (request.Accept) await membership.Require(Player);
         return await invitations.Respond(Player, id, request.Accept);
     }
