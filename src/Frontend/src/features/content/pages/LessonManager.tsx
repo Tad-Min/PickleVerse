@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import { Plus, Pencil, Trash2, Layers, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, Layers } from 'lucide-react';
 import { lessonApi } from '../../../api/lessonApi';
 import { ContentPublishStatus } from '../../../types/status';
 import { loadReferences } from './TechniqueReferences';
@@ -35,12 +35,6 @@ export function LessonManager() {
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [form, setForm] = useState({ code: '', name: '', description: '', order: 1 });
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
-  const toggleExpanded = (lessonId: number) => setExpanded(prev => {
-    const next = new Set(prev);
-    if (next.has(lessonId)) next.delete(lessonId); else next.add(lessonId);
-    return next;
-  });
 
   const lessons = query.data ?? [];
   const current = typeof selected === 'number' ? lessons.find(l => l.lessonId === selected) : undefined;
@@ -93,7 +87,6 @@ export function LessonManager() {
   const choose = (value: Selection) => {
     setSelected(value); setEditing(null); setFeedback(null);
     if (value === 'new') setForm({ code: '', name: '', description: '', order: lessons.length + 1 });
-    if (typeof value === 'number') setExpanded(prev => (prev.has(value) ? prev : new Set(prev).add(value)));
   };
   const submitLesson = (event: FormEvent) => {
     event.preventDefault();
@@ -117,50 +110,20 @@ export function LessonManager() {
             Không tải được danh mục. <button className="underline" onClick={() => query.refetch()}>Thử lại</button>
           </p>
         )}
-        <ul className="max-h-[640px] space-y-2 overflow-y-auto pr-1">
-          {lessons.map(row => {
-            const isOpen = expanded.has(row.lessonId);
-            return (
-              <li key={row.lessonId}>
-                <div className={`flex items-stretch rounded-lg border transition-colors ${
-                  selected === row.lessonId ? 'border-primary bg-primary/5' : `border-border ${rowHover}`}`}>
-                  <button type="button" aria-label={isOpen ? 'Thu gọn' : 'Mở rộng'} aria-expanded={isOpen}
-                    disabled={busy || row.drills.length === 0} onClick={() => toggleExpanded(row.lessonId)}
-                    className="flex w-7 shrink-0 items-center justify-center text-muted-foreground disabled:opacity-30">
-                    {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => choose(row.lessonId)}
-                    className="min-w-0 flex-1 p-3 pl-0 text-left">
-                    <span className="block text-xs font-semibold text-foreground">{row.name}</span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                      <span className={`${badgeBase} ${statusTone[row.status]}`}>{statusNames[row.status]}</span>
-                      {row.drills.length} bài tập
-                    </span>
-                  </button>
-                </div>
-                {isOpen && (
-                  <ul className="ml-4 mt-1 space-y-1 border-l border-border pl-3">
-                    {row.drills.map((drill, index) => (
-                      <li key={drill.drillId}>
-                        <button type="button" disabled={busy}
-                          onClick={() => { choose(row.lessonId); setEditing(drill.drillId); }}
-                          className={`w-full rounded-md px-2 py-1.5 text-left text-[11px] transition-colors ${
-                            editing === drill.drillId ? 'bg-primary/10 text-primary' : `text-foreground ${rowHover}`}`}>
-                          <span className="font-medium">{index + 1}. {drill.draft.title}</span>
-                          <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
-                            {drill.code}{drill.hasChanges && ' · có thay đổi'}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                    {row.drills.length === 0 && <li className="px-2 py-1 text-[11px] text-muted-foreground">Chưa có bài tập</li>}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-          {query.data && lessons.length === 0 && <li className="text-xs text-muted-foreground">Chưa có bài học nào. Bấm "Thêm" để tạo bài học đầu tiên.</li>}
-        </ul>
+        <div className="max-h-[640px] space-y-2 overflow-y-auto pr-1">
+          {lessons.map(row => (
+            <button key={row.lessonId} type="button" disabled={busy} onClick={() => choose(row.lessonId)}
+              className={`w-full rounded-lg border p-3 text-left transition-colors ${
+                selected === row.lessonId ? 'border-primary bg-primary/5' : `border-border ${rowHover}`}`}>
+              <span className="block text-xs font-semibold text-foreground">{row.name}</span>
+              <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                <span className={`${badgeBase} ${statusTone[row.status]}`}>{statusNames[row.status]}</span>
+                {row.drills.length} bài tập
+              </span>
+            </button>
+          ))}
+          {query.data && lessons.length === 0 && <p className="text-xs text-muted-foreground">Chưa có bài học nào. Bấm "Thêm" để tạo bài học đầu tiên.</p>}
+        </div>
       </aside>
 
       {/* Chi tiết bài học */}
