@@ -274,7 +274,7 @@ export function Moderation() {
                         </div>
                         {d?.reportMatchId && (
                           <button className={`${smallBtn} mt-1.5`} onClick={() => runReplay(d.reportMatchId!)}>
-                            Xem replay bằng chứng
+                            Xem lại bằng chứng
                           </button>
                         )}
                       </td>
