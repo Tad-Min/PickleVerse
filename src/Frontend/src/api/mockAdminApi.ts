@@ -189,7 +189,6 @@ export const mockAdminApi = {
       pending: 2,
       cancelled: Math.floor((checkouts - periodNewMembers) / 2),
       expired: checkouts - periodNewMembers - Math.floor((checkouts - periodNewMembers) / 2),
-      total: checkouts + 2,
     };
     const totalMembers = 86 + periodNewMembers;
     return waitForDemo({
@@ -204,7 +203,7 @@ export const mockAdminApi = {
       periodNewMembers,
       periodRevenueVnd: periodNewMembers * price,
       periodOrders,
-      periodConversionRate: periodOrders.total ? periodOrders.paid / periodOrders.total : null,
+      periodConversionRate: checkouts + 2 ? periodOrders.paid / (checkouts + 2) : null,
       daily,
       recent: users.slice(0, 5).map((user, i) => ({
         orderCode: 1700000000 + i,

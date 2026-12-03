@@ -212,7 +212,6 @@ export interface MembershipOrderCounts {
   paid: number;
   cancelled: number;
   expired: number;
-  total: number;
 }
 
 export interface MembershipDailyStat {

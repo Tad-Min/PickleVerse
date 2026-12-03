@@ -7,6 +7,7 @@ import {
 import { adminApi } from '../../../api/adminApi';
 import { PageHeader } from '../../../shared/ui/PageHeader';
 import { DateField } from '../../../shared/ui/DateField';
+import type { MembershipOrderCounts } from '../../../types/api';
 import {
   badgeBase, btnPrimary, card, fieldLabel, inputClass, rowHover, sectionTitle, tableCard, tableHead, tableText, td, th, thRight, tone,
 } from '../../../shared/ui/adminStyles';
@@ -21,6 +22,8 @@ const vnd = (value: number) => `${value.toLocaleString('vi-VN')} ₫`;
 const percent = (value?: number | null) => (value == null ? 'Chưa có dữ liệu' : `${(value * 100).toFixed(1)}%`);
 // Định dạng thời điểm theo giờ Việt Nam.
 const stamp = (value: string) => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+// Tổng số đơn tạo trong khoảng (server không gửi sẵn trường tổng).
+const orderTotal = (o: MembershipOrderCounts) => o.pending + o.paid + o.cancelled + o.expired;
 // Rút gọn trục số tiền (nghìn/triệu) cho biểu đồ.
 const shortVnd = (value: number) =>
   value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}tr` : value >= 1000 ? `${Math.round(value / 1000)}k` : `${value}`;
@@ -103,7 +106,7 @@ export function MembershipStatistics() {
               {[
                 ['Thành viên mới', data.periodNewMembers.toLocaleString('vi-VN')],
                 ['Doanh thu', vnd(data.periodRevenueVnd)],
-                ['Đơn đã tạo', data.periodOrders.total.toLocaleString('vi-VN')],
+                ['Đơn đã tạo', orderTotal(data.periodOrders).toLocaleString('vi-VN')],
                 ['Tỷ lệ thanh toán', percent(data.periodConversionRate)],
                 ['Đơn bị hủy', data.periodOrders.cancelled.toLocaleString('vi-VN')],
                 ['Đơn hết hạn', data.periodOrders.expired.toLocaleString('vi-VN')],
