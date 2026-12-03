@@ -12,6 +12,7 @@ import {
 const stateTone: Record<ShopItemState, string> = {
   Default: tone.neutral, OnSale: tone.emerald, Stopped: tone.amber, Incomplete: tone.rose,
 };
+// Lấy thông điệp lỗi từ lỗi Axios hoặc lỗi thường.
 const errorOf = (error: unknown) => axios.isAxiosError(error) ? error.response?.data?.message || error.message : error instanceof Error ? error.message : String(error);
 
 /** Vật phẩm của cửa hàng: đăng bán vợt đã có model trong game, sửa nội dung và giá, ngừng bán. */
@@ -28,9 +29,13 @@ export function ShopItemManager() {
   const items = query.data?.items ?? [];
   const skins = query.data?.availableSkins ?? [];
   const creating = editing === null;
+  // Cập nhật một phần dữ liệu trong form vật phẩm.
   const set = (change: Partial<SaveShopItemRequest>) => setForm(f => ({ ...f, ...change }));
+  // Đặt lại form về trạng thái trống và thoát chế độ sửa.
   const reset = () => { setEditing(null); setForm(draftOf()); };
+  // Làm mới danh sách vật phẩm từ server.
   const refresh = () => client.invalidateQueries({ queryKey: ['cms-shop-items'] });
+  // Hiển thị thông báo lỗi.
   const fail = (error: unknown) => setFeedback({ type: 'error', text: errorOf(error) });
 
   const save = useMutation({
@@ -52,11 +57,14 @@ export function ShopItemManager() {
   });
   const busy = save.isPending || remove.isPending;
 
+  // Đưa vật phẩm vào form để chỉnh sửa và cuộn tới form.
   const edit = (item: ShopItem) => { setEditing(item); setForm(requestOf(item)); setFeedback(null); formBox.current?.scrollIntoView({ block: 'nearest' }); };
+  // Ngừng bán một vật phẩm.
   const stop = (item: ShopItem) => {
     if (window.confirm(`Ngừng bán "${item.title}"? Người đã sở hữu vẫn dùng được. Muốn bán lại, bấm Sửa rồi nhập giá.`))
       save.mutate({ id: item.cosmeticId, body: { ...requestOf(item), tokenpadPrice: 0, elitePrice: 0 } });
   };
+  // Gửi form tạo mới hoặc cập nhật vật phẩm.
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const problem = problemOf(form, creating);
@@ -64,6 +72,7 @@ export function ShopItemManager() {
     setFeedback(null);
     save.mutate({ id: editing?.cosmeticId ?? null, body: form });
   };
+  // Ô nhập giá cho một loại tiền tệ.
   const price = (key: 'tokenpadPrice' | 'elitePrice', label: string) => (
     <label className={fieldLabel}>
       {label}

@@ -18,12 +18,14 @@ const choices: [ProgressResetGroup, string, string][] = [
   [ProgressResetGroup.Economy, 'Kinh tế', 'Tiền và vật phẩm về tài khoản mới'],
 ];
 
+// Hộp thoại đặt lại tiến trình luyện tập của người chơi.
 export function ProgressResetDialog({ user, onClose, onDone }: { user: AdminUserDto; onClose: () => void; onDone: (message: string) => void }) {
   const [groups, setGroups] = useState<ProgressResetGroup[]>([ProgressResetGroup.Learning]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState('');
 
+  // Hiển thị lỗi khi đặt lại tiến trình thất bại.
   const showError = (cause: unknown) =>
     setError(axios.isAxiosError(cause) ? cause.response?.data?.message || cause.message : String(cause));
 

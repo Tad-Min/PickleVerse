@@ -25,6 +25,7 @@ const queryClient = new QueryClient({
   },
 });
 
+// Thành phần gốc: khai báo các route và nhà cung cấp React Query.
 export const App: React.FC = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>

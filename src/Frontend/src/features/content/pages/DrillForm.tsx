@@ -30,7 +30,9 @@ export function DrillForm({ initial, initialOrder, choices, references, busy, on
   const [config, setConfig] = useState<TrainingConfig>(() => ({ ...blankDrill(), ...(initial ?? {}) }));
   const [order, setOrder] = useState(initialOrder);
   const isNew = initial === null;
+  // Cập nhật một trường trong cấu hình bài tập.
   const update = <K extends keyof TrainingConfig>(key: K, value: TrainingConfig[K]) => setConfig(old => ({ ...old, [key]: value }));
+  // Gửi cấu hình bài tập đã nhập.
   const submit = (event: FormEvent) => { event.preventDefault(); onSave(config, order); };
 
   return (

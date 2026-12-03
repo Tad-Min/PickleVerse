@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
+// Chặn truy cập các trang quản trị khi chưa đăng nhập hoặc không phải Admin.
 export const ProtectedRoute: React.FC = () => {
   const { isAuthenticated, loading } = useAuth();
 

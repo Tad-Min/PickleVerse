@@ -16,6 +16,7 @@ const statusTone: Record<ContentPublishStatus, string> = {
 } as Record<ContentPublishStatus, string>;
 
 type Selection = number | 'new' | null;
+// Lấy thông điệp lỗi từ lỗi Axios hoặc lỗi thường.
 const errorOf = (error: unknown) => axios.isAxiosError(error) ? error.response?.data?.message || error.message : String(error);
 
 /**
@@ -45,8 +46,11 @@ export function LessonManager() {
     if (current) setForm({ code: current.code, name: current.name, description: current.description, order: current.order });
   }, [current]);
 
+  // Làm mới danh sách bài học từ server.
   const refresh = () => client.invalidateQueries({ queryKey: ['cms-lessons'] });
+  // Hiển thị thông báo thành công.
   const ok = (text: string) => setFeedback({ type: 'success', text });
+  // Hiển thị thông báo lỗi.
   const fail = (error: unknown) => setFeedback({ type: 'error', text: errorOf(error) });
 
   const createLesson = useMutation({
@@ -84,10 +88,12 @@ export function LessonManager() {
   });
   const busy = createLesson.isPending || saveLesson.isPending || saveDrill.isPending || deleteDrill.isPending || publish.isPending;
 
+  // Chọn bài học (hoặc chuyển sang tạo mới) và đặt lại trạng thái soạn thảo.
   const choose = (value: Selection) => {
     setSelected(value); setEditing(null); setFeedback(null);
     if (value === 'new') setForm({ code: '', name: '', description: '', order: lessons.length + 1 });
   };
+  // Gửi form: tạo bài học mới hoặc lưu thay đổi bài học hiện có.
   const submitLesson = (event: FormEvent) => {
     event.preventDefault();
     if (selected === 'new') createLesson.mutate(); else saveLesson.mutate();

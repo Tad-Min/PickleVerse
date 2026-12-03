@@ -14,6 +14,7 @@ const cfg = (id: string, title: string, skill: TrainingConfig['skill'], tier: nu
   id, title, explanation: `Mục tiêu của bài ${title}.`, coaching: 'Giữ nhịp thở đều và thả nút đúng lúc.', skill, tier, trials: 8, required: 6,
   reward: 150, xp: 5, requiredLevel: 1, targetRadius: .9, targetDepth: 0, alternateTargets: false, requireRecovery: false, masks: [1], prerequisites,
 });
+// Tạo bài tập mẫu (dữ liệu giả lập) gồm cấu hình và thứ tự.
 const drill = (drillId: number, order: number, config: TrainingConfig, published: boolean): AdminDrill => ({
   drillId, code: config.id, order, draft: config, published: published ? config : null, hasChanges: !published,
 });
@@ -25,8 +26,11 @@ let mockLessons: AdminLesson[] = [
       drill(5, 3, cfg('dink-power', 'Dink có lực', 'Dink', 2, ['dink']), false)] },
 ];
 let nextLesson = 3; let nextDrill = 6;
+// Giả lập độ trễ mạng rồi trả về bản sao của dữ liệu.
 const wait = <T>(value: T) => new Promise<T>(resolve => setTimeout(() => resolve(structuredClone(value)), 250));
+// Tìm bài học theo mã trong dữ liệu giả lập; ném lỗi nếu không có.
 const find = (id: number) => { const lesson = mockLessons.find(l => l.lessonId === id); if (!lesson) throw new Error('Không tìm thấy bài học.'); return lesson; };
+// Kiểm tra phiên bản bài học để tránh ghi đè khi nội dung đã thay đổi.
 const guard = (lesson: AdminLesson, version: number) => { if (lesson.version !== version) throw new Error('Nội dung đã thay đổi. Hãy tải lại trước khi lưu.'); };
 
 export const lessonApi = {

@@ -22,8 +22,10 @@ const statusTone: Record<string, string> = {
 };
 const restrictionLabel: Record<string, string> = { BANNED: 'Khóa tài khoản', SUSPENDED: 'Đình chỉ' };
 const tableHead = 'py-3.5 px-4 text-left';
+// Định dạng thời điểm theo tiếng Việt.
 const formatTime = (value?: string | null) => (value ? new Date(value).toLocaleString('vi-VN') : '');
 
+// Lấy thông điệp lỗi hiển thị.
 const errorText = (e: unknown) =>
   (e as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
   (e as Error)?.message ||
@@ -31,10 +33,12 @@ const errorText = (e: unknown) =>
 
 // Ngày theo giờ địa phương (không đổi sang UTC để tránh lệch ngày).
 const pad = (n: number) => String(n).padStart(2, '0');
+// Trả về ngày hôm nay dạng yyyy-mm-dd.
 const todayDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+// Thời hạn mặc định của hình phạt là hôm nay.
 const defaultUntil = () => todayDate();
 
 // Ghép ngày người dùng chọn với giờ hiện tại (giờ địa phương), trả về ISO.
@@ -45,6 +49,7 @@ const untilWithCurrentTime = (date: string) => {
 };
 
 
+// Trang xử lý vi phạm: tố cáo, quyết định xử lý và khiếu nại.
 export function Moderation() {
   const client = useQueryClient();
   const [filter, setFilter] = useState<ReportStatus | ''>(ReportStatus.Pending);
@@ -76,6 +81,7 @@ export function Moderation() {
     queryFn: async () => (await apiClient.get<SanctionDecision[]>('/api/Admin/sanctions')).data,
   });
 
+  // Làm mới các danh sách liên quan sau khi dữ liệu thay đổi.
   const invalidate = () => {
     ['admin-reports', 'admin-appeals', 'admin-sanctions', 'admin-users'].forEach((key) =>
       client.invalidateQueries({ queryKey: [key] }),
@@ -103,6 +109,7 @@ export function Moderation() {
     onError: (e) => setNotice({ type: 'error', text: errorText(e) }),
   });
 
+  // Mở tố cáo để xem xét.
   const openReport = (report: AdminReportDto) => {
     setSelected(report);
     setReason('');
@@ -111,12 +118,14 @@ export function Moderation() {
     setUntil(defaultUntil());
   };
 
+  // Mở khiếu nại để giải quyết.
   const openAppeal = (item: SanctionAppeal) => {
     setAppeal(item);
     setAppealReason('');
     setAppealStatus(AppealStatus.Accepted);
   };
 
+  // Mở hộp thoại xem replay của trận đấu.
   const runReplay = (matchId: string) => setReplayMatch(matchId);
 
   return (

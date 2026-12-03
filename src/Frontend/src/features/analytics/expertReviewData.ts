@@ -61,8 +61,11 @@ export const codes: Record<string, string> = {
   ServeFeet: 'Vị trí chân giao bóng', WrongInput: 'Sai tổ hợp', Spacing: 'Sai khoảng cách đội hình',
   Miss: 'Đánh hụt', DoubleBounce: 'Bóng nảy hai lần',
 };
+// Định dạng số đo; hiển thị 'Chưa ghi nhận' nếu thiếu.
 export const formatMeasure = (value?: number) => (value == null ? 'Chưa ghi nhận' : value.toFixed(3));
+// Định dạng danh sách tọa độ điểm thành chuỗi.
 export const formatPoint = (value?: number[]) => value?.map((x) => x.toFixed(2)).join(', ') || 'Chưa ghi nhận';
+// Lấy thông điệp lỗi hiển thị từ lỗi bất kỳ.
 export const errorText = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
   (error as Error)?.message ||

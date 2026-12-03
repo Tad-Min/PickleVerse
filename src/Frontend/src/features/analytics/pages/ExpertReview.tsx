@@ -5,6 +5,7 @@ import { btnTab } from '../../../shared/ui/adminStyles';
 import { ExpertReviewForm } from '../components/ExpertReviewForm';
 import { SimulatedSessions } from '../components/SimulatedSessions';
 
+// Trang chuyên gia xem xét và đánh giá các phiên.
 export function ExpertReview() {
   const [params, setParams] = useSearchParams();
   const demo = params.get('source') === 'demo';

@@ -7,16 +7,20 @@ import { codes, errorText, splitNames, tierNames } from '../expertReviewData';
 import { ShotEvidence } from './ShotEvidence';
 
 const incompleteReviewMessage = 'Hãy xác nhận phiên người thật, người đánh giá, bằng chứng và ít nhất một nhãn.';
+// Tạo phiếu đánh giá trống.
 const blank = (): Review => ({
   expectedVersion: 0, tier: null, split: null, expertName: '', observation: '',
   confirmedHumanSession: false, shotLabels: [],
 });
+// Định dạng ngày giờ theo tiếng Việt.
 const dateTime = (value: string) => new Date(value).toLocaleString('vi-VN');
 
+// Kiểm tra cú đánh có thể gán nhãn với mã lỗi này không.
 function canLabelShot(shot: Shot, code: string) {
   return code !== 'DinkTooHigh' || (shot.kind === 'Dink' && shot.netClearance != null);
 }
 
+// Form để chuyên gia đánh giá và gán nhãn cho cú đánh.
 export function ExpertReviewForm() {
   const client = useQueryClient();
   const [page, setPage] = useState(1);
@@ -51,6 +55,7 @@ export function ExpertReviewForm() {
   const shot = detail.data?.shots.find((x) => x.shotId === shotId);
   const labelBlocked = !shot || !canLabelShot(shot, code);
 
+  // Thêm một nhãn lỗi vào phiếu đánh giá.
   const addLabel = () => {
     if (!shot || !present || note.trim().length < 3) return;
     setReview((previous) => ({
@@ -97,6 +102,7 @@ export function ExpertReviewForm() {
     !!review.split &&
     review.observation.trim().length >= 3 &&
     (!!review.tier || review.shotLabels.length > 0);
+  // Gửi phiếu đánh giá.
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (reviewComplete) save.mutate();

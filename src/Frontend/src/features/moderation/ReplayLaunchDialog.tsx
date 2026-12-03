@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw, X } from 'lucide-react';
 import { createReplayLaunch, ReplayLaunchLink } from '../../api/replayLaunchApi';
 
+// Hộp thoại tạo và mở link replay cho trận đấu.
 export function ReplayLaunchDialog({ matchId, onClose }: { matchId: string; onClose: () => void }) {
   const [link, setLink] = useState<ReplayLaunchLink | null>(null);
   const [error, setError] = useState('');

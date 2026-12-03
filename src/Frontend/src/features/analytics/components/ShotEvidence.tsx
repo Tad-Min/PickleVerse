@@ -5,6 +5,7 @@ import { formatMeasure, formatPoint } from '../expertReviewData';
 const kvLabel = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 const kvValue = 'text-xs text-foreground';
 
+// Hiển thị bằng chứng (dữ liệu) của một cú đánh.
 export function ShotEvidence({ shot }: { shot: Shot }) {
   return (
     <>

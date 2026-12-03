@@ -7,6 +7,7 @@ import {
 import type { DemoEvidence, DemoSession } from '../expertReviewData';
 import { codes, errorText, formatMeasure, formatPoint, splitNames, tierNames } from '../expertReviewData';
 
+// Hiển thị danh sách phiên mô phỏng để xem xét.
 export function SimulatedSessions() {
   const [choice, setChoice] = useState('');
   const sessions = useQuery({

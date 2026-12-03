@@ -49,6 +49,7 @@ export const statusNames: Record<ContentPublishStatus, string> = {
   DRAFT: 'Bản nháp', PUBLISHED: 'Đang xuất bản', UNPUBLISHED: 'Đã gỡ',
 };
 
+// Tạo cấu hình bài tập trống với giá trị mặc định.
 export const blankDrill = (): TrainingConfig => ({
   id: '', title: '', explanation: '', coaching: '', skill: 'Serve', tier: 0, trials: 8,
   required: 6, reward: 150, xp: 5, requiredLevel: 1, targetRadius: .9, targetDepth: 0, alternateTargets: false,

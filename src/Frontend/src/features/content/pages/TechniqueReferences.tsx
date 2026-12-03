@@ -5,6 +5,7 @@ import { btnPrimary, card, fieldLabel, inputClass, notice, rowHover, sectionTitl
 
 export interface ReferenceParameters { contactWindowSeconds: number; earlyBufferSeconds: number; recoveryRadius: number; recoveryTimeoutSeconds: number }
 export interface TechniqueReference { referenceId: string; techniqueId: number; technique: string; version: number; parameters: ReferenceParameters; createdAt: string }
+// Tải danh sách kỹ thuật tham chiếu từ server.
 export const loadReferences = async () => (await apiClient.get<TechniqueReference[]>('/api/Admin/cms/techniques/references')).data;
 
 const initial: ReferenceParameters = { contactWindowSeconds: .17, earlyBufferSeconds: .23, recoveryRadius: .6, recoveryTimeoutSeconds: 4 };
@@ -15,6 +16,7 @@ const fields: [keyof ReferenceParameters, string, number, number, number][] = [
   ['recoveryTimeoutSeconds', 'Thời gian hồi vị (giây)', 2, 10, .1],
 ];
 
+// Hiển thị tài liệu kỹ thuật tham chiếu.
 export function TechniqueReferences() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ['cms-technique-references'], queryFn: loadReferences });

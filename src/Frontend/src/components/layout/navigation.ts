@@ -27,5 +27,6 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'Gán nhãn coaching', path: '/coaching', icon: ClipboardCheck, title: 'Gán nhãn coaching' },
 ];
 
+// Tìm mục điều hướng tương ứng với đường dẫn hiện tại.
 export const findNavItem = (pathname: string): NavItem | undefined =>
   NAV_ITEMS.find((item) => (item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)));

@@ -3,9 +3,11 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { CalendarDays, ShieldCheck } from 'lucide-react';
 
+// Trả về ngày hôm nay theo định dạng hiển thị tiếng Việt.
 const today = () =>
   new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
+// Khung giao diện quản trị gồm sidebar, header và vùng nội dung.
 export const AdminLayout: React.FC = () => {
   const { pathname } = useLocation();
 

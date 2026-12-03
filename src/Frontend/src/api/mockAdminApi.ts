@@ -16,6 +16,7 @@ import {
   ShopSkin,
 } from '../types/api';
 
+// Tạo ngày giả lập lùi lại so với thời điểm hiện tại.
 const makeDate = (daysAgo: number, hoursAgo = 0) =>
   new Date(Date.now() - (daysAgo * 24 + hoursAgo) * 60 * 60 * 1000).toISOString();
 
@@ -49,6 +50,7 @@ const demoSkins: ShopSkin[] = [
   { code: 'paddle.dragonruby', title: 'DRAGON RUBY', description: 'Rồng phương Đông chạm nổi trên mặt sơn mài đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
   { code: 'paddle.bluephoenix', title: 'BLUE PHOENIX', description: 'Phượng hoàng lửa xanh chạm nổi giữa mây bạc trên nền đá đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
 ];
+// Tạo vật phẩm cửa hàng giả lập từ dữ liệu đã lưu.
 const demoItem = (cosmeticId: number, data: SaveShopItemRequest): ShopItem => ({
   cosmeticId, ...data, releaseOrder: 0, owners: 0, state: data.tokenpadPrice > 0 || data.elitePrice > 0 ? 'OnSale' : 'Stopped', issue: null, canEdit: true, canDelete: false,
 });
@@ -61,6 +63,7 @@ let shopItems: ShopItem[] = [
 ];
 let nextMissionId = 16;
 
+// Giả lập độ trễ rồi trả về giá trị demo.
 const waitForDemo = <T,>(value: T): Promise<T> =>
   new Promise((resolve) => window.setTimeout(() => resolve(value), 180));
 

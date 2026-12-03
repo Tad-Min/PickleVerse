@@ -7,6 +7,7 @@ import { Shield, Lock, User, AlertCircle, ArrowRight, ShieldCheck } from 'lucide
 const field =
   'w-full pl-10 pr-4 py-3 bg-background border border-border rounded-xl text-sm text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-shadow disabled:opacity-60';
 
+// Trang đăng nhập dành cho quản trị viên.
 export const Login: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -16,6 +17,7 @@ export const Login: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  // Xử lý gửi form đăng nhập.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
