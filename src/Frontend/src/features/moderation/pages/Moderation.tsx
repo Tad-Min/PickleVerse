@@ -56,7 +56,6 @@ export function Moderation() {
   const [selected, setSelected] = useState<AdminReportDto | null>(null);
   const [status, setStatus] = useState<ReviewReportRequest['status']>(ReportStatus.Accepted);
   const [reason, setReason] = useState('');
-  const [sanction, setSanction] = useState(false);
   const [restriction, setRestriction] = useState<UserStatus.Banned | UserStatus.Suspended>(UserStatus.Suspended);
   const [until, setUntil] = useState(defaultUntil);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -113,7 +112,6 @@ export function Moderation() {
   const openReport = (report: AdminReportDto) => {
     setSelected(report);
     setReason('');
-    setSanction(false);
     setStatus(ReportStatus.Accepted);
     setUntil(defaultUntil());
   };
@@ -342,7 +340,7 @@ export function Moderation() {
             className="bg-card border border-border rounded-xl shadow-lg p-6 space-y-4 w-full max-w-xl max-h-[90vh] overflow-auto"
             onSubmit={(e) => {
               e.preventDefault();
-              if (restriction === UserStatus.Suspended && sanction && status === ReportStatus.Accepted) {
+              if (restriction === UserStatus.Suspended && status === ReportStatus.Accepted) {
                 if (!until || until < todayDate()) {
                   setNotice({ type: 'error', text: 'Thời hạn đình chỉ phải từ hôm nay trở đi.' });
                   return;
@@ -354,7 +352,7 @@ export function Moderation() {
                 matchId: selected.matchId,
                 status,
                 decisionReason: reason,
-                banReportedPlayer: sanction && status === ReportStatus.Accepted,
+                banReportedPlayer: status === ReportStatus.Accepted,
                 banReason: reason,
                 restriction,
                 bannedUntil: restriction === UserStatus.Suspended && until ? untilWithCurrentTime(until) : null,
@@ -367,7 +365,6 @@ export function Moderation() {
             <label className="block space-y-1 text-xs font-medium text-foreground">
               Kết quả
               <select className={field} value={status} onChange={(e) => setStatus(e.target.value as ReviewReportRequest['status'])}>
-                <option value={ReportStatus.Checking}>Đang xem xét</option>
                 <option value={ReportStatus.Accepted}>Chấp nhận tố cáo</option>
                 <option value={ReportStatus.Declined}>Từ chối tố cáo</option>
               </select>
@@ -387,13 +384,6 @@ export function Moderation() {
             </label>
 
             {status === ReportStatus.Accepted && (
-              <label className="flex items-center gap-2 text-xs text-foreground">
-                <input type="checkbox" checked={sanction} onChange={(e) => setSanction(e.target.checked)} />
-                Áp dụng hạn chế tài khoản
-              </label>
-            )}
-
-            {sanction && status === ReportStatus.Accepted && (
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="block space-y-1 text-xs font-medium text-foreground">
                   Hình thức
