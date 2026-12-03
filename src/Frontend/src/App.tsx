@@ -12,7 +12,7 @@ import { CMS } from './features/content';
 import { Matches } from './features/matches';
 import { Moderation } from './features/moderation';
 import { Analytics } from './features/analytics';
-import { ExpertReview } from './features/analytics/pages/ExpertReview';
+// import { ExpertReview } from './features/analytics/pages/ExpertReview'; // Tạm ẩn trang Gán nhãn coaching.
 import { PaymentReturn } from './features/membership/PaymentReturn';
 import { MembershipStatistics } from './features/membership';
 
@@ -44,7 +44,8 @@ export const App: React.FC = () => (
               <Route path="/moderation" element={<Moderation />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/membership" element={<MembershipStatistics />} />
-              <Route path="/coaching" element={<ExpertReview />} />
+              {/* Tạm ẩn trang Gán nhãn coaching; bỏ comment để hiện lại. */}
+              {/* <Route path="/coaching" element={<ExpertReview />} /> */}
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
