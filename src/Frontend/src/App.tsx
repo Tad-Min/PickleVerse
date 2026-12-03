@@ -14,6 +14,7 @@ import { Moderation } from './features/moderation';
 import { Analytics } from './features/analytics';
 import { ExpertReview } from './features/analytics/pages/ExpertReview';
 import { PaymentReturn } from './features/membership/PaymentReturn';
+import { MembershipStatistics } from './features/membership';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,6 +43,7 @@ export const App: React.FC = () => (
               <Route path="/matches" element={<Matches />} />
               <Route path="/moderation" element={<Moderation />} />
               <Route path="/analytics" element={<Analytics />} />
+              <Route path="/membership" element={<MembershipStatistics />} />
               <Route path="/coaching" element={<ExpertReview />} />
             </Route>
           </Route>

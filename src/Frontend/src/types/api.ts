@@ -205,3 +205,45 @@ export interface AnalyticsReport {
   lessons: { lessonId: number; drillId: number; code: string; title: string; starts: number; finished: number; passed: number; players: number; completionRate: number }[];
   matchmaking: QueueHealth; errors: AiTechniqueErrorHeatmapDto[];
 }
+
+// W06 - Membership statistics (ngày theo giờ Việt Nam, UTC+7)
+export interface MembershipOrderCounts {
+  pending: number;
+  paid: number;
+  cancelled: number;
+  expired: number;
+  total: number;
+}
+
+export interface MembershipDailyStat {
+  day: string;
+  newMembers: number;
+  revenueVnd: number;
+  checkouts: number;
+}
+
+export interface MembershipRecentPurchase {
+  orderCode: number;
+  playerId: string;
+  playerName: string;
+  amountVnd: number;
+  eliteTokenBonus: number;
+  paidAt: string;
+}
+
+export interface MembershipStatistics {
+  from: string;
+  to: string;
+  priceVnd: number;
+  totalPlayers: number;
+  totalMembers: number;
+  memberRate: number;
+  totalRevenueVnd: number;
+  eliteTokensGranted: number;
+  periodNewMembers: number;
+  periodRevenueVnd: number;
+  periodOrders: MembershipOrderCounts;
+  periodConversionRate: number | null;
+  daily: MembershipDailyStat[];
+  recent: MembershipRecentPurchase[];
+}

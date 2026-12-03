@@ -9,6 +9,7 @@ import {
   CreateMissionRequest,
   LoginRequest,
   MatchItemDto,
+  MembershipStatistics,
   ReviewReportRequest,
   SaveShopItemRequest,
   ShopItem,
@@ -166,4 +167,53 @@ export const mockAdminApi = {
     { techniqueId: 4, techniqueName: 'Drop', totalErrorsCount: 18, errorBreakdown: [{ errorType: 'Bóng đi quá sâu', count: 11 }, { errorType: 'Thiếu độ cong', count: 7 }] },
     { techniqueId: 5, techniqueName: 'Kitchen', totalErrorsCount: 9, errorBreakdown: [{ errorType: 'Chạm kitchen', count: 9 }] },
   ]),
+
+  // Thống kê membership giả lập cho chế độ demo.
+  getMembershipStatistics: async (from: string, to: string): Promise<MembershipStatistics> => {
+    const price = 49000;
+    const start = new Date(`${from}T00:00:00Z`);
+    const days = Math.max(1, Math.round((new Date(`${to}T00:00:00Z`).getTime() - start.getTime()) / 86400000) + 1);
+    const daily = Array.from({ length: days }, (_, i) => {
+      const newMembers = (i * 7) % 5;
+      return {
+        day: new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10),
+        newMembers,
+        revenueVnd: newMembers * price,
+        checkouts: newMembers + ((i * 3) % 4),
+      };
+    });
+    const periodNewMembers = daily.reduce((sum, d) => sum + d.newMembers, 0);
+    const checkouts = daily.reduce((sum, d) => sum + d.checkouts, 0);
+    const periodOrders = {
+      paid: periodNewMembers,
+      pending: 2,
+      cancelled: Math.floor((checkouts - periodNewMembers) / 2),
+      expired: checkouts - periodNewMembers - Math.floor((checkouts - periodNewMembers) / 2),
+      total: checkouts + 2,
+    };
+    const totalMembers = 86 + periodNewMembers;
+    return waitForDemo({
+      from,
+      to,
+      priceVnd: price,
+      totalPlayers: users.length + 640,
+      totalMembers,
+      memberRate: totalMembers / (users.length + 640),
+      totalRevenueVnd: totalMembers * price,
+      eliteTokensGranted: totalMembers * 3000,
+      periodNewMembers,
+      periodRevenueVnd: periodNewMembers * price,
+      periodOrders,
+      periodConversionRate: periodOrders.total ? periodOrders.paid / periodOrders.total : null,
+      daily,
+      recent: users.slice(0, 5).map((user, i) => ({
+        orderCode: 1700000000 + i,
+        playerId: user.userId,
+        playerName: user.playerName,
+        amountVnd: price,
+        eliteTokenBonus: 3000,
+        paidAt: makeDate(i, i * 3),
+      })),
+    });
+  },
 };
