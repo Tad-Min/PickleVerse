@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần nhạc giao diện.
+// Nhóm chức năng: phát nhạc, hiệu ứng âm thanh và điều khiển âm lượng. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Collections.Generic;
 using PickleVerse.Settings;

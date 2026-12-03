@@ -1,3 +1,5 @@
+// Mục đích tệp: điều phối bài luyện tập, phát bóng, kiểm tra cú đánh, chấm kết quả và lưu lượt tập.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Linq;
 using System.Threading.Tasks;

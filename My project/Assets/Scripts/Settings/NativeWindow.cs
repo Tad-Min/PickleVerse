@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Native Window.
+// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR

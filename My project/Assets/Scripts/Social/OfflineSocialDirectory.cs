@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần ngoại tuyến xã hội Directory.
+// Nhóm chức năng: các chức năng xã hội giữa người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Collections.Generic;
 using System.Globalization;

@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần huấn luyện Quick Toast.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;

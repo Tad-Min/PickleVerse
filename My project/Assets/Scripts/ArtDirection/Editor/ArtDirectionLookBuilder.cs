@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Art Direction Look công cụ dựng.
+// Nhóm chức năng: định hướng hình ảnh, vật liệu và không khí của sân. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.IO;
 using System.Linq;
 using UnityEditor;

@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần di chuyển Foley.
+// Nhóm chức năng: phát nhạc, hiệu ứng âm thanh và điều khiển âm lượng. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using UnityEngine;
 
 namespace PickleVerse.Audio

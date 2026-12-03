@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần mạng trận đấu Bots.
+// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.Collections.Generic;
 using System.Linq;
 using PickleVerse.LocalMatch;

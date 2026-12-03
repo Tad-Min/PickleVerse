@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần giao diện Interaction VFX.
+// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;

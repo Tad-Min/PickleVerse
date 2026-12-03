@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Windows File Picker.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 using System;
 using System.Runtime.InteropServices;

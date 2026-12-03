@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Equipped vợt.
+// Nhóm chức năng: quản lý cửa hàng, vật phẩm, tiền tệ và lựa chọn ở sảnh. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using UnityEngine;
 

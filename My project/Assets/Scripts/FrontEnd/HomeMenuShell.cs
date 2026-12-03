@@ -1,3 +1,5 @@
+// Mục đích tệp: dựng khung menu chính và điều phối các khu vực giao diện ở sảnh.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using PickleVerse.Progression;
 using PickleVerse.Settings;
 using PickleVerse.Shop;

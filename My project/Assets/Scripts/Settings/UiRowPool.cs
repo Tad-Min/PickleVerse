@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần giao diện Row Pool.
+// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;

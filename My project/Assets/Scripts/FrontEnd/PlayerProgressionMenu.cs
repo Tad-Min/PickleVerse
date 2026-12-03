@@ -1,3 +1,5 @@
+// Mục đích tệp: hiển thị tiến trình, lịch sử trận và thông tin phát triển của người chơi.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Globalization;
 using System.Linq;

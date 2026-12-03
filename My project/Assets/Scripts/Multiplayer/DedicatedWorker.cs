@@ -1,3 +1,5 @@
+// Mục đích tệp: kết nối game client với tiến trình máy chủ trận đấu chuyên dụng.
+// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 #if UNITY_SERVER
 using System;
 using System.Collections.Generic;

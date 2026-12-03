@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần tài khoản thời gian chạy.
+// Nhóm chức năng: giao tiếp API, tài khoản và các dịch vụ hỗ trợ game. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Threading.Tasks;
 using PickleVerse.Services.Api;

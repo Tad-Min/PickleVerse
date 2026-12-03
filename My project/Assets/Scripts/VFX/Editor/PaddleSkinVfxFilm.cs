@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần vợt ngoại trang VFX Film.
+// Nhóm chức năng: hiệu ứng hình ảnh và công cụ dựng hiệu ứng trong Unity. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Globalization;
 using System.IO;

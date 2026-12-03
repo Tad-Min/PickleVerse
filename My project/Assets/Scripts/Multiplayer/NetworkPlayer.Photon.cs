@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần mạng người chơi Photon.
+// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using Fusion;
 using Newtonsoft.Json.Linq;
 using UnityEngine;

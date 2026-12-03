@@ -1,3 +1,5 @@
+// Mục đích tệp: đọc lệnh điều khiển và cập nhật chuyển động của người chơi.
+// Nhóm chức năng: các thành phần dùng chung của game. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Fusion;

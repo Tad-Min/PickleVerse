@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Dragon bóng chuyển động.
+// Nhóm chức năng: hiệu ứng hình ảnh và công cụ dựng hiệu ứng trong Unity. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 namespace PickleVerse.VFX
 {
     /// <summary>
