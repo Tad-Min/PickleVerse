@@ -60,7 +60,13 @@ export function Moderation() {
   const [appealReason, setAppealReason] = useState('');
   const [replayMatch, setReplayMatch] = useState<string | null>(null);
 
-  const reports = useQuery({ queryKey: ['admin-reports', filter], queryFn: () => adminApi.getReports(filter || undefined) });
+  // Tự làm mới để tố cáo mới hiện ra ngay mà không cần tải lại trang.
+  const reports = useQuery({
+    queryKey: ['admin-reports', filter],
+    queryFn: () => adminApi.getReports(filter || undefined),
+    refetchInterval: 5000,
+    refetchIntervalInBackground: false,
+  });
   const appeals = useQuery({
     queryKey: ['admin-appeals'],
     queryFn: async () => (await apiClient.get<SanctionAppeal[]>('/api/Admin/appeals')).data,
