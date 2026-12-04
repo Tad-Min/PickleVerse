@@ -36,7 +36,7 @@ namespace Services.Implementations
                 return users.Select(u => new AdminUserDto
                 {
                     UserId = u.Userid,
-                    EmailVerified = u.Verificationemails.OrderByDescending(v => v.Createdat).ThenByDescending(v => v.Verificationemailid).FirstOrDefault()?.Isverified == true,
+                    EmailVerified = u.IsVerified,
                     Email = u.Email,
                     PlayerName = u.Playerprofile?.Playername ?? string.Empty,
                     RoleId = u.Roleid,
@@ -100,14 +100,17 @@ namespace Services.Implementations
         {
             try
             {
+                await using var tx = await _unitOfWork.Game.BeginTransactionAsync();
+                await _unitOfWork.Users.LockUserAsync(userId);
                 var user = await _unitOfWork.Users.GetByIdAsync(userId);
                 if (user == null)
                     throw new NotFoundException("Người dùng không tồn tại.");
 
-                var verification = await _unitOfWork.Users.GetLatestVerificationEmailAsync(userId)
-                    ?? throw new NotFoundException("Không tìm thấy yêu cầu xác thực email.");
-                verification.Isverified = true;
+                if (!user.IsVerified && await _unitOfWork.Users.GetEmailChallengeAsync(userId, EmailChallengePurpose.VerifyEmail) == null)
+                    throw new NotFoundException("Không tìm thấy yêu cầu xác thực email.");
+                user.IsVerified = true;
                 await _unitOfWork.SaveChangesAsync();
+                await tx.CommitAsync();
                 return true;
             }
             catch (AppException)

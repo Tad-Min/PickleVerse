@@ -58,7 +58,7 @@ namespace PickleVerse.FrontEnd
             if (safe)
             {
                 membershipButton = ArenaForms.Action("Membership", safe, "GÓI THÀNH VIÊN", false,
-                    () => MembershipPanel.Show(), ArenaGlyph.Star, 18);
+                    () => MembershipPanel.Show(), Resources.Load<Sprite>("UiSprites/Star"), 18);
                 membershipLabel = membershipButton.GetComponentInChildren<TMP_Text>();
                 membershipLabel.enableAutoSizing = true;
                 membershipLabel.fontSizeMin = 12;

@@ -9,6 +9,7 @@ namespace PickleVerse.LocalMatch
         static readonly float[] Rotation = { 0, 90, -90, 180 };
         readonly Image[] arcs = new Image[4];
         Image echo;
+        Sprite arcSprite, focusedArcSprite;
 
         public TouchShotDirection direction { get; private set; }
         public float progress { get; private set; }
@@ -16,10 +17,11 @@ namespace PickleVerse.LocalMatch
 
         internal void Initialize()
         {
-            var library = UiSpriteLibrary.Current;
+            arcSprite = Resources.Load<Sprite>("UiSprites/SwipeArc");
+            focusedArcSprite = Resources.Load<Sprite>("UiSprites/SwipeArcFocused");
             for (int i = 0; i < arcs.Length; i++)
-                arcs[i] = UiSpriteLibrary.CreateImage("Arc " + (i + 1), transform, library.swipeArc);
-            echo = UiSpriteLibrary.CreateImage("Focused Arc Echo", transform, library.swipeArcEcho);
+                arcs[i] = UiImageFactory.Create("Arc " + (i + 1), transform, arcSprite);
+            echo = UiImageFactory.Create("Focused Arc Echo", transform, Resources.Load<Sprite>("UiSprites/SwipeArcEcho"));
         }
 
         public void Show(TouchShotDirection selectedDirection, float selectedProgress, bool isServing)
@@ -27,7 +29,6 @@ namespace PickleVerse.LocalMatch
             direction = selectedDirection;
             progress = selectedProgress;
             serving = isServing;
-            var library = UiSpriteLibrary.Current;
             echo.enabled = false;
             for (int i = 0; i < arcs.Length; i++)
             {
@@ -37,7 +38,7 @@ namespace PickleVerse.LocalMatch
                     continue;
                 bool selected = (int)direction == i + 1;
                 float radius = selected ? 66 + progress * 20 : i == 3 ? 74 : 57;
-                image.sprite = selected ? library.swipeArcFocused : library.swipeArc;
+                image.sprite = selected ? focusedArcSprite : arcSprite;
                 PlaceArc(image, radius, Rotation[i], selected ? .88f : .25f);
                 if (selected)
                 {

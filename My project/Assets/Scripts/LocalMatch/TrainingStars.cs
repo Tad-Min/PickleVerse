@@ -17,11 +17,14 @@ namespace PickleVerse.LocalMatch
         public void SetRating(int value)
         {
             stars = Mathf.Clamp(value, 0, 3);
+            Sprite starSprite = null;
             for (int i = 0; i < starImages.Length; i++)
             {
                 if (starImages[i])
                     continue;
-                var image = UiSpriteLibrary.CreateImage("Star " + (i + 1), transform, UiSpriteLibrary.Current.trainingStar);
+                if (!starSprite)
+                    starSprite = Resources.Load<Sprite>("UiSprites/TrainingStar");
+                var image = UiImageFactory.Create("Star " + (i + 1), transform, starSprite);
                 image.preserveAspect = true;
                 var rect = image.rectTransform;
                 rect.anchorMin = new Vector2((i + .035f) / 3, .012f);

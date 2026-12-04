@@ -40,7 +40,8 @@ namespace PickleVerse.Multiplayer.UI
             button.targetGraphic = image;
             ScreenUiTheme.ButtonStyle(button);
             var icon = Ui.Rect("Vị trí", button.transform, new Vector2(.12f, .12f), new Vector2(.88f, .88f)).gameObject.AddComponent<UnityEngine.UI.Image>();
-            UiSpriteLibrary.SetGlyph(icon, ArenaGlyph.Position);
+            icon.sprite = Resources.Load<Sprite>("UiSprites/Position");
+            icon.preserveAspect = true;
             icon.color = ScreenUiTheme.Mint;
             icon.raycastTarget = false;
             slot.positionSwap = button;

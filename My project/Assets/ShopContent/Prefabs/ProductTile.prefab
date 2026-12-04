@@ -89,7 +89,6 @@ GameObject:
   - component: {fileID: 7338611963800699389}
   - component: {fileID: 2037615310898188554}
   - component: {fileID: 2540957378246335249}
-  - component: {fileID: 9000000000002000002}
   m_Layer: 5
   m_Name: ProductTile
   m_TagString: Untagged
@@ -311,7 +310,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.6431373, g: 0.70980394, b: 0.8117647, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -448,7 +447,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.94509804, g: 0.9607843, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -660,7 +659,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.56078434, g: 0.9137255, b: 0.84705883, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -872,7 +871,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -934,41 +933,3 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!114 &9000000000002000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4136909679558164992}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
-  colors:
-  - role: 4
-    targets:
-    - {fileID: 7285657255924845259}
-  - role: 11
-    targets:
-    - {fileID: 5635414268486172703}
-    - {fileID: 4020140241219314987}
-    - {fileID: 4329123841377045014}
-    - {fileID: 6105041344083802060}
-  materials:
-  - role: 0
-    targets:
-    - {fileID: 2076661018871548142}
-  fonts:
-  - role: 0
-    targets:
-    - {fileID: 5635414268486172703}
-    - {fileID: 4020140241219314987}
-    - {fileID: 4329123841377045014}
-    - {fileID: 6105041344083802060}
-  textSizes: []
-  buttons:
-  - role: 2
-    targets:
-    - {fileID: 2037615310898188554}

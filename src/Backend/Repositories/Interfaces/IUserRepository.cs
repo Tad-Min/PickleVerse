@@ -30,16 +30,12 @@ namespace Repositories.Interfaces
         Task<List<Role>> GetAllRolesAsync();
         /// <summary>Assign the requested role to the target account.</summary>
         Task AssignRoleAsync(Guid userId, int roleId);
-        /// <summary>Track a new email verification record.</summary>
-        Task AddVerificationEmailAsync(Verificationemail ve);
-        /// <summary>Find the most recent email verification record for the account.</summary>
-        Task<Verificationemail?> GetLatestVerificationEmailAsync(Guid userId);
+        /// <summary>Read the current email challenge for an account and purpose.</summary>
+        Task<EmailChallenge?> GetEmailChallengeAsync(Guid userId, EmailChallengePurpose purpose);
+        /// <summary>Insert or replace the challenge for an account and purpose.</summary>
+        Task SaveEmailChallengeAsync(EmailChallenge challenge);
         /// <summary>Lock the account row so concurrent account changes are serialized.</summary>
         Task LockUserAsync(Guid userId);
-        /// <summary>Read the account's current password reset challenge.</summary>
-        Task<Passwordresetchallenge?> GetPasswordResetAsync(Guid userId);
-        /// <summary>Store or update the account's password reset challenge.</summary>
-        Task SavePasswordResetAsync(Passwordresetchallenge challenge);
         /// <summary>Revoke the active refresh tokens that belong to the account.</summary>
         Task RevokeAllRefreshTokensAsync(Guid userId);
         /// <summary>Check the authentication version of the account against the current stored value.</summary>

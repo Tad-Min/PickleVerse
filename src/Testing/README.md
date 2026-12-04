@@ -19,10 +19,10 @@ Từ thư mục repository, chạy ca hợp đồng ticket và coaching cục b�
 
 ```powershell
 dotnet run --project src/Testing/Backend -- --check-client-security
-./scripts/Invoke-FunctionalChecks.ps1 -Build -Check schema,api-contract,training-sync,dedicated,expert-review
+./scripts/Invoke-FunctionalChecks.ps1 -Build -Check schema,api-contract,training-sync,dedicated,hybrid
 ```
 
-Các ca tích hợp tạo database tạm từ `src/Database.sql`. Các cờ cấp tài khoản fixture như `-ProvisionCoachingPilot` dùng riêng khi cần chuẩn bị kiểm thử thủ công. Không đưa các cờ đó vào lượt chạy hồi quy thông thường.
+Các ca tích hợp tạo database tạm từ `src/Database.sql`.
 
 Chạy `python -m pytest -q` từ `src/AiService` như trước. `pyproject.toml` trỏ pytest sang test ở `src/Testing/AiService`. Fixture hợp đồng dùng chung vẫn nằm trong `contracts/` để Unity, API và FastAPI đối chiếu cùng định dạng.
 

@@ -55,30 +55,15 @@ namespace PickleVerse.Tests.FrontEnd
         }
 
         [Test]
-        public void RuntimeActionsReadTheCurrentSharedStyle()
+        public void RuntimeActionsUseTheRequestedSizeAndButtonDefaults()
         {
-            var theme = ScreenUiTheme.Current;
-            var oldGold = theme.palette.gold;
-            var oldHeading = theme.typeScale.heading;
-            try
-            {
-                theme.palette.gold = new Color(.91f, .57f, .27f);
-                theme.typeScale.heading = 28;
-
-                var button = ArenaForms.Action("Shared", parent, "Đồng bộ", false, null, ArenaGlyph.Sync);
-                var label = button.transform.Find("Label").GetComponent<TMP_Text>();
-                var icon = button.transform.Find("Icon").GetComponent<Image>();
-                Assert.That(label.font, Is.SameAs(theme.font));
-                Assert.That(label.fontSize, Is.EqualTo(28));
-                Assert.That(icon.color, Is.EqualTo(theme.palette.gold));
-                Assert.That(theme.TryGetButtonColors(UiButtonRole.Lobby, out var colors), Is.True);
-                Assert.That(button.colors, Is.EqualTo(colors));
-            }
-            finally
-            {
-                theme.palette.gold = oldGold;
-                theme.typeScale.heading = oldHeading;
-            }
+            var button = ArenaForms.Action("Sync", parent, "Đồng bộ", false, null, Resources.Load<Sprite>("UiSprites/Sync"), size: 28);
+            var label = button.transform.Find("Label").GetComponent<TMP_Text>();
+            var icon = button.transform.Find("Icon").GetComponent<UnityEngine.UI.Image>();
+            Assert.That(label.font, Is.SameAs(ArenaForms.Font));
+            Assert.That(label.fontSize, Is.EqualTo(28));
+            Assert.That(icon.color, Is.EqualTo(ScreenUiTheme.Gold));
+            Assert.That(button.colors.disabledColor, Is.EqualTo(new Color(.65f, .69f, .75f)));
         }
 
         /// <summary>Verify that labels use the theme font and never block clicks.</summary>
@@ -97,12 +82,14 @@ namespace PickleVerse.Tests.FrontEnd
         public void ActionRunsItsCallbackAndCarriesAnIcon()
         {
             int clicks = 0;
-            var button = ArenaForms.Action("Sync", parent, "Đồng bộ", true, () => clicks++, ArenaGlyph.Sync);
+            var sprite = Resources.Load<Sprite>("UiSprites/Sync");
+            Assert.That(sprite, Is.Not.Null);
+            var button = ArenaForms.Action("Sync", parent, "Đồng bộ", true, () => clicks++, sprite);
             button.onClick.Invoke();
             Assert.That(clicks, Is.EqualTo(1));
             var icon = button.transform.Find("Icon").GetComponent<Image>();
             Assert.That(icon, Is.Not.Null);
-            Assert.That(icon.sprite, Is.SameAs(UiSpriteLibrary.Current.Glyph(ArenaGlyph.Sync)));
+            Assert.That(icon.sprite, Is.SameAs(sprite));
             Assert.That(icon.raycastTarget, Is.False);
             Assert.That(button.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("Đồng bộ"));
         }
@@ -121,7 +108,7 @@ namespace PickleVerse.Tests.FrontEnd
         [Test]
         public void SecondaryChoiceKeepsAMutedCaptionUnderItsTitle()
         {
-            var choice = ArenaForms.Choice("Choice", parent, ArenaGlyph.Play, "Tôi đã biết chơi", "Vào thẳng sảnh chính", false, null);
+            var choice = ArenaForms.Choice("Choice", parent, Resources.Load<Sprite>("UiSprites/Play"), "Tôi đã biết chơi", "Vào thẳng sảnh chính", false, null);
             var title = choice.transform.Find("Title").GetComponent<TMP_Text>();
             var caption = choice.transform.Find("Caption").GetComponent<TMP_Text>();
             Assert.That(title.color, Is.EqualTo(ScreenUiTheme.Text));
@@ -133,7 +120,7 @@ namespace PickleVerse.Tests.FrontEnd
         [Test]
         public void PrimaryChoiceUsesDarkInkOnTheChampagneSurface()
         {
-            var choice = ArenaForms.Choice("Choice", parent, ArenaGlyph.Book, "Tôi là người mới", "Học từng bước", true, null);
+            var choice = ArenaForms.Choice("Choice", parent, Resources.Load<Sprite>("UiSprites/Book"), "Tôi là người mới", "Học từng bước", true, null);
             var title = choice.transform.Find("Title").GetComponent<TMP_Text>();
             Assert.That(title.color, Is.EqualTo(ScreenUiTheme.Ink));
         }
@@ -182,17 +169,16 @@ namespace PickleVerse.Tests.FrontEnd
             Assert.DoesNotThrow(() => ArenaForms.Show(null, true));
         }
 
-        /// <summary>Verify behavior for new glyphs draw geometry in the arena forms.</summary>
         [Test]
-        public void EveryGlyphHasAnImageSprite()
+        public void IconUsesTheSpriteAndTintSuppliedByItsCaller()
         {
-            foreach (ArenaGlyph glyph in System.Enum.GetValues(typeof(ArenaGlyph)))
-            {
-                var icon = ArenaForms.Icon("Icon", parent, glyph, ScreenUiTheme.Gold);
-                Assert.That(icon.sprite, Is.Not.Null, glyph.ToString());
-                Assert.That(icon.preserveAspect, Is.True);
-                Assert.That(icon.raycastTarget, Is.False);
-            }
+            var sprite = Resources.Load<Sprite>("UiSprites/Arrow");
+            Assert.That(sprite, Is.Not.Null);
+            var icon = ArenaForms.Icon("Icon", parent, sprite, Color.red);
+            Assert.That(icon.sprite, Is.SameAs(sprite));
+            Assert.That(icon.color, Is.EqualTo(Color.red));
+            Assert.That(icon.preserveAspect, Is.True);
+            Assert.That(icon.raycastTarget, Is.False);
         }
     }
 
@@ -204,7 +190,6 @@ namespace PickleVerse.Tests.FrontEnd
         {
             var text = TrainingAccessOverlay.Describe(true, 0, null, false);
             Assert.That(text.title, Is.EqualTo("Đang luyện tập ngoại tuyến"));
-            Assert.That(text.glyph, Is.EqualTo(ArenaGlyph.CloudOff));
             Assert.That(text.attention, Is.True);
             Assert.That(text.action, Is.EqualTo("Đăng nhập"));
             StringAssert.Contains("đăng nhập để đồng bộ", text.detail);
@@ -216,7 +201,6 @@ namespace PickleVerse.Tests.FrontEnd
         {
             var text = TrainingAccessOverlay.Describe(true, 3, "ignored", false);
             StringAssert.StartsWith("3 mục chờ đồng bộ", text.detail);
-            Assert.That(text.glyph, Is.EqualTo(ArenaGlyph.CloudOff));
         }
 
         /// <summary>Verify that signed-in with pending work offers sync.</summary>
@@ -226,7 +210,6 @@ namespace PickleVerse.Tests.FrontEnd
             var text = TrainingAccessOverlay.Describe(false, 2, null, true);
             Assert.That(text.title, Is.EqualTo("Đang đồng bộ tiến trình"));
             Assert.That(text.action, Is.EqualTo("Đồng bộ"));
-            Assert.That(text.glyph, Is.EqualTo(ArenaGlyph.Sync));
             Assert.That(text.attention, Is.True);
             StringAssert.StartsWith("2 mục chờ xác nhận", text.detail);
         }

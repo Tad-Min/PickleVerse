@@ -163,8 +163,6 @@ def dynamic_usage(route, method, files):
 OVERRIDES = {
     ("POST", "/api/Admin/cms/lessons/{id:int}/publish"): "Admin web",      # LessonManager.tsx: `${route}/${kind}`
     ("POST", "/api/Admin/cms/lessons/{id:int}/unpublish"): "Admin web",
-    ("GET", "/api/Admin/coaching/dataset/tier"): "Admin web",              # ExpertReview.tsx: `.../dataset/${kind}`
-    ("GET", "/api/Admin/coaching/dataset/coaching"): "Admin web",
     ("GET", "/api/AiCoaching/summary"): "Game client",                     # coachingApi.ts exists but is never imported
     ("POST", "/api/Game/training/checkpoint"): "Game client",              # ProgressionRuntime.Offline.cs: completed ? ... : ...
     ("POST", "/api/Game/training/complete"): "Game client",

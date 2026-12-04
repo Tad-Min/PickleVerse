@@ -715,13 +715,6 @@ package "Web API" {
     + Errors() : IActionResult
     + Report(from, to) : IActionResult
   }
-  class ExpertReviewController <<ApiController>> {
-    + Sessions(query) : IActionResult
-    + Evidence(session) : IActionResult
-    + Review(batch, request) : IActionResult
-    + TierDataset() : IActionResult
-    + CoachingDataset() : IActionResult
-  }
   interface IContentService {
     + Lessons() / Get(lessonId)
     + CreateLesson(request) / SaveLesson(lessonId, request)
@@ -750,12 +743,6 @@ package "Web API" {
     + Errors() : Task<List<HeatmapDto>>
     + Report(from, to) : Task<AnalyticsReport>
   }
-  interface IExpertReviewService {
-    + Sessions() : Task
-    + Evidence(batch) : Task
-    + Review(actor, batch, request) : Task
-    + Export() : Task
-  }
 }
 CmsPage --> Axios
 UsersPage --> Axios
@@ -768,7 +755,6 @@ Axios ..> AdminController
 Axios ..> AdminModerationController
 Axios ..> LiveMatchesController
 Axios ..> AnalyticsController
-Axios ..> ExpertReviewController
 Axios ..> ProgressResetController
 ContentController --> IContentService
 Axios ..> ReplayLaunchController : HTTPS JSON + JWT
@@ -777,7 +763,6 @@ ProgressResetController --> IProgressResetService
 AdminModerationController --> IModerationService
 LiveMatchesController ..> IModerationService
 AnalyticsController --> IAnalyticsService
-ExpertReviewController --> IExpertReviewService
 """
 
 # ---------------------------------------------------------------- sequence diagrams

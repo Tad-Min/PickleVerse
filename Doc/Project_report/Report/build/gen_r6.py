@@ -130,7 +130,7 @@ r.numbered([
 # ================================================================== 3
 r.h2("3. User Manual")
 r.h3("3.1 Overview")
-r.p("PickleVerse has two applications. Players use the game client on Windows or Android to learn the rules, train techniques, play bot and online matches, receive AI coaching and follow their progress. Administrators use the admin web application to manage accounts, training content, matches, moderation, analytics and expert labelling. Figure %d shows how a player moves between the screens of the game; the four sections that follow describe the four end-to-end workflows committed at Review 2, each owned by one team member." % (r.fig_no + 1))
+r.p("PickleVerse has two applications. Players use the game client on Windows or Android to learn the rules, train techniques, play bot and online matches, receive AI coaching and follow their progress. Administrators use the admin web application to manage accounts, training content, matches, moderation and analytics. Figure %d shows how a player moves between the screens of the game; the four sections that follow describe the four end-to-end workflows committed at Review 2, each owned by one team member." % (r.fig_no + 1))
 r.figure("r3_screenflow_game.png", "Screens of the game client and the navigation between them", width_cm=16, max_height_cm=17)
 r.table(["Workflow", "Purpose", "Main screens", "Owner (BM04)"], [
     ["W01 – Learn and sync a drill", "Create an account, learn the rules and practise a drill online or offline", "Login, Register, Tutorial, Training Academy, Drill Result", "Trần Nguyễn Hiếu Thuận"],
@@ -300,13 +300,9 @@ r.figure("43_admin_cms.png", "Content management – lesson with its drills (25/
 r.h4("Step 5 – Monitor matches")
 r.p("Open **Giám sát trận đấu**. **Đang hoạt động** lists live matches refreshed every 5 seconds with the score and the connection reported by the dedicated server. To stop a live match select **Dừng trận có lý do**, enter the reason and confirm; the match ends as interrupted without Elo or reward. **Lịch sử** shows finished matches with kind, games won and end time.")
 r.figure("44_admin_matches.png", "Match monitoring – history", width_cm=14)
-r.h4("Step 6 – Read analytics and label coaching sessions")
-r.numbered([
-    "Open **Thống kê & Telemetry AI**, choose the date range (Vietnam time, at most 366 days) and select **Làm mới**. The page shows registrations, daily players, completed matches, active hours, retention, popular lessons with pass rate, the technique-error heat map and matchmaking health.",
-    "Open **Gán nhãn coaching** to act as an expert reviewer. Select a synchronised session, inspect the shot-by-shot evidence, set the observed level, the error labels and the data group, then select **Lưu đánh giá chuyên gia**. **Xuất dataset trình độ** and **Xuất dataset lỗi kỹ thuật** export the labelled data used to evaluate the AI coaching.",
-])
+r.h4("Step 6 – Read analytics")
+r.p("Open **Thống kê & Telemetry AI**, choose the date range (Vietnam time, at most 366 days) and select **Làm mới**. The page shows registrations, daily players, completed matches, active hours, retention, popular lessons with pass rate, the technique-error heat map and matchmaking health.")
 r.figure("46_admin_analytics.png", "Player and matchmaking analytics", width_cm=14)
-r.figure("47_admin_expert.png", "Expert labelling of a training session", width_cm=14)
 
 # ---------------------------------------------------------------- other functions
 r.h3("3.6 Other Player Functions")

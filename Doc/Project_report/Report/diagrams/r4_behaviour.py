@@ -40,7 +40,7 @@ else [else]
   S -> U : BeginTransactionAsync()
   S -> UR : PrepareCreate(user)
   S -> PR : AddProfileAsync(profile)
-  S -> UR : AddVerificationEmailAsync(verification)
+  S -> UR : SaveEmailChallengeAsync(challenge)
   S -> U : CommitTransactionAsync()
   S -> M : SendVerificationCodeAsync(email, code)
   S --> C : AuthResponse (verification required)
@@ -59,7 +59,7 @@ activate C
 C -> S : VerifyEmailAsync(request)
 activate S
 S -> UR : LockUserAsync(email)
-S -> UR : GetLatestVerificationEmailAsync(user)
+S -> UR : GetEmailChallengeAsync(userId, VERIFY_EMAIL)
 alt [code valid, not expired and fewer than 5 failed attempts]
   S -> U : SaveChangesAsync()
   S --> C : true

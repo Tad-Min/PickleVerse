@@ -41,7 +41,7 @@ r.table(["#", "Actor", "Description"], [
     ["1", "Visitor", "A person who uses the game client without being signed in. A visitor can register, verify an e-mail address, sign in, reset a forgotten password and, on a device that has a cached profile, start offline training."],
     ["2", "Player", "A signed-in user with the Player role and an active account. A player inherits every use case of a visitor and can learn, train, play bot and online matches, view progress, use the shop and the social features, and report other players."],
     ["3", "Restricted Player", "A player whose account is suspended or banned. After signing in, a restricted player is limited to viewing the sanction decision and submitting one appeal for it."],
-    ["4", "Administrator", "A user with the Admin role who signs in to the administration web application to manage accounts, content, matches, moderation and analytics, and to label coaching sessions as an expert reviewer."],
+    ["4", "Administrator", "A user with the Admin role who signs in to the administration web application to manage accounts, content, matches, moderation and analytics."],
     ["5", "Email Service", "Secondary actor (Gmail SMTP) that delivers verification and password-reset codes."],
     ["6", "Photon Cloud", "Secondary actor that hosts the real-time sessions through which the game client, other players and the dedicated server exchange match packets."],
     ["7", "PayOS", "Secondary actor (payment provider) that hosts the payment page of the membership and confirms to the Web API that an order has been paid, cancelled or has expired."],
@@ -133,8 +133,6 @@ UC = [
     ("64", "View Match Records", "Administrator", "The administrator browses finished and interrupted matches.", "FR-32"),
     ("65", "View Dashboard Summary", "Administrator", "The administrator sees today's key figures and items that need action.", "FR-32"),
     ("66", "View Analytics Report", "Administrator", "The administrator views active users, retention, lesson pass rates, technique errors and matchmaking health for a date range.", "FR-32"),
-    ("67", "Review Coaching Session", "Administrator", "Acting as expert, the administrator inspects shot evidence of a training session and labels the player level and errors.", "FR-33"),
-    ("68", "Export Labelled Dataset", "Administrator", "The administrator exports the labelled sessions used to evaluate the AI coaching quality.", "FR-33"),
     ("69", "Browse Social Feed", "Player", "The player reads the posts that he or she may see, newest first.", "FR-34"),
     ("70", "Write, Edit or Delete Post", "Player", "The player writes a post with text, a replay of an own match or an MP4 video, chooses its audience, and later edits or deletes it.", "FR-34"),
     ("71", "Like and Comment on Post", "Player", "The player likes a visible post and reads, writes or deletes comments.", "FR-34"),
@@ -212,7 +210,6 @@ SCREENS = [
     ("FE-09", "Matches", "Live matches refreshed every 5 seconds with score and connection state, match history, and a Stop match dialog that requires a reason."),
     ("FE-09", "Moderation", "Reports, sanctions and appeals with match evidence, replay download and Xem replay (opens the match in the installed game), decision form and decision reason."),
     ("FE-09", "Analytics", "Date range in Vietnam time; daily active players, retention cohorts, popular lessons with pass rate, technique-error heat map and matchmaking health."),
-    ("FE-10", "Expert Review", "Training sessions with shot-by-shot evidence, level and error labels, data group (training, calibration, holdout) and export."),
 ]
 r.table(["#", "Feature", "Screen", "Description"], [[str(i + 1), a, b, c] for i, (a, b, c) in enumerate(SCREENS)],
         widths=[0.8, 1.5, 3.6, 10.1], size=8.5, caption="Screen descriptions")
@@ -258,8 +255,6 @@ AUTH = [
     ("Moderation", "", "", "", "X"),
     ("    Decide reports and appeals", "", "", "", "X"),
     ("    Open a match replay in the game with a one-time ticket", "", "", "", "X"),
-    ("Expert Review", "", "", "", "X"),
-    ("    Save expert labels and export the dataset", "", "", "", "X"),
 ]
 r.table(["Screen / Activity", "Visitor", "Player", "Restricted Player", "Administrator"], [list(a) for a in AUTH],
         widths=[9.0, 1.6, 1.6, 2.0, 2.0], size=8.5, caption="Screen authorization")
@@ -300,7 +295,7 @@ for f, cap in [
     ("r3_cerd_match.png", "Conceptual ERD – matches, ratings and replays"),
     ("r3_cerd_economy.png", "Conceptual ERD – currencies, cosmetics, missions and achievements"),
     ("r3_cerd_moderation.png", "Conceptual ERD – reports, sanctions and appeals"),
-    ("r3_cerd_coaching.png", "Conceptual ERD – telemetry, coaching and expert review"),
+    ("r3_cerd_coaching.png", "Conceptual ERD – telemetry and coaching"),
     ("r3_cerd_feed.png", "Conceptual ERD – posts, videos and messages"),
 ]:
     r.figure(f, cap, width_cm=15, max_height_cm=17)
@@ -328,7 +323,6 @@ ENT = [
     ("ACHIEVEMENT", "A long-term goal (wins, matches, points, streaks) with a one-time reward."),
     ("TELEMETRY_SESSION", "The shot-level data captured during a drill or match and uploaded for analysis."),
     ("COACHING_RESULT", "The AI analysis of a telemetry session: findings, summary, recommendations and optional tier."),
-    ("EXPERT_REVIEW", "An expert's labels for a telemetry session (level, errors, data group) used to evaluate the AI."),
     ("ADMIN", "An account with the Admin role, shown as a separate box in the coaching diagram for readability."),
     ("POST", "A message of a player in the social feed with text, audience and optional video and shared match replay."),
     ("VIDEO", "An uploaded MP4 file of a player; it is attached to at most one post."),

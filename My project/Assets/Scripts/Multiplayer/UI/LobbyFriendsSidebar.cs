@@ -366,7 +366,7 @@ namespace PickleVerse.Multiplayer.UI
                 var presence = Image("Presence", avatar, new Vector2(1, 0), new Vector2(1, 0), Color.white).rectTransform;
                 presence.sizeDelta = new Vector2(13, 13);
                 presence.anchoredPosition = new Vector2(-2, 2);
-                presence.GetComponent<UnityEngine.UI.Image>().sprite = UiSpriteLibrary.Current.presenceDot;
+                presence.GetComponent<UnityEngine.UI.Image>().sprite = Resources.Load<Sprite>("UiSprites/PresenceDot");
             }
             avatar.Find("Initial").GetComponent<TMP_Text>().text = Initial(friend.Name);
             avatar.Find("Presence").GetComponent<UnityEngine.UI.Image>().color = PresenceColor(friend.Status);

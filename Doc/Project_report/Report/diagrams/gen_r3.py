@@ -71,7 +71,7 @@ rectangle "PickleVerse System" {
   package "P7 Admin: Content (UC-56 to UC-61)" {
     usecase "UC-57 Publish Lesson" as U57
   }
-  package "P8 Admin: Monitoring and Analytics (UC-62 to UC-68)" {
+  package "P8 Admin: Monitoring and Analytics (UC-62 to UC-66)" {
     usecase "UC-62 Monitor Live Matches" as U62
     usecase "UC-66 View Analytics Report" as U66
   }
@@ -336,16 +336,12 @@ rectangle "P8 Admin: Monitoring and Analytics" {
   usecase "UC-64 View Match Records" as UC64
   usecase "UC-65 View Dashboard Summary" as UC65
   usecase "UC-66 View Analytics Report" as UC66
-  usecase "UC-67 Review Coaching Session" as UC67
-  usecase "UC-68 Export Labelled Dataset" as UC68
 }
 Admin -- UC62
 Admin -- UC64
 Admin -- UC65
 Admin -- UC66
-Admin -- UC67
 UC63 .> UC62 : <<extend>>
-UC68 .> UC67 : <<extend>>
 """
 
 D["r3_screenflow_game"] = r"""
@@ -765,30 +761,14 @@ entity COACHING_RESULT {
   Summary
   Recommendations
 }
-entity EXPERT_REVIEW {
-  ReviewId <<key>>
-  Label
-  Version
-}
-entity ADMIN {
-  AccountId <<key>>
-}
 relationship UPLOADS {
 }
 relationship ANALYSED_INTO {
-}
-relationship REVIEWS {
-}
-relationship REVIEWED_BY {
 }
 PLAYER_PROFILE -1- UPLOADS
 UPLOADS -N- TELEMETRY_SESSION
 TELEMETRY_SESSION -1- ANALYSED_INTO
 ANALYSED_INTO -1- COACHING_RESULT
-TELEMETRY_SESSION -1- REVIEWS
-REVIEWS -N- EXPERT_REVIEW
-EXPERT_REVIEW -N- REVIEWED_BY
-REVIEWED_BY -1- ADMIN
 @endchen
 """
 

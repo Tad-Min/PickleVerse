@@ -10,6 +10,8 @@ public partial class User
 
     public string Email { get; set; } = null!;
 
+    public bool IsVerified { get; set; }
+
     public string Passwordhash { get; set; } = null!;
     public int Authversion { get; set; }
 
@@ -36,6 +38,4 @@ public partial class User
     public virtual ICollection<Refreshtoken> Refreshtokens { get; set; } = new List<Refreshtoken>();
 
     public virtual Role Role { get; set; } = null!;
-
-    public virtual ICollection<Verificationemail> Verificationemails { get; set; } = new List<Verificationemail>();
 }

@@ -109,7 +109,10 @@ namespace PickleVerse.EditorTools
                 var cap=button.transform.Find("ShortcutCap");if(cap)cap.gameObject.SetActive(false);
                 var symbol = button.GetComponentsInChildren<UnityEngine.UI.Image>(true).FirstOrDefault(image => image.name == "Symbol");
                 if (symbol)
-                    PickleVerse.Settings.UiSpriteLibrary.SetGlyph(symbol, button == ui.leave ? PickleVerse.Settings.ArenaGlyph.Close : PickleVerse.Settings.ArenaGlyph.Arrow);
+                {
+                    symbol.sprite = Resources.Load<Sprite>(button == ui.leave ? "UiSprites/Close" : "UiSprites/Arrow");
+                    symbol.preserveAspect = true;
+                }
             }
             if(ui.layout){ui.layout.leave=(RectTransform)ui.leave.transform;ui.layout.returnToRoom=(RectTransform)ui.returnToRoom.transform;ui.layout.ApplyInsets(0,0,0,0);}
             ui.leave.gameObject.SetActive(true);ui.returnToRoom.gameObject.SetActive(false);

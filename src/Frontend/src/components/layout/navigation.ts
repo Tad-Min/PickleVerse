@@ -6,7 +6,6 @@ import {
   Activity,
   ShieldAlert,
   BarChart3,
-  ClipboardCheck,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -24,7 +23,6 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'Giám sát trận đấu', path: '/matches', icon: Activity, title: 'Giám sát trận đấu' },
   { name: 'Xử lý vi phạm', path: '/moderation', icon: ShieldAlert, title: 'Xử lý vi phạm' },
   { name: 'Thống kê & Telemetry AI', path: '/analytics', icon: BarChart3, title: 'Thống kê' },
-  { name: 'Gán nhãn coaching', path: '/coaching', icon: ClipboardCheck, title: 'Gán nhãn coaching' },
 ];
 
 export const findNavItem = (pathname: string): NavItem | undefined =>

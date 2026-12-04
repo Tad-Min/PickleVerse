@@ -8,15 +8,15 @@ namespace PickleVerse.Settings
         {
             if (surface.Find("Inlaid Courtwork"))
                 return;
-            var library = UiSpriteLibrary.Current;
-            var image = UiSpriteLibrary.CreateImage("Inlaid Courtwork", surface, small ? library.etchingCompact : library.etching);
+            var etching = Resources.Load<Sprite>(small ? "UiSprites/EtchingCompact" : "UiSprites/Etching");
+            var image = UiImageFactory.Create("Inlaid Courtwork", surface, etching);
             var rect = image.rectTransform;
             rect.SetAsFirstSibling();
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
 
-            var rule = UiSpriteLibrary.CreateImage("Gold Rule", rect, library.etchingRule).rectTransform;
+            var rule = UiImageFactory.Create("Gold Rule", rect, Resources.Load<Sprite>("UiSprites/EtchingRule")).rectTransform;
             rule.anchorMin = new Vector2(0, 1);
             rule.anchorMax = new Vector2(.28f, 1);
             rule.offsetMin = new Vector2(22, -1.5f);

@@ -381,7 +381,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.94509804, g: 0.9607843, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -518,7 +518,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.94509804, g: 0.9607843, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -971,7 +971,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.6431373, g: 0.70980394, b: 0.8117647, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1183,7 +1183,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1392,7 +1392,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.6431373, g: 0.70980394, b: 0.8117647, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1616,7 +1616,6 @@ GameObject:
   - component: {fileID: 6195706699103931481}
   - component: {fileID: 3923689951006336856}
   - component: {fileID: 4891213350672151361}
-  - component: {fileID: 9000000000002000002}
   m_Layer: 0
   m_Name: LoadingScreen
   m_TagString: Untagged
@@ -1855,7 +1854,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.9098039, g: 0.8039216, b: 0.61960787, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1985,41 +1984,3 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8073752557950235471}
   m_CullTransparentMesh: 1
---- !u!114 &9000000000002000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8132211867509692233}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
-  colors:
-  - role: 4
-    targets:
-    - {fileID: 4247015837335246773}
-    - {fileID: 5118166836917289354}
-    - {fileID: 8051096442985841261}
-  - role: 11
-    targets:
-    - {fileID: 2602574737834621034}
-    - {fileID: 947266563518086004}
-    - {fileID: 7016724181383863239}
-    - {fileID: 3972628777252694204}
-    - {fileID: 76254151559196623}
-    - {fileID: 8684492326212516588}
-  materials: []
-  fonts:
-  - role: 0
-    targets:
-    - {fileID: 2602574737834621034}
-    - {fileID: 947266563518086004}
-    - {fileID: 7016724181383863239}
-    - {fileID: 3972628777252694204}
-    - {fileID: 76254151559196623}
-    - {fileID: 8684492326212516588}
-  textSizes: []
-  buttons: []

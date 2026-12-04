@@ -38,20 +38,18 @@ static class SocialChecks
             var sql = new PostgresCommands(db);var sqlData = new UnitOfWork(db);
             foreach (var item in new[] { (a, "SocialAlice", true), (b, "SocialBob", true), (c, "SocialUnverified", false) })
             {
-                await sql.Run("INSERT INTO users(userid,email,passwordhash,roleid) SELECT @id,@email,'disabled',roleid FROM roles WHERE rolename='Player'", P("id", item.Item1), P("email", item.Item2 + "@example.invalid"));
+                await sql.Run("INSERT INTO users(userid,email,passwordhash,roleid,isverified) SELECT @id,@email,'disabled',roleid,@verified FROM roles WHERE rolename='Player'",
+                    P("id", item.Item1), P("email", item.Item2 + "@example.invalid"), P("verified", item.Item3));
                 await sql.Run("INSERT INTO playerprofiles(userid,playername) VALUES(@id,@name)", P("id", item.Item1), P("name", item.Item2));
-                if (item.Item3)
-                    await sql.Run("INSERT INTO verificationemail(userid,email,token,expiresat,isverified) VALUES(@id,@email,'fixture',CURRENT_TIMESTAMP,true)", P("id", item.Item1), P("email", item.Item2 + "@example.invalid"));
             }
             await sql.Run("""
                 WITH added AS (
-                  INSERT INTO users(email,passwordhash,roleid)
-                  SELECT 'social-page-'||i||'@example.invalid','disabled',r.roleid FROM generate_series(1,51) i CROSS JOIN roles r WHERE r.rolename='Player'
+                  INSERT INTO users(email,passwordhash,roleid,isverified)
+                  SELECT 'social-page-'||i||'@example.invalid','disabled',r.roleid,true FROM generate_series(1,51) i CROSS JOIN roles r WHERE r.rolename='Player'
                   RETURNING userid,email
-                ), profiles AS (
-                  INSERT INTO playerprofiles(userid,playername) SELECT userid,'SocialPage'||split_part(split_part(email,'-',3),'@',1) FROM added RETURNING userid
                 )
-                INSERT INTO verificationemail(userid,email,token,expiresat,isverified) SELECT a.userid,a.email,'fixture',CURRENT_TIMESTAMP,true FROM added a JOIN profiles p USING(userid);
+                INSERT INTO playerprofiles(userid,playername)
+                SELECT userid,'SocialPage'||split_part(split_part(email,'-',3),'@',1) FROM added;
                 """);
         }
         var directory = await Call(s => s.Read(a, "directory", "Social", 0));

@@ -126,7 +126,7 @@ namespace PickleVerse.Settings
                 panel.GetComponent<Image>().color = LobbyPanelStyle.Surface;
             LobbyEtching.AddTo(panel, false);
 
-            var icon = UiSpriteLibrary.CreateGlyph("Icon", panel, ArenaGlyph.Power, ScreenUiTheme.Gold);
+            var icon = UiImageFactory.CreateIcon("Icon", panel, Resources.Load<Sprite>("UiSprites/Power"), ScreenUiTheme.Gold);
             Place(icon.rectTransform, new Vector2(.5f, 1), new Vector2(0, -58), new Vector2(40, 40));
 
             var title = Text("Title", panel, "Thoát PickleVerse?", 36, ScreenUiTheme.Gold, theme);

@@ -34,9 +34,8 @@ static class RedisChecks
             var id = Guid.NewGuid();
             await using var db = new PickleVerseContext(options);
             var sql = new PostgresCommands(db);var sqlData = new UnitOfWork(db);
-            await sql.Run("INSERT INTO users(userid,email,passwordhash,roleid) SELECT @id,@email,'disabled',roleid FROM roles WHERE rolename='Player'", P("id", id), P("email", id + "@example.invalid"));
+            await sql.Run("INSERT INTO users(userid,email,passwordhash,roleid,isverified) SELECT @id,@email,'disabled',roleid,true FROM roles WHERE rolename='Player'", P("id", id), P("email", id + "@example.invalid"));
             await sql.Run("INSERT INTO playerprofiles(userid,playername,elo) VALUES(@id,@name,@elo)", P("id", id), P("name", "Redis" + id.ToString("N")[..10]), P("elo", elo));
-            await sql.Run("INSERT INTO verificationemail(userid,email,token,expiresat,isverified) VALUES(@id,@email,'fixture',CURRENT_TIMESTAMP,true)", P("id", id), P("email", id + "@example.invalid"));
             return id;
         }
         var a = await Player();

@@ -44,7 +44,7 @@ docker exec pickleverse_postgres psql -U sa -d postgres -v ON_ERROR_STOP=1 -c 'D
 if ($LASTEXITCODE -ne 0) { throw 'Không tạo lại được database development.' }
 docker exec pickleverse_postgres psql -U sa -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE pickleverse OWNER sa'
 if ($LASTEXITCODE -ne 0) { throw 'Không tạo được database development.' }
-docker exec -e 'PGOPTIONS=-c pickleverse.seed_coaching_demo=on' pickleverse_postgres psql -U sa -d pickleverse -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/01_init.sql |
+docker exec pickleverse_postgres psql -U sa -d pickleverse -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/01_init.sql |
     Set-Content artifacts/functional-completion-20261106/local-schema.log -Encoding utf8
 if ($LASTEXITCODE -ne 0) { throw 'Không khởi tạo được schema; API vẫn dừng để tránh chạy sai model.' }
 $taskKeys = @(docker exec pickleverse_redis redis-cli --scan --pattern ($taskPrefix + '*'))

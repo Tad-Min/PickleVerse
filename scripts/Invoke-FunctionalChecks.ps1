@@ -1,4 +1,4 @@
-param([string[]]$Check = @('status-enums', 'schema'), [switch]$Build, [switch]$ProvisionCoachingPilot)
+param([string[]]$Check = @('status-enums', 'schema'), [switch]$Build)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $taskContainer = (docker inspect pickleverse_postgres | ConvertFrom-Json)[0]
@@ -17,18 +17,6 @@ New-Item -ItemType Directory -Path $taskLogRoot -Force | Out-Null
 if ($Build) {
     & dotnet build src/Testing/Backend/IntegrationChecks.csproj --disable-build-servers -m:1 -v quiet
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-}
-if ($ProvisionCoachingPilot) {
-    $taskApi = (docker inspect pickleverse_api | ConvertFrom-Json)[0]
-    if ($LASTEXITCODE -ne 0 -or $taskBinding.HostIp -ne '127.0.0.1' -or
-        $taskContainer.Config.Labels.'com.docker.compose.project' -ne 'pickleverse' -or
-        $taskApi.Config.Labels.'com.docker.compose.project' -ne 'pickleverse' -or
-        $taskApi.Config.Labels.'com.docker.compose.project.working_dir' -ne (Get-Location).Path -or
-        'ASPNETCORE_ENVIRONMENT=Development' -notin $taskApi.Config.Env) {
-        throw 'Chỉ cấp tài khoản thu thử trên stack development local đã xác minh.'
-    }
-    & dotnet run --project src/Testing/Backend --no-build -- '--provision-local-coaching-pilot'
-    exit $LASTEXITCODE
 }
 foreach ($taskCheck in $Check) {
     if ($taskCheck -notmatch '^[a-z-]+$') { throw 'Tên bộ kiểm tra không hợp lệ.' }

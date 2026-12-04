@@ -14,16 +14,15 @@ namespace PickleVerse.FrontEnd
     /// <summary>Account choice, cached training entry and durable-sync feedback.</summary>
     public sealed class TrainingAccessOverlay : MonoBehaviour
     {
-        /// <summary>Wording and symbol of the sync/offline banner for one state (pure, unit-tested).</summary>
+        /// <summary>Wording of the sync/offline banner for one state (pure, unit-tested).</summary>
         public readonly struct BannerText
         {
             public readonly string title, detail, action;
-            public readonly ArenaGlyph glyph;
             public readonly bool attention;
             /// <summary>Create the banner text from the supplied title, detail, action.</summary>
-            public BannerText(string title, string detail, string action, ArenaGlyph glyph, bool attention)
+            public BannerText(string title, string detail, string action, bool attention)
             {
-                this.title = title; this.detail = detail; this.action = action; this.glyph = glyph; this.attention = attention;
+                this.title = title; this.detail = detail; this.action = action; this.attention = attention;
             }
         }
 
@@ -34,10 +33,10 @@ namespace PickleVerse.FrontEnd
             if (offline)
                 return new BannerText("Đang luyện tập ngoại tuyến",
                     pending > 0 ? pending + " mục chờ đồng bộ · tự gửi khi bạn đăng nhập" : "Tiến trình được lưu trên máy · đăng nhập để đồng bộ",
-                    action, ArenaGlyph.CloudOff, true);
+                    action, true);
             if (pending > 0)
-                return new BannerText("Đang đồng bộ tiến trình", pending + " mục chờ xác nhận · XP và sao đang tạm tính", action, ArenaGlyph.Sync, true);
-            return new BannerText("Đồng bộ tiến trình", string.IsNullOrEmpty(message) ? "Tiến trình đã đồng bộ." : message, action, ArenaGlyph.Sync, false);
+                return new BannerText("Đang đồng bộ tiến trình", pending + " mục chờ xác nhận · XP và sao đang tạm tính", action, true);
+            return new BannerText("Đồng bộ tiến trình", string.IsNullOrEmpty(message) ? "Tiến trình đã đồng bộ." : message, action, false);
         }
 
         const float BannerTop = 134, DockBottom = 8;
@@ -47,6 +46,7 @@ namespace PickleVerse.FrontEnd
         RectTransform loginEntry, banner, modal, cover, choices, pager;
         TMP_Text bannerTitle, bannerDetail, syncLabel, title, detail, hint;
         UnityEngine.UI.Image bannerIcon, modalIcon;
+        Sprite offlineIcon, syncIcon, onboardingIcon;
         Button newcomer, experienced, previous, next, close, sync, failures, offlineEntry;
         bool busy, showingFailures, modalShown;
         int shownMode;    // 0 hidden, 1 onboarding choice, 2 sync details
@@ -99,6 +99,9 @@ namespace PickleVerse.FrontEnd
         /// <summary>Build the training access overlay and resolve its child components.</summary>
         void Build()
         {
+            offlineIcon = Resources.Load<Sprite>("UiSprites/CloudOff");
+            syncIcon = Resources.Load<Sprite>("UiSprites/Sync");
+            onboardingIcon = Resources.Load<Sprite>("UiSprites/Book");
             shownPending = shownFailureIndex = shownFailureCount = shownFailures = shownPaging = -1;
             shownMessage = null;
             modalShown = false; shownMode = 0;
@@ -106,13 +109,13 @@ namespace PickleVerse.FrontEnd
             // Login: practise offline. A glass card in the bottom-right corner, clear of the sign-in form.
             loginEntry = ArenaForms.Rect("Offline Entry", viewRoot.transform);
             ArenaForms.Pin(loginEntry, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-34, 32), new Vector2(512, 96));
-            offlineEntry = ArenaForms.Choice("Open Offline", loginEntry, ArenaGlyph.Run, "Luyện tập ngoại tuyến", "Học viện, hướng dẫn · không cần mạng", false, () =>
+            offlineEntry = ArenaForms.Choice("Open Offline", loginEntry, Resources.Load<Sprite>("UiSprites/Run"), "Luyện tập ngoại tuyến", "Học viện, hướng dẫn · không cần mạng", false, () =>
             {
                 var runtime = ProgressionRuntime.Instance;
                 if (runtime.TryEnterOffline()) SceneLoading.Load("Menu");
             });
             ArenaForms.Fill((RectTransform)offlineEntry.transform, Vector2.zero, Vector2.one);
-            var arrow = ArenaForms.Icon("Go", offlineEntry.transform, ArenaGlyph.Arrow, ScreenUiTheme.Gold);
+            var arrow = ArenaForms.Icon("Go", offlineEntry.transform, Resources.Load<Sprite>("UiSprites/Arrow"), ScreenUiTheme.Gold);
             ArenaForms.Pin(arrow.rectTransform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-22, 0), new Vector2(22, 22));
             LobbyEtching.AddTo((RectTransform)offlineEntry.transform, true);
             foreach (var label in offlineEntry.GetComponentsInChildren<TMP_Text>(true))
@@ -131,7 +134,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Pin(banner, new Vector2(.5f, docked ? 0 : 1), new Vector2(.5f, docked ? 0 : 1), BannerPosition(1), new Vector2(docked ? 780 : 940, height));
             var badge = ArenaForms.Inset("Badge", banner);
             ArenaForms.Pin(badge, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(docked ? 8 : 14, 0), new Vector2(badgeSize, badgeSize));
-            bannerIcon = ArenaForms.Icon("State", badge, ArenaGlyph.CloudOff, ArenaForms.Warning);
+            bannerIcon = ArenaForms.Icon("State", badge, offlineIcon, ArenaForms.Warning);
             float pad = docked ? 8 : 10;
             ArenaForms.Fill(bannerIcon.rectTransform, Vector2.zero, Vector2.one, pad, pad, pad, pad);
             bannerTitle = ArenaForms.Label("Title", banner, "", docked ? 19 : 21, ScreenUiTheme.Gold);
@@ -150,7 +153,7 @@ namespace PickleVerse.FrontEnd
             cover = ArenaForms.Cover("Cover", viewRoot.transform);
             modal = ArenaForms.Surface("Onboarding", cover);
             ArenaForms.Pin(modal, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(800, 470));
-            modalIcon = ArenaForms.Icon("Icon", modal, ArenaGlyph.Book, ScreenUiTheme.Gold);
+            modalIcon = ArenaForms.Icon("Icon", modal, onboardingIcon, ScreenUiTheme.Gold);
             ArenaForms.Pin(modalIcon.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(0, -54), new Vector2(40, 40));
             title = ArenaForms.Label("Title", modal, "Làm quen với PickleVerse", ArenaForms.TitleSize, ScreenUiTheme.Gold, TextAlignmentOptions.Center);
             ArenaForms.Pin(title.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(0, -108), new Vector2(720, 48));
@@ -162,9 +165,9 @@ namespace PickleVerse.FrontEnd
 
             choices = ArenaForms.Rect("Choices", modal);
             ArenaForms.Pin(choices, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 62), new Vector2(720, 120));
-            newcomer = ArenaForms.Choice("Newcomer", choices, ArenaGlyph.Book, "Người mới", "Hướng dẫn luật, điều khiển và cú đánh", true, () => Choose(true));
+            newcomer = ArenaForms.Choice("Newcomer", choices, onboardingIcon, "Người mới", "Hướng dẫn luật, điều khiển và cú đánh", true, () => Choose(true));
             ArenaForms.Fill((RectTransform)newcomer.transform, new Vector2(0, 0), new Vector2(.5f, 1), 0, 0, 10, 0);
-            experienced = ArenaForms.Choice("Experienced", choices, ArenaGlyph.Play, "Đã thành thạo", "Vào sảnh ngay · xem lại trong Học viện", false, () => Choose(false));
+            experienced = ArenaForms.Choice("Experienced", choices, Resources.Load<Sprite>("UiSprites/Play"), "Đã thành thạo", "Vào sảnh ngay · xem lại trong Học viện", false, () => Choose(false));
             ArenaForms.Fill((RectTransform)experienced.transform, new Vector2(.5f, 0), new Vector2(1, 1), 10, 0, 0, 0);
             newcomer.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = experienced };
             experienced.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = newcomer };
@@ -173,9 +176,9 @@ namespace PickleVerse.FrontEnd
 
             pager = ArenaForms.Rect("Pager", modal);
             ArenaForms.Pin(pager, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(720, 60));
-            previous = ArenaForms.Action("Previous", pager, "Trước", false, () => failureIndex--, ArenaGlyph.Previous, 21);
+            previous = ArenaForms.Action("Previous", pager, "Trước", false, () => failureIndex--, Resources.Load<Sprite>("UiSprites/Previous"), 21);
             ArenaForms.Fill((RectTransform)previous.transform, new Vector2(0, 0), new Vector2(.3f, 1), 0, 0, 8, 0);
-            next = ArenaForms.Action("Next", pager, "Sau", false, () => failureIndex++, ArenaGlyph.Next, 21);
+            next = ArenaForms.Action("Next", pager, "Sau", false, () => failureIndex++, Resources.Load<Sprite>("UiSprites/Next"), 21);
             ArenaForms.Fill((RectTransform)next.transform, new Vector2(.3f, 0), new Vector2(.6f, 1), 8, 0, 8, 0);
             close = ArenaForms.Action("Close", pager, "Đóng", true, () => showingFailures = false, null, 21);
             ArenaForms.Fill((RectTransform)close.transform, new Vector2(.64f, 0), new Vector2(1, 1));
@@ -238,7 +241,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Set(bannerTitle, text.title);
             ArenaForms.Set(bannerDetail, text.detail);
             ArenaForms.Set(syncLabel, text.action);
-            UiSpriteLibrary.SetGlyph(bannerIcon, text.glyph);
+            bannerIcon.sprite = offline ? offlineIcon : syncIcon;
             bannerIcon.color = text.attention ? ArenaForms.Warning : ScreenUiTheme.Mint;
             bool details = failed > 0 || !string.IsNullOrEmpty(runtime.SyncMessage);
             ArenaForms.Show(failures, details);
@@ -258,7 +261,7 @@ namespace PickleVerse.FrontEnd
             {
                 if (opening)
                 {
-                    UiSpriteLibrary.SetGlyph(modalIcon, ArenaGlyph.Book);
+                    modalIcon.sprite = onboardingIcon;
                     ArenaForms.Set(title, "Bạn đã quen với pickleball chưa?");
                     ShowDetail("Người mới sẽ được hướng dẫn luật, cách di chuyển và các cú đánh cơ bản. Nếu đã thành thạo, bạn có thể vào sảnh ngay.", false);
                     ArenaForms.Show(choices, true); ArenaForms.Show(hint, !Application.isMobilePlatform); ArenaForms.Show(pager, false);
@@ -269,7 +272,7 @@ namespace PickleVerse.FrontEnd
             }
             if (opening)
             {
-                UiSpriteLibrary.SetGlyph(modalIcon, ArenaGlyph.Sync);
+                modalIcon.sprite = syncIcon;
                 ArenaForms.Show(choices, false); ArenaForms.Show(hint, false); ArenaForms.Show(pager, true);
                 shownFailureIndex = shownFailureCount = -1;
                 shownPaging = -1;

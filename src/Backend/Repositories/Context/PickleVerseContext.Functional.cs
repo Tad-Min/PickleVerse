@@ -11,8 +11,6 @@ public partial class PickleVerseContext
     public DbSet<DedicatedOperationRecord> DedicatedOperations => Set<DedicatedOperationRecord>();
     public DbSet<AdminAuditRecord> AdminAudits => Set<AdminAuditRecord>();
     public DbSet<TechniqueReferenceRecord> TechniqueReferences => Set<TechniqueReferenceRecord>();
-    public DbSet<ExpertReviewRecord> ExpertReviews => Set<ExpertReviewRecord>();
-    public DbSet<CoachingDemoSessionRecord> CoachingDemoSessions => Set<CoachingDemoSessionRecord>();
 
     /// <summary>Map catalog versions, training synchronization, and operational records.</summary>
     static void ConfigureFunctional(ModelBuilder model)
@@ -48,16 +46,5 @@ public partial class PickleVerseContext
         model.Entity<TechniqueReferenceRecord>().Property(x => x.Data).HasColumnType("jsonb");
         model.Entity<TechniqueReferenceRecord>().HasOne<Technique>().WithMany().HasForeignKey(x => x.TechniqueId);
         model.Entity<TechniqueReferenceRecord>().HasIndex(x => new { x.TechniqueId, x.Version }).IsUnique();
-        Columns<ExpertReviewRecord>("expertreviews", nameof(ExpertReviewRecord.ReviewId));
-        model.Entity<ExpertReviewRecord>().Property(x => x.Data).HasColumnType("jsonb");
-        model.Entity<ExpertReviewRecord>().HasOne<AiTelemetrySession>().WithMany().HasForeignKey(x => x.BatchId);
-        model.Entity<ExpertReviewRecord>().HasOne<User>().WithMany().HasForeignKey(x => x.ReviewerId);
-        model.Entity<ExpertReviewRecord>().HasIndex(x => new { x.BatchId, x.Version }).IsUnique();
-        Columns<CoachingDemoSessionRecord>("coachingdemosessions", nameof(CoachingDemoSessionRecord.SessionId));
-        var demo = model.Entity<CoachingDemoSessionRecord>();
-        demo.HasIndex(x => x.PlayerCode).IsUnique();
-        demo.Property(x => x.Tier).HasConversion(v => StatusWire.Format(v), v => StatusWire.Parse<ExpertTier>(v));
-        demo.Property(x => x.Split).HasConversion(v => StatusWire.Format(v), v => StatusWire.Parse<DatasetSplit>(v));
-        demo.Property(x => x.Shots).HasColumnType("jsonb");
     }
 }

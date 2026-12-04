@@ -499,18 +499,5 @@ def write(r):
                "The administrator opens Analytics, sets the dates and reads the reports."],
        exceptions=["E1 – The match already finished: the stop is ignored and the final result is kept.", "E2 – Invalid date range: MSG62."])
 
-    # ============================================================ FE-10
-    r.h3("3.11 Expert Review (FE-10)")
-    sh, lay = admin_layout(r, "47_admin_expert.png", "Expert review page", [
-        ["Session list", "Synchronised real-player sessions with filters; simulated demo sessions are shown separately and read-only"],
-        ["Shot evidence", "Per-shot telemetry (timing, contact, landing, net clearance) for the selected session"],
-        ["Labels", "Player level (beginner, intermediate, advanced), error labels per code, data group (training, calibration, holdout), basis of the label; Save expert review"]])
-    fr(r, "FR-33", "Review Coaching Sessions and Export Dataset", "UC-67 Review Coaching Session, UC-68 Export Labelled Dataset",
-       "Sidebar → **Gán nhãn coaching** (/coaching).",
-       "An administrator acting as a pickleball expert inspects the shot-level evidence of a real training session, assigns the player level and confirms or rejects each error, and assigns the data group. All sessions of one player must use the same data group. The labelled sessions are exported to calibrate the rule thresholds and to evaluate the tier model against NFR-06.",
-       shots=sh, layout=lay,
-       fields=[["Level", "Choice", "Yes", "Beginner, intermediate or advanced"], ["Error labels", "Per error code", "At least one", "Present or absent with evidence (MSG64)"],
-               ["Data group", "Choice", "Yes", "Training, calibration or holdout; consistent for a player"]],
-       rules="BR-45, BR-50.",
-       normal=["The administrator selects a session and reviews the evidence.", "The administrator sets the labels and saves the review.", "The administrator exports the labelled dataset."],
-       exceptions=["E1 – Missing confirmation, evidence or labels: MSG64.", "E2 – The session already has a newer review: the evidence must be reloaded.", "E3 – The player's sessions are in different data groups: HTTP 409."])
+    r.h3("3.11 Retired Admin Expert Review (FR-33)")
+    r.p("FR-33 and its use cases UC-67 and UC-68 have been retired. The evaluation workflow for NFR-06 uses labelled datasets prepared outside the application.")

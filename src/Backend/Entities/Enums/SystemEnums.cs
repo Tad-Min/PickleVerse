@@ -11,6 +11,12 @@ namespace Entities.Enums
         [EnumMember(Value = "SUSPENDED")] Suspended
     }
 
+    public enum EmailChallengePurpose
+    {
+        [EnumMember(Value = "VERIFY_EMAIL")] VerifyEmail,
+        [EnumMember(Value = "RESET_PASSWORD")] ResetPassword
+    }
+
     [JsonConverter(typeof(StatusJsonConverter<FriendRequestStatus>))]
     public enum FriendRequestStatus
     {

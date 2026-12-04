@@ -1,8 +1,5 @@
 # Local acceptance only. Linux deployment uses its own release-pinned compose files.
 services:
-  postgres:
-    environment:
-      PGOPTIONS: "-c pickleverse.seed_coaching_demo=on"
   backend-api:
     environment:
       DedicatedServer__Enabled: "true"
@@ -28,7 +25,7 @@ services:
       PKV_GAME_SERVER_KEY: "${PKV_GAME_SERVER_KEY:?Set PKV_GAME_SERVER_KEY in the ignored .env file}"
       PKV_GAME_PORT: "3669"
     ports:
-      - "127.0.0.1:${PKV_GAME_UDP_RANGE:-3669-4168}:3669/udp"
+      - "127.0.0.1:${PKV_GAME_UDP_RANGE:-3500-4000}:3500/udp"
     volumes:
       - /home/unity/.config/unity3d
     depends_on:

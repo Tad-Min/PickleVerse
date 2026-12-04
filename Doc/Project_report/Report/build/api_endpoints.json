@@ -480,62 +480,6 @@
   "usedBy": "Not called"
  },
  {
-  "controller": "ExpertReview",
-  "method": "GET",
-  "route": "/api/Admin/coaching/sessions",
-  "action": "Sessions",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
-  "controller": "ExpertReview",
-  "method": "GET",
-  "route": "/api/Admin/coaching/demo-sessions",
-  "action": "DemoSessions",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
-  "controller": "ExpertReview",
-  "method": "GET",
-  "route": "/api/Admin/coaching/demo-sessions/{sessionId}",
-  "action": "DemoEvidence",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
-  "controller": "ExpertReview",
-  "method": "GET",
-  "route": "/api/Admin/coaching/sessions/{batch:guid}",
-  "action": "Evidence",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
-  "controller": "ExpertReview",
-  "method": "POST",
-  "route": "/api/Admin/coaching/sessions/{batch:guid}/review",
-  "action": "Review",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
-  "controller": "ExpertReview",
-  "method": "GET",
-  "route": "/api/Admin/coaching/dataset/tier",
-  "action": "TierDataset",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
-  "controller": "ExpertReview",
-  "method": "GET",
-  "route": "/api/Admin/coaching/dataset/coaching",
-  "action": "CoachingDataset",
-  "access": "Admin",
-  "usedBy": "Admin web"
- },
- {
   "controller": "Friends",
   "method": "POST",
   "route": "/api/Friends/request",

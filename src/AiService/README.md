@@ -33,7 +33,7 @@ The Docker image enables the ranker by default. On Linux, `AI_ENABLE_DRILL_RANKE
 
 The tier classifier requires a separate model and expert-labeled dataset. Serving uses rule/curriculum fallback for the tier estimate by default.
 
-Use the admin dataset export for independently assessed player labels and the review provenance. The [collection and review guide](../../Doc/AI_Expert_Review.md) covers the capture protocol, partition assignment and commands. Synthetic records exercise the pipeline in tests.
+Supply a JSON dataset with independently assessed player labels and reviewer provenance. The [collection and review guide](../../Doc/AI_Expert_Review.md) covers the capture protocol, partition assignment and commands. Synthetic records exercise the pipeline in tests.
 
 ```powershell
 python train.py labeled.json models/tier.joblib --version tier-v1 --mode training --assisted true

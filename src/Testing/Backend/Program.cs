@@ -35,11 +35,6 @@ if (args.Length == 3 && args[0] == "--provision-photon-fixtures")
     await UnityFixture.ProvisionPhotonAsync(connection, root, args[1], int.Parse(args[2]));
     return;
 }
-if (args.Contains("--provision-local-coaching-pilot"))
-{
-    await UnityFixture.ProvisionCoachingPilotAsync(connection, root);
-    return;
-}
 if (args.Contains("--check-docker-smtp"))
 {
     await UnityFixture.CheckDockerSmtpAsync(connection, root);
@@ -104,19 +99,8 @@ try
     await using (var setup = new NpgsqlConnection(testBuilder.ConnectionString))
     {
         await setup.OpenAsync();
-        if (args.Contains("--check-expert-review"))
-        {
-            await using var demo = new NpgsqlCommand("SET pickleverse.seed_coaching_demo = 'on'", setup);
-            await demo.ExecuteNonQueryAsync();
-        }
         await using var command = new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(root, "src", "Database.sql")), setup);
         await command.ExecuteNonQueryAsync();
-    }
-    if (args.Contains("--check-expert-review"))
-    {
-        await ExpertReviewChecks.Run(options, Check);
-        Console.WriteLine($"SUCCESS: {checks} expert review and dataset contract checks; disposable database removed.");
-        return;
     }
     if (args.Contains("--check-analytics"))
     {
@@ -343,8 +327,8 @@ try
     Check(verifiedResend.Code == "email_already_verified" && verifiedResend.Message.Contains("đăng nhập"),
         "verified resend returns a clear sign-in response");
     using (var context = new PickleVerseContext(options))
-        Check(mail.SendCount == sentBeforeVerifiedResend && await context.Verificationemails.CountAsync() == 1
-            && (await context.Verificationemails.SingleAsync()).Isverified,
+        Check(mail.SendCount == sentBeforeVerifiedResend && await context.EmailChallenges.CountAsync() == 1
+            && await context.Users.AnyAsync(u => u.Email == email && u.IsVerified),
             "verified resend sends no email and preserves existing verification");
     var unknownResend = await Resend("unknown-check@example.invalid");
     Check(unknownResend.Code == "verification_requested" && mail.SendCount == sentBeforeVerifiedResend,
@@ -354,8 +338,9 @@ try
     using (var context = new PickleVerseContext(options))
     {
         Check(context.Database.GetDbConnection().Database == database, "DbContext preserves injected Docker/test connection");
-        var otp = await context.Verificationemails.SingleAsync();
-        Check(otp.Token.Length == 64 && otp.Token != code, "OTP is stored as keyed hash");
+        var otp = await context.EmailChallenges.SingleAsync();
+        Check(otp.Purpose == EmailChallengePurpose.VerifyEmail && otp.Consumed
+            && otp.TokenHash.Length == 64 && otp.TokenHash != code, "verification consumes the hashed email challenge");
         Check((await context.Refreshtokens.SingleAsync()).Tokenhash != login.RefreshToken, "refresh token is stored as hash");
     }
     var refreshed = await Refresh(login.RefreshToken!);
@@ -423,6 +408,16 @@ try
     await Register(expiredEmail, "ExpiryCheck");
     time.Now = time.Now.AddMinutes(11);
     Check(!await Verify(expiredEmail, mail.Codes[expiredEmail]), "expired OTP rejected");
+    using (var context = new PickleVerseContext(options))
+    using (var unit = new UnitOfWork(context))
+    {
+        var admins = new AdminService(unit, NullLogger<AdminService>.Instance, new ContentService(unit));
+        var pendingUser = (await admins.GetUsersAsync(expiredEmail, status: null)).Single();
+        Check(!pendingUser.EmailVerified, "admin sees unverified email");
+        await admins.ManualVerifyUserEmailAsync(pendingUser.UserId);
+        Check((await admins.GetUsersAsync(expiredEmail, status: null)).Single().EmailVerified
+            && (await Login(expiredEmail)).Success, "manual verification updates the account for admin and login");
+    }
 
     const string raceEmail = "race-check@example.invalid";
     await Register(raceEmail, "RaceCheck");
@@ -658,31 +653,7 @@ static class UnityFixture
         Console.WriteLine("Temporary Unity smoke-test account created; credentials stored only in ignored artifacts file.");
     }
 
-    public static async Task ProvisionCoachingPilotAsync(string connection, string root)
-    {
-        var target = new NpgsqlConnectionStringBuilder(connection);
-        if (target.Host != "127.0.0.1" || target.Port != 15432 || target.Database != "pickleverse" || target.Username != "sa")
-            throw new InvalidOperationException("Coaching pilot requires the PickleVerse local development instance.");
-        var path = Path.Combine(root, "artifacts", "functional-completion-20261106", "coaching-pilot.json");
-        if (File.Exists(path)) throw new InvalidOperationException("Pilot credentials already exist. Reuse the prepared accounts.");
-        var options = new DbContextOptionsBuilder<PickleVerseContext>().UseNpgsql(connection).Options;
-        var suffix = Guid.NewGuid().ToString("N");
-        async Task<object> Account(string purpose, bool admin)
-        {
-            using var context = new PickleVerseContext(options);
-            var email = $"coaching-{purpose}-{suffix}@example.test";
-            var (user, password) = await RegisterVerifiedAsync(context, email, admin);
-            return new { email, password, userId = user.Userid, playerName = user.Playerprofile!.Playername };
-        }
-
-        var accounts = new { player = await Account("player", false), reviewer = await Account("reviewer", true) };
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-        await System.Text.Json.JsonSerializer.SerializeAsync(output, accounts, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
-        Console.WriteLine("Local pilot accounts prepared. Credentials are in ignored artifacts/functional-completion-20261106/coaching-pilot.json.");
-    }
-
-    static async Task<(Entities.Models.User User, string Password)> RegisterVerifiedAsync(PickleVerseContext context, string email, bool admin = false)
+    static async Task<(Entities.Models.User User, string Password)> RegisterVerifiedAsync(PickleVerseContext context, string email)
     {
         using var uow = new UnitOfWork(context);
         var config = TestSettings.Configuration();
@@ -693,11 +664,6 @@ static class UnityFixture
         if (!result.Success || !await auth.VerifyEmailAsync(new VerifyEmailRequest { Email = email, Token = mail.Codes[email] }))
             throw new Exception("Fixture registration failed.");
         var user = await context.Users.Include(u => u.Playerprofile).SingleAsync(u => u.Email == email);
-        if (admin)
-        {
-            user.Roleid = await context.Roles.Where(r => r.Rolename == "Admin").Select(r => r.Roleid).SingleAsync();
-            await context.SaveChangesAsync();
-        }
         return (user, password);
     }
 }

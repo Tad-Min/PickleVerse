@@ -356,7 +356,10 @@ namespace PickleVerse.Multiplayer
                 root = Box("Avatar " + seat.name, parent, position, new Vector2(d, d));
                 // Stacked 2v2 avatars keep their aura tighter so neighbours and names stay readable.
                 float aura = d >= 200 ? 2.15f : 1.85f;
-                halo = Img("Halo", root, UiSpriteLibrary.Current.matchHalo, new Vector2(d * aura, d * aura), new Color(.28f, .58f, 1f, 0));
+                var haloSprite = Resources.Load<Sprite>("UiSprites/MatchHalo");
+                var ringSprite = Resources.Load<Sprite>("UiSprites/MatchRing");
+                var circleSprite = Resources.Load<Sprite>("UiSprites/MatchCircle");
+                halo = Img("Halo", root, haloSprite, new Vector2(d * aura, d * aura), new Color(.28f, .58f, 1f, 0));
                 waves = Img("Waves", root, null, new Vector2(d * aura, d * aura), new Color(1, 1, 1, 0));
                 var wavesTemplate = Resources.Load<Material>("MatchFound/Materials/UI Waves");
                 if (wavesTemplate)
@@ -365,17 +368,17 @@ namespace PickleVerse.Multiplayer
                     waves.material = wavesMaterial;
                 }
                 else waves.enabled = false;
-                pulse = Img("Pulse", root, UiSpriteLibrary.Current.matchRing, new Vector2(d, d), new Color(.75f, .9f, 1f, 0));
-                disc = Img("Disc", root, UiSpriteLibrary.Current.matchCircle, new Vector2(d * .92f, d * .92f), new Color(.025f, .04f, .07f, 1));
-                ring = Img("Ring", root, UiSpriteLibrary.Current.matchRing, new Vector2(d, d), new Color(Gold.r, Gold.g, Gold.b, .85f));
+                pulse = Img("Pulse", root, ringSprite, new Vector2(d, d), new Color(.75f, .9f, 1f, 0));
+                disc = Img("Disc", root, circleSprite, new Vector2(d * .92f, d * .92f), new Color(.025f, .04f, .07f, 1));
+                ring = Img("Ring", root, ringSprite, new Vector2(d, d), new Color(Gold.r, Gold.g, Gold.b, .85f));
                 initial = Text("Initial", root, font, Initial(seat.name), d * .42f, Muted, new Vector2(0, -d * .02f), new Vector2(d, d * .6f));
                 check = Box("Check", root, new Vector2(d * .36f, -d * .36f), new Vector2(d * .27f, d * .27f));
-                badge = Img("Badge", check, UiSpriteLibrary.Current.matchCircle, check.sizeDelta, Mint);
-                Img("Tick", check, UiSpriteLibrary.Current.matchCheck, check.sizeDelta * .62f, Ink);
+                badge = Img("Badge", check, circleSprite, check.sizeDelta, Mint);
+                Img("Tick", check, Resources.Load<Sprite>("UiSprites/MatchCheck"), check.sizeDelta * .62f, Ink);
                 check.localScale = Vector3.zero;
                 float labelSize = d >= 200 ? 32 : 26;
                 // Soft dark plate so the name stays legible over the energy waves.
-                Img("Name Plate", root, UiSpriteLibrary.Current.matchHalo, new Vector2(d * 1.9f, labelSize * 3.4f), new Color(0, .01f, .03f, .78f)).rectTransform.anchoredPosition = new Vector2(0, -d * .5f - labelSize * 1.5f);
+                Img("Name Plate", root, haloSprite, new Vector2(d * 1.9f, labelSize * 3.4f), new Color(0, .01f, .03f, .78f)).rectTransform.anchoredPosition = new Vector2(0, -d * .5f - labelSize * 1.5f);
                 string label = local ? seat.name + "  (Bạn)" : seat.bot ? seat.name + "  · MÁY" : seat.name;
                 name = Text("Name", root, font, label, labelSize, local ? Gold : Color.white, new Vector2(0, -d * .5f - labelSize * .95f), new Vector2(460, labelSize * 1.4f));
                 status = Text("Status", root, font, "ĐANG CHỜ…", labelSize * .7f, Muted, new Vector2(0, -d * .5f - labelSize * 2.05f), new Vector2(420, labelSize));

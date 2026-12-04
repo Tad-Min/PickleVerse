@@ -284,13 +284,12 @@ namespace PickleVerse.Settings
             gameObject.AddComponent<GraphicRaycaster>();
             var theme = ScreenUiTheme.Current;
 
-            var sprites = UiSpriteLibrary.Current;
-            frame = UiSpriteLibrary.CreateImage("Frame", transform, sprites.windowBorder);
+            frame = UiImageFactory.Create("Frame", transform, Resources.Load<Sprite>("UiSprites/WindowBorder"));
             Stretch(frame.rectTransform);
             frame.type = Image.Type.Sliced;
             frame.fillCenter = false;
 
-            var titleBar = UiSpriteLibrary.CreateImage("Title Bar", frame.transform, sprites.windowTitle);
+            var titleBar = UiImageFactory.Create("Title Bar", frame.transform, Resources.Load<Sprite>("UiSprites/WindowTitle"));
             titleBar.type = Image.Type.Sliced;
             titleBar.raycastTarget = true;
             titleBar.rectTransform.anchorMin = Vector2.up;
@@ -298,13 +297,13 @@ namespace PickleVerse.Settings
             titleBar.rectTransform.offsetMin = new Vector2(0, -DesktopWindow.TitleBarHeight);
             titleBar.rectTransform.offsetMax = Vector2.zero;
 
-            var accent = UiSpriteLibrary.CreateImage("Title Accent", frame.transform, sprites.windowAccent).rectTransform;
+            var accent = UiImageFactory.Create("Title Accent", frame.transform, Resources.Load<Sprite>("UiSprites/WindowAccent")).rectTransform;
             accent.anchorMin = Vector2.up;
             accent.anchorMax = Vector2.one;
             accent.offsetMin = new Vector2(2, -DesktopWindow.TitleBarHeight);
             accent.offsetMax = new Vector2(-2, -DesktopWindow.TitleBarHeight + 1.2f);
 
-            var emblem = UiSpriteLibrary.CreateGlyph("Emblem", frame.transform, ArenaGlyph.Star, ScreenUiTheme.Gold);
+            var emblem = UiImageFactory.CreateIcon("Emblem", frame.transform, Resources.Load<Sprite>("UiSprites/Star"), ScreenUiTheme.Gold);
             Place(emblem.rectTransform, new Vector2(0, 1), new Vector2(0, .5f), new Vector2(14, -DesktopWindow.TitleBarHeight * .5f), new Vector2(15, 15));
 
             var wordmark = Child<TextMeshProUGUI>("Wordmark", frame.transform);
@@ -326,18 +325,18 @@ namespace PickleVerse.Settings
             danger = Variant(theme ? theme.panel : null, new Color(.84f, .27f, .31f), new Color(.56f, .13f, .18f), new Color(1, .66f, .66f, .95f));
             dangerPress = Variant(theme ? theme.panel : null, new Color(.6f, .16f, .2f), new Color(.38f, .08f, .12f), new Color(1, .66f, .66f, .95f));
 
-            closeRect = CaptionButton("Close", ArenaGlyph.Close, -8, out closeImage, out closeIcon);
-            minimizeRect = CaptionButton("Minimize", ArenaGlyph.Minimize, -8 - 46 - 6, out minimizeImage, out minimizeIcon);
+            closeRect = CaptionButton("Close", Resources.Load<Sprite>("UiSprites/Close"), -8, out closeImage, out closeIcon);
+            minimizeRect = CaptionButton("Minimize", Resources.Load<Sprite>("UiSprites/Minimize"), -8 - 46 - 6, out minimizeImage, out minimizeIcon);
             Paint();
         }
         /// <summary>Create the caption button for desktop window frame.</summary>
-        RectTransform CaptionButton(string name, ArenaGlyph glyph, float right, out Image image, out Image icon)
+        RectTransform CaptionButton(string name, Sprite sprite, float right, out Image image, out Image icon)
         {
             image = Child<Image>(name, frame.transform);
             image.raycastTarget = true;
             image.color = Color.white;
             Place(image.rectTransform, Vector2.one, Vector2.one, new Vector2(right, -5), new Vector2(46, DesktopWindow.TitleBarHeight - 10));
-            icon = UiSpriteLibrary.CreateGlyph("Icon", image.transform, glyph, Color.white);
+            icon = UiImageFactory.CreateIcon("Icon", image.transform, sprite, Color.white);
             Place(icon.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(13, 13));
             return image.rectTransform;
         }

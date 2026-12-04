@@ -721,8 +721,7 @@ namespace PickleVerse.FrontEnd
             rect.offsetMin = offsetMin;
             rect.offsetMax = offsetMax;
             var text = rect.GetComponent<TextMeshProUGUI>() ?? rect.gameObject.AddComponent<TextMeshProUGUI>();
-            var theme = PickleVerse.Settings.ScreenUiTheme.Current;
-            text.font = theme && theme.modeFont ? theme.modeFont : font;
+            text.font = font;
             text.text = value;
             text.fontSize = size;
             text.color = color;

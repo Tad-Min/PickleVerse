@@ -136,7 +136,8 @@ namespace PickleVerse.LocalMatch
             Prepare(Run, 4, 1);
             var runIcon = Rect("Run icon", Run.transform, new Vector2(48, 48));
             var glyph = runIcon.gameObject.AddComponent<UnityEngine.UI.Image>();
-            UiSpriteLibrary.SetGlyph(glyph, ArenaGlyph.Run);
+            glyph.sprite = Resources.Load<Sprite>("UiSprites/Run");
+            glyph.preserveAspect = true;
             glyph.color = Color.white;
             glyph.raycastTarget = false;
             if (Joystick.knob)

@@ -54,7 +54,7 @@ namespace PickleVerse.FrontEnd
 
             var heading = ArenaForms.Label("Heading", card, "GÓI THÀNH VIÊN", 30, ScreenUiTheme.Gold);
             ArenaForms.Fill(heading.rectTransform, new Vector2(0, .88f), Vector2.one, 34, 0, 96, 10);
-            var close = ArenaForms.IconButton("Close", card, ArenaGlyph.Close, () => Destroy(gameObject));
+            var close = ArenaForms.IconButton("Close", card, Resources.Load<Sprite>("UiSprites/Close"), () => Destroy(gameObject));
             ArenaForms.Pin((RectTransform)close.transform, Vector2.one, Vector2.one, new Vector2(-18, -16), new Vector2(58, 58));
 
             if (locked)
@@ -76,7 +76,7 @@ namespace PickleVerse.FrontEnd
 
             notice = ArenaForms.Label("Status", card, "", 20, ScreenUiTheme.Muted, TextAlignmentOptions.Center, true);
             ArenaForms.Fill(notice.rectTransform, new Vector2(0, .13f), new Vector2(1, .23f), 34, 1, 34, 1);
-            action = ArenaForms.Action("Buy Now", card, "MUA NGAY", true, () => _ = Buy(), ArenaGlyph.Arrow, 24);
+            action = ArenaForms.Action("Buy Now", card, "MUA NGAY", true, () => _ = Buy(), Resources.Load<Sprite>("UiSprites/Arrow"), 24);
             ArenaForms.Fill((RectTransform)action.transform, Vector2.zero, new Vector2(1, .13f), 34, 18, 34, 6);
             actionLabel = action.GetComponentInChildren<TMP_Text>();
             var closeNav = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.Explicit, selectOnDown = action };
@@ -94,7 +94,7 @@ namespace PickleVerse.FrontEnd
         static TMP_Text Benefit(RectTransform parent, string text, int row)
         {
             float bottom = row / 3f, top = (row + 1) / 3f;
-            var icon = ArenaForms.Icon("Included", parent, ArenaGlyph.Check, ScreenUiTheme.Mint);
+            var icon = ArenaForms.Icon("Included", parent, Resources.Load<Sprite>("UiSprites/Check"), ScreenUiTheme.Mint);
             ArenaForms.Pin(icon.rectTransform, new Vector2(0, (bottom + top) * .5f),
                 new Vector2(0, .5f), new Vector2(18, 0), new Vector2(23, 23));
             var label = ArenaForms.Label("Benefit", parent, text, 22, ScreenUiTheme.Text, TextAlignmentOptions.Left, true);

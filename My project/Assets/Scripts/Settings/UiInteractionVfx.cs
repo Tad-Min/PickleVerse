@@ -50,7 +50,7 @@ namespace PickleVerse.Settings
                 r.anchorMax = Vector2.one;
                 r.offsetMin = r.offsetMax = Vector2.zero;
                 go.AddComponent<Canvas>(); // isolate the short sweep from the static screen geometry
-                pulse = UiSpriteLibrary.CreateImage("Sweep", r, UiSpriteLibrary.Current.interactionSweep);
+                pulse = UiImageFactory.Create("Sweep", r, Resources.Load<Sprite>("UiSprites/InteractionSweep"));
             }
             started = Time.unscaledTime;
             duration = seconds;

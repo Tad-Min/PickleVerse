@@ -307,7 +307,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -884,7 +884,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3036,7 +3036,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281584691
-  m_fontColor: {r: 0.2, g: 0.8, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4150,7 +4150,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281545676
-  m_fontColor: {r: 0.8, g: 0.2, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4287,7 +4287,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4682,7 +4682,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281545676
-  m_fontColor: {r: 0.8, g: 0.2, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4969,7 +4969,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7130,7 +7130,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7978,7 +7978,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8562,7 +8562,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4278242559
-  m_fontColor: {r: 1, g: 0.8, b: 0, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -10823,7 +10823,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -12400,7 +12400,6 @@ GameObject:
   - component: {fileID: 3828061195982696345}
   - component: {fileID: 5093030295127171898}
   - component: {fileID: 8558406303448712662}
-  - component: {fileID: 9000000000002000002}
   m_Layer: 0
   m_Name: CareerComponent
   m_TagString: Untagged
@@ -13017,7 +13016,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281584691
-  m_fontColor: {r: 0.2, g: 0.8, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -14387,7 +14386,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -15117,7 +15116,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281584691
-  m_fontColor: {r: 0.2, g: 0.8, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -15623,7 +15622,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -16071,7 +16070,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -16419,7 +16418,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4278242559
-  m_fontColor: {r: 1, g: 0.8, b: 0, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -17804,7 +17803,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -17941,7 +17940,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -18440,7 +18439,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -18577,7 +18576,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281545676
-  m_fontColor: {r: 0.8, g: 0.2, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -18963,7 +18962,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -19237,7 +19236,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281584844
-  m_fontColor: {r: 0.8, g: 0.8, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -20374,7 +20373,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281584844
-  m_fontColor: {r: 0.8, g: 0.8, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -20436,207 +20435,3 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!114 &9000000000002000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6111891315521091972}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
-  colors:
-  - role: 11
-    targets:
-    - {fileID: 1140186335606420694}
-    - {fileID: 6182176181516795902}
-    - {fileID: 1655100221225141012}
-    - {fileID: 4819644130130575976}
-    - {fileID: 5114474191183420191}
-    - {fileID: 278133667816030588}
-    - {fileID: 3475833275809458822}
-    - {fileID: 5227189244499508582}
-    - {fileID: 3074104918840167979}
-    - {fileID: 5534087372831664765}
-    - {fileID: 1422970570933404099}
-    - {fileID: 7905057398359826326}
-    - {fileID: 7854666609419386166}
-    - {fileID: 5101725050953109004}
-    - {fileID: 6700600669164282739}
-    - {fileID: 5030333467552986163}
-    - {fileID: 3179354939040245004}
-    - {fileID: 5796897006172399544}
-    - {fileID: 2984328323096370973}
-    - {fileID: 6754598295326269967}
-    - {fileID: 4618503689019343070}
-    - {fileID: 7521270001986103851}
-    - {fileID: 6468482018279148620}
-    - {fileID: 6658387497814810968}
-    - {fileID: 6088409393059572690}
-    - {fileID: 1882028384740903245}
-    - {fileID: 560598559363731157}
-    - {fileID: 1216321151284573049}
-    - {fileID: 3188424555355495049}
-    - {fileID: 6293563339239484551}
-    - {fileID: 1852565044654143234}
-    - {fileID: 3094740422534038300}
-    - {fileID: 5946561367585453055}
-    - {fileID: 1157447708114060484}
-    - {fileID: 2638230179861038419}
-    - {fileID: 5278898380436948249}
-    - {fileID: 2835600820494638973}
-    - {fileID: 1068948327842257935}
-    - {fileID: 4253126672316302155}
-    - {fileID: 7072826777446016621}
-    - {fileID: 6202303300836982663}
-    - {fileID: 5587167041970682788}
-    - {fileID: 4484639499367902503}
-    - {fileID: 3616490533622763371}
-    - {fileID: 4842161174131293879}
-    - {fileID: 3494630678087566284}
-    - {fileID: 4909802610583178415}
-    - {fileID: 601315890798679741}
-    - {fileID: 6692122939646751499}
-    - {fileID: 5808339770609984460}
-    - {fileID: 7343905764499671135}
-    - {fileID: 5326689738959388827}
-    - {fileID: 2629625089822045272}
-    - {fileID: 2072144833422441019}
-    - {fileID: 6279311102706207118}
-    - {fileID: 7310585052657958683}
-    - {fileID: 68158293069140485}
-    - {fileID: 2447290484627503473}
-    - {fileID: 6372705181048652130}
-    - {fileID: 3778513658273514609}
-    - {fileID: 4351932160077298847}
-    - {fileID: 6272756787941912506}
-    - {fileID: 7388831718762169609}
-    - {fileID: 8352257931005819952}
-    - {fileID: 6574814963203370178}
-    - {fileID: 4589557369254568512}
-    - {fileID: 1477925898636783413}
-    - {fileID: 4735675612690813169}
-    - {fileID: 8252628571568031545}
-    - {fileID: 272628199203337110}
-    - {fileID: 5790313820923787173}
-    - {fileID: 8429046113592595169}
-    - {fileID: 2305922797715817376}
-    - {fileID: 3430247941704398191}
-    - {fileID: 402100471067300932}
-    - {fileID: 959351024951426704}
-    - {fileID: 4430671125879565319}
-    - {fileID: 2926747425121772363}
-    - {fileID: 4944331095588676827}
-    - {fileID: 5159828242128908845}
-    - {fileID: 7233610986115282816}
-    - {fileID: 1895683214132748821}
-    - {fileID: 2476160453456166049}
-    - {fileID: 1893850149355029505}
-    - {fileID: 9048797007015531643}
-    - {fileID: 2409261241339904366}
-    - {fileID: 1515960086411709139}
-    - {fileID: 2662448483765177123}
-  materials: []
-  fonts:
-  - role: 4
-    targets:
-    - {fileID: 1140186335606420694}
-    - {fileID: 6182176181516795902}
-    - {fileID: 1655100221225141012}
-    - {fileID: 4819644130130575976}
-    - {fileID: 5114474191183420191}
-    - {fileID: 278133667816030588}
-    - {fileID: 3475833275809458822}
-    - {fileID: 5227189244499508582}
-    - {fileID: 3074104918840167979}
-    - {fileID: 5534087372831664765}
-    - {fileID: 1422970570933404099}
-    - {fileID: 7905057398359826326}
-    - {fileID: 7854666609419386166}
-    - {fileID: 5101725050953109004}
-    - {fileID: 6700600669164282739}
-    - {fileID: 5030333467552986163}
-    - {fileID: 3179354939040245004}
-    - {fileID: 5796897006172399544}
-    - {fileID: 2984328323096370973}
-    - {fileID: 6754598295326269967}
-    - {fileID: 4618503689019343070}
-    - {fileID: 7521270001986103851}
-    - {fileID: 6468482018279148620}
-    - {fileID: 6658387497814810968}
-    - {fileID: 6088409393059572690}
-    - {fileID: 1882028384740903245}
-    - {fileID: 560598559363731157}
-    - {fileID: 1216321151284573049}
-    - {fileID: 3188424555355495049}
-    - {fileID: 6293563339239484551}
-    - {fileID: 1852565044654143234}
-    - {fileID: 3094740422534038300}
-    - {fileID: 5946561367585453055}
-    - {fileID: 1157447708114060484}
-    - {fileID: 2638230179861038419}
-    - {fileID: 5278898380436948249}
-    - {fileID: 2835600820494638973}
-    - {fileID: 1068948327842257935}
-    - {fileID: 4253126672316302155}
-    - {fileID: 7072826777446016621}
-    - {fileID: 6202303300836982663}
-    - {fileID: 5587167041970682788}
-    - {fileID: 4484639499367902503}
-    - {fileID: 3616490533622763371}
-    - {fileID: 4842161174131293879}
-    - {fileID: 3494630678087566284}
-    - {fileID: 4909802610583178415}
-    - {fileID: 601315890798679741}
-    - {fileID: 6692122939646751499}
-    - {fileID: 5808339770609984460}
-    - {fileID: 7343905764499671135}
-    - {fileID: 5326689738959388827}
-    - {fileID: 2629625089822045272}
-    - {fileID: 2072144833422441019}
-    - {fileID: 6279311102706207118}
-    - {fileID: 7310585052657958683}
-    - {fileID: 68158293069140485}
-    - {fileID: 2447290484627503473}
-    - {fileID: 6372705181048652130}
-    - {fileID: 3778513658273514609}
-    - {fileID: 4351932160077298847}
-    - {fileID: 6272756787941912506}
-    - {fileID: 7388831718762169609}
-    - {fileID: 8352257931005819952}
-    - {fileID: 6574814963203370178}
-    - {fileID: 4589557369254568512}
-    - {fileID: 1477925898636783413}
-    - {fileID: 4735675612690813169}
-    - {fileID: 8252628571568031545}
-    - {fileID: 272628199203337110}
-    - {fileID: 5790313820923787173}
-    - {fileID: 8429046113592595169}
-    - {fileID: 2305922797715817376}
-    - {fileID: 3430247941704398191}
-    - {fileID: 402100471067300932}
-    - {fileID: 959351024951426704}
-    - {fileID: 4430671125879565319}
-    - {fileID: 2926747425121772363}
-    - {fileID: 4944331095588676827}
-    - {fileID: 5159828242128908845}
-    - {fileID: 7233610986115282816}
-    - {fileID: 1895683214132748821}
-    - {fileID: 2476160453456166049}
-    - {fileID: 1893850149355029505}
-    - {fileID: 9048797007015531643}
-    - {fileID: 2409261241339904366}
-    - {fileID: 1515960086411709139}
-    - {fileID: 2662448483765177123}
-  textSizes: []
-  buttons:
-  - role: 7
-    targets:
-    - {fileID: 3844243661792533175}
-    - {fileID: 5981644635516954024}
-    - {fileID: 4246218480700832022}
-    - {fileID: 6229560572622429733}
-    - {fileID: 7654066402373622975}

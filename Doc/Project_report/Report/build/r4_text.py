@@ -93,7 +93,7 @@ PKG_UNITY = [
     ["15", "PickleVerse.VFX", "Ball effects of the Gemstone and Dragon Ruby paddles, which follow the ball registered by the running match (BallPresentationRegistry of LocalMatch), added on 24–25/11/2026"],
 ]
 PKG_WEB_AI = [
-    ["01", "features (admin web)", "One folder per area: auth, dashboard, users, content, matches, moderation (with the replay launch dialog), analytics (including expert review) and membership (the page after a payment); each holds its pages"],
+    ["01", "features (admin web)", "One folder per area: auth, dashboard, users, content, matches, moderation (with the replay launch dialog), analytics and membership (the page after a payment); each holds its pages"],
     ["02", "api", "Axios client with the JWT interceptor (client.ts) and typed API modules (adminApi.ts, lessonApi.ts, coachingApi.ts, replayLaunchApi.ts)"],
     ["03", "context", "AuthContext: stores the session and exposes sign-in and sign-out"],
     ["04", "components/layout", "AdminLayout, Sidebar and ProtectedRoute, which redirects users without the Admin role to the login page"],
@@ -151,7 +151,7 @@ ERD_AREAS = [
     ("match", "matches, ratings, replays and matchmaking"),
     ("economy", "currencies, cosmetics, missions and achievements"),
     ("moderation", "reports, sanctions, appeals and audit"),
-    ("coaching", "telemetry, coaching and expert review"),
+    ("coaching", "telemetry and coaching"),
     ("feed", "posts, videos and messages"),
 ]
 LOGICAL_FIGS = [("r4_lerd_%s.png" % a, "Logical ERD – %s" % t) for a, t in ERD_AREAS]
@@ -159,10 +159,9 @@ ERD_FIGS = [("r4_erd_%s.png" % a, "Physical ERD – %s" % t) for a, t in ERD_ARE
 
 TABLE_DESC = {
     "Roles": "Role catalogue (Player, Admin).",
-    "Users": "Account: e-mail, BCrypt password hash, role, status (ACTIVE, SUSPENDED, BANNED), creation time and the auth version used to revoke tokens. Whether the e-mail is verified is read from VerificationEmail.IsVerified.",
+    "Users": "Account e-mail, verification flag, BCrypt password hash, role, status (ACTIVE, SUSPENDED, BANNED), creation time and the auth version used to revoke tokens.",
     "RefreshTokens": "Refresh tokens stored as SHA-256 hashes with expiry and revocation time.",
-    "VerificationEmail": "E-mail verification record of an account: HMAC of the current code, expiry, failed attempts and the IsVerified flag.",
-    "PasswordResetChallenges": "The current password-reset challenge of an account (one per user).",
+    "VerificationEmail": "One record per account and OTP purpose (VERIFY_EMAIL or RESET_PASSWORD), with the code hash, expiry, failed attempts and consumption state.",
     "PlayerProfiles": "Game profile of an account: display name, avatar, gender of the character, onboarding and tutorial state, level, XP, Elo, wins, losses, streaks, reset epochs and lifetime statistics. Equipped items are stored in PlayerCosmetics.Equipped.",
     "FriendRequests": "Friend requests with status PENDING, ACCEPTED or DECLINED.",
     "Friendships": "Accepted friendships stored once per pair (UserId1 < UserId2).",
@@ -200,8 +199,6 @@ TABLE_DESC = {
     "CurrencyTransactions": "Ledger of every currency change with reason and reference.",
     "ratingledger": "Elo before, delta and after for one player in one ranked match.",
     "aitelemetrysessions": "Telemetry batch of a drill or match with source, mode and status.",
-    "ExpertReviews": "Expert labels (level, errors, data group) for a telemetry batch.",
-    "CoachingDemoSessions": "Simulated demonstration sessions kept apart from real player data.",
     "aitelemetryparts": "Compressed parts of a telemetry batch.",
     "aianalysisjobs": "Analysis job of a batch with status pending, processing, completed or failed, attempts and error.",
     "aicoachingsessions": "Coaching result of a batch: findings, summary and recommendations.",
@@ -241,7 +238,6 @@ DB_NOTES = [
     "Drills.Config and Drills.DraftConfig are JSONB because each drill type has different parameters; the API validates them before saving, and publishing a lesson copies the drafts of all its drills.",
     "MembershipOrders has no separate membership flag: a player is a member when a paid order exists, so the payment record is the only source; the CHECK (Status = 'PAID') = (PaidAt IS NOT NULL) keeps both columns consistent.",
     "AdminAudits stores the actor ID without a foreign key so that audit records survive the deletion of an administrator account.",
-    "CoachingDemoSessions holds simulated data in its own table so that it can never be mixed with real sessions used for AI evaluation.",
     "Idempotency: GameCommands, TrainingSessions receipts and the UNIQUE constraints on rewards (ProgressRewardGrants, PlayerMissions period key) make retried requests safe; for messages the pair (SenderId, ClientMessageId) is UNIQUE.",
     "SocialMessages references SocialConversationMembers with the composite key (ConversationId, SenderId), so the database itself refuses a message whose sender is not a member of the conversation.",
     "Post visibility is not stored: it is computed in every query from the audience, the exclusions, Friendships and BlockedUsers, so a change of friendship or a block applies at once.",
@@ -370,12 +366,10 @@ RESP = {
     "AdminModerationController": "Admin endpoints for reports, appeals and match stop",
     "LiveMatchesController": "Admin endpoints for live and finished matches",
     "AnalyticsController": "Admin endpoints for analytics summary and error heat map",
-    "ExpertReviewController": "Admin endpoints for expert labelling and dataset export",
     "IContentService": "Contract of content management",
     "IProgressResetService": "Contract of progress reset",
     "IModerationService": "Contract of moderation use cases",
     "IAnalyticsService": "Contract of analytics queries",
-    "IExpertReviewService": "Contract of expert review and export",
     # social (added 17/11/2026)
     "SocialLobbyMenu": "Feed, post editor, comments, video player, inbox, conversation and whispers screens of the lobby",
     "SocialLobbyConnection": "SignalR JSON client over WebSocket: presence, Whisper invocation, events WhisperReceived and MessageChanged; reconnects every 3 s",
@@ -477,7 +471,7 @@ SECTIONS = [
                    ("r4_cls_membership", "Class diagram – membership and payment", "membership and payment")]},
     {"num": "3.8", "title": "3.8 Administration and Moderation", "short": "administration", "cls": "r4_cls_admin",
      "cls_caption": "Class diagram – administration web and admin API",
-     "intro": "Administration implements FR-27 to FR-33. Since 22/11/2026 a lesson contains several drills and a replay of a reported match can be opened in the installed Windows game. Every admin controller requires the Admin role; services write an AdminAudits record in the same transaction as the change.",
+     "intro": "Administration implements FR-27 to FR-32. Since 22/11/2026 a lesson contains several drills and a replay of a reported match can be opened in the installed Windows game. Every admin controller requires the Admin role; services write an AdminAudits record in the same transaction as the change.",
      "seqs": [("r4_seq_moderation", "Report, sanction and appeal", "A player reports; the administrator accepts the report and applies a sanction; the restricted player appeals; the administrator accepts or declines the appeal."),
               ("r4_seq_reset", "Reset player progress", "The dialog previews the impact; execution is refused when the revision changed after the preview."),
               ("r4_seq_publish", "Publish a lesson", "Publishing is refused when the expected version changed or the lesson has no drill; otherwise the drafts of all its drills are published together, the lesson becomes PUBLISHED and a new catalogue version is produced."),

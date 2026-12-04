@@ -21,6 +21,7 @@ namespace PickleVerse.FrontEnd
         GameObject root, cover; TMP_Text heading, details, feedback, selected, statementLabel, counter, entryLabel, submitLabel, closeLabel;
         TMP_InputField statement; Button submit, refresh, close, previous, next, entry, dismiss;
         ScrollRect detailScroll; UnityEngine.UI.Image selectedIcon; RectTransform panel;
+        Sprite shieldIcon, appealIcon;
         int shownResult = -1, shownRestricted = -1; bool currentHasAppeal; Scene nameScene; string sceneName = "";
         readonly List<SanctionDecision> decisions=new List<SanctionDecision>();readonly List<PlayerAppeal> appeals=new List<PlayerAppeal>();
         readonly List<ReportTarget> targets=new List<ReportTarget>();
@@ -45,7 +46,9 @@ namespace PickleVerse.FrontEnd
             if (root) return;
             root=ArenaForms.Canvas("Quyết định và tố cáo",1600);SceneManager.MoveGameObjectToScene(root,SceneManager.GetActiveScene());
             shownResult=shownRestricted=-1;
-            entry=ArenaForms.Action("Moderation",root.transform,"Quyết định & Khiếu nại",false,null,ArenaGlyph.Shield,21);
+            shieldIcon = Resources.Load<Sprite>("UiSprites/Shield");
+            appealIcon = Resources.Load<Sprite>("UiSprites/Star");
+            entry=ArenaForms.Action("Moderation",root.transform,"Quyết định & Khiếu nại",false,null,shieldIcon,21);
             ArenaForms.Pin((RectTransform)entry.transform,Vector2.zero,Vector2.zero,new Vector2(28,24),new Vector2(340,60));
             entryLabel=entry.GetComponentInChildren<TMP_Text>(true);
 
@@ -55,11 +58,11 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Pin(panel,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(1160,860));
 
             // Header: shield, gold title, close.
-            var shield=ArenaForms.Icon("Icon",panel,ArenaGlyph.Shield,ScreenUiTheme.Gold);
+            var shield=ArenaForms.Icon("Icon",panel,shieldIcon,ScreenUiTheme.Gold);
             ArenaForms.Pin(shield.rectTransform,new Vector2(0,1),new Vector2(.5f,.5f),new Vector2(66,-58),new Vector2(42,42));
             heading=ArenaForms.Label("Title",panel,"",ArenaForms.TitleSize,ScreenUiTheme.Gold);
             ArenaForms.Pin(heading.rectTransform,new Vector2(0,1),new Vector2(0,.5f),new Vector2(104,-58),new Vector2(860,50));
-            dismiss=ArenaForms.IconButton("Dismiss",panel,ArenaGlyph.Close,Close);
+            dismiss=ArenaForms.IconButton("Dismiss",panel,Resources.Load<Sprite>("UiSprites/Close"),Close);
             ArenaForms.Pin((RectTransform)dismiss.transform,new Vector2(1,1),new Vector2(1,1),new Vector2(-26,-30),new Vector2(56,56));
             var divider=ArenaForms.Rule("Divider",panel,new Color(1,1,1,.08f));
             divider.rectTransform.anchorMin=new Vector2(0,1);divider.rectTransform.anchorMax=new Vector2(1,1);
@@ -69,13 +72,13 @@ namespace PickleVerse.FrontEnd
             accent.rectTransform.pivot=new Vector2(0,.5f);
 
             // Item line with its own pager.
-            selectedIcon=ArenaForms.Icon("State",panel,ArenaGlyph.Shield,ScreenUiTheme.Mint);
+            selectedIcon=ArenaForms.Icon("State",panel,shieldIcon,ScreenUiTheme.Mint);
             ArenaForms.Pin(selectedIcon.rectTransform,new Vector2(0,1),new Vector2(.5f,.5f),new Vector2(56,-150),new Vector2(24,24));
             selected=ArenaForms.Label("Selected",panel,"",ArenaForms.HeadingSize,ScreenUiTheme.Text);
             ArenaForms.Pin(selected.rectTransform,new Vector2(0,1),new Vector2(0,.5f),new Vector2(82,-150),new Vector2(880,40));
-            previous=ArenaForms.IconButton("Previous",panel,ArenaGlyph.Previous,()=>Select(-1));
+            previous=ArenaForms.IconButton("Previous",panel,Resources.Load<Sprite>("UiSprites/Previous"),()=>Select(-1));
             ArenaForms.Pin((RectTransform)previous.transform,new Vector2(1,1),new Vector2(1,.5f),new Vector2(-104,-150),new Vector2(52,52));
-            next=ArenaForms.IconButton("Next",panel,ArenaGlyph.Next,()=>Select(1));
+            next=ArenaForms.IconButton("Next",panel,Resources.Load<Sprite>("UiSprites/Next"),()=>Select(1));
             ArenaForms.Pin((RectTransform)next.transform,new Vector2(1,1),new Vector2(1,.5f),new Vector2(-40,-150),new Vector2(52,52));
 
             // Decision / report text.
@@ -98,7 +101,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Pin(feedback.rectTransform,new Vector2(0,0),new Vector2(0,1),new Vector2(42,158),new Vector2(780,40));
 
             // Footer.
-            refresh=ArenaForms.Action("Refresh",panel,"Làm mới",false,()=>Reload(),ArenaGlyph.Sync,22);
+            refresh=ArenaForms.Action("Refresh",panel,"Làm mới",false,()=>Reload(),Resources.Load<Sprite>("UiSprites/Sync"),22);
             ArenaForms.Pin((RectTransform)refresh.transform,new Vector2(0,0),new Vector2(0,0),new Vector2(40,40),new Vector2(200,62));
             close=ArenaForms.Action("Close",panel,"Đóng",false,Close,null,22);
             ArenaForms.Pin((RectTransform)close.transform,new Vector2(1,0),new Vector2(1,0),new Vector2(-316,40),new Vector2(190,62));
@@ -275,12 +278,14 @@ namespace PickleVerse.FrontEnd
                 ArenaForms.Set(statementLabel,"Mô tả hành vi vi phạm");
                 ArenaForms.Set(statement.placeholder.GetComponent<TMP_Text>(),"Mô tả hành vi vi phạm (3–254 ký tự)…");
                 ArenaForms.Set(submitLabel,"Gửi tố cáo");
-                UiSpriteLibrary.SetGlyph(selectedIcon,ArenaGlyph.Shield);selectedIcon.color=empty?ScreenUiTheme.Muted:ArenaForms.Warning;
+                selectedIcon.sprite = shieldIcon;
+                selectedIcon.color = empty ? ScreenUiTheme.Muted : ArenaForms.Warning;
             }
             else
             {
                 ArenaForms.Set(selected,empty?"Tài khoản đang hoạt động bình thường":"Quyết định "+(index+1)+"/"+count);
-                UiSpriteLibrary.SetGlyph(selectedIcon,empty?ArenaGlyph.Shield:ArenaGlyph.Star);selectedIcon.color=empty?ScreenUiTheme.Mint:ArenaForms.Warning;
+                selectedIcon.sprite = empty ? shieldIcon : appealIcon;
+                selectedIcon.color = empty ? ScreenUiTheme.Mint : ArenaForms.Warning;
                 if(empty)ArenaForms.Set(details,"Tài khoản của bạn chưa có quyết định xử lý nào, nên không có gì cần khiếu nại.\n\nNếu sau này tài khoản bị tạm ngưng hoặc khóa, quyết định sẽ hiện tại đây kèm lý do, thời hạn và nơi gửi khiếu nại.");
                 else
                 {

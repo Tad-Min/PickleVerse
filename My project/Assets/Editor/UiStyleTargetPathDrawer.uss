@@ -1,9 +1,0 @@
-.ui-style-target-path {
-    white-space: normal;
-    opacity: 0.75;
-    margin-bottom: 3px;
-}
-
-.ui-style-target-path--empty {
-    display: none;
-}

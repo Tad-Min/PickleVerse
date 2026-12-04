@@ -10,7 +10,7 @@ package "Admin Web (React 18 + TypeScript + Vite)" as WEB {
     package "content" as Fc
     package "matches" as Fm
     package "moderation" as Fmo
-    package "analytics\n(incl. expert review)" as Fan
+    package "analytics" as Fan
     package "membership\n(payment return page)" as Fme
   }
   package "api\n(client.ts, adminApi.ts, lessonApi.ts,\ncoachingApi.ts, replayLaunchApi.ts)" as WApi

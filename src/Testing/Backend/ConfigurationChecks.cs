@@ -89,8 +89,9 @@ static class ConfigurationChecks
         {
             var user = await db.Users.SingleAsync(u => u.Email == email);
             player = user.Userid;
-            var otp = await db.Verificationemails.SingleAsync(v => v.Userid == player);
-            check(otp.Expiresat - otp.Createdat == TimeSpan.FromMinutes(2), "OTP expiration follows a non-default configuration");
+            var otp = await db.EmailChallenges.SingleAsync(challenge =>
+                challenge.UserId == player && challenge.Purpose == EmailChallengePurpose.VerifyEmail);
+            check(otp.ExpiresAt - otp.CreatedAt == TimeSpan.FromMinutes(2), "OTP expiration follows a non-default configuration");
         }
         clock.Now = clock.Now.AddSeconds(2);
         await Reject(() => Auth(s => s.ResendOtpAsync(new() { Email = email })), HttpStatusCode.TooManyRequests, "resend uses the configured cooldown");

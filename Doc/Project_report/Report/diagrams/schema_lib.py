@@ -63,10 +63,10 @@ def parse(path=SQL_PATH):
     return tables
 
 
-def erd(tables, focus, refs, title=None, physical=True):
+def erd(tables, focus, refs, title=None, physical=True, line_type="ortho"):
     """Crow's-foot ERD. focus: tables with full columns; refs: tables shown with keys only.
     physical=True gives the physical model (PostgreSQL types); False gives the logical model (no DBMS types)."""
-    lines = ["hide circle", "hide empty members", "skinparam linetype ortho", "left to right direction"]
+    lines = ["hide circle", "hide empty members", "skinparam linetype " + line_type, "left to right direction"]
     shown = list(focus) + [r for r in refs if r not in focus]
     for name in shown:
         t = tables[name]

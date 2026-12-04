@@ -436,7 +436,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281539085
-  m_fontColor: {r: 0.05, g: 0.1, b: 0.2, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1014,7 +1014,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 168076971708212420}
-  - component: {fileID: 9000000000002000002}
   m_Layer: 0
   m_Name: CollectionComponent
   m_TagString: Untagged
@@ -2064,7 +2063,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4288256409
-  m_fontColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4180,34 +4179,3 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &9000000000002000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1491514548502191705}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e794a72c8fba43f7ab68562efef43a81, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.UiStyleBindings
-  colors:
-  - role: 11
-    targets:
-    - {fileID: 8378576328327331457}
-    - {fileID: 9155461874337387139}
-    - {fileID: 7115672579845670292}
-  materials: []
-  fonts:
-  - role: 4
-    targets:
-    - {fileID: 8378576328327331457}
-    - {fileID: 9155461874337387139}
-    - {fileID: 7115672579845670292}
-  textSizes: []
-  buttons:
-  - role: 7
-    targets:
-    - {fileID: 7050935926079553624}
-    - {fileID: 7957942638904466094}

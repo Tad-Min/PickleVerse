@@ -122,6 +122,9 @@ public partial class PickleVerseContext
             entity.Property(e => e.Email)
                 .HasMaxLength(254)
                 .HasColumnName("email");
+            entity.Property(e => e.IsVerified)
+                .HasDefaultValue(false)
+                .HasColumnName("isverified");
             entity.Property(e => e.Passwordhash)
                 .HasMaxLength(254)
                 .HasColumnName("passwordhash");
@@ -135,32 +138,6 @@ public partial class PickleVerseContext
                 .HasForeignKey(d => d.Roleid)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_users_roles");
-        });
-
-        modelBuilder.Entity<Verificationemail>(entity =>
-        {
-            entity.HasKey(e => e.Verificationemailid).HasName("verificationemail_pkey");
-
-            entity.ToTable("verificationemail");
-
-            entity.Property(e => e.Verificationemailid).HasColumnName("verificationemailid");
-            entity.Property(e => e.Createdat)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnName("createdat");
-            entity.Property(e => e.Email)
-                .HasMaxLength(254)
-                .HasColumnName("email");
-            entity.Property(e => e.Expiresat).HasColumnName("expiresat");
-            entity.Property(e => e.Isverified).HasColumnName("isverified");
-            entity.Property(e => e.Failedattempts).HasColumnName("failedattempts");
-            entity.Property(e => e.Token)
-                .HasMaxLength(128)
-                .HasColumnName("token");
-            entity.Property(e => e.Userid).HasColumnName("userid");
-
-            entity.HasOne(d => d.User).WithMany(p => p.Verificationemails)
-                .HasForeignKey(d => d.Userid)
-                .HasConstraintName("fk_verificationemail_users");
         });
     }
 }

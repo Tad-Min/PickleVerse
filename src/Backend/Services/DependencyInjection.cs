@@ -49,7 +49,6 @@ public static class DependencyInjection
         services.AddScoped<IModerationService, ModerationService>();
         services.AddHostedService<ModerationExpiryWorker>();
         services.AddScoped<IAnalyticsService, AnalyticsService>();
-        services.AddScoped<IExpertReviewService, ExpertReviewService>();
         services.AddHostedService<AnalyticsProjectionWorker>();
         services.AddScoped<IReadinessService, ReadinessService>();
     }

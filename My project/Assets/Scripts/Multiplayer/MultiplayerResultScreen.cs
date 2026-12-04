@@ -323,7 +323,7 @@ namespace PickleVerse.Multiplayer
             }
             if (!coach.transform.Find("Icon"))
             {
-                var icon = UiSpriteLibrary.CreateGlyph("Icon", coach.transform, ArenaGlyph.Book, ScreenUiTheme.Ink);
+                var icon = UiImageFactory.CreateIcon("Icon", coach.transform, Resources.Load<Sprite>("UiSprites/Book"), ScreenUiTheme.Ink);
                 Pin(icon.rectTransform, new Vector2(0, .5f), new Vector2(14, 0), new Vector2(20, 20));
             }
         }
@@ -340,7 +340,7 @@ namespace PickleVerse.Multiplayer
             panel.gameObject.AddComponent<CanvasGroup>();
             panel.gameObject.AddComponent<UiPanelReveal>();
 
-            glow = UiSpriteLibrary.CreateImage("Glow", panel, UiSpriteLibrary.Current.resultGlow);
+            glow = UiImageFactory.Create("Glow", panel, Resources.Load<Sprite>("UiSprites/ResultGlow"));
             Pin(glow.rectTransform, new Vector2(.5f, 1), new Vector2(0, -190), new Vector2(1400, 560));
 
             safeArea = Rect("SafeArea", panel, Vector2.zero, Vector2.one);
@@ -399,7 +399,7 @@ namespace PickleVerse.Multiplayer
             opponent = Label("Players", strip, font, 21, new Vector2(.55f, 0), new Vector2(.97f, 1), TextAlignmentOptions.Left);
             opponent.fontStyle = FontStyles.Bold;
             opponent.richText = false;
-            spinner = UiSpriteLibrary.CreateGlyph("Waiting", card, ArenaGlyph.Sync, ScreenUiTheme.Gold);
+            spinner = UiImageFactory.CreateIcon("Waiting", card, Resources.Load<Sprite>("UiSprites/Sync"), ScreenUiTheme.Gold);
             Pin(spinner.rectTransform, new Vector2(.5f, .589f), Vector2.zero, new Vector2(30, 30));
 
             // Elo, rank and games.
@@ -412,7 +412,7 @@ namespace PickleVerse.Multiplayer
             elo.color = ScreenUiTheme.Muted;
 
             var rankTile = Tile("RankTile", stats, font, 1, "HẠNG HIỆN TẠI", out var rankGroup);
-            emblem = UiSpriteLibrary.CreateGlyph("Emblem", rankTile, ArenaGlyph.Shield, ScreenUiTheme.Gold);
+            emblem = UiImageFactory.CreateIcon("Emblem", rankTile, Resources.Load<Sprite>("UiSprites/Shield"), ScreenUiTheme.Gold);
             Pin(emblem.rectTransform, new Vector2(.2f, .6f), Vector2.zero, new Vector2(44, 44));
             rank = Label("CurrentRank", rankTile, font, 32, new Vector2(.32f, .42f), new Vector2(.95f, .79f), TextAlignmentOptions.Left);
             rank.fontStyle = FontStyles.Bold;
@@ -453,8 +453,8 @@ namespace PickleVerse.Multiplayer
             experience = Label("Experience", levelRow, font, 14, new Vector2(.775f, 0), Vector2.one, TextAlignmentOptions.Left);
             experience.color = ScreenUiTheme.Muted;
 
-            roomButton = Action("ReturnToRoom", card, font, "VỀ PHÒNG CHỜ", true, ArenaGlyph.Previous, new Vector2(.045f, .03f), new Vector2(.495f, .098f));
-            menuButton = Action("ReturnToMenu", card, font, "VỀ TRANG CHỦ", false, ArenaGlyph.Home, new Vector2(.505f, .03f), new Vector2(.955f, .098f));
+            roomButton = Action("ReturnToRoom", card, font, "VỀ PHÒNG CHỜ", true, Resources.Load<Sprite>("UiSprites/Previous"), new Vector2(.045f, .03f), new Vector2(.495f, .098f));
+            menuButton = Action("ReturnToMenu", card, font, "VỀ TRANG CHỦ", false, Resources.Load<Sprite>("UiSprites/Home"), new Vector2(.505f, .03f), new Vector2(.955f, .098f));
             roomButton.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = menuButton, selectOnUp = menuButton, selectOnDown = menuButton };
             menuButton.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = roomButton, selectOnUp = roomButton, selectOnDown = roomButton };
             panel.gameObject.SetActive(false);
@@ -539,7 +539,7 @@ namespace PickleVerse.Multiplayer
         }
 
         /// <summary>Create the action for multiplayer result screen.</summary>
-        static Button Action(string name, Transform parent, TMP_FontAsset font, string caption, bool primary, ArenaGlyph glyph, Vector2 min, Vector2 max)
+        static Button Action(string name, Transform parent, TMP_FontAsset font, string caption, bool primary, Sprite sprite, Vector2 min, Vector2 max)
         {
             var r = Rect(name, parent, min, max);
             var image = r.gameObject.AddComponent<Image>();
@@ -553,7 +553,7 @@ namespace PickleVerse.Multiplayer
             t.characterSpacing = 4;
             t.rectTransform.offsetMin = new Vector2(40, 0);
             t.rectTransform.offsetMax = new Vector2(-40, 0);
-            var icon = UiSpriteLibrary.CreateGlyph("Icon", r, glyph, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Gold);
+            var icon = UiImageFactory.CreateIcon("Icon", r, sprite, primary ? ScreenUiTheme.Ink : ScreenUiTheme.Gold);
             icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0, .5f);
             icon.rectTransform.pivot = new Vector2(0, .5f);
             icon.rectTransform.anchoredPosition = new Vector2(18, 0);

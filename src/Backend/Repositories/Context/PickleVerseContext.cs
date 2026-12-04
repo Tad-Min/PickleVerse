@@ -71,8 +71,6 @@ public partial class PickleVerseContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
-    public virtual DbSet<Verificationemail> Verificationemails { get; set; }
-
     /// <summary>Use the fallback PostgreSQL connection environment variable when DI has supplied no DbContext options.</summary>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {

@@ -41,7 +41,7 @@ rectangle "PickleVerse System" {
   package "P7 Admin: Content (UC-56 to UC-61)" {
     usecase "UC-57 Publish Lesson" as U57
   }
-  package "P8 Admin: Monitoring and Analytics (UC-62 to UC-68)" {
+  package "P8 Admin: Monitoring and Analytics (UC-62 to UC-66)" {
     usecase "UC-62 Monitor Live Matches" as U62
     usecase "UC-66 View Analytics Report" as U66
   }

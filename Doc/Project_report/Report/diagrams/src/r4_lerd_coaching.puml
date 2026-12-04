@@ -2,7 +2,7 @@
 !include _style.iuml
 hide circle
 hide empty members
-skinparam linetype ortho
+skinparam linetype polyline
 left to right direction
 entity "aitelemetrysessions" as aitelemetrysessions {
   * batchid <<PK>>
@@ -50,30 +50,8 @@ entity "aicoachingprofiles" as aicoachingprofiles {
   * result
   * updatedat
 }
-entity "ExpertReviews" as ExpertReviews {
-  * ReviewId <<PK>>
-  --
-  * BatchId <<FK>>
-  * ReviewerId <<FK>>
-  * Version
-  * Data
-  * CreatedAt
-}
-entity "CoachingDemoSessions" as CoachingDemoSessions {
-  * SessionId <<PK>>
-  --
-  * PlayerCode
-  * Tier
-  * Split
-  * GameVersion
-  * Shots
-}
 entity "PlayerProfiles" as PlayerProfiles {
   * UserId <<PK, FK>>
-  --
-}
-entity "Users" as Users {
-  * UserId <<PK>>
   --
 }
 PlayerProfiles ||--o{ aitelemetrysessions : "playerid"
@@ -81,6 +59,4 @@ aitelemetrysessions ||--o{ aitelemetryparts : "batchid"
 aitelemetrysessions ||--o| aianalysisjobs : "batchid"
 PlayerProfiles ||--o{ aicoachingsessions : "playerid"
 PlayerProfiles ||--o| aicoachingprofiles : "playerid"
-aitelemetrysessions ||--o{ ExpertReviews : "BatchId"
-Users ||--o{ ExpertReviews : "ReviewerId"
 @enduml

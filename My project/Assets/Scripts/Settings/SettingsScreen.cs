@@ -501,7 +501,10 @@ namespace PickleVerse.Settings
                 tabLabel.text = "Khung hình";
             var tabIcon = tab.GetComponentsInChildren<UnityEngine.UI.Image>(true).FirstOrDefault(image => image.name == "Tab Icon");
             if (tabIcon)
-                UiSpriteLibrary.SetGlyph(tabIcon, ArenaGlyph.Display);
+            {
+                tabIcon.sprite = Resources.Load<Sprite>("UiSprites/Display");
+                tabIcon.preserveAspect = true;
+            }
 
             var page = Instantiate(pages[2], pages[2].transform.parent);
             page.name = "Page4";

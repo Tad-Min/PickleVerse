@@ -214,7 +214,7 @@ package "Admin Web (React 18 + TypeScript + Vite)" as WEB {
     package "content" as Fc
     package "matches" as Fm
     package "moderation" as Fmo
-    package "analytics\n(incl. expert review)" as Fan
+    package "analytics" as Fan
     package "membership\n(payment return page)" as Fme
   }
   package "api\n(client.ts, adminApi.ts, lessonApi.ts,\ncoachingApi.ts, replayLaunchApi.ts)" as WApi
@@ -243,20 +243,21 @@ Ae ..> Ac
 T = schema_lib.parse()
 
 GROUPS = {
-    "r4_erd_account": (["Roles", "Users", "RefreshTokens", "VerificationEmail", "PasswordResetChallenges", "PlayerProfiles", "PlayerLoginDays", "PlayerActivityDays"], []),
+    "r4_erd_account": (["Roles", "Users", "RefreshTokens", "VerificationEmail", "PlayerProfiles", "PlayerLoginDays", "PlayerActivityDays"], []),
     "r4_erd_social": (["FriendRequests", "Friendships", "BlockedUsers"], ["Users"]),
     "r4_erd_training": (["Techniques", "TechniqueReferences", "Lessons", "Drills", "LessonDrills", "ContentCatalogs", "PlayerLessonDrills", "TrainingSessions", "PlayerTechniqueMastery", "PlayerTechniquesErrors", "GameCommands"], ["PlayerProfiles", "GameMatches"]),
     "r4_erd_match": (["GameMatches", "GameMatchPlayers", "MatchScore", "ratingledger", "MatchHistoryReplay", "MatchmakingSearches", "DedicatedOperations"], ["PlayerProfiles"]),
     "r4_erd_economy": (["MembershipOrders", "Currencies", "PlayerCurrencies", "CurrencyTransactions", "Cosmetics", "CosmeticPrices", "PlayerCosmetics", "Missions", "PlayerMissions", "Achievements", "PlayerAchievements", "ProgressRewardGrants"], ["PlayerProfiles"]),
     "r4_erd_moderation": (["ReportPlayerInMatch", "UserSanctions", "SanctionAppeals", "AdminAudits"], ["Users", "PlayerProfiles", "GameMatches"]),
     "r4_erd_feed": (["SocialMedia", "SocialPosts", "SocialPostExclusions", "SocialPostLikes", "SocialPostComments", "SocialConversations", "SocialConversationMembers", "SocialMessages"], ["PlayerProfiles", "GameMatches"]),
-    "r4_erd_coaching": (["aitelemetrysessions", "aitelemetryparts", "aianalysisjobs", "aicoachingsessions", "aicoachingprofiles", "ExpertReviews", "CoachingDemoSessions"], ["PlayerProfiles", "Users"]),
+    "r4_erd_coaching": (["aitelemetrysessions", "aitelemetryparts", "aianalysisjobs", "aicoachingsessions", "aicoachingprofiles"], ["PlayerProfiles"]),
 }
 
 covered = set()
 for key, (focus, refs) in GROUPS.items():
-    D[key] = schema_lib.erd(T, focus, refs)
-    D[key.replace("r4_erd_", "r4_lerd_")] = schema_lib.erd(T, focus, refs, physical=False)
+    line_type = "polyline" if key == "r4_erd_coaching" else "ortho"
+    D[key] = schema_lib.erd(T, focus, refs, line_type=line_type)
+    D[key.replace("r4_erd_", "r4_lerd_")] = schema_lib.erd(T, focus, refs, physical=False, line_type=line_type)
     covered.update(focus)
 missing = sorted(set(T) - covered)
 assert not missing, "Tables missing from ERDs: %s" % missing

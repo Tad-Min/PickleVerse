@@ -71,7 +71,8 @@ namespace PickleVerse.FrontEnd
             {
                 frame = Rect("Avatar Engraving", face, Vector2.zero, Vector2.one);
                 var icon = frame.gameObject.AddComponent<UnityEngine.UI.Image>();
-                UiSpriteLibrary.SetGlyph(icon, ArenaGlyph.RecordFrame);
+                icon.sprite = Resources.Load<Sprite>("UiSprites/RecordFrame");
+                icon.preserveAspect = true;
                 icon.color = ScreenUiTheme.Gold;
                 icon.raycastTarget = false;
             }

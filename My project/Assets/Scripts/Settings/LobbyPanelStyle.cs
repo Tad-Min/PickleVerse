@@ -6,9 +6,9 @@ namespace PickleVerse.Settings
 {
     public static class LobbyPanelStyle
     {
-        public static Color Background => ScreenUiTheme.ColorFor(UiColorRole.Background);
-        public static Color Surface => ScreenUiTheme.ColorFor(UiColorRole.Surface);
-        public static Color Card => ScreenUiTheme.ColorFor(UiColorRole.Card);
+        public static readonly Color Background = new Color32(10, 17, 32, 255);
+        public static readonly Color Surface = new Color32(22, 35, 56, 255);
+        public static readonly Color Card = new Color32(26, 41, 64, 255);
         /// <summary>Process surface style and resolve its Unity component references.</summary>
         public static void SurfaceStyle(RectTransform rect, bool ornament = false, bool quiet = false)
         {
@@ -30,9 +30,14 @@ namespace PickleVerse.Settings
                 LobbyEtching.AddTo(rect, quiet);
         }
         /// <summary>Update the disabled color for lobby panel style.</summary>
-        public static void Button(Button button, bool primary = false)
+        public static void Button(UnityEngine.UI.Button button, bool primary = false)
         {
-            ScreenUiTheme.ButtonStyle(button, primary, UiButtonRole.Lobby);
+            if (!button)
+                return;
+            ScreenUiTheme.ButtonStyle(button, primary);
+            var colors = button.colors;
+            colors.disabledColor = new Color(.65f, .69f, .75f);
+            button.colors = colors;
         }
         /// <summary>Resolve its Unity component references for lobby panel style.</summary>
         public static void Tab(Button button, bool selected)

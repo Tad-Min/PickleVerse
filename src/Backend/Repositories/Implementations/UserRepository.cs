@@ -39,7 +39,6 @@ namespace Repositories.Implementations
         public async Task<List<User>> GetPagedUsersAsync(string? search, UserStatus? status, int page, int pageSize)
         {
             var query = _context.Users
-                .Include(u => u.Verificationemails).AsSplitQuery()
                 .Include(u => u.Role)
                 .Include(u => u.Playerprofile)
                 .AsQueryable();
@@ -137,31 +136,15 @@ namespace Repositories.Implementations
             }
         }
 
-        /// <summary>Track a new email verification record.</summary>
-        public async Task AddVerificationEmailAsync(Verificationemail ve)
-        {
-            await _context.Verificationemails.AddAsync(ve);
-        }
+        /// <summary>Read the current email challenge for an account and purpose.</summary>
+        public Task<EmailChallenge?> GetEmailChallengeAsync(Guid userId, EmailChallengePurpose purpose) =>
+            _context.EmailChallenges.SingleOrDefaultAsync(challenge => challenge.UserId == userId && challenge.Purpose == purpose);
 
-        /// <summary>Find the most recent email verification record for the account.</summary>
-        public async Task<Verificationemail?> GetLatestVerificationEmailAsync(Guid userId)
+        /// <summary>Insert or replace the challenge for an account and purpose.</summary>
+        public async Task SaveEmailChallengeAsync(EmailChallenge challenge)
         {
-            return await _context.Verificationemails
-                .Where(v => v.Userid == userId)
-                .OrderByDescending(v => v.Createdat)
-                .ThenByDescending(v => v.Verificationemailid)
-                .FirstOrDefaultAsync();
-        }
-
-        /// <summary>Read the account's current password reset challenge.</summary>
-        public Task<Passwordresetchallenge?> GetPasswordResetAsync(Guid userId) =>
-            _context.Passwordresetchallenges.SingleOrDefaultAsync(x => x.Userid == userId);
-
-        /// <summary>Store or update the account's password reset challenge.</summary>
-        public async Task SavePasswordResetAsync(Passwordresetchallenge challenge)
-        {
-            var previous = await GetPasswordResetAsync(challenge.Userid);
-            if (previous == null) await _context.Passwordresetchallenges.AddAsync(challenge);
+            var previous = await _context.EmailChallenges.FindAsync(challenge.UserId, challenge.Purpose);
+            if (previous == null) await _context.EmailChallenges.AddAsync(challenge);
             else _context.Entry(previous).CurrentValues.SetValues(challenge);
         }
 

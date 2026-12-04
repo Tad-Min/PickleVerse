@@ -159,7 +159,6 @@ MSG = [
     ("MSG61", "Warning in the dialog", "Confirming a match stop", "Trận sẽ bị gián đoạn và không tính Elo/thưởng nếu lệnh dừng được ghi trước kết quả cuối."),
     ("MSG62", "In red, under the date fields", "Invalid analytics range", "Khoảng ngày thống kê không hợp lệ. / Biểu đồ hỗ trợ tối đa 366 ngày mỗi lần xem."),
     ("MSG63", "Toast message", "Non-admin calls a moderation function (HTTP 403)", "Bạn không có quyền xử lý vi phạm."),
-    ("MSG64", "In red, under the form", "Expert review incomplete", "Hãy xác nhận phiên người thật, người đánh giá, bằng chứng và ít nhất một nhãn."),
     ("MSG65", "In red, under the form", "System account sign-in attempt", "Tài khoản hệ thống không được đăng nhập."),
     ("MSG66", "In line", "Post text, audience or exclusion list invalid", "Kiểm tra nội dung hoặc quyền xem bài đăng."),
     ("MSG67", "In line", "Video format or length refused", "Video phải là MP4 H.264, âm thanh AAC nếu có, dài tối đa 15 phút."),
@@ -210,7 +209,6 @@ TRACE = [
     ("–", "Shop (not in the Review 2 list)", "FR-22", "UC-41, UC-42", "–", "–"),
     ("–", "Social feed and messages (Review 1 comment, added 15/11/2026)", "FR-24, FR-34, FR-35", "UC-69 to UC-76", "–", "Nguyễn Văn Thành Đạt (implementation)"),
     ("–", "Membership (Review 1 comment 7, CR-01, added 22/11/2026)", "FR-36", "UC-77, UC-78", "–", "Nguyễn Văn Thành Đạt (implementation)"),
-    ("–", "Expert review (addition to the proposal)", "FR-33", "UC-67, UC-68", "–", "–"),
 ]
 
 

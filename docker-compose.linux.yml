@@ -152,9 +152,9 @@ services:
     environment:
       PKV_BACKEND_URL: http://backend-api:8080
       PKV_GAME_SERVER_KEY: ${PKV_GAME_SERVER_KEY:?Set PKV_GAME_SERVER_KEY in the host .env}
-      PKV_GAME_PORT: "3669"
+      PKV_GAME_PORT: "3500"
     ports:
-      - "${PKV_GAME_UDP_RANGE:-3669-4168}:3669/udp"
+      - "${PKV_GAME_UDP_RANGE:-3500-4000}:3500/udp"
     volumes:
       - type: volume
         target: /home/unity/.config/unity3d

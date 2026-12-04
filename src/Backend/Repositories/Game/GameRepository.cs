@@ -39,6 +39,8 @@ public sealed partial class GameRepository(PickleVerseContext db) : IAppActivity
     /// <summary>Probe required tables and columns for database schema compatibility.</summary>
     public async Task CheckSchema(CancellationToken cancellationToken)
     {
+        await db.Users.Select(user => user.IsVerified).Take(1).ToListAsync(cancellationToken);
+        await db.EmailChallenges.Select(challenge => challenge.Purpose).Take(1).ToListAsync(cancellationToken);
         await db.MembershipOrders.Select(order => order.OrderCode).Take(1).ToListAsync(cancellationToken);
         await db.Matchscores.OrderBy(score => score.Matchid).Select(score => score.Teamastartside).Take(1).ToListAsync(cancellationToken);
         await db.Set<SocialPost>().OrderBy(post => post.PostId).Select(post => post.PostId).Take(1).ToListAsync(cancellationToken);

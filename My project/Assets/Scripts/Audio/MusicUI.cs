@@ -44,6 +44,13 @@ namespace PickleVerse.Audio
         /// <summary>Initialize the music UI when Unity loads the component and update object visibility.</summary>
         void Awake()
         {
+            if (playSymbol)
+            {
+                if (!playSprite)
+                    playSprite = Resources.Load<Sprite>("UiSprites/Play");
+                if (!pauseSprite)
+                    pauseSprite = Resources.Load<Sprite>("UiSprites/Pause");
+            }
             panel.SetActive(false);
             // Background covers the cutout/gesture margins; content keeps the safe-area anchors.
             var backdrop = new GameObject("Full Screen Music Background", typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -228,10 +235,7 @@ namespace PickleVerse.Audio
                 trackIndex.text = (player.CurrentIndex + 1).ToString("00") + "  /  LOBBY RADIO";
             playLabel.text = player.UserPaused ? "PHÁT" : "TẠM DỪNG";
             if (playSymbol)
-            {
-                var sprite = player.UserPaused ? playSprite : pauseSprite;
-                playSymbol.sprite = sprite ? sprite : UiSpriteLibrary.Current.Glyph(player.UserPaused ? ArenaGlyph.Play : ArenaGlyph.Pause);
-            }
+                playSymbol.sprite = player.UserPaused ? playSprite : pauseSprite;
             miniState.text = player.Loading ? "ĐANG TẢI" : player.UserPaused ? "ĐÃ TẠM DỪNG" : "ĐANG PHÁT";
             status.text = !string.IsNullOrEmpty(player.Error) ? player.Error : player.Loading ? "Đang chuẩn bị bài nhạc…" : player.UserPaused ? "Nhấn Phát để tiếp tục." : "Tự động phát tiếp • Nhạc dừng khi vào trận đấu";
             duration.text = TimeText(player.Duration);

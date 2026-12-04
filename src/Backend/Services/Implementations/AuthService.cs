@@ -67,7 +67,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         var code = EmailOtpPolicy.Generate();
         unitOfWork.Users.PrepareCreate(user);
         await unitOfWork.Profiles.AddProfileAsync(profile);
-        await unitOfWork.Users.AddVerificationEmailAsync(NewVerification(user, code));
+        await unitOfWork.Users.SaveEmailChallengeAsync(NewEmailChallenge(user.Userid, EmailChallengePurpose.VerifyEmail, code));
         for (int attempt = 0; ; attempt++)
         {
             await unitOfWork.BeginTransactionAsync();
@@ -99,16 +99,21 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         };
     }
 
-    /// <summary>Tạo bản ghi xác thực: lưu hash của OTP cùng thời điểm hết hạn, không lưu mã gốc.</summary>
-    Verificationemail NewVerification(User user, string code) => new()
+    /// <summary>Tạo OTP theo mục đích và lưu giá trị băm cùng thời hạn sử dụng.</summary>
+    EmailChallenge NewEmailChallenge(Guid userId, EmailChallengePurpose purpose, string code)
     {
-        Userid = user.Userid,
-        Email = user.Email,
-        Token = EmailOtpPolicy.Hash(user.Userid, code, SigningKey),
-        Createdat = UtcNow,
-        Expiresat = UtcNow.AddMinutes(settings.Otp.LifetimeMinutes),
-        Isverified = false
-    };
+        var createdAt = UtcNow;
+        var challenge = new EmailChallenge
+        {
+            UserId = userId,
+            Purpose = purpose,
+            ChallengeId = Guid.NewGuid(),
+            CreatedAt = createdAt,
+            ExpiresAt = createdAt.AddMinutes(settings.Otp.LifetimeMinutes)
+        };
+        challenge.TokenHash = EmailOtpPolicy.Hash(challenge, code, SigningKey);
+        return challenge;
+    }
 
     /// <summary>Luồng verify: tìm user, khóa bản ghi, kiểm tra OTP/hạn/số lần thử rồi đánh dấu email đã xác thực.</summary>
     public async Task<bool> VerifyEmailAsync(VerifyEmailRequest request)
@@ -120,16 +125,24 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         try
         {
             await unitOfWork.Users.LockUserAsync(user.Userid);
-            var record = await unitOfWork.Users.GetLatestVerificationEmailAsync(user.Userid);
-            if (record == null || !EmailOtpPolicy.CanVerify(record.Expiresat, record.Isverified, record.Failedattempts, UtcNow, settings.Otp.MaxAttempts))
+            if (!Active(user) || user.IsVerified)
             {
                 await unitOfWork.RollbackTransactionAsync();
                 return false;
             }
-            bool matches = EmailOtpPolicy.Matches(user.Userid, request.Token, record.Token, SigningKey);
+            var challenge = await unitOfWork.Users.GetEmailChallengeAsync(user.Userid, EmailChallengePurpose.VerifyEmail);
+            if (challenge == null || !EmailOtpPolicy.CanVerify(challenge, UtcNow, settings.Otp.MaxAttempts))
+            {
+                await unitOfWork.RollbackTransactionAsync();
+                return false;
+            }
+            bool matches = EmailOtpPolicy.Matches(challenge, request.Token, SigningKey);
             if (matches)
-                record.Isverified = true;
-            else record.Failedattempts++;
+            {
+                user.IsVerified = true;
+                challenge.Consumed = true;
+            }
+            else challenge.FailedAttempts++;
             await unitOfWork.CommitTransactionAsync();
             return matches;
         }
@@ -151,8 +164,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         try
         {
             await unitOfWork.Users.LockUserAsync(user.Userid);
-            var latest = await unitOfWork.Users.GetLatestVerificationEmailAsync(user.Userid);
-            if (latest?.Isverified == true)
+            if (user.IsVerified)
             {
                 await unitOfWork.RollbackTransactionAsync();
                 return new ResendOtpResponse
@@ -161,11 +173,12 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
                     Message = "Email đã được xác thực. Hãy đăng nhập bằng email và mật khẩu đã đăng ký."
                 };
             }
-            if (latest != null && latest.Createdat.AddSeconds(settings.Otp.ResendCooldownSeconds) > UtcNow)
+            var prior = await unitOfWork.Users.GetEmailChallengeAsync(user.Userid, EmailChallengePurpose.VerifyEmail);
+            if (prior != null && prior.CreatedAt.AddSeconds(settings.Otp.ResendCooldownSeconds) > UtcNow)
                 throw new AppException($"Vui lòng chờ ít nhất {settings.Otp.ResendCooldownSeconds} giây trước khi gửi lại mã.", HttpStatusCode.TooManyRequests);
             emailSender.EnsureConfigured();
             code = EmailOtpPolicy.Generate();
-            await unitOfWork.Users.AddVerificationEmailAsync(NewVerification(user, code));
+            await unitOfWork.Users.SaveEmailChallengeAsync(NewEmailChallenge(user.Userid, EmailChallengePurpose.VerifyEmail, code));
             await unitOfWork.CommitTransactionAsync();
         }
         catch
@@ -215,8 +228,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         if (PickleVerse.Multiplayer.RankedBotAccounts.Contains(user.Userid.ToString("N")))
             return Failure("Tài khoản hệ thống không được đăng nhập.", "account_inactive");
         await ReconcileRestriction(user);
-        var verification = await unitOfWork.Users.GetLatestVerificationEmailAsync(user.Userid);
-        return verification?.Isverified != true
+        return !user.IsVerified
             ? Failure("Email chưa được xác thực. Hãy nhập OTP hoặc yêu cầu gửi lại mã.", "email_not_verified") : null;
     }
 
