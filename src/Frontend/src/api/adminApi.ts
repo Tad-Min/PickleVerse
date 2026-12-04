@@ -13,6 +13,7 @@ import {
   LoginRequest,
   PlayerAuthResponse,
   MatchItemDto,
+  MembershipStatistics,
   ReviewReportRequest,
   SaveShopItemRequest,
   ShopItem,
@@ -140,6 +141,13 @@ export const adminApi = {
   getAiTechniqueErrorHeatmap: async (): Promise<AiTechniqueErrorHeatmapDto[]> => {
     if (isMockMode) return mockAdminApi.getAiTechniqueErrorHeatmap();
     const res = await apiClient.get<AiTechniqueErrorHeatmapDto[]>('/api/Admin/analytics/error-heatmap');
+    return res.data;
+  },
+
+  // W06 - Membership statistics
+  getMembershipStatistics: async (from: string, to: string): Promise<MembershipStatistics> => {
+    if (isMockMode) return mockAdminApi.getMembershipStatistics(from, to);
+    const res = await apiClient.get<MembershipStatistics>('/api/Admin/membership/statistics', { params: { from, to } });
     return res.data;
   },
 };

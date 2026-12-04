@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần xác thực điều hướng.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 #if !UNITY_SERVER
 using System.Collections;
 using PickleVerse.Multiplayer;

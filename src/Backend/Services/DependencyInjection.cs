@@ -91,6 +91,7 @@ public static class DependencyInjection
         payos.Validate();
         services.AddSingleton(payos);
         services.AddScoped<IMembershipService, MembershipService>();
+        services.AddScoped<IMembershipStatisticsService, MembershipStatisticsService>();
         services.AddScoped<IPayOsGateway, PayOsGateway>();
         services.AddHttpClient(PayOsGateway.ClientName, client =>
         {

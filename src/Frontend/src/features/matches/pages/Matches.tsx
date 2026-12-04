@@ -11,10 +11,13 @@ import {
   notice, sectionTitle, tableCard, tableHead, tableText, th, td, rowHover, tone, toolbar,
 } from '../../../shared/ui/adminStyles';
 
+// Định dạng thời điểm, hoặc hiển thị 'Chưa có' nếu thiếu.
 const stamp = (value?: string | null) => (value ? new Date(value).toLocaleString('vi-VN') : 'Chưa có');
+// Lấy thông điệp lỗi hiển thị.
 const message = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || (error as Error)?.message;
 
+// Trang theo dõi trận đấu gần đây và đang diễn ra.
 export function Matches() {
   const [tab, setTab] = useState<'live' | 'history'>('live');
   const [poll, setPoll] = useState(true);

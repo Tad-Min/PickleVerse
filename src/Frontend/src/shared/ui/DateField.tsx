@@ -11,6 +11,7 @@ interface DateFieldProps {
   className?: string;
 }
 
+// Đổi ngày yyyy-mm-dd sang dd/mm/yyyy để hiển thị.
 const toDisplay = (iso: string) => (iso ? iso.split('-').reverse().join('/') : '');
 
 /** Chuyển dd/mm/yyyy sang yyyy-mm-dd, trả về '' nếu không hợp lệ. */

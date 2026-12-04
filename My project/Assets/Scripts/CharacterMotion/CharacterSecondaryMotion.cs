@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần nhân vật Secondary chuyển động.
+// Nhóm chức năng: điều phối chuyển động và hoạt ảnh nhân vật. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using UnityEngine;
 

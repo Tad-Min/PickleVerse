@@ -19,10 +19,12 @@ const TABS: { key: CmsTab; label: string; icon: React.ElementType }[] = [
   { key: 'MISSION', label: '3. Tạo Nhiệm vụ', icon: Award },
 ];
 
+// Tạo nhiệm vụ trống để soạn mới.
 const emptyMission = (): CreateMissionRequest => ({
   missionName: '', description: '', type: 'DAILY', target: 5, reward: { coins: 100, gems: 0, xp: 0 },
 });
 
+// Trang quản trị nội dung, chia thành các tab bài học, vật phẩm và nhiệm vụ.
 export const CMS: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CmsTab>('LESSON');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -37,6 +39,7 @@ export const CMS: React.FC = () => {
     onError: () => setFeedback({ type: 'error', text: 'Tạo nhiệm vụ thất bại.' }),
   });
 
+  // Chuyển sang tab nội dung được chọn.
   const selectTab = (tab: CmsTab) => {
     setActiveTab(tab);
     setFeedback(null);

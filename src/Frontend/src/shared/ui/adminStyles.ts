@@ -21,6 +21,7 @@ export const fieldLabel = 'block space-y-1 text-xs font-medium text-foreground';
 export const btnPrimary = 'px-4 py-1.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-white rounded-lg shadow-sm shadow-primary/25 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none transition-all';
 export const btnGhost = 'px-4 py-1.5 text-xs font-semibold bg-card border border-border hover:bg-muted text-foreground rounded-lg active:scale-[0.98] disabled:opacity-40 transition-all';
 export const btnSmall = 'px-2.5 py-1 text-[11px] font-semibold bg-card border border-border hover:bg-muted text-foreground rounded-md disabled:opacity-40 transition-colors';
+// Class cho nút tab, có trạng thái đang chọn.
 export const btnTab = (active: boolean) =>
   `px-4 py-2 text-xs font-semibold rounded-lg transition-all ${active ? 'bg-primary text-white shadow-sm shadow-primary/30' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`;
 
@@ -35,6 +36,7 @@ export const tone = {
   neutral: 'bg-muted text-muted-foreground border-border',
 } as const;
 
+// Class cho khung thông báo thành công hoặc lỗi.
 export const notice = (type: 'success' | 'error') =>
   `p-3.5 rounded-xl flex items-center justify-between text-xs font-medium border ${type === 'success' ? tone.emerald : tone.rose}`;
 

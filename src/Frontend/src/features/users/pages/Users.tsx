@@ -19,6 +19,7 @@ import {
   Filter,
 } from 'lucide-react';
 
+// Trang quản lý người dùng: tìm kiếm, phân quyền, cấm và đặt lại tiến trình.
 export const Users: React.FC = () => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<string>('');
@@ -92,6 +93,7 @@ export const Users: React.FC = () => {
     },
   });
 
+  // Đóng hộp thoại đang mở.
   const closeModal = () => {
     setActiveModal(null);
     setSelectedUser(null);
@@ -99,12 +101,14 @@ export const Users: React.FC = () => {
     setBannedUntil('');
   };
 
+  // Mở hộp thoại đổi vai trò.
   const handleOpenRoleModal = (user: AdminUserDto) => {
     setSelectedUser(user);
     setNewRoleId(user.roleId || 1);
     setActiveModal('ROLE');
   };
 
+  // Mở hộp thoại cấm tài khoản.
   const handleOpenBanModal = (user: AdminUserDto) => {
     setSelectedUser(user);
     setBanReason('');
@@ -112,6 +116,7 @@ export const Users: React.FC = () => {
     setActiveModal('BAN');
   };
 
+  // Mở hộp thoại đặt lại tiến trình.
   const handleOpenResetModal = (user: AdminUserDto) => {
     setSelectedUser(user);
     setActiveModal('RESET_PROGRESS');

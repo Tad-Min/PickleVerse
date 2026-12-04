@@ -1,3 +1,5 @@
+// Mục đích tệp: dựng giao diện cài đặt và áp dụng các lựa chọn của người chơi.
+// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Linq;
 using TMPro;

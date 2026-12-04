@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Login Performance Probe.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.IO;

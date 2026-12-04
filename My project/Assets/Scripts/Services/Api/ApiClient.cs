@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Api Client.
+// Nhóm chức năng: giao tiếp API, tài khoản và các dịch vụ hỗ trợ game. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 #nullable disable
 using System;
 using System.Linq;

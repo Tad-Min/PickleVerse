@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Audience Spectator.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;

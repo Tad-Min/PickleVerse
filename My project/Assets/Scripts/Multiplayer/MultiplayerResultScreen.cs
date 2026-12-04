@@ -1,3 +1,5 @@
+// Mục đích tệp: hiển thị kết quả trận trực tuyến và điều hướng sau khi trận kết thúc.
+// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.Linq;
 using PickleVerse.Progression;
 using PickleVerse.Settings;

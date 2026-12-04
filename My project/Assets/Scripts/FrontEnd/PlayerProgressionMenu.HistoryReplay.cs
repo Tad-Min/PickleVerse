@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần người chơi tiến trình menu lịch sử phát lại.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Collections.Generic;
 using System.Linq;

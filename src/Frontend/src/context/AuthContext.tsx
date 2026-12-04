@@ -15,6 +15,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Cung cấp trạng thái đăng nhập cho toàn bộ ứng dụng.
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserSession | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -51,6 +52,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isMockMode || !user) return;
     let checking = false;
     let disposed = false;
+    // Kiểm tra phiên đăng nhập hiện tại khi ứng dụng khởi động.
     const checkSession = async () => {
       if (disposed || checking || localStorage.getItem('pickleverse_token') !== user.token) return;
       checking = true;
@@ -72,6 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user]);
 
+  // Đăng nhập bằng email hoặc tên người dùng và mật khẩu.
   const login = async (emailOrUsername: string, password: string): Promise<{ success: boolean; message?: string }> => {
     try {
       const res = await adminApi.login({
@@ -108,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Đăng xuất và xóa trạng thái phiên hiện tại.
   const logout = () => {
     if (isMockMode) return;
     localStorage.removeItem('pickleverse_token');
@@ -128,6 +132,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// Hook lấy thông tin xác thực từ AuthContext.
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) {

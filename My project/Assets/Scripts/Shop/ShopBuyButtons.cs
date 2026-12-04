@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần cửa hàng Buy Buttons.
+// Nhóm chức năng: quản lý cửa hàng, vật phẩm, tiền tệ và lựa chọn ở sảnh. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 namespace PickleVerse.Shop
 {
     /// <summary>Which buy buttons the product details show. The Elite button also reports an owned or a discontinued skin.</summary>

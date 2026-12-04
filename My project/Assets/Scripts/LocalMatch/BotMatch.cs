@@ -1,3 +1,5 @@
+// Mục đích tệp: điều phối trận đấu với bot, luật tính điểm, trạng thái trận và kết quả.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Collections.Generic;
 using UnityEngine;

@@ -23,6 +23,7 @@ const DelayedLabel: React.FC<{ label: string; className?: string; children: Reac
   const timer = useRef<number | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
 
+  // Hủy hẹn giờ hiển thị nhãn.
   const cancel = () => {
     if (timer.current !== null) {
       window.clearTimeout(timer.current);
@@ -30,6 +31,7 @@ const DelayedLabel: React.FC<{ label: string; className?: string; children: Reac
     }
   };
 
+  // Bắt đầu hẹn giờ trước khi hiển thị nhãn.
   const start = () => {
     cancel();
     timer.current = window.setTimeout(() => {
@@ -39,6 +41,7 @@ const DelayedLabel: React.FC<{ label: string; className?: string; children: Reac
     }, LABEL_DELAY_MS);
   };
 
+  // Dừng hẹn giờ và ẩn nhãn.
   const stop = () => {
     cancel();
     setAnchor(null);
@@ -64,6 +67,7 @@ const DelayedLabel: React.FC<{ label: string; className?: string; children: Reac
   );
 };
 
+// Thanh điều hướng bên trái của trang quản trị.
 export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
   const displayName = user?.username || 'Quản trị viên';

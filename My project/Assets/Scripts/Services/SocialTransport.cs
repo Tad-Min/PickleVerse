@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần xã hội Transport.
+// Nhóm chức năng: giao tiếp API, tài khoản và các dịch vụ hỗ trợ game. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 #if !UNITY_SERVER
 using System;
 using System.IO;

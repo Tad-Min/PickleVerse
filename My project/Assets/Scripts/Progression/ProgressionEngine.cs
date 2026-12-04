@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần tiến trình Engine.
+// Nhóm chức năng: quản lý cấp độ, phần thưởng, danh mục và tiến trình luyện tập. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Linq;
 

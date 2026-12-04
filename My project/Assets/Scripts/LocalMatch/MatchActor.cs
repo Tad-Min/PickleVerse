@@ -1,3 +1,5 @@
+// Mục đích tệp: đại diện nhân vật trong trận và xử lý chuyển động, hoạt ảnh cùng tương tác với bóng.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using UnityEngine;
 using PickleVerse.Rules;

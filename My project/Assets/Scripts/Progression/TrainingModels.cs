@@ -1,3 +1,5 @@
+// Mục đích tệp: định nghĩa cấu hình bài luyện tập, lượt tập, thống kê và lỗi kỹ thuật.
+// Nhóm chức năng: quản lý cấp độ, phần thưởng, danh mục và tiến trình luyện tập. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Collections.Generic;
 using System.Linq;

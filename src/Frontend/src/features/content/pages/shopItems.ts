@@ -9,6 +9,7 @@ export const stateNames: Record<ShopItemState, string> = {
   Default: 'Mặc định', OnSale: 'Đang bán', Stopped: 'Ngừng bán', Incomplete: 'Chưa bán được',
 };
 
+// Định dạng số tiền theo tiếng Việt.
 const money = (value: number) => value.toLocaleString('vi-VN');
 
 /** Giá người chơi nhìn thấy; 0 nghĩa là không bán bằng loại tiền đó. */
@@ -26,6 +27,7 @@ export const draftOf = (skin?: ShopSkin): SaveShopItemRequest => ({
   tokenpadPrice: 0, elitePrice: 0, premium: skin?.premium ?? false,
 });
 
+// Chuyển vật phẩm hiện có thành dữ liệu form để chỉnh sửa.
 export const requestOf = (item: ShopItem): SaveShopItemRequest => ({
   code: item.code, title: item.title, description: item.description, collection: item.collection,
   tokenpadPrice: item.tokenpadPrice, elitePrice: item.elitePrice, premium: item.premium,
@@ -33,7 +35,9 @@ export const requestOf = (item: ShopItem): SaveShopItemRequest => ({
 
 /** Lỗi đầu tiên của form, hoặc null. Máy chủ kiểm tra lại toàn bộ. */
 export const problemOf = (form: SaveShopItemRequest, creating: boolean): string | null => {
+  // Kiểm tra độ dài chuỗi nằm trong khoảng cho phép.
   const within = (text: string, min: number, max: number) => text.trim().length >= min && text.trim().length <= max;
+  // Kiểm tra giá là số nguyên không âm và không vượt mức tối đa.
   const price = (value: number) => Number.isInteger(value) && value >= 0 && value <= MAX_PRICE;
   if (!form.code) return 'Chọn vợt cần đăng bán.';
   if (!within(form.title, 2, MAX_TITLE)) return `Tên vật phẩm phải có từ 2 đến ${MAX_TITLE} ký tự.`;

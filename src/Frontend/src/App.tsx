@@ -13,6 +13,7 @@ import { Matches } from './features/matches';
 import { Moderation } from './features/moderation';
 import { Analytics } from './features/analytics';
 import { PaymentReturn } from './features/membership/PaymentReturn';
+import { MembershipStatistics } from './features/membership';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,6 +25,7 @@ const queryClient = new QueryClient({
   },
 });
 
+// Thành phần gốc: khai báo các route và nhà cung cấp React Query.
 export const App: React.FC = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -40,6 +42,7 @@ export const App: React.FC = () => (
               <Route path="/matches" element={<Matches />} />
               <Route path="/moderation" element={<Moderation />} />
               <Route path="/analytics" element={<Analytics />} />
+              <Route path="/membership" element={<MembershipStatistics />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

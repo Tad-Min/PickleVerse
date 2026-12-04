@@ -9,6 +9,7 @@ import {
   CreateMissionRequest,
   LoginRequest,
   MatchItemDto,
+  MembershipStatistics,
   ReviewReportRequest,
   SaveShopItemRequest,
   ShopItem,
@@ -16,6 +17,7 @@ import {
   ShopSkin,
 } from '../types/api';
 
+// Tạo ngày giả lập lùi lại so với thời điểm hiện tại.
 const makeDate = (daysAgo: number, hoursAgo = 0) =>
   new Date(Date.now() - (daysAgo * 24 + hoursAgo) * 60 * 60 * 1000).toISOString();
 
@@ -49,6 +51,7 @@ const demoSkins: ShopSkin[] = [
   { code: 'paddle.dragonruby', title: 'DRAGON RUBY', description: 'Rồng phương Đông chạm nổi trên mặt sơn mài đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
   { code: 'paddle.bluephoenix', title: 'BLUE PHOENIX', description: 'Phượng hoàng lửa xanh chạm nổi giữa mây bạc trên nền đá đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
 ];
+// Tạo vật phẩm cửa hàng giả lập từ dữ liệu đã lưu.
 const demoItem = (cosmeticId: number, data: SaveShopItemRequest): ShopItem => ({
   cosmeticId, ...data, releaseOrder: 0, owners: 0, state: data.tokenpadPrice > 0 || data.elitePrice > 0 ? 'OnSale' : 'Stopped', issue: null, canEdit: true, canDelete: false,
 });
@@ -61,6 +64,7 @@ let shopItems: ShopItem[] = [
 ];
 let nextMissionId = 16;
 
+// Giả lập độ trễ rồi trả về giá trị demo.
 const waitForDemo = <T,>(value: T): Promise<T> =>
   new Promise((resolve) => window.setTimeout(() => resolve(value), 180));
 
@@ -163,4 +167,52 @@ export const mockAdminApi = {
     { techniqueId: 4, techniqueName: 'Drop', totalErrorsCount: 18, errorBreakdown: [{ errorType: 'Bóng đi quá sâu', count: 11 }, { errorType: 'Thiếu độ cong', count: 7 }] },
     { techniqueId: 5, techniqueName: 'Kitchen', totalErrorsCount: 9, errorBreakdown: [{ errorType: 'Chạm kitchen', count: 9 }] },
   ]),
+
+  // Thống kê membership giả lập cho chế độ demo.
+  getMembershipStatistics: async (from: string, to: string): Promise<MembershipStatistics> => {
+    const price = 49000;
+    const start = new Date(`${from}T00:00:00Z`);
+    const days = Math.max(1, Math.round((new Date(`${to}T00:00:00Z`).getTime() - start.getTime()) / 86400000) + 1);
+    const daily = Array.from({ length: days }, (_, i) => {
+      const newMembers = (i * 7) % 5;
+      return {
+        day: new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10),
+        newMembers,
+        revenueVnd: newMembers * price,
+        checkouts: newMembers + ((i * 3) % 4),
+      };
+    });
+    const periodNewMembers = daily.reduce((sum, d) => sum + d.newMembers, 0);
+    const checkouts = daily.reduce((sum, d) => sum + d.checkouts, 0);
+    const periodOrders = {
+      paid: periodNewMembers,
+      pending: 2,
+      cancelled: Math.floor((checkouts - periodNewMembers) / 2),
+      expired: checkouts - periodNewMembers - Math.floor((checkouts - periodNewMembers) / 2),
+    };
+    const totalMembers = 86 + periodNewMembers;
+    return waitForDemo({
+      from,
+      to,
+      priceVnd: price,
+      totalPlayers: users.length + 640,
+      totalMembers,
+      memberRate: totalMembers / (users.length + 640),
+      totalRevenueVnd: totalMembers * price,
+      eliteTokensGranted: totalMembers * 3000,
+      periodNewMembers,
+      periodRevenueVnd: periodNewMembers * price,
+      periodOrders,
+      periodConversionRate: checkouts + 2 ? periodOrders.paid / (checkouts + 2) : null,
+      daily,
+      recent: users.slice(0, 5).map((user, i) => ({
+        orderCode: 1700000000 + i,
+        playerId: user.userId,
+        playerName: user.playerName,
+        amountVnd: price,
+        eliteTokenBonus: 3000,
+        paidAt: makeDate(i, i * 3),
+      })),
+    });
+  },
 };

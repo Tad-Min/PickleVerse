@@ -1,3 +1,5 @@
+// Mục đích tệp: nhận thao tác cảm ứng, hướng di chuyển và cử chỉ chọn kỹ thuật trên điện thoại.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;

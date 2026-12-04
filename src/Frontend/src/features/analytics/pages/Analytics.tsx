@@ -12,11 +12,14 @@ import {
 
 const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const monthAgo = new Date(Date.now() + 7 * 3600000 - 29 * 86400000).toISOString().slice(0, 10);
+// Định dạng tỷ lệ thành phần trăm có một chữ số thập phân.
 const rate = (value?: number | null) => (value == null ? 'Chưa đủ dữ liệu' : (value * 100).toFixed(1) + '%');
+// Định dạng thời gian tính bằng giây.
 const seconds = (value?: number | null) => (value == null ? 'Chưa có dữ liệu' : value.toFixed(1) + ' giây');
 
 const statTile = 'bg-card border border-border rounded-xl p-5 shadow-sm';
 
+// Trang phân tích: thống kê lỗi kỹ thuật và số liệu luyện tập.
 export function Analytics() {
   const [from, setFrom] = useState(monthAgo);
   const [to, setTo] = useState(today);

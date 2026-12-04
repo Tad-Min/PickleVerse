@@ -17,6 +17,7 @@ import { adminApi } from '../../../api/adminApi';
 import { useAuth } from '../../../context/AuthContext';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 
+// Đổi số giây thành số giờ để hiển thị.
 const formatHours = (seconds: number) => `${(seconds / 3600).toFixed(1)} giờ`;
 
 interface StatCardProps {
@@ -28,6 +29,7 @@ interface StatCardProps {
   loading: boolean;
 }
 
+// Thẻ hiển thị một chỉ số thống kê.
 const StatCard: React.FC<StatCardProps> = ({ label, value, hint, icon: Icon, tone, loading }) => (
   <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
     <div className="mb-4 flex items-center justify-between">
@@ -53,6 +55,7 @@ interface QuickLinkProps {
   tone: string;
 }
 
+// Liên kết nhanh tới một trang quản trị.
 const QuickLink: React.FC<QuickLinkProps> = ({ to, title, description, icon: Icon, tone }) => (
   <Link
     to={to}
@@ -69,6 +72,7 @@ const QuickLink: React.FC<QuickLinkProps> = ({ to, title, description, icon: Ico
   </Link>
 );
 
+// Trang tổng quan vận hành.
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { data: summary, isLoading, isError } = useQuery({

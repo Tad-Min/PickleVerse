@@ -1,3 +1,5 @@
+// Mục đích tệp: thành phần Career Tab bộ điều khiển.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using TMPro;
 using UnityEngine;

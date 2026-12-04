@@ -2,6 +2,7 @@ import { apiClient } from './client';
 
 export interface ReplayLaunchLink { matchId: string; url: string; expiresAt: string }
 
+// Kiểm tra link mở replay có hợp lệ và khớp mã trận không.
 export function validateReplayLaunch(link: ReplayLaunchLink, matchId: string): ReplayLaunchLink {
   const match = matchId.replace(/-/g, '').toLowerCase();
   const uri = new URL(link.url);
@@ -16,6 +17,7 @@ export function validateReplayLaunch(link: ReplayLaunchLink, matchId: string): R
   return link;
 }
 
+// Gọi API tạo link mở replay cho một trận đấu.
 export async function createReplayLaunch(matchId: string, signal?: AbortSignal): Promise<ReplayLaunchLink> {
   const { data } = await apiClient.post<ReplayLaunchLink>(`/api/replay-launch/${encodeURIComponent(matchId)}`, undefined, { signal });
   return validateReplayLaunch(data, matchId);

@@ -1,3 +1,4 @@
+// Trang hiển thị kết quả khi quay lại từ cổng thanh toán.
 export function PaymentReturn() {
   return (
     <main className="grid min-h-screen place-items-center bg-background px-5 text-foreground">

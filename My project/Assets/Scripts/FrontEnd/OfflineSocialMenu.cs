@@ -1,3 +1,5 @@
+// Mục đích tệp: hiển thị các chức năng bạn bè và xã hội khi không kết nối dịch vụ trực tuyến.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Linq;
 using System.Collections.Generic;

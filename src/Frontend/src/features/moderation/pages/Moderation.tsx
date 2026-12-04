@@ -22,8 +22,10 @@ const statusTone: Record<string, string> = {
 };
 const restrictionLabel: Record<string, string> = { BANNED: 'Khóa tài khoản', SUSPENDED: 'Đình chỉ' };
 const tableHead = 'py-3.5 px-4 text-left';
+// Định dạng thời điểm theo tiếng Việt.
 const formatTime = (value?: string | null) => (value ? new Date(value).toLocaleString('vi-VN') : '');
 
+// Lấy thông điệp lỗi hiển thị.
 const errorText = (e: unknown) =>
   (e as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
   (e as Error)?.message ||
@@ -31,10 +33,12 @@ const errorText = (e: unknown) =>
 
 // Ngày theo giờ địa phương (không đổi sang UTC để tránh lệch ngày).
 const pad = (n: number) => String(n).padStart(2, '0');
+// Trả về ngày hôm nay dạng yyyy-mm-dd.
 const todayDate = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+// Thời hạn mặc định của hình phạt là hôm nay.
 const defaultUntil = () => todayDate();
 
 // Ghép ngày người dùng chọn với giờ hiện tại (giờ địa phương), trả về ISO.
@@ -45,13 +49,13 @@ const untilWithCurrentTime = (date: string) => {
 };
 
 
+// Trang xử lý vi phạm: tố cáo, quyết định xử lý và khiếu nại.
 export function Moderation() {
   const client = useQueryClient();
   const [filter, setFilter] = useState<ReportStatus | ''>(ReportStatus.Pending);
   const [selected, setSelected] = useState<AdminReportDto | null>(null);
   const [status, setStatus] = useState<ReviewReportRequest['status']>(ReportStatus.Accepted);
   const [reason, setReason] = useState('');
-  const [sanction, setSanction] = useState(false);
   const [restriction, setRestriction] = useState<UserStatus.Banned | UserStatus.Suspended>(UserStatus.Suspended);
   const [until, setUntil] = useState(defaultUntil);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -60,7 +64,13 @@ export function Moderation() {
   const [appealReason, setAppealReason] = useState('');
   const [replayMatch, setReplayMatch] = useState<string | null>(null);
 
-  const reports = useQuery({ queryKey: ['admin-reports', filter], queryFn: () => adminApi.getReports(filter || undefined) });
+  // Tự làm mới để tố cáo mới hiện ra ngay mà không cần tải lại trang.
+  const reports = useQuery({
+    queryKey: ['admin-reports', filter],
+    queryFn: () => adminApi.getReports(filter || undefined),
+    refetchInterval: 5000,
+    refetchIntervalInBackground: false,
+  });
   const appeals = useQuery({
     queryKey: ['admin-appeals'],
     queryFn: async () => (await apiClient.get<SanctionAppeal[]>('/api/Admin/appeals')).data,
@@ -70,6 +80,7 @@ export function Moderation() {
     queryFn: async () => (await apiClient.get<SanctionDecision[]>('/api/Admin/sanctions')).data,
   });
 
+  // Làm mới các danh sách liên quan sau khi dữ liệu thay đổi.
   const invalidate = () => {
     ['admin-reports', 'admin-appeals', 'admin-sanctions', 'admin-users'].forEach((key) =>
       client.invalidateQueries({ queryKey: [key] }),
@@ -97,20 +108,22 @@ export function Moderation() {
     onError: (e) => setNotice({ type: 'error', text: errorText(e) }),
   });
 
+  // Mở tố cáo để xem xét.
   const openReport = (report: AdminReportDto) => {
     setSelected(report);
     setReason('');
-    setSanction(false);
     setStatus(ReportStatus.Accepted);
     setUntil(defaultUntil());
   };
 
+  // Mở khiếu nại để giải quyết.
   const openAppeal = (item: SanctionAppeal) => {
     setAppeal(item);
     setAppealReason('');
     setAppealStatus(AppealStatus.Accepted);
   };
 
+  // Mở hộp thoại xem replay của trận đấu.
   const runReplay = (matchId: string) => setReplayMatch(matchId);
 
   return (
@@ -259,7 +272,7 @@ export function Moderation() {
                         </div>
                         {d?.reportMatchId && (
                           <button className={`${smallBtn} mt-1.5`} onClick={() => runReplay(d.reportMatchId!)}>
-                            Xem replay bằng chứng
+                            Xem lại bằng chứng
                           </button>
                         )}
                       </td>
@@ -327,7 +340,7 @@ export function Moderation() {
             className="bg-card border border-border rounded-xl shadow-lg p-6 space-y-4 w-full max-w-xl max-h-[90vh] overflow-auto"
             onSubmit={(e) => {
               e.preventDefault();
-              if (restriction === UserStatus.Suspended && sanction && status === ReportStatus.Accepted) {
+              if (restriction === UserStatus.Suspended && status === ReportStatus.Accepted) {
                 if (!until || until < todayDate()) {
                   setNotice({ type: 'error', text: 'Thời hạn đình chỉ phải từ hôm nay trở đi.' });
                   return;
@@ -339,7 +352,7 @@ export function Moderation() {
                 matchId: selected.matchId,
                 status,
                 decisionReason: reason,
-                banReportedPlayer: sanction && status === ReportStatus.Accepted,
+                banReportedPlayer: status === ReportStatus.Accepted,
                 banReason: reason,
                 restriction,
                 bannedUntil: restriction === UserStatus.Suspended && until ? untilWithCurrentTime(until) : null,
@@ -352,7 +365,6 @@ export function Moderation() {
             <label className="block space-y-1 text-xs font-medium text-foreground">
               Kết quả
               <select className={field} value={status} onChange={(e) => setStatus(e.target.value as ReviewReportRequest['status'])}>
-                <option value={ReportStatus.Checking}>Đang xem xét</option>
                 <option value={ReportStatus.Accepted}>Chấp nhận tố cáo</option>
                 <option value={ReportStatus.Declined}>Từ chối tố cáo</option>
               </select>
@@ -372,13 +384,6 @@ export function Moderation() {
             </label>
 
             {status === ReportStatus.Accepted && (
-              <label className="flex items-center gap-2 text-xs text-foreground">
-                <input type="checkbox" checked={sanction} onChange={(e) => setSanction(e.target.checked)} />
-                Áp dụng hạn chế tài khoản
-              </label>
-            )}
-
-            {sanction && status === ReportStatus.Accepted && (
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="block space-y-1 text-xs font-medium text-foreground">
                   Hình thức
