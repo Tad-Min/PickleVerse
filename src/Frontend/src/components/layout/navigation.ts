@@ -6,7 +6,6 @@ import {
   Activity,
   ShieldAlert,
   BarChart3,
-  // ClipboardCheck, // Tạm ẩn cùng mục Gán nhãn coaching.
   Crown,
 } from 'lucide-react';
 
@@ -26,8 +25,6 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'Xử lý vi phạm', path: '/moderation', icon: ShieldAlert, title: 'Xử lý vi phạm' },
   { name: 'Thống kê & Telemetry AI', path: '/analytics', icon: BarChart3, title: 'Thống kê' },
   { name: 'Gói thành viên', path: '/membership', icon: Crown, title: 'Thống kê gói thành viên' },
-  // Tạm ẩn trang Gán nhãn coaching; bỏ comment dòng này (và route trong App.tsx) để hiện lại.
-  // { name: 'Gán nhãn coaching', path: '/coaching', icon: ClipboardCheck, title: 'Gán nhãn coaching' },
 ];
 
 // Tìm mục điều hướng tương ứng với đường dẫn hiện tại.
