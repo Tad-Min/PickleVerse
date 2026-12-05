@@ -1,0 +1,23 @@
+{
+ "r4v2_seq_coaching": {
+  "landscape": true
+ },
+ "r4v2_seq_dedicated_a": {
+  "landscape": false
+ },
+ "r4v2_seq_dedicated_b": {
+  "landscape": false
+ },
+ "r4v2_seq_membership_a": {
+  "landscape": true
+ },
+ "r4v2_seq_membership_b": {
+  "landscape": true
+ },
+ "r4v2_seq_offline_sync": {
+  "landscape": false
+ },
+ "r4v2_seq_surrender": {
+  "landscape": false
+ }
+}

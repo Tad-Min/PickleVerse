@@ -1,0 +1,812 @@
+<title>150 câu phản biện PickleVerse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; a verdict block, then a sticky filter bar over the 150 question cards in two parts, grouped by topic. */
+:root {
+  --bg: #f3f6f8;
+  --surface: #ffffff;
+  --fg: #15222c;
+  --muted: #5b6c79;
+  --line: #d7e0e6;
+  --accent: #1c5b93;      /* court blue */
+  --accent-soft: #e3edf6;
+  --ball: #9aa61c;        /* pickleball yellow-green, used only for marks */
+  --easy: #2c7a4b;
+  --mid: #9a6a0c;
+  --hard: #b03a2e;
+  --easy-bg: #e5f3ea;
+  --mid-bg: #f8eed9;
+  --hard-bg: #f8e3e0;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f171e; --surface: #16212b; --fg: #e4ecf1; --muted: #94a5b2; --line: #273643;
+    --accent: #79b0e3; --accent-soft: #1d3042; --ball: #cfdc4a;
+    --easy: #6cc794; --mid: #e3b04f; --hard: #f08376;
+    --easy-bg: #17301f; --mid-bg: #33280f; --hard-bg: #3a1c19;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f171e; --surface: #16212b; --fg: #e4ecf1; --muted: #94a5b2; --line: #273643;
+  --accent: #79b0e3; --accent-soft: #1d3042; --ball: #cfdc4a;
+  --easy: #6cc794; --mid: #e3b04f; --hard: #f08376;
+  --easy-bg: #17301f; --mid-bg: #33280f; --hard-bg: #3a1c19;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 32px 64px; display: grid; gap: 28px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+h2 { font-size: 1.3rem; font-weight: 700; }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { color: var(--muted); max-width: 68ch; margin: 8px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; color: var(--muted); margin-top: 12px; }
+.meta b { color: var(--fg); font-weight: 600; }
+.score {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+.score div { background: var(--surface); padding: 14px 16px; }
+.score .num { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score .lbl { font-size: 0.8rem; color: var(--muted); }
+.score .bad .num { color: var(--hard); }
+.score .ok .num { color: var(--easy); }
+section.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; display: grid; gap: 14px; }
+.verdict { border-left: 4px solid var(--ball); padding-left: 14px; margin: 0; max-width: 72ch; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.cols > div { min-width: 0; }
+.cols h3 { font-size: 0.95rem; margin-bottom: 6px; }
+.cols ul, .issues ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.cols li, .issues li { font-size: 0.92rem; }
+.tag-good { color: var(--easy); } .tag-bad { color: var(--hard); }
+.issues table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.issues th, .issues td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.issues th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+.mono { font-family: var(--font-mono); font-size: 0.85em; }
+.top10 { display: flex; flex-wrap: wrap; gap: 8px; }
+.top10 a { text-decoration: none; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; font-weight: 600; }
+.top10 a:hover, .top10 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); padding-block: 10px; border-bottom: 1px solid var(--line);
+  display: grid; gap: 10px;
+}
+.bar-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar input[type="search"] {
+  flex: 1 1 240px; min-width: 0; font: inherit; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+}
+.bar input[type="search"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chip {
+  font: inherit; font-size: 0.82rem; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.chip:focus-visible, .reveal:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch { display: inline-flex; gap: 8px; align-items: center; font-size: 0.85rem; cursor: pointer; }
+.count { font-size: 0.82rem; color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.topic { display: grid; gap: 12px; scroll-margin-top: 140px; }
+.topic-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-top: 8px; }
+.topic-head .slides { font-size: 0.8rem; color: var(--muted); }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px 18px; display: grid; gap: 8px; scroll-margin-top: 140px; min-width: 0;
+}
+.card:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.card-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 0.78rem; }
+.qn { font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
+.pill { border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+.pill.e { color: var(--easy); background: var(--easy-bg); }
+.pill.m { color: var(--mid); background: var(--mid-bg); }
+.pill.h { color: var(--hard); background: var(--hard-bg); }
+.sl { color: var(--muted); }
+.card h3 { font-size: 1rem; font-weight: 600; line-height: 1.45; }
+.answer { color: var(--fg); max-width: 75ch; }
+.answer p { margin: 0 0 6px; }
+.refs { font-size: 0.8rem; color: var(--muted); }
+.reveal { display: none; justify-self: start; font: inherit; font-size: 0.82rem; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+body.drill .answer, body.drill .refs { display: none; }
+body.drill .reveal { display: inline-block; }
+body.drill .card.open .answer, body.drill .card.open .refs { display: block; }
+body.drill .card.open .reveal { display: none; }
+.empty { color: var(--muted); font-size: 0.9rem; }
+footer { font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 520px) {
+  section.panel { padding: 18px 16px; }
+  .count { margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.part-head { display: grid; gap: 2px; padding-top: 22px; border-top: 2px solid var(--line); scroll-margin-top: 160px; }
+.part-head h2 { font-size: 1.45rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Hội đồng phản biện · GFA26SE111</div>
+    <h1>150 câu phản biện PickleVerse</h1>
+    <p class="lede">Hội đồng đọc lại toàn bộ 25 slide của <b>PKV_Committee-1.1_Slides (SEP490 format)</b> sau lần sửa slide 14–15, đối chiếu với Reports 1–7 v2.5, rồi đặt câu hỏi như trong buổi bảo vệ. <b>Phần A</b> gồm 50 câu bám theo từng slide. <b>Phần B</b> gồm 100 câu về bốn luồng nghiệp vụ, mỗi luồng 25 câu. Mỗi câu có gợi ý trả lời theo đúng số liệu trong báo cáo, kèm slide và mục báo cáo để mở ra khi bị hỏi vặn.</p>
+    <div class="meta">
+      <span>Bộ slide: <b>25 trang, chỉ đọc, không sửa</b></span>
+      <span>Đối chiếu: <b>Reports 1–7 v2.5, workbook Test Cases 2.3</b></span>
+      <span>Code: <b>main @ ab7a797</b></span>
+      <span>Ngày soạn: <b>03/12/2026</b></span>
+    </div>
+  </header>
+
+  <div class="score" aria-label="Số liệu chính trong báo cáo">
+    <div class="ok"><div class="num">216/227</div><div class="lbl">ca kiểm thử đạt (95,2%)</div></div>
+    <div class="ok"><div class="num">36/36</div><div class="lbl">FR có ca kiểm thử đạt</div></div>
+    <div><div class="num">6/8</div><div class="lbl">kịch bản demo đạt trên staging</div></div>
+    <div class="bad"><div class="num">3</div><div class="lbl">NFR thất bại (02, 03, 06)</div></div>
+    <div class="bad"><div class="num">19/51</div><div class="lbl">lỗi còn mở (2 mức High)</div></div>
+    <div class="bad"><div class="num">180 ms</div><div class="lbl">RTT p95, mục tiêu 100 ms</div></div>
+  </div>
+
+  <section class="panel" aria-labelledby="verdict-h">
+    <h2 id="verdict-h">Nhận xét chung của hội đồng</h2>
+    <p class="verdict">Bộ slide đã có đủ mạch SEP490: vấn đề, thiết kế, demo, bằng chứng. Slide 14–15 nay khớp mô hình dữ liệu thật: ERD khái niệm dùng đúng tên bảng, slide 15 lấy bảng GameMatches với kiểu và ràng buộc trong src/Database.sql. Hội đồng sẽ hỏi ít về hình thức mà hỏi nhiều về bốn luồng chạy thật, về các con số còn cũ ở slide 21–25 và về ba yêu cầu phi chức năng chưa đạt.</p>
+    <div class="cols">
+      <div>
+        <h3 class="tag-good">Điểm mạnh nên nhấn mạnh</h3>
+        <ul>
+          <li>Kết quả trận và Elo được lưu đúng một lần, có cả khoá ở cơ sở dữ liệu (ratingledger, CHECK của GameMatches).</li>
+          <li>Đồng bộ offline đúng một lần nhờ request ID và biên nhận APPLIED / DUPLICATE / REJECTED.</li>
+          <li>Truy vết đủ: 36/36 FR, 66/66 BR và 17/17 chuyển trạng thái có ca kiểm thử đạt.</li>
+          <li>756 test EditMode và 964 kiểm tra tích hợp trên PostgreSQL và Redis thật.</li>
+          <li>Thanh toán chỉ kích hoạt sau khi đọc đơn từ PayOS; đã mua bằng tiền thật thành công (TC-F20-03).</li>
+          <li>CI của main xanh lại từ run 130–131 (02/12), staging chạy main @ ab7a797.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="tag-bad">Điểm yếu sẽ bị hỏi</h3>
+        <ul>
+          <li>RTT p95 180 ms, cả 10 trận đều đi qua relay Photon; chưa tìm ra nguyên nhân.</li>
+          <li>API p95 1,8 s ở 2.000 người dùng ảo; chưa profile để tìm nút thắt.</li>
+          <li>Khoá bí mật cũ còn trong lịch sử Git công khai, chưa đổi (D-17, NFR-06 thất bại).</li>
+          <li>Độ chính xác AI chưa đo; mô hình trình độ (tier) còn khoá.</li>
+          <li>Chưa làm usability test; Android chưa chạy trên điện thoại thật.</li>
+          <li>Bản RC 95add70 còn lỗi D-51; bản sửa 19dbdb1 chưa được build lại.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel issues" aria-labelledby="issues-h">
+    <h2 id="issues-h">Chỗ chưa khớp trên slide</h2>
+    <p class="lede" style="margin:0">Kết quả quét toàn bộ 25 slide và ghi chú thuyết trình ngày 03/12/2026, đối chiếu với báo cáo v2.5. Không sửa gì trên Canva; nhóm tự quyết định sửa hay giải thích khi trình bày.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Slide</th><th>Trên slide</th><th>Theo báo cáo v2.5</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">2</td><td>"booming in Vietnam!!", "HoChiMinh".</td><td>Lỗi trình bày: một dấu chấm than, "Ho Chi Minh City".</td></tr>
+          <tr><td class="mono">3</td><td>Chỉ có PB-01 và PB-02; PB-02 là "chi phí và khó tiếp cận HLV". Ghi chú nói PB-01 = P1 + P2, PB-02 = P3 + P4.</td><td>Report 1 có PB-01 – PB-04: PB-02 là khó tìm bạn cùng trình độ; HLV ít và đắt là nguyên nhân của PB-01.</td></tr>
+          <tr><td class="mono">4</td><td>"Free-to-play platform", "at almost zero cost", "any time, any where with at almost zero cost", "F01–F19".</td><td>Học miễn phí, nhưng online cần gói 49.000đ (BR-58). 18 tính năng bắt buộc F01–F18; mạng xã hội và gói thành viên là phần mở rộng.</td></tr>
+          <tr><td class="mono">5</td><td>"Three user roles": Guest, Player, Administrator; ghi chú lại nói "four human actors".</td><td>Report 3 §2: Visitor, Player, Restricted Player, Administrator; actor ngoài: Email Service, Photon Cloud, PayOS và Background workers.</td></tr>
+          <tr><td class="mono">5, 12</td><td>Slide 5 dùng "Guest", slide 12 dùng "Visitor".</td><td>Báo cáo dùng Visitor.</td></tr>
+          <tr><td class="mono">4, 6, 16–20</td><td>Tên luồng W01–W04.</td><td>Báo cáo v2 dùng WF-01 – WF-04 (W01–W04 là mã của BM04).</td></tr>
+          <tr><td class="mono">6 (ghi chú)</td><td>"demonstrated on slides 22–25".</td><td>Các slide demo là 17–20.</td></tr>
+          <tr><td class="mono">7 (ghi chú)</td><td>"full activity diagrams are in Report 4 §4.1".</td><td>Activity diagram ở Report 3 §4.1, Figures 3–9 (thân slide đã ghi đúng).</td></tr>
+          <tr><td class="mono">9 (ghi chú)</td><td>Dịch vụ ngoài chỉ có Photon Cloud và Gmail SMTP.</td><td>Còn PayOS (Report 3 Figure 1, §6).</td></tr>
+          <tr><td class="mono">16</td><td>Dòng W01 ghi TC-S01.</td><td>TC-S01 là trạng thái tài khoản (F15, WF-04). Ca trạng thái của WF-01 là TC-S02 (mã e-mail), TC-S03 (lần tập), TC-S04 (hàng đợi offline).</td></tr>
+          <tr><td class="mono">19 (ghi chú)</td><td>"choose Vừa or Tự động".</td><td>Bot Tự động cần gói thành viên (BR-58); tài khoản demo phải là thành viên.</td></tr>
+          <tr><td class="mono">21 (ghi chú), 23, 24, 25</td><td>"Report 5 v2.4", "30 fixed, 20 open", "open D-50, D-51".</td><td>v2.5: 31 lỗi đã sửa, 19 lỗi mở; D-51 đã sửa ở 19dbdb1 (02/12), chờ kiểm lại trên bản build mới; D-50 vẫn mở.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="top-h">
+    <h2 id="top-h">12 câu dễ bị hỏi nhất</h2>
+    <p class="lede" style="margin:0">Nên tập trả lời các câu này trước. Bấm để nhảy tới câu.</p>
+    <nav class="top10" id="top10" aria-label="Câu hỏi quan trọng"></nav>
+  </section>
+
+  <div class="bar" role="search">
+    <div class="bar-row">
+      <label for="q" class="eyebrow" style="flex-basis:100%">Lọc câu hỏi</label>
+      <input id="q" type="search" placeholder="Tìm theo từ khoá, ví dụ: Elo, offline, PayOS, BR-29, D-50" autocomplete="off">
+      <label class="switch" for="drill"><input id="drill" type="checkbox"> Ẩn câu trả lời để tự luyện</label>
+    </div>
+    <div class="bar-row" id="parts" aria-label="Phần"></div>
+    <div class="bar-row" id="topics" aria-label="Chủ đề"></div>
+    <div class="bar-row" id="levels" aria-label="Độ khó">
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+
+  <main id="list"></main>
+
+  <footer>Nguồn: Reports 1–7 v2.5 trong <span class="mono">Doc/Project_report/Report_v2</span>, bằng chứng trong <span class="mono">Report_v2/evidence</span>, mã nguồn main @ ab7a797. Mã BR, FR, NFR, NS, TR, SM, EV, LI, ADR, AI, D là mã trong báo cáo.</footer>
+</div>
+
+<script>
+(function () {
+const PARTS = [["A", "Phần A · 50 câu theo slide"], ["B", "Phần B · 100 câu theo WF-01 – WF-04"]];
+const TOPICS = [
+  ["a1", "A1 · Vấn đề, phạm vi và actor", "slide 1–6"],
+  ["a2", "A2 · Luồng nghiệp vụ và trạng thái", "slide 7–8"],
+  ["a3", "A3 · Kiến trúc và công nghệ", "slide 9–10"],
+  ["a4", "A4 · Thiết kế chi tiết và dữ liệu", "slide 11–15"],
+  ["a5", "A5 · Truy vết và kế hoạch demo", "slide 16–20"],
+  ["a6", "A6 · Kiểm thử, kết quả và giới hạn", "slide 21–25"],
+  ["w1", "WF-01 · Học và đồng bộ bài tập", "slide 6, 13, 18 · Report 3 Fig. 3–4 · Report 6 §3.1"],
+  ["w2", "WF-02 · Đấu bot và nhận gợi ý", "slide 6, 11, 19 · Report 3 Fig. 5 · Report 6 §3.2"],
+  ["w3", "WF-03 · Đấu online và lưu kết quả", "slide 6–8, 14–15, 20 · Report 3 Fig. 6–7 · Report 6 §3.3"],
+  ["w4", "WF-04 · Tố cáo, xử phạt và xuất bản bài học", "slide 6, 20 · Report 3 Fig. 8–9 · Report 6 §3.4"]
+];
+const LEVELS = [["e", "Dễ"], ["m", "Trung bình"], ["h", "Khó"]];
+const TOP = [3, 14, 28, 43, 45, 50, 66, 90, 99, 103, 117, 134];
+
+// [topic, level, slides, question, answer, refs]
+const Q = [
+// ---------------------------------------------------------------- A1 (9)
+["a1","e","1",`Hãy giới thiệu PickleVerse trong một câu: sản phẩm là gì, cho ai và đang chạy ở đâu?`,
+`PickleVerse là game 3D pickleball cho người mới và người chơi phong trào ở Việt Nam, chạy trên Windows 10+ và Android 8+, kèm một admin web. Người chơi học luật qua tutorial 17 bước, luyện 15 bài tập có chấm sao, nhận gợi ý AI từ dữ liệu cú đánh trong game, rồi đấu bot và đấu online có Elo. Hệ thống đang chạy trên staging tad-min.io.vn.`,
+`Slide 1, 4; Report 1 §4`],
+["a1","m","2",`Các con số "30.000 người chơi thường xuyên", "200+ sân mới ở Hà Nội trong 7 tháng" lấy từ đâu? Nhóm có tự khảo sát không?`,
+`Đây là số liệu báo chí: Tuổi Trẻ News cho con số người chơi năm 2024, báo Việt Nam cho số sân, DUPR cho việc Việt Nam thuộc nhóm 10 nước tăng nhanh; danh mục đầy đủ ở Report 1 §7. Nhóm không làm khảo sát hay phỏng vấn người dùng. Report 1 ghi rõ bằng chứng của từng vấn đề, và ghi rõ chỗ không có dữ liệu sử dụng (ví dụ PB-03).`,
+`Slide 2; Report 1 §2, §7`],
+["a1","h","3",`Slide 3 chỉ có hai vấn đề và PB-02 là "chi phí HLV cao", nhưng Report 1 có bốn vấn đề và PB-02 là "khó tìm bạn cùng trình độ". Đâu là đúng?`,
+`Report 1 v2.5 là chuẩn: PB-01 người mới học không có phản hồi (HLV ít và đắt là một nguyên nhân), PB-02 khó tìm bạn chơi cùng trình độ, PB-03 không có sân thì không luyện được, PB-04 sản phẩm hiện có không kết hợp dạy, phản hồi và thi đấu cho người Việt. Slide gộp lại và đánh mã khác, ghi chú còn dùng P1–P4. Khi bị hỏi, nên nhận là slide rút gọn và trả lời theo mã của Report 1.`,
+`Slide 3; Report 1 §2 (bảng PB)`],
+["a1","m","4",`Mỗi vấn đề được giải quyết bằng tính năng nào?`,
+`PB-01: tutorial 17 bước, 15 bài tập chấm 0–3 sao, gợi ý AI với tối đa 3 bài tập. PB-02: ghép ranked theo Elo cho 1v1 và 2v2, phòng riêng, bạn bè và bảng xếp hạng. PB-03: luyện offline sau lần đăng nhập online đầu tiên. PB-04: giao diện tiếng Việt, phản hồi không cần camera, kết hợp học và đấu trong một game.`,
+`Slide 4; Report 1 §4`],
+["a1","m","4",`Slide 4 ghi "free-to-play" và "almost zero cost". Vậy người chơi phải trả tiền cho phần nào?`,
+`Miễn phí: tutorial, bài học, luyện offline, coaching, bot ở mức cố định, shop, nhiệm vụ, lịch sử, replay, tố cáo và mạng xã hội. Trả 49.000đ một lần (vĩnh viễn, tặng 3.000 Elite Token) cho đấu ranked, phòng riêng và bot thích nghi. Đây là mô hình tài chính chốt sau Review 1 (CR-01, ADR-05). Nên nói "học miễn phí" thay vì "free-to-play". Câu tiếng Anh trên slide cũng cần sửa ngữ pháp.`,
+`Slide 4; Report 3 BR-58; Report 4 ADR-05`],
+["a1","e","4",`Phạm vi release 1.0 gồm gì và loại trừ gì?`,
+`Trong phạm vi: bốn luồng WF-01 – WF-04, 18 tính năng F01–F18 cùng mạng xã hội và gói thành viên, Windows 10+, Android 8+ và admin web. Ngoài phạm vi: phân tích video thật hoặc AR, coach portal (LI-01); mùa giải, giải đấu, khán giả, voice chat (LI-02); iOS (LI-06); hoàn tiền và hoá đơn (LI-14); đặt lịch trận (LI-13).`,
+`Slide 4; Report 1 Table 8, §10`],
+["a1","m","5, 12",`Slide 5 ghi "Three user roles" gồm Guest, Player, Administrator. Report 3 có những actor nào?`,
+`Report 3 §2 có bốn actor người: Visitor, Player, Restricted Player, Administrator. Actor không phải người: Email Service (Gmail SMTP), Photon Cloud, PayOS và Background workers (actor thời gian, các hosted service của Web API). Slide dùng "Guest" thay Visitor, thiếu Restricted Player và Background workers, trong khi slide 12 lại dùng Visitor.`,
+`Slide 5, 12; Report 3 §2`],
+["a1","m","5, 12",`Restricted Player là ai và làm được gì?`,
+`Là người chơi có tài khoản bị SUSPENDED hoặc BANNED. Họ chỉ đăng nhập được với phạm vi kháng nghị (BR-04): xem quyết định và gửi một kháng nghị cho mỗi lệnh xử phạt (BR-43); không chơi, không vào sảnh. Lệnh tạm ngưng hết hạn thì tự kết thúc nhờ ModerationExpiryWorker (NS-19).`,
+`Slide 12; Report 3 BR-04, BR-42, BR-43, NS-19`],
+["a1","m","4, 6",`Dự án có bao nhiêu tính năng? Slide ghi "19 features (F01–F19)".`,
+`BM04 V1.0 cam kết 18 tính năng bắt buộc F01–F18. Mạng xã hội (bảng tin và tin nhắn, FR-34, FR-35) thêm sau Review 1, gói thành viên (FR-36, CR-01) thêm sau đó; workbook xếp hai nhóm này là F19, F20 loại "Other" và không tính vào 214 ca so với cam kết. Nên nói "18 tính năng bắt buộc và hai phần mở rộng".`,
+`Slide 4, 6; Report 1 §5; Report 5 §2`],
+// ---------------------------------------------------------------- A2 (6)
+["a2","m","7",`Hãy đi qua luồng ở slide 7, từ lúc bấm Tìm trận đến khi kết quả được lưu.`,
+`Người chơi (đã có gói thành viên) bấm Tìm trận ranked 1v1 hoặc 2v2. Web API ghép theo Elo mỗi lần client hỏi trạng thái (NS-06). Khi tìm được, client chạy intro khoảng 4 giây và mọi người phải chấp nhận trong 10 giây (BR-25). API cấp một container dedicated server và vé có chữ ký HMAC (NS-07). Server chạy trận và gửi kết quả tin cậy; API lưu một lần trong một transaction: tỉ số, Elo K = 32 sàn 100, thưởng, nhiệm vụ (NS-08, BR-23, BR-29).`,
+`Slide 7; Report 3 Fig. 6–7; NS-06 – NS-08`],
+["a2","h","7",`Slide 7 ghi "Elo changes only in ranked modes (LI-03)". Cụ thể chế độ nào đổi Elo?`,
+`Ranked Singles, Ranked Bot và Matched Doubles do client protocol 20 trở lên tạo (chính sách doubles-elo-v2 từ 17/11/2026) đổi Elo. Bot Practice, Custom (phòng riêng) và Matched Doubles cũ không đổi (BR-22). Chỉ người thật nhận thay đổi Elo; bot thì không (BR-23).`,
+`Slide 7; Report 3 BR-22, BR-23; Report 1 LI-03`],
+["a2","h","8",`Đọc state machine SM-08: có những chuyển trạng thái nào và điều gì bị cấm?`,
+`TR-06: ghép trận hoặc phòng bắt đầu → PREPARING. TR-07: mọi người chấp nhận → PLAYING. TR-08: từ chối, hết giờ hoặc khởi động lỗi → CANCELLED. TR-09/TR-10: kết quả tin cậy, bỏ trận hoặc đầu hàng → FINISHED. TR-11: admin dừng hoặc mất lease → FINISHED (interrupted), không Elo, không thưởng. TR-12: kết quả lặp bị bỏ qua. Cấm: FINISHED hay CANCELLED quay lại PLAYING; bắt đầu khi chưa đủ người chấp nhận; lưu Elo hai lần; client tự báo kết quả trận online.`,
+`Slide 8; Report 3 Fig. 22, Table 8`],
+["a2","m","8, 15",`Bảng GameMatches chỉ có 4 giá trị Status. Vậy "FINISHED (interrupted)" lưu ở đâu?`,
+`Status vẫn là FINISHED, còn outcome INTERRUPTED nằm trong GameMatchPlayers; không có dòng ratingledger và không có thưởng. Report 3 §4.4 v2.5 ghi rõ dòng "Stored as" cho SM-03, SM-08 và SM-11.`,
+`Slide 8, 15; Report 3 §4.4; BR-29, BR-48`],
+["a2","h","8, 15",`Làm sao chắc kết quả và Elo chỉ lưu một lần khi server gửi lặp hoặc gửi hai lần cùng lúc?`,
+`Có hai lớp. Ứng dụng: NS-08 lưu trong một transaction, trận đã FINISHED thì bỏ qua kết quả mới (TR-12). Cơ sở dữ liệu: ratingledger có khoá chính (playerid, matchid) nên không thể có dòng Elo thứ hai cho cùng người và trận. Ca TC-S08-03 (EV-08) gửi hai lần hoàn thành đồng thời và chỉ thấy một kết quả: 150 Tokenpad, một trận thắng.`,
+`Slide 8, 15; Report 3 BR-29; Report 5 TC-S08-03`],
+["a2","m","7",`Người chơi rớt mạng giữa trận thì sao? Có thể cố tình thoát để né thua không?`,
+`Client tự kết nối lại trong 30 giây; server giữ chỗ và tạm dừng trận (BR-28). Quá 30 giây hoặc chủ động rời là bỏ trận: thua, trận ranked vẫn trừ Elo, không có Tokenpad hay XP. EV-17: người chơi mất kết nối 65 giây, lịch sử ghi "Thua · Bỏ trận · −17 Elo" (126 → 109). Không né được; chỉ khi admin dừng hoặc mất server thì trận mới là interrupted.`,
+`Slide 7; Report 3 BR-28; Report 5 TC-F09-03`],
+// ---------------------------------------------------------------- A3 (8)
+["a3","m","9",`Mô tả kiến trúc tổng thể của hệ thống.`,
+`Client–server với năm phần triển khai: Unity client (Windows, Android); Unity dedicated server chạy headless trên Linux, mỗi container một trận; Web API ASP.NET Core .NET 10 có background workers và SignalR SocialHub; dịch vụ AI Python FastAPI; admin web React. Dữ liệu ở PostgreSQL 16 (60 bảng), Redis 7.4 và kho S3 dạng container. Tất cả chạy bằng Docker Compose trên Ubuntu 24.04 sau Caddy HTTPS.`,
+`Slide 9; Report 4 §1.1, §1.2`],
+["a3","h","9",`Vì sao chọn dedicated server authoritative thay vì để một người chơi làm host? Cái giá là gì?`,
+`ADR-01: server quyết định tỉ số nên client không sửa được kết quả, mọi người thấy cùng trạng thái, và server ghi được replay. Cái giá: năng lực online bằng đúng số container đã khởi động (LI-07, ADR-02), phải có lease (mặc định 45 giây) và heartbeat 5 giây một lần, tốn tài nguyên máy chủ. Lỗi D-47: trận của hai người không hoạt động vẫn chiếm container tới giới hạn 2 giờ.`,
+`Slide 9; Report 4 ADR-01, ADR-02; NS-07; D-47`],
+["a3","m","9",`Đã có dedicated server, vì sao vẫn cần Photon Cloud?`,
+`Netcode là Photon Fusion 2.1.3: Photon Cloud lo phiên, sảnh và relay UDP giữa client và server; server Unity chạy ở chế độ server của Fusion. Hệ quả đo được: trong EV-35 cả 10 trận đều đi qua relay với RTT p95 180 ms, trong khi lần kết nối trực tiếp duy nhất đo được 48–56 ms (EV-32).`,
+`Slide 5, 9, 23; Report 3 §6; Report 5 EV-35`],
+["a3","m","9, 10",`Redis dùng để làm gì?`,
+`Hàng đợi vé tìm trận, pool và lease của dedicated server, presence trong sảnh (45 giây), cache bảng xếp hạng 15 giây (BR-39) và backplane cho SignalR. PostgreSQL vẫn là nơi lưu dữ liệu chính thức.`,
+`Slide 9–10; Report 4 §1.1; NS-06, NS-15, NS-16`],
+["a3","h","9",`Kho S3 trên slide 9 là hệ thống ngoài hay của hệ thống?`,
+`Là container s3-storage (local-s3) trong cùng Docker Compose; API gọi http://s3-storage:9000. Nó lưu replay (manifest và chunk) và video bài đăng. Vì vậy Report 3 v2.5 không vẽ S3 là hệ thống ngoài: sơ đồ ngữ cảnh chỉ còn Photon Cloud, Gmail SMTP và PayOS. Ghi chú slide 9 nên thêm PayOS.`,
+`Slide 9; Report 3 §1, §6; Report 4 Fig. 2`],
+["a3","m","10",`Đăng ký ghi Spring Boot, Netcode, PhysX, UI Toolkit; thực tế lại khác. Vì sao?`,
+`LI-08 ghi lý do: ASP.NET Core .NET 10 để dùng chung C# với Unity và EF Core; Photon Fusion 2 kèm dedicated server cho trận online; uGUI cho giao diện game; mô phỏng bóng fixed-step 120 Hz tự viết thay PhysX để kết quả tất định và replay được (ADR-03).`,
+`Slide 10; Report 1 §10 LI-08; Report 4 ADR-03`],
+["a3","m","10",`Pipeline CI/CD gồm những bước nào và hiện có xanh không?`,
+`Workflow dockerhub.yml: đọc bản đang triển khai, lập kế hoạch kiểm tra theo file đổi (plan-release.py), chạy IntegrationChecks trên PostgreSQL và Redis, FastAPI tests, type check admin web, build server Linux bằng GameCI khi Unity đổi, đẩy image theo digest lên Docker Hub, rồi deploy qua SSH sau khi pg_dump được kiểm tra. Run 124–129 (01/12) hỏng ở bước publish; run 130 và 131 (02/12) xanh và đã triển khai main @ ab7a797.`,
+`Slide 10; Report 4 §1.2; Report 6 §2.2`],
+["a3","h","9",`Bảo mật hạ tầng staging thế nào?`,
+`Chỉ mở cổng 80 và 443 qua Caddy (TLS 1.3, Let's Encrypt); API, web, PostgreSQL, Redis và S3 chỉ bind 127.0.0.1; game server dùng UDP 3669–4168. Điểm yếu: khoá cũ còn trong lịch sử Git (D-17, NFR-06 thất bại); cơ sở dữ liệu, backup và replay không mã hoá (LI-10); trang đăng nhập pgAdmin công khai tại pgadmin.tad-min.io.vn, site này có trên Caddy của máy chủ nhưng chưa có trong deploy/linux/Caddyfile.`,
+`Report 4 Table 2; Report 1 LI-10; Report 5 D-17`],
+// ---------------------------------------------------------------- A4 (10)
+["a4","m","11",`Hãy đọc sequence diagram ở slide 11.`,
+`Bước 1–7: game gửi telemetry theo từng phần; API lưu từng phần, khi đủ thì tạo một job phân tích và trả ACK ngay. Bước 8–11: HybridAiWorker nhận job với lease 60 giây và gọi POST /v1/analyze-session (header X-AI-Key). Bước 12–13: lưu kết quả; lỗi hoặc quá giờ thì thử lại có back-off, tối đa 10 lần. Bước 14–16: client hỏi kết quả mỗi 1,5–3 giây, tối đa 90 giây, sau đó cho THỬ LẠI.`,
+`Slide 11; Report 4 Fig. 25, §3.6 (AI-01)`],
+["a4","h","11",`Vì sao gọi AI bất đồng bộ? Nếu dịch vụ AI sập thì người chơi thấy gì?`,
+`Để game không phải chờ AI. Job nằm trong bảng aianalysisjobs; lỗi đưa job về pending với back-off, sau 10 lần thì failed (SM-13). Người chơi thấy "Phân tích chưa xong" và nút THỬ LẠI, có thể mở lại sau; các phần khác của game chạy bình thường. TC-S13-02 (EV-08) cho dịch vụ AI lỗi: job dừng ở lần thứ 10, kết quả cũ vẫn giữ.`,
+`Slide 11; Report 4 §3.6; Report 5 TC-S13-02`],
+["a4","m","12",`Mỗi vai trò thấy màn hình nào đầu tiên?`,
+`Visitor: Login, Đăng ký, Quên mật khẩu và Luyện tập ngoại tuyến. Player: Menu với CHƠI NGAY, Tìm trận, Tạo phòng, Lịch sử. Restricted Player: chỉ quyết định xử phạt và một kháng nghị. Administrator chỉ dùng admin web. Screen flow ở Report 3 Figure 24 (game) và Figure 25 (admin web). Giao diện chỉ có tiếng Việt (LI-09).`,
+`Slide 12; Report 3 §5`],
+["a4","m","13",`Vì sao luật nghiệp vụ nằm ở service chứ không ở màn hình Unity?`,
+`Vì client có thể bị sửa. GameTrainingController chỉ nhận request; OnlineGameService (sau IGameTrainingService) tính lại sao, cấp thưởng lần đầu đúng một lần, trả biên nhận APPLIED / DUPLICATE / REJECTED và lưu qua IUnitOfWork trong một transaction. TrainingEngine phía client chỉ để chấm ngay khi chơi và khi offline. Mỗi luật được kiểm thử ở nơi nó nằm: EditMode cho client, IntegrationChecks cho server.`,
+`Slide 13; Report 4 Fig. 19`],
+["a4","h","13, 18",`Luyện offline thì client tự chấm. Client bị sửa có tự cộng thưởng được không?`,
+`Không cộng thưởng tuỳ ý được: server tính lại sao từ dữ liệu lần tập, kiểm tra bài đã mở khoá và đã xuất bản (BR-19, BR-47), chỉ cấp thưởng lần đầu một lần (BR-20) và mỗi request ID chỉ áp dụng một lần (BR-21). Giới hạn cần nói thật: dữ liệu cú đánh vẫn do client đo, nên một client giả có thể gửi dữ liệu đẹp để qua bài; thiệt hại bị chặn ở mức thưởng lần đầu của từng bài.`,
+`Slide 13, 18; Report 3 BR-18 – BR-21`],
+["a4","m","14",`Đọc các quan hệ trong ERD khái niệm ở slide 14.`,
+`PlayerProfiles 1–N MatchmakingSearches ("starts"). PlayerProfiles N–N GameMatches qua bảng nối GameMatchPlayers, lưu đội và kết quả. GameMatches 1–0..3 MatchScore (mỗi ván một dòng). PlayerProfiles 1–N ratingledger và GameMatches 1–N ratingledger: mỗi người được tính Elo một dòng cho mỗi trận rated. GameMatches 1–0..1 MatchHistoryReplay.`,
+`Slide 14; Report 4 Fig. 5`],
+["a4","h","14, 15",`ERD khái niệm và ERD logic đã dùng cùng tên chưa?`,
+`Rồi, từ v2.5. Mỗi thực thể mang đúng tên bảng trong src/Database.sql (33 thực thể); quan hệ nhiều–nhiều ghi tên bảng nối trong ngoặc (14 bảng, ví dụ "participates (GameMatchPlayers)"); 13 bảng còn lại không vẽ và có lý do (log, sổ cái, dữ liệu tham chiếu). Tổng 33 + 14 + 13 = 60 bảng (Report 4 Table 13–14).`,
+`Slide 14; Report 4 §2.1 Table 13, Table 14`],
+["a4","m","15",`Giải thích các ràng buộc của bảng GameMatches trên slide 15.`,
+`MatchId uuid là khoá chính. Status varchar(20) có CHECK chỉ nhận PREPARING, PLAYING, FINISHED, CANCELLED (SM-08). Mode smallint CHECK (1, 2) cho đơn hoặc đôi. CHK_GameMatches_Finished bắt trận FINISHED phải có EndedAt và Sequence (Sequence là UNIQUE, dùng để phân trang lịch sử). Ngoài bảng trên slide còn AuthorityMode CHECK (shared, dedicated).`,
+`Slide 15; src/Database.sql (GameMatches)`],
+["a4","h","15",`Còn những ràng buộc nào ở cơ sở dữ liệu bảo vệ business rule?`,
+`ratingledger: khoá chính (playerid, matchid) cho Elo một lần (BR-29), CHECK afterelo ≥ 100 (sàn, BR-23), CHECK afterelo − beforeelo = delta. MembershipOrders: CHECK (Status = 'PAID') = (PaidAt IS NOT NULL). TrainingSessions_Current_Idx: mỗi người chỉ một lần tập đang chạy. ReportPlayerInMatch: khoá chính (người tố cáo, người bị tố cáo, trận) và CHECK không tự tố cáo. SanctionAppeals: SanctionId UNIQUE, nên một lệnh chỉ có một kháng nghị (BR-43).`,
+`Slide 15; src/Database.sql; Report 4 §2.3`],
+["a4","h","15",`Không dùng migration (ADR-04). Khi có production và cần đổi schema thì làm sao?`,
+`ADR-04 chỉ áp dụng trong giai đoạn phát triển: src/Database.sql là nguồn duy nhất, đổi schema thì dựng lại database dev. Hệ quả đã thấy: deploy staging không đổi database nên paddle Dragon Ruby chưa bán được trên staging (D-48). Khi có production phải chuyển sang migration có phiên bản (ví dụ EF Core migrations hoặc script đánh số) và backup trước mỗi lần đổi.`,
+`Slide 15; Report 4 ADR-04; Report 5 D-48`],
+// ---------------------------------------------------------------- A5 (5)
+["a5","m","16",`Đọc một dòng của ma trận truy vết ở slide 16.`,
+`Ví dụ WF-02: tính năng F05, F06, F11 → activity diagram Report 3 Figure 5 → ca kiểm thử TC-W02, TC-F05, TC-F06, TC-F11, TC-S05 → bằng chứng EV-02, EV-17, EV-20, EV-32 → hướng dẫn Report 6 §3.2 → demo trực tiếp. Độ phủ: 36/36 FR, 66/66 BR, 17/17 chuyển trạng thái có ca đạt.`,
+`Slide 16; Report 5 §7 Table 11`],
+["a5","m","16",`Slide dùng W01–W04, báo cáo dùng WF-01 – WF-04. Có phải hai bộ luồng khác nhau?`,
+`Không. W01–W04 là mã trong biểu mẫu Review 2 (BM04); báo cáo SEP490 v2 đổi sang WF-01 – WF-04 cho thống nhất với mẫu (Report 1 §5). Report 5 v2.5 cũng đã đổi tên ca TC-W01 – TC-W04 sang WF-0x. Nên nói rõ một lần khi trình bày.`,
+`Slide 6, 16; Report 1 §5`],
+["a5","m","17",`Kế hoạch demo: ai làm luồng nào, dữ liệu gì, nếu staging lỗi thì sao?`,
+`Thuận làm WF-01, Huy WF-02, Đạt WF-03, Kiên WF-04 trên staging tad-min.io.vn. Dữ liệu chuẩn bị: hộp thư test mới, 2 và 4 tài khoản người chơi, tài khoản admin, bản nháp bài học. Trận kết thúc ở WF-03 là đầu vào cho tố cáo ở WF-04. Mỗi luồng có video quay sẵn để dự phòng; nếu thiếu thời gian thì làm bản ngắn WF-03 và WF-04.`,
+`Slide 17`],
+["a5","h","17, 20",`Demo phòng 2v2 cần 4 tài khoản. Đã chạy được chưa?`,
+`Chưa chạy đúng kịch bản: DS-03a còn Pending vì bốn client trên một PC hết bộ nhớ (EV-32). Đã chạy: ranked 2v2 của một nhóm hai người với hai bot (TC-F10-E1), ranked 1v1 hai người (EV-15), phòng riêng 1v1 (EV-15, EV-20). Khi bảo vệ nên dùng hai máy hoặc demo ranked 2v2 với bot.`,
+`Slide 17, 20; Report 5 DS-03a, EV-32`],
+["a5","m","17",`Bản build dùng để demo là bản nào, có lỗi gì?`,
+`Bản RC Windows build ngày 02/12 từ main @ 95add70 (240,5 MB). Bản này còn lỗi D-51: chữ trên nút Chơi ở góc dưới trái không đọc được. D-51 đã sửa ở commit 19dbdb1 (02/12) nhưng chưa build lại, nên cần build từ main @ ab7a797 và kiểm lại nút Chơi trước khi bảo vệ. Tag v1.0 sẽ đặt ở mốc M08 (06/12/2026) trên commit dùng để bảo vệ.`,
+`Report 6 §1 Table 1; Report 5 D-51`],
+// ---------------------------------------------------------------- A6 (12)
+["a6","e","21",`Tóm tắt kết quả kiểm thử.`,
+`227 ca: 216 đạt, 3 thất bại (TC-N02, TC-N04, TC-N09) và 8 chưa chạy, cả 11 ca này đều là NFR; tỉ lệ đạt 95,2%. EditMode 756/756 (EV-23); IntegrationChecks 964 kiểm tra trong 22 nhóm (EV-34); 4/4 ca workflow; 6/8 kịch bản demo; luồng chính đạt cho 18/18 tính năng bắt buộc.`,
+`Slide 21; Report 5 §3`],
+["a6","h","21",`Tỉ lệ 95,2% gộp kết quả trên nhiều build. Như vậy có hợp lệ không?`,
+`Đây là điểm yếu thật và Report 5 ghi rõ: kết quả gộp từ baseline 3a4457a, các build sửa lỗi, main 2d3c2b9 và RC 95add70. Mỗi kết quả đều ghi build và bằng chứng nên truy được. Một vòng hồi quy đầy đủ trên một bản phát hành duy nhất đã lên kế hoạch ở mốc M08.`,
+`Slide 21; Report 5 §3`],
+["a6","h","21",`Slide ghi 63% tự động trong CI, nhưng main chỉ có 16,7%. Con số nào đúng?`,
+`Cả hai đều đúng ở điều kiện khác nhau. 63,0% tính cả các job CI của pull request #9 (EditMode trong CI và các nhóm lifecycles, feature-http, online-social, shared-replays, password-recovery, membership, replay-launch), PR này chưa merge. Trên main hiện chỉ có 16,7%. Mục tiêu QO-03 (≥ 50%) chỉ đạt khi PR #9 được merge.`,
+`Slide 21; Report 5 §3`],
+["a6","m","21, 23",`Ba NFR thất bại là gì?`,
+`NFR-02: RTT p95 180 ms, mục tiêu 100 ms (TC-N02, EV-35). NFR-03: API p95 1,8 s với 2.000 người dùng ảo, mục tiêu 500 ms (TC-N04, EV-27). NFR-06: khoá cũ còn trong lịch sử Git, chưa đổi (TC-N09, D-17).`,
+`Slide 21, 23; Report 5 §5`],
+["a6","h","21, 23",`Vì sao RTT là 180 ms và nhóm sẽ làm gì?`,
+`EV-35 (02/12, bản RC 95add70): 10 trận ranked với bot, 310 mẫu, mỗi trận 160–194 ms, trung vị 146 ms; mọi mẫu đi qua relay Photon (region asia). Lần kết nối trực tiếp duy nhất trong EV-32 chỉ 48–56 ms, nên relay là nghi vấn chính. Nguyên nhân client phải dùng relay chưa được xác định. Bước tiếp: tìm vì sao không kết nối trực tiếp được (NAT, cổng UDP), rồi đo lại trên máy tham chiếu.`,
+`Slide 23; Report 5 EV-35, TC-N02`],
+["a6","h","21, 23",`Kết quả tải với 2.000 người dùng ảo nói lên điều gì?`,
+`EV-27: 10 phút, 834.786 request, 1.205 request/giây, lỗi 0%, nhưng p95 là 1,8 s. Chỉ tải được các endpoint ẩn danh (bảng xếp hạng, hồ sơ công khai, /health/ready) vì không có tài khoản load-test được phép đăng nhập. Với 150 người dùng ảo (EV-26) thì p95 chỉ 27 ms. Hệ thống không lỗi nhưng chậm khi đông; cần profile API và database dưới tải.`,
+`Slide 23; Report 5 EV-26, EV-27, TC-N04`],
+["a6","m","22, 24, 25",`Slide 24 ghi "30 of 51 defects fixed". Con số hiện tại là bao nhiêu?`,
+`Theo Report 5 v2.5 (03/12): 31 lỗi đã sửa (25 đã đóng sau kiểm lại và 6 sửa trong code chờ kiểm lại: D-18, D-21, D-31, D-33, D-49, D-51), 19 lỗi còn mở (2 mức High là D-17 và D-22), D-12 được chấp nhận theo thiết kế. Ghi chú slide 21 và các slide 23, 24, 25 vẫn còn số của v2.4.`,
+`Slide 21, 23–25; Report 5 §4`],
+["a6","m","22",`Mục tiêu đăng ký đã đạt đến đâu?`,
+`Đã giao phần học và đấu: tutorial 17 bước, 15 bài, bot Dễ, Vừa, Khó và thích nghi, phản hồi kỹ thuật, 1v1 và 2v2 có Elo trên dedicated server, mạng xã hội, admin, gói thành viên. Chưa đạt: iOS, RTT 100 ms, tải 2.000 người, FPS trên máy tham chiếu chưa đo, Android chưa thử trên máy thật. Mỗi điểm lệch có lý do trong Report 1 (LI-06, LI-07, LI-10, LI-11).`,
+`Slide 22; Report 1 §10; Report 7 §VIII.1`],
+["a6","h","23",`Android chưa test trên điện thoại, vậy có thể nói là hỗ trợ Android không?`,
+`Nên nói thẳng: Android là nền tảng mục tiêu, chưa được kiểm chứng. APK ngày 12/11 và 14/11 dùng protocol 18 và chưa cài lên máy thật (LI-11, TC-N10 chưa chạy); trận online hiện cần protocol 22, nên phải build lại và thử trên máy tham chiếu. Android cũng chưa có trình chọn video (LI-12, D-22).`,
+`Slide 23; Report 1 LI-11, LI-12; Report 5 TC-N10`],
+["a6","h","23",`D-17 nghiêm trọng thế nào và vì sao chưa xử lý xong?`,
+`Thông tin đăng nhập môi trường dev trong appsettings.json và khoá JWT dự phòng trong Program.cs từng bị commit. Ngày 13/11 đã xoá khỏi mã (commit be556a1) và staging chuyển sang HTTPS (D-18 đã sửa), nhưng các giá trị vẫn đọc được trong lịch sử Git của repo công khai và chưa được đổi. Việc cần làm: đổi khoá SMTP và JWT, quét secret toàn bộ lịch sử, ghi lại việc đổi (Đạt phụ trách).`,
+`Slide 23; Report 5 D-17, TC-N09`],
+["a6","m","23",`D-50 là lỗi gì và sửa thế nào?`,
+`Admin web gọi đăng nhập thông thường rồi mới kiểm tra vai trò trong trình duyệt. Vì vậy một người chơi đăng nhập admin web bị từ chối, nhưng API đã tạo phiên mới; luật một phiên (BR-62) đẩy người đó ra khỏi game, và token không dùng vẫn hợp lệ tới khi hết hạn. Hướng sửa hợp lý: kiểm tra vai trò Admin ở server trước khi cấp phiên (endpoint đăng nhập riêng cho admin). Lỗi được tìm thấy trong EV-32 và vẫn mở.`,
+`Slide 23; Report 5 D-50, TC-F15-E1`],
+["a6","m","24",`Tóm lại sản phẩm đã sẵn sàng phát hành chưa?`,
+`Chưa sẵn sàng cho production: ba NFR thất bại, 19 lỗi mở (2 High), Android chưa thử trên máy thật, khoá cũ chưa đổi, chưa có hoàn tiền. Đây là một release candidate chạy được bốn luồng trên staging, đủ để chứng minh thiết kế, và các phần còn thiếu đều đã ghi rõ trong báo cáo kèm kế hoạch.`,
+`Slide 22–24; Report 7 §VIII`],
+// ---------------------------------------------------------------- WF-01 (25)
+["w1","e","6, 18",`WF-01 bắt đầu và kết thúc khi nào, liên quan tính năng nào?`,
+`Bắt đầu khi một visitor đăng ký. Kết thúc khi có tài khoản đã xác thực, tutorial đã xong và một bài tập đã qua, với sao và thưởng lần đầu được lưu đúng một lần, kể cả lần tập offline. Actor: Visitor rồi Player, Email Service. Tính năng F01–F04, F13, F14; phụ trách Thuận, hỗ trợ Huy.`,
+`Slide 6, 18; Report 3 §4.1 WF-01; Report 1 §5`],
+["w1","e","18",`Đăng ký cần nhập gì và có ràng buộc nào?`,
+`E-mail, mật khẩu và nhập lại mật khẩu. E-mail chỉ dùng cho một tài khoản (BR-01). Mật khẩu 6–128 ký tự, chỉ lưu dưới dạng BCrypt (BR-02). Lỗi nhập hiện màu đỏ dưới form; xong thì bấm TẠO TÀI KHOẢN.`,
+`Report 3 BR-01, BR-02; Report 6 §3.1 bước 1`],
+["w1","m","18",`Mã OTP có những giới hạn gì?`,
+`Mã 6 chữ số, hiệu lực 10 phút, chỉ gửi lại sau 60 giây, tối đa 5 lần nhập sai (BR-03). Mã được lưu dạng HMAC, không lưu mã gốc (NS-01). Sau 5 lần sai thì mã đúng cũng bị từ chối (TC-S02-03); mã quá 10 phút bị từ chối (TC-S02-02).`,
+`Report 3 BR-03, NS-01; Report 5 TC-S02-01 – TC-S02-03`],
+["w1","m","18",`E-mail được gửi thế nào? Nếu Gmail SMTP lỗi thì người dùng làm gì?`,
+`Gửi qua Gmail SMTP bằng STARTTLS cổng 587. Mã xác thực gửi ngay trong request đăng ký; mã đặt lại mật khẩu gửi qua hàng đợi nền PasswordRecoveryMailQueue (NS-01). Nếu không nhận được: kiểm tra thư rác, gửi lại sau 60 giây; admin có thể kích hoạt e-mail thủ công trong Quản lý người dùng.`,
+`Report 3 NS-01, §6; Report 6 §3.1, §3.4 bước 2`],
+["w1","m","18",`Tài khoản chưa xác thực có đăng nhập được không?`,
+`Không. Chỉ tài khoản đã xác thực e-mail mới đăng nhập được (BR-04). Tài khoản bot của hệ thống không bao giờ đăng nhập được; tài khoản bị hạn chế chỉ đăng nhập với phạm vi kháng nghị.`,
+`Report 3 BR-04`],
+["w1","m","18",`Token và phiên hoạt động thế nào? Đăng nhập trên máy thứ hai thì sao?`,
+`Access token 2 giờ, refresh token 14 ngày và được thay mới mỗi lần dùng (BR-05, NS-02). Mỗi tài khoản chỉ một phiên (BR-62): đăng nhập thành công ở máy mới thu hồi refresh token cũ và tăng phiên bản xác thực, nên access token cũ bị từ chối. Client kiểm tra phiên mỗi 3 giây (NS-03); máy cũ quay về Login với thông báo phiên đã hết hiệu lực hoặc đã đăng nhập ở thiết bị khác.`,
+`Report 3 BR-05, BR-62, NS-02, NS-03; Report 6 §3.1 bước 2`],
+["w1","m","—",`Quên mật khẩu thì quy trình thế nào?`,
+`Chọn Quên mật khẩu, nhập e-mail, nhận mã đặt lại (cùng luật 6 chữ số, 10 phút, 60 giây, 5 lần sai), nhập mã và mật khẩu mới. Sau khi đổi, mọi phiên cũ của tài khoản bị kết thúc (FR-03, BR-05). Bảng PasswordResetChallenges giữ tối đa một yêu cầu đặt lại đang mở cho mỗi tài khoản.`,
+`Report 3 FR-03, BR-03, BR-05; Report 4 Table 13`],
+["w1","e","18",`Lần đăng nhập đầu tiên hệ thống hỏi gì?`,
+`Hỏi "Bạn đã quen với pickleball chưa?". Chọn Người mới thì vào tutorial, chọn Đã thành thạo thì vào Menu. Chỉ chọn một lần, không đổi được sau đó (BR-07, LI-05). Tên hiển thị 3–18 ký tự, không trùng (BR-06).`,
+`Report 3 BR-06, BR-07; Report 6 §3.1 bước 2`],
+["w1","m","18",`Tutorial 17 bước dạy gì? Bỏ dở giữa chừng thì sao?`,
+`Dạy sân, các lỗi, luật hai lần nảy, vùng cấm vô lê và các phím đánh. Có TIẾP TỤC, XEM LẠI và ĐỂ SAU; chọn ĐỂ SAU thì làm tiếp sau từ Mode Selection. Khi xong, trạng thái lưu ở hồ sơ trên server; đăng nhập lại không bị hỏi lại (TC-F02-02, EV-32).`,
+`Report 3 FR-06; Report 6 §3.1 bước 3; Report 5 TC-F02-02`],
+["w1","m","18",`Bài học được tổ chức thế nào? Vì sao có bài bị khoá?`,
+`15 bài trên 12 kỹ năng, chia nhóm Basic, Control, Advanced, Doubles. Một bài mở khi bài tiên quyết đã qua; bài khoá không bắt đầu được, và tiên quyết không được tạo vòng (BR-19). Chỉ bài đã xuất bản mới hiện cho người chơi (BR-47).`,
+`Report 3 FR-07, BR-19, BR-47; Report 6 §3.1 bước 4`],
+["w1","m","18",`Sao được chấm thế nào? Cho ví dụ bài giao bóng 8 cú, mục tiêu 6.`,
+`BR-18: 0 sao nếu dưới mục tiêu, 1 sao khi đạt mục tiêu, 2 sao khi trúng ≥ 80%, 3 sao khi trúng ≥ 90% và sai số thời điểm trung bình ≤ 0,16 s. Với 8 cú, mục tiêu 6: trúng 6 được 1 sao, 7 (87,5%) được 2 sao, 8 (100%) với thời điểm tốt được 3 sao; thời điểm chậm thì không được 3 sao. Hệ thống giữ kết quả tốt nhất của mỗi bài.`,
+`Report 3 BR-18; Report 5 UT-01`],
+["w1","m","18",`Thưởng lần đầu qua bài là bao nhiêu? Có cày lại để lấy thưởng được không?`,
+`Lần đầu qua bài được 150, 225, 300 hoặc 450 Tokenpad và 5, 7, 10 hoặc 15 XP tuỳ nhóm bài (BR-20). Qua lại lần sau hay tập trượt không được tiền và không mất gì. EV-32: bài giao bóng 8/8, 3 sao, +150 Tokenpad, +5 XP; tập lại thì hiện "Ôn lại không thưởng".`,
+`Report 3 BR-20; Report 5 TC-W01, TC-F14-02`],
+["w1","h","13, 18",`Ai chấm điểm bài tập: client hay server?`,
+`Cả hai, với vai trò khác nhau. TrainingEngine trong client chấm để hiện kết quả ngay và để chạy offline. Trên server, OnlineGameService tính lại sao, kiểm tra mở khoá và xuất bản, cấp thưởng lần đầu một lần và trả biên nhận; tất cả lưu qua IUnitOfWork trong một transaction. Server là nguồn đúng cuối cùng.`,
+`Slide 13; Report 3 §4.1 WF-01; Report 4 Fig. 19`],
+["w1","m","18",`Cú đánh được tính trúng theo điều kiện nào?`,
+`Phím J (drive, giao), K (dink), L (vô lê) và tổ hợp J+K drop, J+L smash, K+L reset; U thêm lực, I đánh chéo (BR-17). Cú đánh được quyết định khi nhả phím chính đầu tiên; tiếp xúc hợp lệ khi nhả trong ±65 ms quanh thời điểm lý tưởng; Perfect khi sai số tiếp xúc ≤ 0,145 m và thời điểm trong ±30 ms (BR-16). Nhả sớm hoặc muộn thì có câu nhắc "Bạn thả nút hơi sớm…" hoặc "…hơi muộn…".`,
+`Report 3 BR-16, BR-17; Report 6 §3 (Table 5)`],
+["w1","m","18",`Điều kiện để luyện offline là gì? Offline được làm những gì?`,
+`Thiết bị phải từng đăng nhập online với tài khoản đó để hồ sơ được lưu sẵn (BR-21, LI-04); nút Luyện tập ngoại tuyến chỉ hiện khi đó. Offline chỉ luyện bài tập; đấu bot, đấu online, shop và phân tích AI đều cần mạng.`,
+`Report 3 BR-21; Report 1 LI-04; Report 6 §3.1 bước 5`],
+["w1","h","13, 18",`Đồng bộ "đúng một lần" hoạt động thế nào?`,
+`Mỗi lần tập có một request ID duy nhất và nằm trong hàng đợi của OfflineTrainingStore. Khi có mạng, ProgressionRuntime gửi lên; server áp dụng mỗi request ID một lần và trả biên nhận: APPLIED lần đầu, DUPLICATE khi gửi lại, REJECTED khi không hợp lệ (BR-21, NS-05, Report 4 Figure 24). TC-S04-03 (EV-08) kiểm cả gửi lặp và gửi song song; CI chạy lại trong EV-30.`,
+`Slide 13, 18; Report 3 BR-21, NS-05; Report 4 Fig. 24`],
+["w1","h","18",`Nếu file hàng đợi offline bị hỏng, hoặc phản hồi từ server về muộn thì sao?`,
+`OfflineTrainingStore giữ một bản dự phòng; nếu file chính hỏng thì đọc bản dự phòng và báo "Đã khôi phục dữ liệu ngoại tuyến từ bản dự phòng" (TC-S04-01). Phản hồi về muộn mà cũ hơn ảnh chụp hiện tại thì bị bỏ qua, không ghi đè trạng thái mới (TC-S04-02).`,
+`Report 5 TC-S04-01, TC-S04-02`],
+["w1","m","18",`Người chơi thấy gì khi đang luyện offline và khi đồng bộ?`,
+`Banner "Đang luyện tập ngoại tuyến" với dòng "n mục chờ đồng bộ · tự gửi khi bạn đăng nhập" (MSG28). Khi có mạng, chọn Đăng nhập trên banner; các kết quả được gửi và áp dụng một lần; Chi tiết liệt kê các mục bị từ chối nếu có. EV-32: sau khi đăng nhập, game báo "Đã đồng bộ tiến trình và phần thưởng".`,
+`Report 3 MSG28; Report 6 §3.1 bước 5; Report 5 TC-F14-02`],
+["w1","m","—",`Một lần tập có những trạng thái nào và lưu trong database ra sao?`,
+`SM-03: bắt đầu → Active (TR-01); sau mỗi lượt vẫn Active (TR-02); bắt đầu bài khác thì lần cũ Abandoned (TR-03); kết thúc thành Completed – Passed hoặc Failed (TR-04, TR-05). Trong bảng TrainingSessions: Active là IsCurrent = true và Completed = false; Abandoned là IsCurrent = false và Completed = false; Completed là Completed = true, kết quả nằm trong Data. Index TrainingSessions_Current_Idx đảm bảo mỗi người chỉ một lần tập đang chạy.`,
+`Report 3 §4.4 SM-03; Report 4 Table 16 (index)`],
+["w1","m","—",`XP, cấp độ và vật phẩm trong WF-01 hoạt động thế nào?`,
+`Lên cấp n + 1 cần n × 10 XP, XP dư được giữ (BR-33; trước 17/11 là n × 200). Paddle THOT được tặng một lần khi qua 10 bài, GEMSTONE một lần ở cấp 25 (BR-37). Luôn trang bị đúng một paddle (BR-36).`,
+`Report 3 BR-33, BR-36, BR-37, FR-20`],
+["w1","m","—",`Nhiệm vụ và chuỗi ngày (F13) hoạt động thế nào?`,
+`7 nhiệm vụ ngày và 10 nhiệm vụ tuần; nhiệm vụ ngày làm mới lúc 07:00 giờ Việt Nam (NS-14). Chuỗi ngày tăng khi có ít nhất một trận kết thúc trong ngày; chuỗi 3 ngày hoàn thành một nhiệm vụ tuần, chuỗi 5 ngày mở thành tích. Mỗi phần thưởng chỉ nhận được một lần (BR-34, BR-35).`,
+`Report 3 BR-34, BR-35, NS-14`],
+["w1","h","18",`Bằng chứng nào cho thấy WF-01 chạy thật từ đầu đến cuối?`,
+`TC-W01 đạt trong EV-32 (01/12, build 2d3c2b9 trên staging): tài khoản mới đăng ký và xác thực qua hộp thư test, chọn Người mới, xong tutorial 17 bước; bài giao bóng qua online 3/3 sao, +150 Tokenpad, +5 XP; một bài mới qua offline rồi đồng bộ một lần (Tokenpad tăng từ 150 lên 300 một lần và giữ 300). DS-01a đạt. DS-01b (gửi lại → DUPLICATE) chưa chạy trên staging nhưng đạt trong CI (TC-S04-03).`,
+`Slide 18; Report 5 TC-W01, TC-F14-02, DS-01a, DS-01b`],
+["w1","m","16, 18",`WF-01 có bao nhiêu ca kiểm thử và kết quả ra sao?`,
+`Ca tính năng: F01 12, F02 5, F03 9, F04 9, F13 5, F14 5, tổng 45, đều đạt. Thêm TC-W01 và các ca trạng thái TC-S02 (mã e-mail, 3 ca), TC-S03 (lần tập, 6 ca), TC-S04 (hàng đợi offline, 3 ca), đều đạt. Bằng chứng chính: EV-15, EV-32, EV-08, EV-30.`,
+`Slide 16; Report 5 §3, §7`],
+["w1","h","18",`WF-01 còn rủi ro hay hạn chế gì?`,
+`DS-01b chưa chạy trên staging; Android chưa thử trên máy thật; gửi e-mail phụ thuộc Gmail SMTP và khoá SMTP cũ cần đổi (D-17); chưa có usability test (TC-N01 chưa chạy) nên chưa chứng minh được người mới học xong tutorial trong 5 phút; nút Chơi của bản RC khó đọc (D-51, đã sửa trong code, chờ build lại).`,
+`Report 5 DS-01b, TC-N01, D-17, D-51`],
+["w1","m","13",`Vì sao offline chỉ dành cho luyện tập, không cho đấu bot?`,
+`Theo LI-04, offline chỉ gồm luyện tập sau lần đăng nhập online đầu tiên. Đấu bot, đấu online, shop và công cụ quản trị cần mạng, vì kết quả trận, thưởng trận và phân tích AI được lưu và xử lý trên server; luyện tập thì có cơ chế hàng đợi và đồng bộ đúng một lần riêng.`,
+`Report 1 LI-04; Report 6 §3.2 (common errors)`],
+// ---------------------------------------------------------------- WF-02 (25)
+["w2","e","6, 19",`WF-02 bắt đầu và kết thúc khi nào?`,
+`Bắt đầu khi người chơi chọn độ khó của bot. Kết thúc khi trận được lưu trong lịch sử và người chơi có một gợi ý dẫn tới bài tập phù hợp với lỗi quan sát được. Tính năng F05, F06, F11; phụ trách Huy, hỗ trợ Đạt.`,
+`Slide 6, 19; Report 3 §4.1 WF-02`],
+["w2","e","19",`Thiết lập một trận bot gồm những bước nào?`,
+`CHƠI NGAY → Đấu với bot; chọn độ khó Dễ, Vừa, Khó hoặc Tự động (bot thích nghi, cần gói thành viên); chọn Ban ngày hoặc Ban đêm, sân Chuyên nghiệp hoặc Ngoài trời; rồi VÀO SÂN. Trận bot cần mạng; thẻ bot bị tắt khi offline.`,
+`Slide 19; Report 6 §3.2 bước 1`],
+["w2","m","19",`Bot thích nghi chọn mức theo cách nào?`,
+`Theo Elo của người chơi (BR-31): dưới 500 là beginner (phản xạ 0,28 s, sai số ngắm 0,30, độ hung hăng 0,25); dưới 2.000 là intermediate (0,15 s; 0,16; 0,50); còn lại advanced (0,08 s; 0,08; 0,75). Độ hung hăng là xác suất chọn cú tấn công (AI-03).`,
+`Report 3 BR-31; Report 4 §3.6 AI-03`],
+["w2","h","19",`Bot là "AI" kiểu gì? Có dùng học máy không?`,
+`Không dùng học máy. Bot là behaviour tree (BhTreeBot, Unity Behavior graph): chờ, giao, chọn cú, đoán điểm tiếp xúc, di chuyển, trở về. Mức cố định và mức thích nghi dùng chung đồ thị, khác bộ tham số. Bot chạy trong client, không gửi dữ liệu; được kiểm bằng BotContactChanceTests, AdaptiveBotGraphTests (EditMode).`,
+`Report 4 AI-03`],
+["w2","h","19, 23",`D-13 nói bot Khó bị thắng 2–0 dễ dàng. Vì sao chưa cân chỉnh?`,
+`Trong EV-02, các pha bóng do auto-player của runtime đánh và thắng bot Khó 2–0 với pha bóng ngắn; mức độ cân bằng chưa được kiểm với người thật. Lỗi mở, mức Minor; kế hoạch là một buổi cân bằng với người chơi (Huy phụ trách).`,
+`Slide 23; Report 5 D-13, TC-F05-01`],
+["w2","m","19",`Luật thi đấu đơn được áp dụng thế nào?`,
+`Thắng 2 trong 3 ván; ván kết thúc ở 11 điểm cách ít nhất 2; chỉ bên giao ghi điểm, bên giao lỗi thì đổi giao (BR-10). Giao dưới tay, hai chân sau vạch cuối, chéo sân, qua vùng cấm, trong 10 giây; điểm chẵn giao từ ô phải (BR-11). Ván 3 đổi sân khi một bên đạt 6 điểm; không có time-out (BR-15).`,
+`Slide 19; Report 3 BR-10, BR-11, BR-15`],
+["w2","m","19",`Luật hai lần nảy và vùng cấm vô lê được kiểm thế nào trong demo?`,
+`Cú trả giao và cú thứ ba phải nảy một lần (BR-12). Không vô lê khi đứng trong vùng cấm và quán tính sau vô lê không được đưa người vào vùng (BR-13). DS-02b đạt trong EV-32: vô lê rồi bước vào vùng cấm → MẤT LƯỢT "Lỗi: Đà sau Vô lê chạm vùng cấm vô lê – Bot ghi điểm" và lời khuyên của HLV; lỗi tính đúng về phía người chơi.`,
+`Slide 19; Report 3 BR-12, BR-13; Report 5 DS-02b`],
+["w2","m","19",`Có bao nhiêu loại lỗi? Người chơi biết mình sai ở đâu không?`,
+`17 loại (BR-14), ví dụ chân khi giao, động tác giao, quá giờ giao, giao ngắn, sai ô, ra ngoài, hai lần nảy, chạm hai lần, vô lê trong vùng cấm, chạm lưới, trúng người. Sau mỗi pha có thông báo trọng tài: MẤT LƯỢT (đỏ), BẠN GHI ĐIỂM hoặc ĐẾN LƯỢT BẠN GIAO BÓNG (xanh). D-44 còn mở: "Bóng chạm vật cố định ngoài sân" khó hiểu với người mới. D-31 (hiện mã lỗi kỹ thuật) đã sửa.`,
+`Report 3 BR-14; Report 6 §3.2 bước 2; Report 5 D-44, D-31`],
+["w2","m","—",`Sân và bóng được mô phỏng thế nào?`,
+`Sân 13,41 m × 6,10 m, vùng cấm 2,13 m mỗi bên lưới, bóng chạm vạch là trong (BR-9). Bóng chạy bằng mô phỏng fixed-step 120 Hz tự viết thay PhysX (ADR-03), để kết quả tất định, giống nhau giữa client và server và phát lại được.`,
+`Report 3 BR-9; Report 4 ADR-03`],
+["w2","m","19",`Trận bot cho thưởng gì? Có đổi Elo không?`,
+`Thắng 100 Tokenpad và 10 XP, thua 50 Tokenpad và 5 XP (BR-32). Trận Bot Practice không đổi Elo (BR-22). EV-02: thắng 2–0, server ghi BotPractice, +100 Tokenpad, +10 XP, Elo giữ nguyên.`,
+`Report 3 BR-22, BR-32; Report 5 TC-F05-01`],
+["w2","h","19",`Kết quả trận bot do client báo lên. Client bị sửa thì có báo thắng giả được không?`,
+`Đúng là kết quả trận bot do client báo (NS-08), khác trận online do dedicated server báo. Rủi ro được giới hạn: trận Bot Practice không đổi Elo, thưởng nhỏ và chỉ lưu một lần (BR-29); client chỉ được gửi telemetry cho bài tập và trận bot của chính mình (BR-51). Trận Ranked Bot (bot ghép sau 180 giây) chạy trên dedicated server nên không bị ảnh hưởng.`,
+`Report 3 NS-08, BR-29, BR-51`],
+["w2","m","11, 19",`Telemetry của trận được gửi lên thế nào?`,
+`Client gửi telemetry cú đánh theo từng phần (POST /api/AiCoaching/telemetry). Server lưu vào aitelemetrysessions và aitelemetryparts; khi đủ phần thì tạo một job trong aianalysisjobs và trả ACK ngay. Với trận online, chỉ dedicated server được gửi telemetry (BR-51).`,
+`Slide 11; Report 4 §3.6; Report 3 BR-51`],
+["w2","m","11, 19",`Dịch vụ AI phân tích ra những gì?`,
+`Engine tính phát hiện cho 15 mã lỗi, mỗi lỗi có số lần sai trên số cơ hội; một bản tóm tắt; và tối đa 3 bài tập đề xuất. Một bài tập chỉ được đề xuất cho lỗi có ít nhất 5 cơ hội trong phiên hiện tại và các phiên gần đây (BR-50).`,
+`Report 3 BR-50; Report 4 §3.6`],
+["w2","h","10, 19",`MiniLM trong slide 10 dùng để làm gì?`,
+`AI-04: MiniLM (all-MiniLM-L6-v2 trên ONNX Runtime, CPU) xếp lại các bài tập thay thế theo độ giống nhau giữa mô tả lỗi và mô tả bài. Nó chỉ chạy khi kỹ thuật đầu tiên có ít nhất hai bài thay thế có profile. Luật vẫn giữ tiên quyết, thứ tự lỗi và ưu tiên theo tier; khi MiniLM bận, tắt hoặc lỗi thì dùng thứ tự của luật.`,
+`Slide 10; Report 4 AI-04`],
+["w2","h","10, 22",`Mô hình xếp trình độ (tier) là gì và vì sao vẫn bị khoá?`,
+`Mô hình scikit-learn dùng 8 đặc trưng (sai số thời điểm, tỉ lệ sớm, muộn, vào vùng cấm…). Chỉ hiện khi qua cổng NFR-04: precision ≥ 0,80, recall ≥ 0,70; mô hình phải học từ dữ liệu thật với ít nhất 10 người holdout mỗi tier, macro-F1 ≥ 0,70 và hơn baseline 0,05. Mỗi dự đoán còn cần confidence ≥ 0,65 và ≥ 20 cơ hội. Chưa có đủ nhãn chuyên gia thật nên mô hình vẫn khoá (TC-N06 chưa chạy, LI-05).`,
+`Slide 10, 22; Report 4 §3.6; Report 1 LI-05`],
+["w2","m","11, 19",`Sau 90 giây phân tích vẫn chưa xong thì sao?`,
+`Panel hiện "Phân tích chưa xong" và nút THỬ LẠI. Phía server, worker vẫn thử lại có back-off, tối đa 10 lần; người chơi có thể mở phân tích sau. Phần còn lại của game không chờ AI.`,
+`Slide 11; Report 4 §3.6; Report 6 §3.2 bước 3`],
+["w2","m","19",`Panel coaching hiển thị những gì?`,
+`LƯỢT ĐÁNH, CÚ CHUẨN, TỈ LỆ CHUẨN và LỖI GHI NHẬN; danh sách LỖI CẦN SỬA với tần suất từng lỗi và một lời khuyên; tối đa 3 bài trong BÀI TẬP ĐỀ XUẤT; LUYỆN NGAY mở phần giới thiệu bài đề xuất. "Cú chuẩn" là cú không có lỗi trong các tiêu chí đo.`,
+`Slide 19; Report 6 §3.2 bước 3`],
+["w2","h","19, 23",`D-37 nói số liệu coaching gây hiểu nhầm. Cụ thể thế nào?`,
+`Quá giờ giao bóng bị tính là một cú đánh, còn cú vung trong pha thua vì lỗi luật (bóng qua người ra hàng rào, trúng người) lại tính là cú chuẩn. Trong EV-20: 28 cú, 19 cú chuẩn (68%) dù thua 0–2 không có điểm; lỗi Đánh hụt 7/28, Bóng nảy hai lần 2/28; đề xuất "Giao bóng đúng ô" và "Đánh bạt về cuối sân". Lỗi mở, mức Minor.`,
+`Report 5 D-37, TC-F06-04`],
+["w2","h","22",`Hiệu năng và độ chính xác của AI đã đo chưa?`,
+`Chưa theo đúng điều kiện. NFR-04 yêu cầu p95 ≤ 1 s xử lý trên server: EV-28 gửi 50 request trên PC của nhóm, tất cả HTTP 200, p95 21,9 ms, nhưng không phải log của worker staging nên không tính (TC-N05 chưa chạy). Precision và recall cần dữ liệu chuyên gia gán nhãn (TC-N06 chưa chạy).`,
+`Slide 22; Report 5 EV-28, TC-N05, TC-N06`],
+["w2","m","19",`Trạng thái của trận bot gồm những gì?`,
+`Slide 19 ghi PreServe → Rally → Settling → MatchOver. Các ca SM-05 kiểm: ván chỉ kết thúc ở 11 điểm cách 2 (11–10 đánh tiếp, 12–10 hết ván); đổi sân đúng một lần ở 6 điểm của ván quyết định; MatchOver chỉ sau ván thắng thứ hai (TC-S05-01 – TC-S05-03).`,
+`Slide 19; Report 5 TC-S05-01 – TC-S05-03`],
+["w2","m","—",`Lịch sử và replay (F11) cho xem những gì, ai được xem?`,
+`20 trận gần nhất, chi tiết từng ván: Tỉ số theo ván và Thông số lỗi theo kỹ thuật của từng người (FR-24). Replay có cho trận chơi trên dedicated server; chỉ người tham gia và admin xem được, hoặc người được xem bài đăng có chia sẻ replay (BR-40). Lỗi mở liên quan: D-38 (tên bot hiện tên tài khoản nội bộ), D-35 (replay hiện sân cũ).`,
+`Report 3 FR-24, BR-40; Report 5 D-35, D-38`],
+["w2","m","—",`Màn hình Tiến trình cho người chơi biết gì?`,
+`Số bài đã qua, thời gian luyện, lỗi hay gặp nhất, và với mỗi bài: số sao, độ chính xác tốt nhất và bốn kết quả gần nhất (FR-10). Mở từ Menu → TIẾN TRÌNH; chọn Luyện lại để mở lại bài.`,
+`Report 3 FR-10; Report 6 Table 6`],
+["w2","h","16, 19",`Bằng chứng WF-02 đạt là gì?`,
+`TC-W02 đạt: EV-02 (10/11) chơi bot đến hết và xem phân tích; EV-20 (25/11) trên bản Windows. DS-02a đạt (EV-20), DS-02b đạt (EV-32). Ca tính năng F05 5, F06 6, F11 10, cùng TC-S05 (3) và TC-S13 (3), đều đạt. Lưu ý: trong EV-02 các pha bóng do auto-player đánh.`,
+`Slide 16, 19; Report 5 TC-W02, DS-02a, DS-02b`],
+["w2","h","11, 22",`Nếu phần lớn là luật, vì sao gọi là "AI coaching"?`,
+`Nên trả lời thẳng: phát hiện lỗi là rule engine trên telemetry cú đánh; MiniLM chỉ xếp hạng bài tập; mô hình tier còn khoá. Report 3 §4.6 mô tả rõ bốn thành phần AI-01 – AI-04 và phần nào đang bật. Giá trị của nó là phản hồi kỹ thuật không cần camera; độ chính xác sẽ đo khi có nhãn chuyên gia (FR-33).`,
+`Slide 11, 22; Report 3 §4.6; Report 4 §3.6`],
+["w2","m","23",`WF-02 cần cải thiện gì tiếp theo?`,
+`Cân chỉnh bot Khó với người chơi thật (D-13); sửa cách đếm cú đánh của coaching (D-37); thu nhãn chuyên gia bằng công cụ gán nhãn (FR-33) để đo precision và recall rồi mới mở mô hình tier; đo NFR-04 trên log worker staging.`,
+`Slide 23; Report 5 D-13, D-37, TC-N05, TC-N06`],
+// ---------------------------------------------------------------- WF-03 (25)
+["w3","e","6, 20",`WF-03 bắt đầu và kết thúc khi nào?`,
+`Bắt đầu khi người chơi vào phòng riêng hoặc tìm trận ranked. Kết thúc khi trận chạy xong trên dedicated server, mọi người thấy cùng một tỉ số, kết quả lưu một lần và trận ranked có một dòng Elo cho mỗi người thật. Tính năng F07–F10, F12; phụ trách Đạt, hỗ trợ Huy.`,
+`Slide 6, 20; Report 3 §4.1 WF-03`],
+["w3","m","20",`Vì sao phải có gói thành viên mới chơi online?`,
+`Đây là mô hình tài chính chốt sau Review 1 (CR-01): mọi người chơi thật trong trận online phải là thành viên (BR-58). Gói giá 49.000đ một lần, không hết hạn, tặng 3.000 Elite Token. API chặn bằng HTTP 403 kèm MSG79, client hiện ổ khoá trên Đấu online và Tạo phòng.`,
+`Report 3 BR-58; Report 4 ADR-05; Report 6 §3.3 bước 1`],
+["w3","h","—",`Thanh toán PayOS được làm an toàn thế nào?`,
+`Mỗi người tối đa một đơn chờ; link thanh toán hiệu lực 15 phút; trước khi tạo đơn mới, API đọc lại đơn cũ từ PayOS để không mất thanh toán trễ (BR-59). Redirect hay webhook đều chưa phải biên lai: chỉ kích hoạt khi API tự đọc đơn từ PayOS thấy PAID đủ tiền (BR-60). Kích hoạt và cộng Elite Token nằm trong một transaction, mỗi người một lần; webhook có chữ ký HMAC-SHA256. TC-F20-03 đã mua bằng tiền thật thành công ngày 02/12.`,
+`Report 3 BR-59, BR-60, NS-13, §6; Report 5 TC-F20-03`],
+["w3","m","—",`Có hoàn tiền không? Thanh toán thiếu thì xử lý ra sao?`,
+`Bản 1.0 không có hoàn tiền, hoá đơn, danh sách đơn trong admin hay màn hình điều khoản (LI-14). Thanh toán thiếu không kích hoạt gì và được xử lý bằng tay. Staging gọi địa chỉ production của PayOS và không có tài khoản test, nên mọi lần thử đều là tiền thật và phải do chủ tài khoản thực hiện.`,
+`Report 1 LI-14; Report 3 BR-60, BR-61`],
+["w3","h","7, 20",`Ghép ranked đơn hoạt động thế nào? Vì sao 30 giây đầu chỉ mở cửa sổ lên trên?`,
+`Cửa sổ ghép 120 Elo. Trong 30 giây đầu chỉ mở lên trên, riêng người đã thua từ 5 trận trở lên thì chỉ mở xuống dưới; sau 30 giây mở cả hai chiều (BR-24). Ý đồ: ghép với người bằng hoặc mạnh hơn một chút, còn người đang thua nhiều thì gặp người yếu hơn để không thua tiếp. API ghép mỗi lần client hỏi trạng thái, trên các vé trong Redis cùng chế độ, vùng và protocol (NS-06).`,
+`Slide 7, 20; Report 3 BR-24, NS-06`],
+["w3","h","20",`D-46 là gì? Người chơi phải chờ bao lâu?`,
+`Do cửa sổ của người Elo thấp chỉ mở lên trên còn người Elo cao không mở xuống dưới, hai người chênh Elo chỉ được ghép sau 30 giây. Với hai người online, thời gian chờ trung bình 19,6 s, P95 34,9 s. Lỗi mở, mức Minor.`,
+`Report 5 D-46, TC-F07-03`],
+["w3","m","7, 20",`Không tìm được người sau 180 giây thì sao?`,
+`Chỉ ranked đơn: hệ thống ghép một bot xếp hạng có Elo = Elo của mình + 120 (hoặc − 100 nếu đã thua từ 5 trận) (BR-26). Người chơi vẫn phải chấp nhận ready check (TC-S06-02) và trận chạy trên dedicated server như thường (EV-02).`,
+`Report 3 BR-26; Report 5 TC-S06-02`],
+["w3","h","20",`Ranked đôi hoạt động thế nào? Elo được tính ra sao?`,
+`Đi một mình hoặc theo nhóm 2 người (rủ bằng mã phòng hoặc lời mời); API lập hai đội từ người lẻ và nhóm cùng vùng và protocol, nhóm luôn ở cùng đội. Sau 180 giây thiếu người thì bot xếp hạng lấp chỗ, Elo bot tính từ Elo và số trận thua trung bình của người thật. Elo đối thủ là Elo trung bình đội kia; chỉ người thật đổi Elo (BR-23, BR-26). TC-F10-E1: thua 0–2 trước hai bot, Giahuy 131 → 120 (−11), Huy 100 → 100 (sàn).`,
+`Report 3 BR-23, BR-26; Report 5 TC-F10-E1`],
+["w3","m","7, 20",`Ready check hoạt động thế nào? Có người không bấm thì sao?`,
+`Khi tìm được trận, client chạy intro khoảng 4 giây, sau đó mọi người phải chấp nhận trong 10 giây; server chờ 14 giây (BR-25). Một người từ chối hoặc hết giờ thì offer bị huỷ (TR-08); người đã chấp nhận được đưa lại vào hàng chờ (TC-S06-03). EV-20: không ai chấp nhận → "Lượt xác nhận đã kết thúc. Bạn có thể tìm trận lại.", Elo không đổi.`,
+`Slide 20; Report 3 BR-25; Report 5 TC-F07-05, TC-S06-03`],
+["w3","m","20",`Tất cả máy chủ trận đều bận thì sao?`,
+`Sảnh hiện "Máy chủ đang bận • Đang chờ chỗ thi đấu…" và tự tiếp tục khi có máy trống. Số trận đồng thời bằng số container game server đã khởi động (PKV_GAME_REPLICAS, DedicatedServer:MaxConcurrentMatches); đây là giới hạn có chủ ý (LI-07).`,
+`Report 6 §3.3 bước 2; Report 3 NS-07; Report 1 LI-07`],
+["w3","h","20",`Dedicated server được cấp phát và cho người chơi vào như thế nào?`,
+`Theo Report 4 Figure 21: worker hỏi API và nhận allocation (trận, danh sách người chơi, lease), gọi StartDedicatedAsync trên PhotonSession rồi báo Ready. Client hỏi vé mỗi 0,5 giây, tối đa 120 giây, đến khi nhận vé có token HMAC. Client gọi JoinDedicatedAsync qua Photon Cloud; server kiểm token (DedicatedAdmission.Verify), rồi khi PeerJoined thì hỏi API AuthorizeAdmission. Người ngoài danh sách hoặc phiên đã hết bị 403 và ngắt kết nối; nếu lease đã mất thì API trả 410 và trận bị ngắt.`,
+`Report 4 Fig. 21; Report 3 NS-07`],
+["w3","h","8",`Nếu container server bị treo giữa trận thì sao?`,
+`Server gửi heartbeat 5 giây một lần để giữ lease (mặc định 45 giây); 8 giây là chu kỳ heartbeat của client. Hết heartbeat thì lease hết hạn và được giải phóng (TC-S09-03); trận kết thúc là interrupted, không Elo, không thưởng (TR-11, BR-29). DedicatedLeaseMonitor theo dõi việc này.`,
+`Slide 8; Report 3 NS-07, BR-28; Report 5 TC-S09-03`],
+["w3","m","20",`Phòng riêng có những luật gì?`,
+`Phòng đơn 2 người, phòng đôi tối đa 4. Chủ phòng bắt đầu trận và có thể bắt đầu phòng đôi khi chưa đủ người, nhưng không được khi đang có yêu cầu đổi chỗ (BR-30). Đổi chỗ cần người kia đồng ý trong 20 giây, mỗi lúc chỉ một yêu cầu; chủ phòng rời thì người kế tiếp làm chủ (BR-63). Trận phòng riêng không đổi Elo và không có Tokenpad hay XP, để bạn bè không cày thưởng (BR-32).`,
+`Report 3 BR-30, BR-32, BR-63; Report 6 §3.3 bước 3`],
+["w3","m","20",`Nhập sai mã phòng hay mời người đã chặn mình thì sao?`,
+`Mã sai thì không vào được phòng (F08). Chặn nhau sẽ xoá quan hệ bạn bè và chặn lời mời kết bạn cũng như lời mời vào phòng theo cả hai chiều (BR-38). Lỗi giao diện còn mở: D-40 (nút MỜI vẫn hiện cho bạn đã ở trong phòng), D-41 (khi ready check của phòng hết hạn, khách đọc "Một người đã hủy tìm trận."), D-39 (thẻ người chơi chỉ hiện bóng đen).`,
+`Report 3 BR-38; Report 5 D-39 – D-41`],
+["w3","h","—",`Đang thi đấu mà đăng nhập tài khoản đó trên máy khác thì sao?`,
+`Luật một phiên (BR-62) vẫn áp dụng trong trận dedicated: server báo các phiên nó đang giữ; phiên đã hết hạn bị ngắt và thiết bị mới nhận lại chỗ của người chơi trong trận.`,
+`Report 3 BR-62`],
+["w3","m","20",`Đầu hàng cần điều kiện gì?`,
+`Phải có xác nhận của mọi người thật trong đội: một người khi đánh đơn hoặc đánh cạnh bot, cả hai khi đánh đôi. Yêu cầu mở 20 giây; một người từ chối, rút lại, hết giờ hoặc đồng đội mất kết nối thì đóng, đội xin lại sau 15 giây (BR-66). Thua do đầu hàng được tính như bỏ trận. EV-32: đơn thì Elo 100 → 100 (sàn); đôi thì B 120 → 109. Quan sát: đồng hồ giao 10 giây vẫn chạy khi hộp xác nhận đang mở.`,
+`Slide 20; Report 3 BR-66; Report 5 TC-F09-06, TC-F09-09`],
+["w3","h","7, 20",`Công thức Elo là gì? Cho một ví dụ thật.`,
+`Elo mới = cũ + round(32 × (S − E)), với S = 1 khi thắng và 0 khi thua, E = 1 / (1 + 10^((R_đối thủ − R_mình)/400)); người mới bắt đầu ở 100 và không bao giờ dưới 100 (BR-23). Hai người bằng Elo thì người thắng +16. EV-15: thắng 2–0, lịch sử ghi "+16 Elo"; người thua đang ở sàn 100 nên "+0 Elo". Bậc hạng theo Elo: Đồng < 500, Bạc < 1000, Vàng < 2000, Bạch Kim < 3500, Kim Cương < 5000, Cao Thủ < 7000, Huyền Thoại (BR-27).`,
+`Slide 7, 20; Report 3 BR-23, BR-27; Report 5 TC-F09-01`],
+["w3","m","—",`Trận online thưởng những gì?`,
+`Trận ghép (ranked) thắng 150 Tokenpad và 10 XP, thua 75 Tokenpad và 5 XP. Bỏ trận hoặc đầu hàng không có Tokenpad và XP; trận phòng riêng không thưởng (BR-32).`,
+`Report 3 BR-32`],
+["w3","h","8, 15",`Khi lưu kết quả, những gì được ghi trong cùng một transaction?`,
+`NS-08: tỉ số từng ván (MatchScore), trận thành FINISHED có EndedAt và Sequence (GameMatches), kết quả của từng người (GameMatchPlayers), một dòng ratingledger cho mỗi người thật nếu là trận ranked, Tokenpad và XP, nhiệm vụ và thành tích. Tất cả hoặc không gì cả, và chỉ một lần (BR-29).`,
+`Slide 8, 15; Report 3 NS-08, BR-29`],
+["w3","h","14",`Replay của trận online được ghi và lưu thế nào?`,
+`Server tải replay lên kho S3 trong lúc chơi (manifest và các chunk nén), niêm phong khi trận kết thúc rồi mới lưu kết quả. Nếu việc này lỗi hoặc quá 60 giây sau khi trận kết thúc thì kết quả vẫn được lưu nhưng không có replay; thiếu replay không bao giờ đổi tỉ số, Elo hay thưởng (BR-64, NS-09).`,
+`Slide 14; Report 3 BR-64, NS-09`],
+["w3","m","8",`Ai được báo kết quả của trận online?`,
+`Chỉ dedicated server, qua các endpoint /api/Server/* có service key. Telemetry trận online cũng chỉ server được gửi (BR-51). Client không có đường nào để báo kết quả trận online.`,
+`Slide 8; Report 3 BR-51; Report 4 §1.1`],
+["w3","h","21, 23",`Ngoài RTT, đã đo FPS khi chơi online chưa?`,
+`Mới đo một phần. EV-35: một cửa sổ game trên laptop của nhóm (Core i5-11400H, RTX 3050 Laptop) đạt trung bình 140,8 FPS qua 10 trận, frame time p95 7,0 ms trong cửa sổ trung vị. Chưa đo trên PC tham chiếu, chưa tính 1% low và chưa thử điện thoại nên TC-N03 vẫn chưa chạy. Người test thấy mượt nhưng số đo RTT vẫn trượt mục tiêu.`,
+`Slide 21, 23; Report 5 TC-N03, EV-35`],
+["w3","h","16, 20",`Bằng chứng WF-03 đạt là gì?`,
+`TC-W03 đạt. Biến thể ghép bot (EV-02): chấp nhận 11:03:23, trận bắt đầu 11:03:46, kết quả 0:2 lúc 11:06:04. Biến thể người với người (EV-15, TC-F09-01): hai tài khoản tìm lúc 21:24:43, đánh 2–0, "+16 Elo". Vòng 1 từng hỏng (D-09, đã đóng). DS-03b đạt (EV-20); DS-03a chưa chạy đủ 4 người; ranked 2v2 với bot đạt (TC-F10-E1).`,
+`Slide 16, 20; Report 5 TC-W03, TC-F09-01, DS-03a, DS-03b`],
+["w3","m","—",`Bạn bè và bảng xếp hạng (F12) có những luật gì?`,
+`Không tự gửi lời mời cho mình, không gửi trùng, không gửi cho người đã gửi lời mời cho mình; chặn sẽ xoá quan hệ bạn và chặn lời mời cả hai chiều (BR-38). Bảng xếp hạng sắp theo Elo giảm dần và cache 15 giây (BR-39), kèm bậc hạng (BR-27) và vị trí của chính mình.`,
+`Report 3 BR-27, BR-38, BR-39`],
+["w3","h","23",`WF-03 còn rủi ro gì và kế hoạch tiếp theo?`,
+`RTT qua relay vượt mục tiêu; năng lực bị giới hạn bởi số container (LI-07); D-46 chờ ghép lâu hơn cần thiết; D-47 trận của người không hoạt động chiếm container tới 2 giờ; DS-03a chưa chạy với 4 người; Android còn protocol cũ. Kế hoạch: tìm nguyên nhân dùng relay, thêm luật kết thúc trận không hoạt động, kiểm thử bằng nhiều máy.`,
+`Slide 23; Report 5 D-46, D-47, DS-03a; Report 1 LI-07`],
+// ---------------------------------------------------------------- WF-04 (25)
+["w4","e","6, 20",`WF-04 gồm những phần nào, bắt đầu và kết thúc ra sao?`,
+`Phần 1 bắt đầu khi người chơi gửi tố cáo từ lịch sử trận và kết thúc khi quyết định có lý do được lưu (có thể kèm xử phạt và kháng nghị). Phần 2 bắt đầu khi admin mở bản nháp bài học và kết thúc khi bài được xuất bản và hiện trong game. Tính năng F15–F18; phụ trách Kiên, hỗ trợ Thuận.`,
+`Slide 6, 20; Report 3 §4.1 WF-04`],
+["w4","m","20",`Ai được tố cáo ai, và có ràng buộc gì?`,
+`Người chơi chỉ tố cáo người khác cùng tham gia một trận đã kết thúc của chính mình, mỗi trận một lần, không tự tố cáo, lý do tối đa 254 ký tự (BR-41). Thao tác: LỊCH SỬ → chi tiết trận → Tố cáo. Người ngoài trận không mở được tố cáo (TC-S11-04); database có CHECK chặn tự tố cáo.`,
+`Slide 20; Report 3 BR-41; Report 5 TC-S11-04`],
+["w4","m","20",`Tố cáo đi qua những trạng thái nào?`,
+`SM-11: PENDING → CHECKING khi admin bắt đầu xem → ACCEPTED hoặc DECLINED; hoặc từ PENDING quyết định thẳng (BR-44). Mọi quyết định đều cần lý do. DECLINED là trạng thái cuối, sửa lại sẽ bị 409 (TC-S11-03).`,
+`Slide 20; Report 3 Fig. 23, BR-44; Report 5 TC-S11-01 – TC-S11-05`],
+["w4","m","20",`Admin xem bằng chứng gì trước khi quyết định?`,
+`Người tố cáo, người bị tố cáo, trận và lý do; tải bằng chứng của trận; mở replay; trong chi tiết trận có lỗi theo kỹ thuật của từng người ở từng ván. Thao tác ở Xử lý vi phạm của admin web.`,
+`Report 6 §3.4 bước 3; Report 3 FR-30`],
+["w4","h","20",`Xem replay từ admin web hoạt động thế nào? Có lộ quyền admin không?`,
+`Chọn Xem replay, trình duyệt mở link pickleverse:// vào game Windows đã cài. Vé chỉ dùng một lần trong 2 phút và cho xem chỉ-đọc một trận trong 2 giờ; đây không phải đăng nhập (BR-65, NS-21). Mỗi lần đọc đều kiểm tra admin phát vé vẫn còn là admin và vẫn cùng phiên. Tài khoản đang đăng nhập trong game không bị ảnh hưởng.`,
+`Report 3 BR-65, NS-21; Report 6 §3.4 bước 3`],
+["w4","m","20",`Có những loại xử phạt nào và ràng buộc gì?`,
+`SUSPENDED (bắt buộc có hạn trong tương lai) hoặc BANNED (hạn tuỳ chọn); lý do 3–2.000 ký tự. Admin không xử phạt chính mình hay tài khoản hệ thống. Lệnh tạm ngưng hết hạn tự kết thúc nhờ ModerationExpiryWorker (BR-42, NS-19); TC-S01-02 kiểm sau 6 phút với lệnh 5 phút.`,
+`Report 3 BR-42, NS-19; Report 5 TC-S01-02`],
+["w4","h","20",`Bị xử phạt xong thì phiên đăng nhập của người chơi ra sao?`,
+`Access token và refresh token cũ bị từ chối ngay; lần đăng nhập mới chỉ nhận phạm vi kháng nghị (TC-S01-01, EV-08). Trong EV-17, Jahwi bị đăng xuất ngay sau khi bị tạm ngưng, đăng nhập lại thì thấy quyết định.`,
+`Report 3 BR-04, SM-01; Report 5 TC-S01-01, TC-W04`],
+["w4","m","20",`Kháng nghị có giới hạn gì?`,
+`Mỗi lệnh xử phạt chỉ một kháng nghị, nội dung 10–4.000 ký tự (BR-43); database có SanctionId UNIQUE trong SanctionAppeals. Chấp nhận kháng nghị chỉ thu hồi đúng lệnh đó (TC-S12-01); từ chối thì lệnh giữ nguyên (TC-S12-02); kháng nghị thứ hai bị 409 (TC-S12-03).`,
+`Report 3 BR-43; Report 5 TC-S12-01 – TC-S12-03`],
+["w4","h","16, 20",`Bằng chứng phần tố cáo, xử phạt, kháng nghị chạy thật?`,
+`TC-W04 trong EV-17 (18/11): Ghost tố cáo Jahwi từ chi tiết trận; admin chuyển CHECKING rồi chấp nhận kèm tạm ngưng 30 phút; Jahwi bị đăng xuất, đăng nhập lại thấy quyết định và kháng nghị; admin chấp nhận kháng nghị, lệnh hiện "Đã thu hồi", tài khoản ACTIVE. EV-15: một lệnh BANNED được thu hồi qua kháng nghị (TC-S01-03). DS-04a đạt.`,
+`Slide 16, 20; Report 5 TC-W04, TC-S01-03, DS-04a`],
+["w4","m","20",`D-32 là lỗi gì?`,
+`Sau khi kháng nghị được chấp nhận, bấm Làm mới trong Quyết định và khiếu nại thì quay về màn đăng nhập vẫn hiện chữ cũ "Tài khoản đang bị hạn chế. Bạn có thể xem quyết định và gửi khiếu nại."; đăng nhập lại thì bình thường. Lỗi mở, mức Cosmetic, tìm thấy trong EV-17.`,
+`Report 5 D-32, TC-W04`],
+["w4","m","20",`Làm sao chắc chỉ admin dùng được admin web và API quản trị?`,
+`Chỉ vai trò Admin được dùng ứng dụng và API quản trị, còn lại nhận HTTP 403 (BR-45). Mọi thay đổi quản trị được ghi audit với người làm, hành động, đối tượng và thời gian (NS-22, bảng AdminAudits). DS-04b đạt: request xuất bản của Player bị 403 qua pipeline thật (EV-30), bản nháp không lọt vào catalogue người chơi.`,
+`Slide 20; Report 3 BR-45, NS-22; Report 5 DS-04b`],
+["w4","m","—",`Quản lý người dùng có những thao tác nào?`,
+`Tìm theo tên, e-mail hoặc ID, lọc theo trạng thái ACTIVE, SUSPENDED, BANNED; gán vai trò; kích hoạt e-mail thủ công; áp dụng hoặc thu hồi xử phạt; reset tiến trình. Không được xử phạt chính tài khoản của mình (BR-42).`,
+`Report 6 §3.4 bước 2; Report 3 FR-29`],
+["w4","h","—",`Reset tiến trình người chơi hoạt động thế nào?`,
+`Chọn nhóm LEARNING, RANKING, MISSIONS hoặc ECONOMY, xem trước ảnh hưởng rồi xác nhận. Bị từ chối khi người chơi đang tìm trận hoặc đang đấu. Vẫn giữ tài khoản, bạn bè, lịch sử trận, các quyết định và nhật ký thưởng, nên thưởng đã nhận không được nhận lại (BR-46).`,
+`Report 3 BR-46; Report 6 §3.4 bước 2`],
+["w4","m","20",`Vòng đời một bài học là gì?`,
+`DRAFT → PUBLISHED → UNPUBLISHED và có thể xuất bản lại (BR-47, SM-10). TC-S10-01: bài mới là DRAFT, không có trong catalogue người chơi; xuất bản thì xuất hiện. TC-S10-02: gỡ xuất bản thì lần tập mới bị từ chối, còn lần tập đang chạy vẫn làm xong.`,
+`Slide 20; Report 3 BR-47; Report 5 TC-S10-01, TC-S10-02`],
+["w4","h","20",`Xuất bản cần điều kiện gì và ảnh hưởng tới ai?`,
+`Bài phải có ít nhất một bài tập; xuất bản áp dụng cùng lúc bản nháp của mọi bài tập trong bài; chỉ ảnh hưởng lần tập mới, lần tập đang chạy giữ phiên bản cũ. Bài tập chỉ xoá được khi chưa ai có dữ liệu với nó (BR-47). Bài tiên quyết cũng phải đã xuất bản (BR-19).`,
+`Report 3 BR-19, BR-47; Report 3 §4.1 WF-04 phần 2`],
+["w4","h","—",`Hai admin cùng sửa một bài thì sao?`,
+`Lưu bị từ chối nếu nội dung đã đổi sau khi mình tải (BR-47): API trả 409 và hiện MSG60 "Nội dung đã thay đổi. Hãy tải lại trước khi lưu.", không ghi đè. EV-15 dùng hai tab của cùng bài để kiểm (TC-F16-03, TC-S10-03).`,
+`Report 3 BR-47; Report 5 TC-F16-03, TC-S10-03`],
+["w4","m","20",`Bài vừa xuất bản đến game người chơi bằng cách nào?`,
+`API phát hành phiên bản catalogue mới (ContentCatalogs) và game tải catalogue mới. EV-15: thêm "[E2E 17/11]" vào lời HLV của bài "Giao bóng đúng ô", lưu bản nháp (phiên bản 2), xuất bản ngày 18/11 (phiên bản 3); khởi động lại client thì thẻ bài hiện chữ mới. Sau đó nội dung gốc được xuất bản lại (phiên bản 5).`,
+`Slide 20; Report 5 TC-F16-01`],
+["w4","m","—",`CMS còn quản lý vật phẩm và nhiệm vụ. Có rủi ro gì?`,
+`Có thể đăng ký vật phẩm cửa hàng và tạo nhiệm vụ ngày hoặc tuần. Một vật phẩm chỉ xuất hiện khi bản build game có model của nó và cấu hình đã nằm trong database; chỉ điền form thì chưa đủ. D-33 (Critical, đã sửa): một vật phẩm game không biết từng làm game dừng với mọi người. D-48: paddle Dragon Ruby chưa bán trên staging vì deploy không đổi database.`,
+`Report 6 §3.4 bước 4; Report 5 D-33, D-48`],
+["w4","m","20",`Giám sát và dừng trận đang chạy hoạt động thế nào?`,
+`Mục Đang hoạt động làm mới mỗi 5 giây, hiện tỉ số và kết nối do dedicated server báo. Dừng trận phải nhập lý do; trận thành interrupted, không Elo, không thưởng (BR-48), và kết quả gửi muộn sau đó bị chặn (TC-S08-02). EV-15: một phòng 1v1 bị admin dừng, kết quả "Gián đoạn", +0 Elo.`,
+`Report 3 BR-48; Report 6 §3.4 bước 5; Report 5 TC-S08-02, TC-F08-01`],
+["w4","m","—",`Trang thống kê hiển thị gì và tin được đến đâu?`,
+`Ngày tính theo giờ Việt Nam, khoảng tối đa 366 ngày (BR-49): đăng ký, người chơi theo ngày, trận hoàn thành, giờ hoạt động, retention, bài phổ biến với tỉ lệ qua, bản đồ nhiệt lỗi kỹ thuật và sức khoẻ ghép trận, tính bởi AnalyticsProjectionWorker (NS-20). Hai lỗi mở: D-36 chỉ số "Hủy sau ghép" đếm sai (37 trên 37 lượt ghép); D-45 lịch sử trận ở admin thiếu người chơi, người thắng và lý do.`,
+`Report 3 BR-49, NS-20; Report 5 D-36, D-45`],
+["w4","h","22",`Công cụ gán nhãn chuyên gia dùng làm gì?`,
+`FR-33 (mức Could): admin đóng vai chuyên gia chọn một phiên đã đồng bộ, xem từng cú, đặt trình độ, nhãn lỗi và nhóm dữ liệu, lưu vào ExpertReviews; rồi xuất dataset trình độ và dataset lỗi kỹ thuật. Dữ liệu này để đo precision, recall và macro-F1 của AI (NFR-04). Vì chưa có đủ nhãn thật nên mô hình tier vẫn khoá.`,
+`Slide 22; Report 3 FR-33; Report 6 §3.4 bước 6`],
+["w4","h","16",`WF-04 có bao nhiêu ca kiểm thử và kết quả?`,
+`Ca tính năng F15 6, F16 6, F17 7, F18 9, đều đạt. Ca trạng thái TC-S01 (tài khoản, 3), TC-S10 (bài học, 3), TC-S11 (tố cáo, 5), TC-S12 (kháng nghị, 3), đều đạt. TC-W04 đạt; DS-04a và DS-04b đạt.`,
+`Slide 16; Report 5 §3, §7`],
+["w4","m","20",`Kế hoạch demo WF-04 cần chuẩn bị gì để không vấp?`,
+`Một trận đã kết thúc từ WF-03 làm đầu vào cho tố cáo, tài khoản admin và một bản nháp bài học. Không thử đăng nhập admin web bằng tài khoản người chơi đang dùng trong game, vì D-50 sẽ đẩy người chơi đó ra. Chuẩn bị video quay sẵn của cả sáu bước.`,
+`Slide 17, 20; Report 5 D-50`],
+["w4","h","15, 20",`Dữ liệu tố cáo và xử phạt được bảo vệ bằng ràng buộc nào trong database?`,
+`ReportPlayerInMatch: khoá chính (ReporterId, ReportedPlayerId, MatchId), CHECK Status trong PENDING, CHECKING, ACCEPTED, DECLINED và CHECK không tự tố cáo. UserSanctions: CHECK Restriction trong BANNED, SUSPENDED, có hạn, người thu hồi, lý do thu hồi và trận liên quan. SanctionAppeals: SanctionId UNIQUE, nên mỗi lệnh chỉ một kháng nghị.`,
+`Slide 15; src/Database.sql; Report 4 §2.2`],
+["w4","h","23",`WF-04 còn hạn chế gì?`,
+`Lỗi mở D-32, D-36, D-45, D-50. Admin web chỉ có một vai trò Admin, chưa tách người kiểm duyệt và người soạn nội dung. Chưa có danh sách đơn PayOS trong admin (LI-14). Replay chỉ xem được bằng game Windows đã cài. Analytics còn số gây hiểu nhầm.`,
+`Slide 23; Report 5 §4; Report 1 LI-14`]
+];
+
+const LEVEL_NAME = Object.fromEntries(LEVELS);
+const PART_OF = key => key[0] === "a" ? "A" : "B";
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+const state = { part: "all", topic: "all", level: "all", text: "" };
+
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function render() {
+  const list = document.getElementById("list");
+  const needle = norm(state.text.trim());
+  let shown = 0;
+  let html = "";
+  let lastPart = "";
+  TOPICS.forEach(([key, label, slides]) => {
+    const items = Q.map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => q[0] === key)
+      .filter(() => state.part === "all" || state.part === PART_OF(key))
+      .filter(() => state.topic === "all" || state.topic === key)
+      .filter(({ q }) => state.level === "all" || state.level === q[1])
+      .filter(({ q }) => !needle || norm(q[3] + " " + q[4] + " " + q[5]).includes(needle));
+    if (!items.length) return;
+    shown += items.length;
+    const part = PART_OF(key);
+    if (part !== lastPart) {
+      lastPart = part;
+      const p = PARTS.find(x => x[0] === part);
+      html += `<div class="part-head"><span class="eyebrow">${part === "A" ? "Q01 – Q50" : "Q51 – Q150"}</span><h2>${esc(p[1])}</h2></div>`;
+    }
+    html += `<section class="topic" id="topic-${key}"><div class="topic-head"><h2>${esc(label)}</h2><span class="slides">${esc(slides)} · ${items.length} câu</span></div>`;
+    items.forEach(({ q, n }) => {
+      const id = "q" + String(n).padStart(3, "0");
+      html += `<article class="card" id="${id}">
+        <div class="card-head"><span class="qn">Q${String(n).padStart(2, "0")}</span><span class="pill ${q[1]}">${LEVEL_NAME[q[1]]}</span>${q[2] !== "—" ? `<span class="sl">Slide ${esc(q[2])}</span>` : ""}</div>
+        <h3>${esc(q[3])}</h3>
+        <button class="reveal" type="button" data-id="${id}">Xem gợi ý trả lời</button>
+        <div class="answer"><p>${esc(q[4])}</p></div>
+        <div class="refs">Dẫn chứng: ${esc(q[5])}</div>
+      </article>`;
+    });
+    html += `</section>`;
+  });
+  list.innerHTML = html || `<p class="empty">Không có câu nào khớp bộ lọc. Hãy bỏ bớt từ khoá hoặc chọn "Tất cả".</p>`;
+  document.getElementById("count").textContent = `Đang hiện ${shown}/${Q.length} câu`;
+}
+
+function chips(containerId, items, key) {
+  const box = document.getElementById(containerId);
+  const all = [["all", "Tất cả"], ...items.map(x => [x[0], x[1]])];
+  const frag = document.createDocumentFragment();
+  all.forEach(([val, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(state[key] === val));
+    b.addEventListener("click", () => {
+      state[key] = val;
+      box.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+      render();
+    });
+    frag.appendChild(b);
+  });
+  box.insertBefore(frag, box.firstChild);
+}
+
+function resetFilters() {
+  state.part = "all"; state.topic = "all"; state.level = "all"; state.text = "";
+  document.getElementById("q").value = "";
+  document.querySelectorAll("#parts .chip, #topics .chip, #levels .chip").forEach(c => c.setAttribute("aria-pressed", String(c.textContent === "Tất cả")));
+  render();
+}
+
+chips("parts", PARTS, "part");
+chips("topics", TOPICS, "topic");
+chips("levels", LEVELS, "level");
+document.getElementById("q").addEventListener("input", e => { state.text = e.target.value; render(); });
+document.getElementById("drill").addEventListener("change", e => {
+  document.body.classList.toggle("drill", e.target.checked);
+  document.querySelectorAll(".card.open").forEach(c => c.classList.remove("open"));
+});
+document.getElementById("list").addEventListener("click", e => {
+  const b = e.target.closest(".reveal");
+  if (b) b.closest(".card").classList.add("open");
+});
+const topNav = document.getElementById("top10");
+TOP.forEach(n => {
+  const a = document.createElement("a");
+  const q = Q[n - 1];
+  a.href = "#q" + String(n).padStart(3, "0");
+  a.textContent = "Q" + String(n).padStart(2, "0") + " · " + q[3].split(/[.?]/)[0].slice(0, 46) + (q[3].length > 46 ? "…" : "");
+  a.addEventListener("click", resetFilters);
+  topNav.appendChild(a);
+});
+render();
+})();
+</script>

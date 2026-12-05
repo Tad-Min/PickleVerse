@@ -1,0 +1,19 @@
+Review of e-mail exposure in Web API responses (TC-N12, NFR-06 privacy part), 01/12/2026, source main @ 2d3c2b9
+Reviewer: Nguyễn Gia Huy (static code review of src/Backend; no account data was read)
+
+1. Types in src/Backend/Entities that contain an e-mail field
+   - Entities/DTOs/AuthContracts.cs: RegisterRequest, LoginRequest, VerifyEmailRequest, ResendOtpRequest - request bodies sent by the client (input only)
+   - Entities/DTOs/PasswordRecovery.cs: ForgotPasswordRequest, ResetPasswordRequest - request bodies (input only)
+   - Entities/DTOs/AdminContracts.cs: AdminUserDto (Email, EmailVerified) - response of the admin user list
+   - Entities/Models/User.cs, Entities/Models/Verificationemail.cs - EF Core entities, not returned by any controller
+2. Reads of the e-mail in API, Services and Repositories (grep "\.Email\b")
+   - Services/Implementations/AdminService.cs:40 fills AdminUserDto.Email; AdminController is [Authorize(Roles = "Admin")]
+   - AuthService.cs:106 and AuthService.Recovery.cs:67-68 use the address to store a verification record and to send codes (no response)
+   - Repositories/Game/GameRepository.ExpertReview.cs:16 filters test accounts (no response)
+3. Live check of the anonymous endpoints (public_api_fields_20261201.txt): leaderboard and public profile return no e-mail field and no '@'.
+4. HTTP check over the real request pipeline (CI, PR Tad-Min/PickleVerse#9, job 142616003235): API-F15a - a player token cannot read
+   the admin user list (HTTP 403).
+
+Result: an e-mail address is returned only to an administrator (admin user list) and is never part of a response that another player can
+receive. The SignalR hubs in src/Backend/API/Hubs do not read the e-mail field (no match of the search in item 2); their messages
+were not reviewed field by field.

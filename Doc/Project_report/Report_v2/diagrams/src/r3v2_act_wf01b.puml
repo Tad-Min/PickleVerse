@@ -1,0 +1,36 @@
+@startuml r3v2_act_wf01b
+!include _style.iuml
+|Player|
+(B)
+:Select an\nunlocked drill;
+|Game client|
+if () then ([network available]\n[else cached profile,\nBR-21])
+  |Web API|
+  :Check that the lesson\nis published and\nunlocked (BR-19, BR-47);
+  :Create the\ntraining attempt;
+else ([else])
+  |Game client|
+  :Start the attempt\nfrom the cached\ncatalogue;
+endif
+|Player|
+:Play all trials;
+|Game client|
+:Evaluate contact,\nrules and target;
+if () then ([online])
+  |Web API|
+  :Recompute the stars\nand grant the reward\nonce (BR-18, BR-20);
+else ([else])
+  |Game client|
+  :Save the run\non the device;
+  :Upload the run\nafter reconnecting;
+  |Web API|
+  if () then ([attempt already\napplied] [BR-21])
+    :Return the receipt\nDUPLICATE;
+  else ([else])
+    :Validate the epoch\nand apply once;
+  endif
+endif
+|Game client|
+:Show stars,\nreward and tips;
+stop
+@enduml

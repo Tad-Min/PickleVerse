@@ -1,0 +1,20 @@
+@startuml r3v2_act_wf03b
+!include _style.iuml
+|Dedicated server|
+(A)
+:Verify the ticket\nand admit the players;
+:Simulate the rallies\nand upload the replay\nin batches;
+if () then ([administrator stop\nor lease lost]\n[BR-48, BR-28])
+  :End the match as\nINTERRUPTED\n(no Elo, no reward);
+elseif () then ([player left or not back\nwithin 30 s, or team\nsurrendered] [BR-28, BR-66])
+  :End the match as a\nforfeit (the other\nteam wins);
+  :Seal the replay (≤ 60 s)\nand send the result;
+else ([else])
+  :Seal the replay (≤ 60 s)\nand send the result;
+endif
+|Web API|
+:Save scores, Elo and\nrewards once, with or\nwithout a replay\n(BR-23, BR-29, BR-64);
+|Player|
+:View the result\nand the history;
+stop
+@enduml

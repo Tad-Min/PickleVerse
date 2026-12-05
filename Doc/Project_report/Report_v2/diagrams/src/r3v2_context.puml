@@ -1,0 +1,36 @@
+@startuml r3v2_context
+!include _style.iuml
+' System context diagram drawn as a level-0 data flow diagram (Visual Paradigm convention):
+' one process for the whole system in the centre, external entities around it and one labelled
+' arrow for each direction of data flow. No internal process or data store is shown: the S3-compatible object
+' store of replays and videos is a container of the deployment (s3-storage), so it is inside process 0.
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 110
+skinparam ArrowFontSize 16
+skinparam UsecaseFontSize 26
+skinparam UsecaseFontStyle bold
+skinparam UsecaseBackgroundColor #E8EEF4
+skinparam UsecaseBorderThickness 1.8
+skinparam RectangleFontSize 18
+skinparam RectangleBorderThickness 1.4
+skinparam RectangleBackgroundColor #FFFFFF
+
+rectangle "**Player**\n(Windows PC or\nAndroid phone)" as Player
+rectangle "**Administrator**\n(web browser)" as Admin
+usecase "0\nPickleVerse\nSystem" as SYS
+rectangle "**Photon Cloud**\n(real-time session service)" as Photon
+rectangle "**Gmail SMTP**\n(e-mail service)" as Smtp
+rectangle "**PayOS**\n(payment provider)" as PayOS
+
+Player --> SYS : account details, game input,\ntraining results, reports,\nappeals, membership order
+Player <-- SYS : game state, rewards, rankings,\ncoaching tips, replays,\nsanction decisions
+Admin --> SYS : user, content and\nmoderation commands
+Admin <-- SYS : dashboards, analytics,\nlive matches, reports\nand appeals
+
+SYS --> Photon : session registration,\ninput and state packets
+SYS <-- Photon : relayed packets,\nconnection events
+SYS --> Smtp : verification and\npassword-reset codes
+SYS --> PayOS : signed payment request,\norder status query
+SYS <-- PayOS : payment link, order status,\nsigned payment notification
+@enduml

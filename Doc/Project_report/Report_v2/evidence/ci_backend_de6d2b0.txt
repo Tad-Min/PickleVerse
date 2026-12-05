@@ -1,0 +1,112 @@
+PickleVerse - GitHub Actions job "Backend integration checks", PR Tad-Min/PickleVerse#9
+Commit de6d2b060de99139541d3b03ce51bbd0b5442310 (branch test/api-lifecycle-editmode-ci)
+Job 142616003235, run 46639860407, 2026-12-01 11:47:58Z - 11:50:15Z, conclusion: success
+https://github.com/Tad-Min/PickleVerse/actions/runs/46639860407/job/142616003235
+Lines copied from the job log (timestamps removed). The log holds 908 PASS/SUCCESS lines and 0 FAILED lines.
+
+== Group totals (19 groups, 871 checks, 0 failed) ==
+SUCCESS: 31 client URL, admission and coaching assertions against actual Unity source.
+SUCCESS: 84 API, architecture and Unity client contract checks; no database used.
+SUCCESS: 61 EF/schema mapping checks; disposable database removed.
+SUCCESS: 204 enum SQL/JSON checks; disposable database removed.
+SUCCESS: 69 CMS/version/reward/shop checks; disposable database removed.
+SUCCESS: 18 offline-sync/onboarding checks; disposable database removed.
+SUCCESS: 21 admin-reset checks; disposable database removed.
+SUCCESS: 55 moderation/auth/appeal checks; disposable database removed.
+SUCCESS: 21 single-session checks; disposable database removed.
+SUCCESS: 17 analytics/queue/daily-activity checks; disposable database removed.
+SUCCESS: 11 expert review and dataset contract checks; disposable database removed.
+SUCCESS: 38 room invitation checks; disposable PostgreSQL database and isolated Redis keys removed.
+SUCCESS: 78 dedicated backend/lease checks; disposable database removed.
+SUCCESS: 29 ranked doubles checks; disposable database removed.
+SUCCESS: 36 hybrid checks; disposable database removed.
+SUCCESS: 25 lifecycle transition checks; disposable database removed.
+SUCCESS: 36 feature API exception and permission checks over HTTP; disposable database removed.
+SUCCESS: 14 online game checks; disposable PostgreSQL database removed.
+SUCCESS: 23 shared replay checks; disposable database removed.
+
+== Dedicated lease (group "dedicated") ==
+PASS: SM-09 finishing → released after the result; the released lease cannot be renewed (TC-S09-02)
+
+== Lifecycle transitions (group "lifecycles") ==
+PASS: registration leaves a pending e-mail code: lifecycle-verified@example.invalid
+PASS: SM-02 a new e-mail code starts Pending (not verified)
+PASS: SM-02 Pending → Verified with the correct code (TC-S02-01)
+PASS: registration leaves a pending e-mail code: lifecycle-expired@example.invalid
+PASS: SM-02 Pending → Expired: the code is refused after 10 minutes (TC-S02-02)
+PASS: registration leaves a pending e-mail code: lifecycle-locked@example.invalid
+PASS: SM-02 five wrong codes are refused
+PASS: SM-02 Pending → Locked: the correct code is refused after 5 wrong codes (TC-S02-03)
+PASS: TR-01 (start) → Active: an unlocked published lesson starts one current attempt
+PASS: TR-02 Active → Active: a checkpoint after a trial keeps the attempt active with its measurements
+PASS: TR-03 Active → Abandoned: starting another lesson leaves the first attempt unfinished and no longer current
+PASS: TR-03 an abandoned attempt cannot be continued (409)
+PASS: TR-13 (start) → PENDING: a participant reports another player of an own finished match
+PASS: TR-13 a player outside the match cannot open a report
+PASS: TR-15 PENDING → DECLINED: the report is decided directly with a recorded reason and reviewer
+PASS: TR-17 a second report starts PENDING
+PASS: TR-14 PENDING → CHECKING: the review is started
+PASS: TR-17 CHECKING → DECLINED: the report is declined with a reason (TC-S11-03)
+PASS: TR-17 a declined report is final (409)
+PASS: SM-09 an idle worker is reserved for the match
+PASS: SM-09 the worker takes the assignment (starting)
+PASS: SM-09 the worker reports ready with a one-second lease
+PASS: SM-09 ready → released when heartbeats stop: the expired lease is gone and a late heartbeat cannot revive it (TC-S09-03)
+PASS: SM-12 a new appeal starts PENDING
+PASS: SM-12 PENDING → DECLINED: the appeal is declined and the sanction stays (TC-S12-02)
+SUCCESS: 25 lifecycle transition checks; disposable database removed.
+
+== Feature API exception and permission checks over HTTP (group "feature-http") ==
+PASS: API-F01a registration with a confirmation that differs from the password is rejected → HTTP 400
+PASS: API-F01b an e-mail code that is not six digits is rejected → HTTP 400
+PASS: API-F02a a tutorial update with a malformed request ID is rejected → HTTP 400
+PASS: API-F02b the tutorial update needs a signed-in player → HTTP 401
+PASS: API-F03a starting a lesson that does not exist is rejected → HTTP 400
+PASS: API-F03b starting a lesson needs a signed-in player → HTTP 401
+PASS: API-F04a a purchase with a malformed request ID is rejected → HTTP 400
+PASS: API-F04b a player cannot create a shop item in the CMS → HTTP 403
+PASS: API-F05a a bot match start with a malformed request ID is rejected → HTTP 400
+PASS: API-F05b a bot match start needs a signed-in player → HTTP 401
+PASS: API-F06a uploading telemetry needs a signed-in player → HTTP 401
+PASS: API-F06b reading the coaching summary needs a signed-in player → HTTP 401
+PASS: API-F07a a ranked search needs a signed-in player → HTTP 401
+PASS: API-F07b cancelling a ranked search needs a signed-in player → HTTP 401
+PASS: API-F08a a player without membership cannot open a private room code → HTTP 403
+PASS: API-F08b sending a room invitation needs a signed-in player → HTTP 401
+PASS: API-F09a a dedicated-server ticket for a malformed match ID is rejected → HTTP 400
+PASS: API-F09b the worker API refuses a request without the service key → HTTP 401
+PASS: API-F10a reporting an online result needs a signed-in player → HTTP 401
+PASS: API-F10b finishing a match needs a signed-in player → HTTP 401
+PASS: API-F11a a player outside a finished match cannot read its replay → HTTP 404
+PASS: API-F11b the match history needs a signed-in player → HTTP 401
+PASS: API-F12a the friend list needs a signed-in player → HTTP 401
+PASS: API-F12b blocking a player needs a signed-in player → HTTP 401
+PASS: API-F13a the mission list needs a signed-in player → HTTP 401
+PASS: API-F13b claiming a mission reward needs a signed-in player → HTTP 401
+PASS: API-F14a an offline sync batch without attempts is rejected → HTTP 400
+PASS: API-F14b an offline sync batch of 51 attempts is rejected (limit 50) → HTTP 400
+PASS: API-F15a a player token cannot read the admin user list → HTTP 403
+PASS: API-F15b an unban without a reason of at least 3 characters is rejected → HTTP 400
+PASS: API-F16a a player cannot publish a lesson → HTTP 403
+PASS: API-F16b a lesson without a code and a name is rejected → HTTP 400
+PASS: API-F17a a report reason shorter than 3 characters is rejected → HTTP 400
+PASS: API-F17b a player cannot read the report queue of the admin web → HTTP 403
+PASS: API-F18a a player cannot read the analytics summary → HTTP 403
+PASS: API-F18b the error heatmap needs a signed-in administrator → HTTP 401
+SUCCESS: 36 feature API exception and permission checks over HTTP; disposable database removed.
+
+== Unity EditMode (job "Unity EditMode tests", commit bfc2e2c, job 142609641766) ==
+notice: 753 of 753 EditMode tests passed, 0 failed (Passed).
+
+== Earlier pending cases whose checks ran in this job ==
+TC-F09-10 (group ranked-doubles):
+PASS: a surrendered doubles match is a rated loss without reward for both partners
+PASS: the history names a surrender
+PASS: a server text other than the surrender reason is not stored
+TC-F04-05 (group content):
+PASS: an item added in the CMS without game configuration is not sent to the clients
+PASS: item without game configuration can be repaired
+TC-S14-03 (group online-social):
+PASS: blocking removes relationships and hides the blocked profile from lists
+PASS: unblocking does not recreate friendships
+PASS: blocked users cannot reissue friend invitations

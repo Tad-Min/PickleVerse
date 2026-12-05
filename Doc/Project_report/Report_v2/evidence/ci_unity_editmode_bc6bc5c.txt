@@ -1,0 +1,74 @@
+PickleVerse - GitHub Actions job "Unity EditMode tests", PR Tad-Min/PickleVerse#9, commit bc6bc5c2e82ad8e0078ecec89257c1e79b16d70b
+Job 142662574137 (run 46653145401), 2026-12-01 13:08:21Z - 13:16:27Z, conclusion: success; game-ci/unity-builder 5.0.1, Unity 6000.6.4f1 Linux image
+https://github.com/Tad-Min/PickleVerse/actions/runs/46653145401/job/142662574137
+The job log lists every test as 'PKV-TEST <result> <full name>': 753 lines, all Passed, none Failed.
+
+Tests of the local run EV-23 (756) that do not run in this job:
+  PickleVerse.Tests.WindowsReplayBridgeTests.SameUserBrokerForwardsAndSurvivesPrimaryExit   (compiled for the Windows editor only; CI runs on Linux)
+  PickleVerse.Tests.WindowsReplayBridgeTests.WindowsCommandQuotesExecutableAndOnlyOneUriArgument   (same)
+  PickleVerse.Tests.WebReplayTests.ScopedRepositoryReadsReplayWithoutAccountAuthentication   (asynchronous test; the synchronous CI runner leaves it out)
+
+Tests per class in the job (753):
+  AdaptiveBotGraphTests                                                  3
+  BotContactChanceTests                                                  18
+  DedicatedPrefabTests                                                   3
+  GameplayRegressionTests                                                9
+  HybridAiTests                                                          7
+  MatchReadyPolicyTests                                                  11
+  MatchResultTransferTests                                               2
+  MovementInputPlaybackTests                                             4
+  MultiplayerBotRosterTests                                              6
+  NetworkCoachingTests                                                   3
+  NetworkShotLockTests                                                   13
+  PhotonSceneIdentityTests                                               22
+  PickleVerse.ArtDirection.Tests.ArtDirectionTests                       34
+  PickleVerse.LocalMatch.Tests.DisplaySettingsTests                      7
+  PickleVerse.LocalMatch.Tests.MobileTouchPadEventTests                  16
+  PickleVerse.LocalMatch.Tests.TouchControlsTests                        32
+  PickleVerse.LocalMatch.Tests.TouchSettingsMigrationTests               4
+  PickleVerse.Tests.ActorPoseMixerTests                                  7
+  PickleVerse.Tests.BhTreeTests                                          16
+  PickleVerse.Tests.BluePhoenixOfferTests                                5
+  PickleVerse.Tests.CatalogMergeTests                                    3
+  PickleVerse.Tests.CatalogOrderTests                                    3
+  PickleVerse.Tests.DailyStreakTests                                     18
+  PickleVerse.Tests.DragonRubyOfferTests                                 4
+  PickleVerse.Tests.EquippedPaddleLifecycleTests                         1
+  PickleVerse.Tests.FrontEnd.ArenaFormsTests                             12
+  PickleVerse.Tests.FrontEnd.MatchDetailScoreTests                       3
+  PickleVerse.Tests.FrontEnd.PlayerProgressionMenuLifecycleTests         4
+  PickleVerse.Tests.FrontEnd.TrainingAccessBannerTests                   4
+  PickleVerse.Tests.LocalEconomyTests                                    14
+  PickleVerse.Tests.MatchActorAnimationTests                             9
+  PickleVerse.Tests.MatchEnvironmentPayloadTests                         7
+  PickleVerse.Tests.ModeNavigationTests                                  5
+  PickleVerse.Tests.Multiplayer.MatchFoundChoreographyTests              10
+  PickleVerse.Tests.Multiplayer.MatchReadyOverlayRulesTests              7
+  PickleVerse.Tests.Multiplayer.MatchSummaryFormatTests                  7
+  PickleVerse.Tests.Multiplayer.SurrenderTests                           20
+  PickleVerse.Tests.MultiplayerRoomServiceTests                          16
+  PickleVerse.Tests.MultiplayerRulesTests                                23
+  PickleVerse.Tests.MusicPolicyTests                                     23
+  PickleVerse.Tests.OfflineSocialTests                                   11
+  PickleVerse.Tests.OfflineTrainingStoreTests                            18
+  PickleVerse.Tests.PaddleContactTests                                   29
+  PickleVerse.Tests.PaddleEquipmentTests                                 8
+  PickleVerse.Tests.PracticeMovementTests                                9
+  PickleVerse.Tests.ProfileEconomyTests                                  7
+  PickleVerse.Tests.ProgressionTests                                     48
+  PickleVerse.Tests.RallyCallTests                                       19
+  PickleVerse.Tests.ReplayRepositoryTests                                17
+  PickleVerse.Tests.RoomLaunchRequestTests                               9
+  PickleVerse.Tests.RoomOperationGateTests                               3
+  PickleVerse.Tests.Services.AccountServiceTests                         34
+  PickleVerse.Tests.ShopSaleTests                                        15
+  PickleVerse.Tests.SinglesMatchTests                                    39
+  PickleVerse.Tests.TrainingTests                                        18
+  PickleVerse.Tests.TutorialTests                                        15
+  PickleVerse.Tests.VFX.DragonBallMotionTests                            6
+  PickleVerse.Tests.VFX.PaddleSkinVfxTests                               9
+  PickleVerse.Tests.WebReplayTests                                       10
+  QuickCoachingRulesTests                                                3
+  RoomDataSerializationTests                                             2
+  SceneWarmupTests                                                       7
+  ShotRequestHistoryTests                                                2

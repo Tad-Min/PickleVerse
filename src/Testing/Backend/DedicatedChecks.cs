@@ -248,7 +248,11 @@ static class DedicatedChecks
         }
         await using(var db=new PickleVerseContext(options))
             check(await db.Ratingledgers.CountAsync(r=>r.Matchid==Guid.Parse(job.MatchId))==2,"dedicated singles commits one rating ledger row per participant");
+        check((await leases.ReadMatch(job.MatchId))?.State == DedicatedAllocationStatus.Finishing,
+            "SM-09 the saved result moves the lease to finishing");
         await leases.Release(job.LeaseId, worker);
+        check(await leases.ReadMatch(job.MatchId) == null && !await leases.Renew(job.LeaseId, worker, null, settings.Dedicated.LeaseSeconds),
+            "SM-09 finishing → released after the result; the released lease cannot be renewed (TC-S09-02)");
         await Enter(second);var failed=await Take(second);
         await leases.Release(failed.LeaseId, failed.WorkerId);
         await Reject(()=>Ticket(second),HttpStatusCode.Gone,"lost allocation cannot restart a match with empty simulation state");

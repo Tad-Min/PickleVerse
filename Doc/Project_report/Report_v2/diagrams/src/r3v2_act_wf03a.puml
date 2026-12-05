@@ -1,0 +1,37 @@
+@startuml r3v2_act_wf03a
+!include _style.iuml
+|Player|
+start
+:Choose ranked singles,\nranked doubles\nor a private room;
+|Web API|
+if () then ([every human\nis a member]\n[BR-58])
+else ([else])
+  :Refuse with\nMSG79;
+  |Player|
+  :Open the membership\npanel (FR-36);
+  stop
+endif
+|Player|
+if () then ([private room])
+  :Create the room,\ninvite friends, swap\npositions by agreement;
+else ([ranked search])
+  :Search singles, or\ndoubles alone or with\na party of two;
+  |Web API|
+  if () then ([humans found\nwithin 180 s]\n[BR-24, BR-26])
+    :Pair the players by Elo\n(2v2: build the roster);
+  else ([else])
+    :Assign ranked bots\nto the free seats;
+  endif
+endif
+|Player|
+:Watch the match-found\nintro and accept the\nready check (10 s);
+|Web API|
+if () then ([all required\nhumans accepted]\n[BR-25])
+  :Create the match\n(PLAYING), reserve a\ngame-server container\nand issue the tickets;
+  (A)
+  detach
+else ([else])
+  :Close the offer;
+  stop
+endif
+@enduml

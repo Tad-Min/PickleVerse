@@ -1,0 +1,14 @@
+NFR-02 / TC-N02 measurement, 01/12/2026 (UTC+7), exe PickleVerse-main-2d3c2b9 against staging tad-min.io.vn (dedicated game server).
+Two clients (accounts Huy and Giahuy) on one development laptop (Windows 11, 16 GB RAM, RTX 3050 4 GB, 960x540 window, default quality), home broadband.
+Client option -pkvNetworkDiagnostics: one sample every 5 s while a networked match runs (rttSeconds = Photon Fusion RTT to the server, fps = 1/frame time at the sample).
+Matches: 9eb5eca8 ranked 2v2 against two ranked bots, played to the end (19:25-19:28); f2123fce ranked 2v2 against bots ended by surrender (19:45-19:46);
+fc773612 ranked 1v1 between the two accounts ended by surrender (19:49-19:50).
+  network-quality-20261201-115306-c2272bfc.jsonl  match 9eb5eca8  Relayed  samples 35  RTT p50 160 ms  p95 187 ms  max 201 ms  FPS mean 50.3
+  network-quality-20261201-115306-c2272bfc.jsonl  match f2123fce  Relayed  samples 14  RTT p50 160 ms  p95 181 ms  max 187 ms  FPS mean 59.3
+  network-quality-20261201-115306-c2272bfc.jsonl  match fc773612  Direct   samples 11  RTT p50  42 ms  p95  48 ms  max  48 ms  FPS mean 43.8
+  network-quality-20261201-115648-55a2d5a2.jsonl  match 9eb5eca8  Relayed  samples 35  RTT p50 174 ms  p95 194 ms  max 215 ms  FPS mean 49.1
+  network-quality-20261201-115648-55a2d5a2.jsonl  match f2123fce  Relayed  samples 14  RTT p50 167 ms  p95 188 ms  max 194 ms  FPS mean 58.5
+  network-quality-20261201-115648-55a2d5a2.jsonl  match fc773612  Direct   samples 11  RTT p50  28 ms  p95  56 ms  max  56 ms  FPS mean 41.1
+All samples: 120, RTT p50 160 ms, p95 194 ms (target p95 <= 100 ms).
+Result: RTT target not met over these 3 matches (10 matches were planned). The matches over a Photon relay had p95 181-194 ms; the match with a direct connection had p95 48-56 ms.
+Frame rate: mean 41-59 FPS with two clients sharing one laptop GPU; this is not the reference PC of NFR-02, so the frame-rate part is not measured.

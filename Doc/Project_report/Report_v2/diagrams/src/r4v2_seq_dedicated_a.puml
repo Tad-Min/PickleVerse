@@ -1,0 +1,68 @@
+@startuml r4v2_seq_dedicated_a
+' Dedicated server, part 1: allocation, connection ticket and admission (Visual Paradigm style, drawn by build/vpdraw.py)
+autonumber
+participant ":DedicatedWorker" as W
+participant "server:PhotonSession" as PS
+participant ":DedicatedWorkerController" as WC
+participant ":DedicatedServerService" as S
+participant ":DedicatedLeaseRepository" as L
+participant ":OnlineGameService" as G
+participant ":DedicatedController" as DC
+participant "client:PhotonSession" as PC
+participant ":MultiplayerApp" as Cl
+W -> WC : Poll(protocol)
+activate WC
+WC -> S : Poll(worker, protocol)
+activate S
+S -> L : Poll(worker, seconds)
+S --> WC : DedicatedAllocation (match, roster, lease)
+deactivate S
+WC --> W : allocation
+deactivate WC
+activate W
+W -> PS : StartDedicatedAsync(session, region, roster, port, admission)
+W -> WC : Ready(request)
+activate WC
+WC -> S : Renew(request, ready, worker)
+activate S
+S -> L : Renew(lease, worker, Ready, seconds)
+deactivate S
+deactivate WC
+loop ticket state is not Ready (every 0.5 s, at most 120 s)
+  Cl -> DC : Ticket(MatchId)
+  activate DC
+  DC -> S : Ticket(player, request, authVersion)
+  activate S
+  S -> L : ReadMatch(match)
+  alt no allocation: the lease was lost
+    S -> G : InterruptDedicated(match)
+    S --> DC : error 410 Gone
+    DC --> Cl : the match is interrupted
+  else state Ready
+    S -> S : DedicatedToken.Create(serviceKey, match, player, lease, …)
+    S --> DC : DedicatedTicket with HMAC connection token
+    DC --> Cl : DedicatedTicket (Ready)
+  else else
+    S --> DC : DedicatedTicket without token
+    DC --> Cl : DedicatedTicket (Starting)
+  end
+  deactivate S
+  deactivate DC
+end
+Cl -> PC : JoinDedicatedAsync(session, region, player, token, …)
+PC -> PS : connection request with the token (through Photon Cloud)
+PS -> W : admission(token)
+W -> W : DedicatedAdmission.Verify(token, serviceKey, match, lease, now)
+PS -> W : PeerJoined(runner, peer)
+W -> WC : AuthorizeAdmission(request)
+activate WC
+WC -> S : AuthorizeAdmission(request, worker)
+activate S
+opt not in the roster, no right to join, or the sign-in session has expired
+  S --> WC : error 403 Forbidden
+  WC --> W : admission refused
+  W -> PS : Runner.Disconnect(peer)
+end
+deactivate S
+deactivate WC
+@enduml

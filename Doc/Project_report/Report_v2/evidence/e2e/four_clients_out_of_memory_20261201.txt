@@ -1,0 +1,11 @@
+01/12/2026 18:49 (UTC+7), exe PickleVerse-main-2d3c2b9, development laptop (16 GB RAM, C: 99% full).
+Four game clients were started on one laptop for the 2v2 test; one client (signed in) stopped. Key lines of the Unity crash log:
+    App VRAM Budget: 3369 MB
+Error details: Ran out of memory
+d3d12: Device failed error (8007000e).
+ Budget: 3533071975
+ CurrentReservation: 1870449869
+ Budget: 7782079898
+ CurrentReservation: 4025257677
+d3d12: Unrecoverable GPU device error! Run with -force-d3d12-debug and see logs for more info.
+Result: test-environment limit (each client uses about 1 GB RAM and reserves GPU memory). Online tests continued with two clients on this laptop.

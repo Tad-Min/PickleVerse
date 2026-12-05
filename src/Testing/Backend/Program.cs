@@ -69,9 +69,23 @@ int checks = 0;
 void Check(bool passed, string name)
 {
     if (!passed)
+    {
+        // A workflow annotation shows the failed check on the run page and in the public check-run API.
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+            Console.WriteLine("::error title=IntegrationChecks::FAILED: " + name);
         throw new Exception("FAILED: " + name);
+    }
     checks++;
     Console.WriteLine("PASS: " + name);
+}
+async Task Annotated(string group, Func<Task> run)
+{
+    try { await run(); }
+    catch (Exception error) when (!error.Message.StartsWith("FAILED: ", StringComparison.Ordinal) && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true")
+    {
+        Console.WriteLine($"::error title=IntegrationChecks {group}::{error.GetType().Name}: {error.Message.ReplaceLineEndings(" ")}");
+        throw;
+    }
 }
 async Task<T> Call<T>(Func<AuthService, Task<T>> action)
 {
@@ -106,6 +120,18 @@ try
     {
         await AnalyticsChecks.Run(options, Check);
         Console.WriteLine($"SUCCESS: {checks} analytics/queue/daily-activity checks; disposable database removed.");
+        return;
+    }
+    if (args.Contains("--check-feature-http"))
+    {
+        await Annotated("feature-http", () => FeatureHttpChecks.Run(options, testBuilder.ConnectionString, Check));
+        Console.WriteLine($"SUCCESS: {checks} feature API exception and permission checks over HTTP; disposable database removed.");
+        return;
+    }
+    if (args.Contains("--check-lifecycles"))
+    {
+        await Annotated("lifecycles", () => LifecycleChecks.Run(options, Check));
+        Console.WriteLine($"SUCCESS: {checks} lifecycle transition checks; disposable database removed.");
         return;
     }
     if (args.Contains("--check-moderation"))

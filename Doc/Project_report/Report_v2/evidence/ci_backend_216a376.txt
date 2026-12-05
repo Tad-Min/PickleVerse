@@ -1,0 +1,53 @@
+PickleVerse - GitHub Actions job "Backend integration checks", PR Tad-Min/PickleVerse#9
+Commit 216a37616c43b7cc4ce4683dff5f49d395e81221 (ci: run the password-recovery, membership and replay-launch check groups)
+Job 142691702884, run 46661390845, 2026-12-01 13:54:47Z - 13:57:13Z, conclusion: success (the Unity EditMode, FastAPI, admin web and
+validate jobs of the same run also succeeded)
+https://github.com/Tad-Min/PickleVerse/actions/runs/46661390845/job/142691702884
+Lines copied from the job log (timestamps removed). The log holds 1004 PASS/SUCCESS lines and 0 FAIL lines.
+
+== Group totals (22 groups, 964 checks, 0 failed) ==
+SUCCESS: 31 client URL, admission and coaching assertions against actual Unity source.
+SUCCESS: 84 API, architecture and Unity client contract checks; no database used.
+SUCCESS: 61 EF/schema mapping checks; disposable database removed.
+SUCCESS: 204 enum SQL/JSON checks; disposable database removed.
+SUCCESS: 69 CMS/version/reward/shop checks; disposable database removed.
+SUCCESS: 18 offline-sync/onboarding checks; disposable database removed.
+SUCCESS: 21 admin-reset checks; disposable database removed.
+SUCCESS: 55 moderation/auth/appeal checks; disposable database removed.
+SUCCESS: 21 single-session checks; disposable database removed.
+SUCCESS: 17 analytics/queue/daily-activity checks; disposable database removed.
+SUCCESS: 11 expert review and dataset contract checks; disposable database removed.
+SUCCESS: 38 room invitation checks; disposable PostgreSQL database and isolated Redis keys removed.
+SUCCESS: 78 dedicated backend/lease checks; disposable database removed.
+SUCCESS: 29 ranked doubles checks; disposable database removed.
+SUCCESS: 36 hybrid checks; disposable database removed.
+SUCCESS: 25 lifecycle transition checks; disposable database removed.
+SUCCESS: 36 feature API exception and permission checks over HTTP; disposable database removed.
+SUCCESS: 14 online game checks; disposable PostgreSQL database removed.
+SUCCESS: 23 shared replay checks; disposable database removed.
+SUCCESS: 20 password recovery checks; disposable database removed.
+SUCCESS: 37 membership, PayOS and mode permission checks; disposable database and Redis keys removed.
+SUCCESS: 36 Admin replay launch checks; disposable database and Redis keys removed.
+
+== Groups added to the pipeline in this commit (earlier not run in CI, D-49) ==
+password-recovery (TC-F01-04):
+PASS: consumed recovery code cannot be replayed
+PASS: old access-token version revoked
+PASS: all old refresh tokens revoked
+PASS: old password rejected
+PASS: new password signs in
+membership (TC-F20-05):
+PASS: PayOS's published webhook signature verifies with Vietnamese text
+PASS: PayOS request contains the server price, the configured expiry and the documented HMAC
+PASS: concurrent clicks reuse one PayOS checkout for the account
+PASS: a forged webhook cannot query payment or grant membership
+PASS: a valid callback cannot activate an unpaid PayOS order
+PASS: partial payment never activates membership
+PASS: a mismatched amount never activates membership
+PASS: adaptive bot HTTP start requires membership
+PASS: membership permits adaptive bot HTTP start
+PASS: the game recovers a completed PayOS purchase even after the checkout deadline when the webhook was missed
+replay-launch (TC-F17-05):
+PASS: consumed launch code cannot be used again
+PASS: expired launch ticket is rejected even before Redis eviction
+PASS: demotion revokes viewing permission on every chunk read

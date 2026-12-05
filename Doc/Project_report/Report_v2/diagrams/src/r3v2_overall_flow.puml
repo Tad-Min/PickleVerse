@@ -1,0 +1,46 @@
+@startuml r3v2_overall_flow
+!include _style.iuml
+|Player|
+start
+:Register, verify the\ne-mail and sign in\n(WF-01; BR-01 – BR-05);
+|PickleVerse system|
+if () then ([first sign-in\nand Beginner]\n[BR-07])
+  :Run the 17-step\ntutorial;
+else ([else])
+endif
+|Player|
+:Practise drills\nonline or offline\n(WF-01);
+|PickleVerse system|
+:Apply each attempt\nonce, stars and first\nreward (BR-18, BR-20,\nBR-21);
+|Player|
+:Play a bot match\n(WF-02);
+|PickleVerse system|
+:Settle the result and\nanalyse the telemetry\n(BR-29, BR-32, BR-50);
+|Player|
+:Read the tip and open\nthe recommended drill;
+if () then ([wants to\nplay online])
+  |PickleVerse system|
+  if () then ([membership\nactive] [BR-58])
+    |Player|
+    :Search a ranked match\nor play in a room\n(WF-03);
+    |PickleVerse system|
+    :Run the match on the\ndedicated server; save\nthe result and Elo once\n(BR-23 – BR-29, BR-66);
+    |Player|
+    if () then ([misconduct seen\nin a finished match]\n[BR-41])
+      :Report the player\n(WF-04);
+      |Administrator|
+      :Review the report and\ndecide with a reason\n(BR-42, BR-44);
+    else ([else])
+    endif
+  else ([else])
+    |Player|
+    :Buy the membership\nthrough PayOS\n(BR-59, BR-60);
+  endif
+else ([else])
+endif
+|Administrator|
+:Edit and publish lessons\n(WF-04; BR-45, BR-47);
+|PickleVerse system|
+:New attempts use the\npublished lesson;
+stop
+@enduml

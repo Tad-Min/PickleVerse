@@ -21,6 +21,8 @@ CHECK_PATHS = {
     "api": ("src/Testing/Backend/", UNITY + "Assets/Scripts/"),
     "ai": ("src/Testing/AiService/",),
     "web": ("src/Testing/Frontend/",),
+    # The Unity EditMode suite runs whenever the game client or its tests change.
+    "unity": ("src/Testing/Unity/", UNITY + "Assets/", UNITY + "Packages/", UNITY + "ProjectSettings/"),
 }
 API_BUILD_FILES = {
     "global.json", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "NuGet.Config",
@@ -60,6 +62,8 @@ def classify(paths, protocol_changed, full=False):
     checks.update(build)
     if build & {"ai", "server"}:
         checks.add("api")
+    if "server" in build:
+        checks.add("unity")
     return build, checks, deploy or bool(build)
 
 
@@ -108,6 +112,7 @@ def main():
         "test_api": str("api" in checks).lower(),
         "test_ai": str("ai" in checks).lower(),
         "test_web": str("web" in checks).lower(),
+        "test_unity": str("unity" in checks).lower(),
         "native": str("server" in build).lower(),
         "release": str(not pull_request and deploy).lower(),
         "images": json.dumps(images, separators=(",", ":")),

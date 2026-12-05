@@ -1,0 +1,36 @@
+@startuml r3v2_act_wf02c
+!include _style.iuml
+|Player|
+start
+:Choose difficulty,\ntime of day and venue;
+|Game client|
+:Load Bot Match\nand play the intro;
+repeat
+  |Player|
+  :Move and\nselect a shot;
+  |Game client|
+  :Bot decides movement\nand shot (BR-31);
+  :Apply the singles\nrules to the rally;
+  if () then ([fault]\n[BR-14])
+    :Show the referee call\n(red: side at fault,\ngreen: the other side);
+  else ([else])
+  endif
+  :Commit the point;
+repeat while () is ([no player has\nwon two games]\n[BR-10]) not ([else])
+|Web API|
+:Save the bot result\nand rewards\n(BR-29, BR-32);
+|Game client|
+:Upload the session\ntelemetry (after the\nresult is saved);
+|AI coaching service|
+:Analyse the session\nwith the rules;
+:Return findings,\nsummary and\nrecommended drills;
+|Game client|
+if () then ([analysis ready\nwithin 90 s]\n[BR-50])
+  :Show the\ncoaching panel;
+else ([else])
+  :Offer the\nRetry button;
+endif
+|Player|
+:Read the summary and\nopen a recommended drill;
+stop
+@enduml
