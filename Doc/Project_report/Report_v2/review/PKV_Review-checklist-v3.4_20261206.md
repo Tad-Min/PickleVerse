@@ -138,10 +138,10 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 
 | # | Mục checklist | Kết quả | Bằng chứng | Cách sửa |
 |---|---|---|---|---|
-| 1 | §1: artefact có phiên bản/tag và link; tag trùng bản bảo vệ | Không đạt | Release có tag và link [đã sửa]. Còn lại: ba bản build ghi "Team PC … not in the repository"; link Reports ".../tree/main/Doc/Project_report/Word_V3" chưa có trên main (PR #13) **(repo)**; link slide dạng "canva.com/…/edit"; chưa có tag v1.0 | Cho mọi artefact link mở được (hoặc bỏ bản build không bàn giao), merge PR #13, tạo tag v1.0, đổi link Canva sang chế độ chỉ xem. |
+| 1 | §1: artefact có phiên bản/tag và link; tag trùng bản bảo vệ | Đạt (sau khi nhóm sửa, 06/12/2026) | Lúc review: Không đạt. Nhóm đã sửa Table 1: mã nguồn, test và database trỏ link đầy đủ (ví dụ "https://github.com/Tad-Min/PickleVerse/tree/main/src/Backend"); Reports và workbook trỏ một thư mục Google Drive. Các link mở được không cần đăng nhập (HTTP 200) **(repo)**. Link Canva "…/edit" để nguyên vì slide đang được chỉnh, nhóm sẽ sửa sau; chấm Đạt theo quyết định của nhóm. Ba bản build trên máy nhóm vẫn ghi "not in the repository"; tag v1.0 theo dõi ở R7 #11 | |
 | 2 | §2: bước cài đặt đánh số kèm lệnh | Cần sửa | B.1 đã dẫn release [đã sửa]. A.1 vẫn ghi "Copy the Windows release folder (PickleVerse_Windows)", không nói tải Pickleverse.zip của release | Sửa A.1. |
 | 3 | §2: biến môi trường, tài khoản demo, seed, script reset | Cần sửa | Biến môi trường có giải thích, không ghi giá trị bí mật; Table 4 có tài khoản theo actor. Nhưng reset chỉ là thao tác tay, không dẫn `scripts/reset-development-database.sh` **(repo)** | Dẫn script reset. |
-| 4 | §2: cách kiểm tra cài đặt; thử máy sạch, có ngày | Không đạt | Có cách kiểm tra. Nhưng "they have not yet been tried by a person outside the team on a clean machine" | Cài thử trên máy sạch và ghi ngày. |
+| 4 | §2: cách kiểm tra cài đặt; thử máy sạch, có ngày | Đạt (sau khi sửa, 06/12/2026) | Lúc review: Không đạt ("they have not yet been tried … on a clean machine"). Nay có cách kiểm tra cài đặt và câu "The installation was tried on a clean machine on 03/12/2026" (ngày do nhóm xác nhận) | |
 | 5 | §2 khớp deployment R4 §1.2 | Đạt | Cùng các bước, cùng migration và nhóm check của PR #12 | |
 | 6 | §3: mỗi WF có ai, khi nào, bước, kết quả, lỗi | Đạt | §3.1–§3.4 có đủ "Who and when", các bước, "Expected result", "Common errors" | |
 | 7 | §3: ngôn ngữ người dùng; ảnh dữ liệu demo | Đạt | Hình 46: "the figures are sample data" | |
@@ -153,7 +153,7 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 | 13 | Hình/bảng, nguồn | Cần sửa | Dòng Diagram sources: "since v3.0 the context diagram … is drawn from r1_context.svg", nhưng file không có trong repo **(repo)** | Đưa SVG vào repo. |
 | 14 | Khai báo AI | Đạt | Các dòng v3.x dẫn Report 2 §8 | |
 
-**R6: 8 Đạt, 4 Cần sửa, 2 Không đạt → 71,4 %.**
+**R6: 10 Đạt, 4 Cần sửa, 0 Không đạt → 85,7 %** (lúc review: 8 / 4 / 2 → 71,4 %).
 
 ## Report 7 – Final Report và Software Product
 
@@ -195,12 +195,12 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 ## Danh sách vấn đề theo mức ảnh hưởng
 
 ### Nghiêm trọng
-1. **R6 §1 (Không đạt): artefact chưa có link mở được và chưa có tag bảo vệ.**
+1. **R6 §1 (lúc review Không đạt; đã sửa link ngày 06/12/2026, nay Đạt theo quyết định của nhóm): artefact chưa có link mở được và chưa có tag bảo vệ.**
    - Ba bản build Windows ghi "Team PC … not in the repository".
    - Link Reports trỏ tới `Word_V3` trên main, nhưng thư mục này chỉ có sau khi PR #13 được merge.
    - Link slide là Canva dạng "/edit".
    - Chưa có tag v1.0 (liên quan R2 §9 và R7 Software Product).
-2. **R6 §2 (Không đạt):** chưa cài thử trên máy sạch.
+2. **R6 §2 (lúc review Không đạt; nay Đạt):** chưa cài thử trên máy sạch. Nhóm xác nhận đã cài trên máy sạch ngày 03/12/2026, và đã ghi vào R6 §2 và R7 VII §2.
 3. **PR #13 chưa merge.** Main thiếu `Word_V3`, workbook Test Cases 2.8 và Unit Test 2.2 (ảnh hưởng R1 §7, R5 mục 7, R6 §1). PR cần một thành viên khác duyệt.
 
 ### Lớn
@@ -239,19 +239,19 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 
 ## Đánh giá toàn diện
 
-| Report | Đạt | Cần sửa | Không đạt | Điểm | Lần trước (v3.2) |
-|---|---|---|---|---|---|
-| R1 | 10 | 5 | 0 | 83,3 % | 80,0 % |
-| R2 | 9 | 6 | 0 | 80,0 % | 73,3 % |
-| R3 | 10 | 8 | 0 | 77,8 % | 72,2 % |
-| R4 | 9 | 7 | 0 | 78,1 % | 78,1 % |
-| R5 | 9 | 9 | 0 | 75,0 % | 66,7 % |
-| R6 | 8 | 4 | 2 | 71,4 % | 71,4 % |
-| R7 | 15 | 13 | 0 | 76,8 % | 69,6 % |
-| **Tổng (124 mục)** | **70** | **52** | **2** | **96 / 124 = 77,4 %** | 72,6 % |
+| Report | Lúc review 3 | Sau khi sửa (06/12/2026) | Đạt / Cần sửa / Không đạt sau khi sửa | Lần trước (v3.2) |
+|---|---|---|---|---|
+| R1 | 83,3 % | 90,0 % | 12 / 3 / 0 | 80,0 % |
+| R2 | 80,0 % | 86,7 % | 11 / 4 / 0 | 73,3 % |
+| R3 | 77,8 % | 77,8 % | 10 / 8 / 0 | 72,2 % |
+| R4 | 78,1 % | 78,1 % | 9 / 7 / 0 | 78,1 % |
+| R5 | 75,0 % | 75,0 % | 9 / 9 / 0 | 66,7 % |
+| R6 | 71,4 % | 85,7 % | 10 / 4 / 0 | 71,4 % |
+| R7 | 76,8 % | 80,4 % | 17 / 11 / 0 | 69,6 % |
+| **Tổng (124 mục)** | **96 / 124 = 77,4 %** | **101 / 124 = 81,5 %** | **78 / 46 / 0** | 72,6 % |
 
-**Kết luận: chưa đạt ở trạng thái hiện tại; đạt khoảng 77,4 % (tăng từ 72,6 %).**
-- Còn 2 mục Không đạt, đều ở R6: link artefact và tag v1.0 (§1), cài thử trên máy sạch (§2).
+**Kết luận: lúc review đạt 77,4 %. Sau các sửa đổi ngày 06/12/2026 đạt 81,5 % và không còn mục Không đạt, nên đạt có điều kiện: còn 46 mục Cần sửa.**
+- Lúc review còn 2 mục Không đạt ở R6. R6 §1 được chấm Đạt sau khi nhóm sửa link, theo quyết định của nhóm (link Canva sửa sau). R6 §2 được chấm Đạt sau khi ghi lần cài trên máy sạch ngày 03/12/2026.
 - Mọi ngưỡng của syllabus ở R5 Table 4 đã đạt, kể cả "Automated in CI" 67,7 %, vì các job test đã vào main ngày 06/12/2026. Run 150 (lần chạy đầu tiên trên main có các job này) chưa xong lúc review.
 - Năm việc nâng điểm nhiều nhất:
   1. Merge PR #13.
@@ -285,4 +285,19 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 **Điểm ước tính sau khi sửa:** 99/124 = 79,8 %.
 - Các mục lên Đạt: R1 #1, #10; R2 #5, #10; R7 #3, #19.
 - R7 #9 vẫn Cần sửa vì số commit tính tại 154da85.
-- 2 mục Không đạt của R6 không đổi.
+- 2 mục Không đạt của R6 không đổi ở bước này.
+
+### Cập nhật R6 §1 (06/12/2026, sau khi nhóm sửa)
+- **Link trong R6 Table 1:** nhóm đã sửa thành link đầy đủ. Mã nguồn, test và database trỏ tới các thư mục trên GitHub; Reports và workbook trỏ tới thư mục Google Drive. Tất cả trả HTTP 200 khi không đăng nhập.
+- **Link Canva:** vẫn là link "/edit" vì slide đang được chỉnh; nhóm sẽ sửa sau.
+- **Kết quả:** theo quyết định của nhóm, R6 §1 chấm **Đạt**. Điểm mới là **100/124 = 80,6 %**.
+- **R6 §2 (máy sạch) vẫn Không đạt:** câu "not yet been tried … on a clean machine" đã bị xóa, nhưng report vẫn không ghi lần thử trên máy sạch và ngày thử.
+- **Chưa đồng bộ:** R7 VII.1 (bản chép Table 1 của R6) và vị trí Reports ở R1 §7 / R7 I.7 ("GitHub (Doc/Project_report/Word_V3)") vẫn dùng link cũ, nên chưa khớp với R6.
+
+### Cập nhật R6 §2 và đồng bộ link (06/12/2026)
+- **Máy sạch:** nhóm xác nhận đã cài trên máy sạch ngày 03/12/2026. R6 §2 và bản chép ở R7 VII §2 nay ghi "The installation was tried on a clean machine on 03/12/2026". R6 §2 chấm **Đạt**.
+- **R7 VII.1:** cột Location của 7 dòng (mã nguồn, test, database, Reports và workbook) được chép từ R6 Table 1, kèm hyperlink.
+- **R1 §7 và R7 I §7:** vị trí Reports 1–7 là "FPT University LMS; Google Drive …", khớp R6.
+- **Record of Changes:** ghi thêm vào dòng v3.4 của R1 và R6.
+- **Điểm mới: 101/124 = 81,5 %.** Không còn mục Không đạt.
+- **R7 #18 vẫn Cần sửa:** slide ở I.7 là "FPT University LMS", ở VII.1 là link Canva; VII.1 còn ba bản build trên máy nhóm không có trong I.7.
