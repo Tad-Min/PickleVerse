@@ -25,12 +25,14 @@ static class FeatureHttpChecks
 {
     const string ServiceKey = "feature-http-check-key-not-used-by-any-real-server-1234567";
 
-    public static async Task Run(DbContextOptions<PickleVerseContext> options, string connection, Action<bool, string> check)
+    public static async Task Run(DbContextOptions<PickleVerseContext> options, string connection, Action<bool, string> check,
+        string? adminBrowserRoot = null)
     {
         var fixture = new FunctionalFixture(options);
         Guid player = await fixture.Player(), outsider = await fixture.Player(), other = await fixture.Player(), admin = await fixture.Player("Admin");
         Guid match = Guid.NewGuid();
         var now = DateTime.UtcNow;
+        var clock = new TestClock { Now = now };
         using (var db = new PickleVerseContext(options))
         {
             db.Gamematches.Add(new Gamematch { Matchid = match, Kind = "Custom", Status = MatchStatus.Finished, Authoritymode = MatchAuthorityMode.Dedicated,
@@ -58,6 +60,7 @@ static class FeatureHttpChecks
         builder.Services.AddSingleton(TestRedis.Settings);
         builder.Services.AddSingleton<IConnectionMultiplexer>(TestRedis.Connection);
         builder.Services.AddPickleVerseServices(configuration);
+        builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
         builder.Services.AddSingleton<ISocialEvents, API.Hubs.SocialEvents>();
         builder.Services.AddSignalR();
         builder.Services.RemoveAll<IHostedService>();
@@ -74,6 +77,12 @@ static class FeatureHttpChecks
         await app.StartAsync();
         try
         {
+            if (adminBrowserRoot != null)
+            {
+                await AdminBrowserChecks.Run(adminBrowserRoot, app.Urls.Single(), options, admin, player, await fixture.Player("Admin"), check);
+                return;
+            }
+
             using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
             async Task<string> Login(Guid id)
             {
@@ -214,6 +223,8 @@ static class FeatureHttpChecks
                 get, "api/Admin/analytics/summary", null, playerToken);
             await Expect(HttpStatusCode.Unauthorized, "API-F18b the error heatmap needs a signed-in administrator",
                 get, "api/Admin/analytics/error-heatmap");
+
+            await new LifecycleHttpChecks(options, http, clock, ServiceKey, Login, check).Run(player, playerToken, outsider, outsiderToken);
         }
         finally
         {

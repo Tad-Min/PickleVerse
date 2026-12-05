@@ -1,0 +1,37 @@
+name: pickleverse-testing
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pickleverse_testing
+      POSTGRES_USER: pickleverse_test
+      POSTGRES_PASSWORD: ${PKV_TEST_DB_PASSWORD:?Set PKV_TEST_DB_PASSWORD for the local test stack}
+    ports:
+      - '127.0.0.1:15433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - type: bind
+        source: ./src/Database.sql
+        target: /docker-entrypoint-initdb.d/01_init.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'pickleverse_test', '-d', 'pickleverse_testing']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - '127.0.0.1:16380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres_data:

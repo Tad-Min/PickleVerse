@@ -10,7 +10,7 @@ using Services.Interfaces;
 
 static class GameChecks
 {
-    public static async Task RunAsync(DbContextOptions<PickleVerseContext> options, TimeProvider clock,
+    public static async Task RunAsync(DbContextOptions<PickleVerseContext> options, TestClock clock,
         Action<bool, string> check, string root)
     {
         async Task<T> Call<T>(Func<OnlineGameService, Task<T>> action)

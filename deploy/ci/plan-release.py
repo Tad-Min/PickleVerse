@@ -62,6 +62,8 @@ def classify(paths, protocol_changed, full=False):
     checks.update(build)
     if build & {"ai", "server"}:
         checks.add("api")
+    if "web" in checks:
+        checks.add("api")  # Admin browser tests need a live test API and database.
     if "server" in build:
         checks.add("unity")
     return build, checks, deploy or bool(build)

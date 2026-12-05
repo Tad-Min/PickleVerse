@@ -1,4 +1,5 @@
 using System.Net;
+using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Repositories.Context;
 using Entities.Exceptions;
@@ -66,14 +67,26 @@ static class SocialChecks
         await Rejected(() => Act(a, b, "accept", invite.RequestId), "sender cannot accept their own outgoing request");
         await Task.WhenAll(Act(b, a, "accept", invite.RequestId), Act(b, a, "accept", invite.RequestId));
         var friends = await Call(s => s.Read(a, "friends", null, 0));
-        check(friends.FriendCount == 1 && friends.Players.Single().Relationship == "friend", "concurrent acceptance creates exactly one friendship");
+        var receiverFriends = await Call(s => s.Read(b, "friends", null, 0));
+        await using (var db = new PickleVerseContext(options))
+            check(friends.FriendCount == 1 && friends.Players.Single().Id == b && friends.Players.Single().Relationship == "friend"
+                && receiverFriends.FriendCount == 1 && receiverFriends.Players.Single().Id == a && receiverFriends.Players.Single().Relationship == "friend"
+                && await db.Friendrequests.AnyAsync(x => x.Requestid == invite.RequestId && x.Status == FriendRequestStatus.Accepted && x.Respondedat != null),
+                "TC-S14-01: concurrent acceptance records ACCEPTED and creates exactly one friendship visible to both players");
         await Act(a, b, "remove");
         await Rejected(() => Act(b, a, "accept", invite.RequestId), "old acceptance cannot recreate a removed friendship");
         await Act(a, b, "request");
         var reissued = await Call(s => s.Read(b, "friends", null, 0));
         check(reissued.Players.Single().Relationship == "incoming" && reissued.Players.Single().RequestId != invite.RequestId, "new invitation has a fresh identity and no unique-key error");
         await Rejected(() => Act(b, a, "accept", invite.RequestId), "a stale request ID cannot accept a new invitation");
-        await Act(b, a, "decline", reissued.Players.Single().RequestId);
+        int reissuedId = reissued.Players.Single().RequestId;
+        await Act(b, a, "decline", reissuedId);
+        var senderAfterDecline = await Call(s => s.Read(a, "friends", null, 0));
+        var receiverAfterDecline = await Call(s => s.Read(b, "friends", null, 0));
+        await using (var db = new PickleVerseContext(options))
+            check(senderAfterDecline.Total == 0 && receiverAfterDecline.Total == 0
+                && await db.Friendrequests.AnyAsync(x => x.Requestid == reissuedId && x.Status == FriendRequestStatus.Declined && x.Respondedat != null),
+                "TC-S14-02: declining records DECLINED and removes the invitation from both friend lists");
         await Act(a, b, "request");
         await Act(b, a, "block");
         var ownBlocked = await Call(s => s.Read(b, "blocked", a.ToString("N"), 0));

@@ -105,7 +105,16 @@ def test_cases():
         (ISSUE, "2.1", "Test Cases, Demo Scenarios, Test Runs, Test Statistics", "M", retest.history_tc(), "Report 5 v2.1"),
         ("02/12/2026", "2.2", "Test Cases, Test Statistics", "M", "TC-F20-03 (purchase of the membership through PayOS with real money) passed: payment by the account owner on staging, PayOS page and return page captured (evidence/payos, 02/12/2026); NFR cases refer to the NFR IDs of Report 3 v2; run EV-35 (NFR-02 over 10 online matches: RTT p95 180 ms, TC-N02 still Failed)", "Report 5 v2.4"),
         ("03/12/2026", "2.3", "Test Cases", "M", "Workflow cases TC-W01 – TC-W04 named with the workflow IDs WF-01 – WF-04 of Report 3", "Report 5 v2.5"),
+        ("05/12/2026", "2.4", "Test Cases, Commitment, Test Statistics", "M", "Consolidated repeated assertions, corrected test levels and added pending system and HTTP transition cases.", "Test case review"),
+        ("05/12/2026", "2.5", "Test Cases, Test Runs, Test Statistics", "M", "Automated five HTTP transition cases and recorded the isolated local run EV-36.", "Local test evidence"),
+        ("06/12/2026", "2.6", "Test Cases, Test Runs, Test Statistics", "M", "Automated eight Integration cases and the membership webhook System case. Recorded local run EV-37.", "Local test evidence"),
+        ("06/12/2026", "2.7", "Test Cases, Test Runs, Test Statistics", "M", "Automated six Admin Web System cases and recorded the local Chromium run EV-38.", "Local test evidence"),
     ])
+    ws = wb["Cover"]
+    for row in (17, 18, 19, 20):
+        for column in range(1, 7):
+            ws.cell(row, column)._style = copy.copy(ws.cell(15, column)._style)
+        ws.row_dimensions[row].height = 64
 
     # ------------------------------------------------------------ Commitment
     ws = wb["Commitment"]
@@ -119,6 +128,18 @@ def test_cases():
         ws.cell(r, 3).value = item
         ws.cell(r, 4).value = wf or None
         ws.cell(r, 5).value = owner
+        covers = "'Test Cases'!$C$6:$C$305"
+        types = "'Test Cases'!$D$6:$D$305"
+        levels = "'Test Cases'!$F$6:$F$305"
+        if kind == "Feature":
+            for col, case_type, level in ((9, "main path", "System"), (10, "alternative flow", "System"),
+                                          (12, "exception or permission", "Integration")):
+                ws.cell(r, col).value = (
+                    f'=IF($B{r}="Feature",COUNTIFS({covers},$A{r},{types},"Feature: {case_type}",{levels},"{level}"),"")'
+                )
+        if kind == "Transition":
+            cases = f'COUNTIFS({covers},$A{r},{types},"State transition",{levels},"Integration")'
+            ws.cell(r, 13).value = f'=IF($A{r}="","",IF({cases}>=F{r},"Yes","No"))'
 
     # ------------------------------------------------------------ Test Cases
     ws = wb["Test Cases"]
@@ -132,7 +153,7 @@ def test_cases():
     for key in order + ["Other"]:
         if key not in groups:
             continue
-        ws.cell(r, 1).value = head.get(key, "Other – extension features (shop excluded): social feed, messages, membership, expert review; listed, not counted")
+        ws.cell(r, 1).value = head.get(key, "Other – extension features (shop excluded): social feed, messages, membership; listed, not counted")
         r += 1
         for row in sorted(groups[key], key=lambda x: x["id"]):
             vals = [row["id"], row["desc"], row["covers"], row["type"], row["wf"] or None, row["level"], row["tech"], row["related"],
@@ -164,7 +185,16 @@ def test_cases():
                 ".github/workflows/dockerhub.yml); AI service: python -m pytest -q in src/AiService; admin web: npm run type-check in src/Frontend.")
     _clear(ws, range(6, 40), range(1, 12))
     r = 6
-    for run in RUN_ROWS + retest.RUNS:
+    local_run = ("EV-36", "05/12/2026", "Local checkout based on main @ 03ac51e3", "Isolated local PostgreSQL 16, Redis 7.4 and Kestrel",
+                 "Feature and lifecycle HTTP checks including TC-S03-07, TC-S03-08 and TC-S08-05 to TC-S08-07",
+                 49, 49, 0, 0, "artifacts/testing/feature-http.log", "Local test stack")
+    transitions_run = ("EV-37", "06/12/2026", "Local checkout based on main @ 03ac51e3", "Isolated local PostgreSQL 16, Redis 7.4 and Kestrel",
+                       "Nine register cases across moderation, content, matchmaking, social, multiplayer and membership",
+                       9, 9, 0, 0, "artifacts/testing/integration-transitions/*.log", "Local test stack")
+    browser_run = ("EV-38", "06/12/2026", "Local checkout based on main @ 03ac51e3", "Chromium, Admin Web, Kestrel, PostgreSQL 16 and Redis 7.4",
+                   "Six Admin Web System cases across sign-in, users, progress reset, lesson CMS and analytics",
+                   6, 6, 0, 0, "artifacts/testing/admin-browser.log", "Local test stack")
+    for run in RUN_ROWS + retest.RUNS + [local_run, transitions_run, browser_run]:
         for c, v in enumerate(run, 1):
             ws.cell(r, c).value = v if v != "" else None
         r += 1
@@ -191,6 +221,8 @@ def test_cases():
     sev = {d[0]: pkv.SEVERITY[d[3]] for d in O.DEFECTS}
     ws["D9"] = sum(1 for d in O.DEFECTS if sev[d[0]] == "Critical" and O.defect_open(d[0]))
     ws["D10"] = sum(1 for d in O.DEFECTS if sev[d[0]] == "Major" and O.defect_open(d[0]))
+    ws["I13"] = "Includes planned cases. See Passed and Test Runs for results."
+    ws["I15"] = "Auto includes historical PR #9 jobs and local automation. Verify on the submission run."
     for base, wf in zip((47, 52, 57, 62), ("WF-01", "WF-02", "WF-03", "WF-04")):
         ws.cell(base, 2).value = wf
         f, e, s = BM04_WF[wf]

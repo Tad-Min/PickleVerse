@@ -2,6 +2,7 @@
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../My project')).Path
 $assets = (Resolve-Path -LiteralPath (Join-Path $project 'Assets')).Path
 $source = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'Unity/EditMode')).Path
+$playMode = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'Unity/PlayMode')).Path
 $target = Join-Path $assets 'PickleVerse.Testing.Generated'
 $markerName = '.pickleverse-testing-generated'
 $marker = Join-Path $target $markerName
@@ -25,4 +26,6 @@ Get-ChildItem -LiteralPath $source -Force | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse
 }
 Copy-Item -LiteralPath ($source + '.meta') -Destination ($target + '.meta') -Force
-Write-Output 'Đã đồng bộ test Unity. Mở Window > General > Test Runner > EditMode để chạy.'
+Copy-Item -LiteralPath $playMode -Destination (Join-Path $target 'PlayMode') -Recurse
+Copy-Item -LiteralPath ($playMode + '.meta') -Destination (Join-Path $target 'PlayMode.meta')
+Write-Output 'Đã đồng bộ test Unity EditMode và PlayMode.'

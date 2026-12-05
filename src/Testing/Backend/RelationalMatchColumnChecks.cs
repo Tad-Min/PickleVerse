@@ -184,9 +184,20 @@ static class RelationalMatchColumnChecks
             context.Gamematchplayers.Add(RelationalMatch.Seat(practiceId,new() {id=RankedBotAccounts.Ids[i],name="Virtual"+i,team=1,bot=true},false,clock.Now.UtcDateTime,1));
         }
         await context.SaveChangesAsync();
-        var search=Guid.NewGuid();await Game(g=>g.BeginRankedSearch(ids[0],new(){SearchId=search}));
-        clock.Now=clock.Now.AddSeconds(TestSettings.Load().Matchmaking.BotFallbackSeconds);
-        var assigned=await Game(g=>g.AssignRankedBot(ids[0],new(){SearchId=search,MatchId=Guid.NewGuid(),Session="pve-profile-reuse"}));
+        var search = new RankedSearchRequest { SearchId = Guid.NewGuid() };
+        await Game(g => g.BeginRankedSearch(ids[0], search));
+        var deadline = clock.Now.AddSeconds(TestSettings.Load().Matchmaking.BotFallbackSeconds);
+        double pollSeconds = TestRedis.Settings.QueueLeaseSeconds / 2d;
+        // Keep the matchmaking search alive as the client would while waiting for bot fallback.
+        while (clock.Now < deadline)
+        {
+            clock.Now = clock.Now.AddSeconds(Math.Min(pollSeconds, (deadline - clock.Now).TotalSeconds));
+            await Game(g => g.PollRankedSearch(ids[0], search));
+        }
+        var assigned = await Game(g => g.AssignRankedBot(ids[0], new()
+        {
+            SearchId = search.SearchId, MatchId = Guid.NewGuid(), Session = "pve-profile-reuse"
+        }));
         check(assigned.bot && RankedBotAccounts.Contains(assigned.id),"scalar match statuses preserve virtual-profile reuse between PvE practice and online fallback");
     }
 }
