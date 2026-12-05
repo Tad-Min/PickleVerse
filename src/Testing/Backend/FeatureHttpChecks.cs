@@ -12,11 +12,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using PickleVerse.Multiplayer;
 using Repositories.Context;
 using Services;
 using StackExchange.Redis;
 
-/// <summary>API exception and permission tests of the committed features F01–F18 (Report 5 v2.0, two per feature).
+/// <summary>API exception and permission tests of the committed features F01–F18 (Report 5 v2.0).
 /// Every request goes over HTTP through the request pipeline of the Web API as composed in API/Program.cs:
 /// JWT authentication with the active-session check, role authorization, model validation, the central exception
 /// handler and the response envelope. Each check name starts with the test case ID it implements.</summary>
@@ -178,6 +179,26 @@ static class FeatureHttpChecks
                 get, "api/Admin/users", null, playerToken);
             await Expect(HttpStatusCode.BadRequest, "API-F15b an unban without a reason of at least 3 characters is rejected",
                 post, $"api/Admin/users/{player}/unban", new { Reason = "x" }, adminToken);
+            Guid rankedBotId = Guid.Parse(RankedBotAccounts.Ids[1]);
+            async Task<JsonElement> ReadRankedPlayer()
+            {
+                using var request = new HttpRequestMessage(get, "api/Admin/users?search=rank-bot-2@players.pickleverse.invalid");
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+                using var response = await http.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                return json.RootElement.GetProperty("data").EnumerateArray().Single().Clone();
+            }
+            var rankedPlayer = await ReadRankedPlayer();
+            check(rankedPlayer.GetProperty("userId").GetGuid() == rankedBotId && rankedPlayer.GetProperty("roleName").GetString() == "Player"
+                && !rankedPlayer.GetProperty("emailVerified").GetBoolean(), "API-F15c the seeded Ranked account is listed as an unverified Player");
+            string verifyRankedAccount = $"api/Admin/users/{rankedBotId}/verify-email";
+            await Expect(HttpStatusCode.Forbidden, "API-F15d a player cannot manually verify another account",
+                post, verifyRankedAccount, null, playerToken);
+            await Expect(HttpStatusCode.OK, "API-F15e an administrator can manually verify a seeded account without an OTP",
+                post, verifyRankedAccount, null, adminToken);
+            check((await ReadRankedPlayer()).GetProperty("emailVerified").GetBoolean(),
+                "API-F15f admin user list reflects the saved verification status");
             // F16 Lesson publishing
             await Expect(HttpStatusCode.Forbidden, "API-F16a a player cannot publish a lesson",
                 post, "api/Admin/cms/lessons/1/publish", new { ExpectedVersion = 1 }, playerToken);

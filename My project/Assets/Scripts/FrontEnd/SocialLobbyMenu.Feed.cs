@@ -20,6 +20,7 @@ namespace PickleVerse.FrontEnd
 {
     internal sealed partial class SocialLobbyMenu
     {
+        const int MaxVideoBytes = 250_000_000;
         static readonly string[] Audiences = { "community", "private", "friends", "friends_except" };
         static readonly string[] AudienceNames = { "Cộng đồng", "Chỉ mình tôi", "Bạn bè", "Bạn bè ngoại trừ" };
         readonly HashSet<Guid> exclusions = new HashSet<Guid>();
@@ -118,8 +119,14 @@ namespace PickleVerse.FrontEnd
             if (post != null) caption.text = post.body;
             var media = Row("Media", 83);
             mediaLabel = Label("MediaStatus", media, mediaId.HasValue ? "Đã đính kèm MP4" : "MP4 tối đa 250 MB · 15 phút", 19, Muted, .02f,.07f,.47f,.93f);
+            mediaLabel.richText = false;
             Action("PickVideo", media, "Chọn MP4", PickVideo, .48f,.12f,.72f,.88f);
-            Action("RemoveVideo", media, "Bỏ video", () => { mediaId = null; mediaLabel.text = "MP4 tối đa 250 MB · 15 phút"; }, .74f,.12f,.98f,.88f);
+            Action("RemoveVideo", media, "Bỏ video", () =>
+            {
+                if (submitting) return;
+                mediaId = null;
+                mediaLabel.text = "MP4 tối đa 250 MB · 15 phút";
+            }, .74f,.12f,.98f,.88f);
             var replay = Row("Replay", 83);
             replayLabel = Label("ReplayStatus", replay, replayId.HasValue ? "Đã đính kèm replay" : "Replay trận đã hoàn tất", 19, Muted, .02f,.07f,.47f,.93f);
             Action("PickReplay", replay, "Chọn replay", () => _ = Run(ChooseReplay), .48f,.12f,.72f,.88f);
@@ -213,57 +220,95 @@ namespace PickleVerse.FrontEnd
             }
         }
 
-        bool pickingVideo;
         /// <summary>Open the platform's video picker if the social post editor can accept an upload.</summary>
         void PickVideo()
         {
-            if (submitting || pickingVideo) return;
 #if UNITY_EDITOR
-            UploadPickedVideo(UnityEditor.EditorUtility.OpenFilePanel("Chọn video MP4", "", "mp4"));
+            _ = Run(token =>
+            {
+                string path = UnityEditor.EditorUtility.OpenFilePanel("Chọn video MP4", "", "mp4");
+                return UploadPickedVideo(path, Path.GetFileName(path), token);
+            });
 #elif UNITY_STANDALONE_WIN
-            _ = PickWindowsVideo();
+            _ = Run(PickWindowsVideo);
+#elif UNITY_ANDROID
+            _ = Run(PickAndroidVideo);
 #else
-            feedback.text = "Tải video hiện có trên bản Windows. Bản Android chưa hỗ trợ chọn tệp video.";
+            feedback.text = "Tải video hiện có trên bản Windows và Android.";
 #endif
         }
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        /// <summary>Process pick Windows video and update the picking video.</summary>
-        async Task PickWindowsVideo()
+        async Task PickWindowsVideo(CancellationToken token)
         {
-            pickingVideo = true;
+            string path;
             try
             {
-                string path = await WindowsFilePicker.PickAsync("Chọn video MP4", "Video MP4", "mp4");
-                if (this) UploadPickedVideo(path);
+                path = await WindowsFilePicker.PickAsync("Chọn video MP4", "Video MP4", "mp4");
             }
-            catch (Exception)
+            catch (Exception error)
             {
-                if (this) feedback.text = "Không mở được hộp chọn tệp video.";
+                throw new InvalidOperationException("Không mở được hộp chọn tệp video.", error);
+            }
+            await UploadPickedVideo(path, Path.GetFileName(path), token);
+        }
+#endif
+#if UNITY_ANDROID && !UNITY_EDITOR
+        async Task PickAndroidVideo(CancellationToken token)
+        {
+            string path = Path.Combine(Application.temporaryCachePath, $"social-video-{Guid.NewGuid():N}.mp4");
+            using var picker = new AndroidJavaClass("com.pickleverse.social.VideoPicker");
+            using var selection = picker.CallStatic<AndroidJavaObject>("pick",
+                UnityEngine.Android.AndroidApplication.currentActivity, path, MaxVideoBytes);
+            try
+            {
+                while (!selection.Call<bool>("isDone"))
+                    await Task.Delay(100, token);
+                token.ThrowIfCancellationRequested();
+
+                string error = selection.Call<string>("getError");
+                if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+                string name = selection.Call<string>("getDisplayName");
+                if (!string.IsNullOrEmpty(name)) await UploadPickedVideo(path, name, token);
             }
             finally
             {
-                pickingVideo = false;
+                selection.Call("release");
             }
         }
 #endif
         /// <summary>Upload the picked video.</summary>
-        void UploadPickedVideo(string path)
+        async Task UploadPickedVideo(string path, string name, CancellationToken token)
         {
-            if (string.IsNullOrEmpty(path) || submitting) return;
-            _ = Run(async token =>
+            if (string.IsNullOrEmpty(path)) return;
+            token.ThrowIfCancellationRequested();
+            if (new FileInfo(path).Length > MaxVideoBytes)
+                throw new InvalidOperationException("Video vượt quá 250 MB.");
+
+            var label = mediaLabel;
+            string previousText = label.text;
+            bool uploading = true;
+            var progress = new Progress<float>(value =>
             {
-                if (new FileInfo(path).Length > 250_000_000)
-                    throw new InvalidOperationException("Video vượt quá 250 MB.");
-                string name = Path.GetFileName(path);
-                var progress = new Progress<float>(value =>
-                {
-                    if (!token.IsCancellationRequested && mediaLabel)
-                        mediaLabel.text = value >= .999f ? "Đang kiểm tra video…" : $"Đang tải {value:P0}";
-                });
-                mediaLabel.text = "Đang tải 0%";
-                mediaId = await SocialTransport.UploadVideo(path, progress, token);
-                mediaLabel.text = name;
+                if (uploading && !token.IsCancellationRequested && label)
+                    label.text = value >= .999f ? "Đang kiểm tra video…" : $"Đang tải {value:P0}";
             });
+            label.text = "Đang tải 0%";
+            try
+            {
+                Guid uploaded = await SocialTransport.UploadVideo(path, progress, token);
+                token.ThrowIfCancellationRequested();
+                mediaId = uploaded;
+                label.text = name;
+            }
+            catch
+            {
+                if (!token.IsCancellationRequested && label) label.text = previousText;
+                throw;
+            }
+            finally
+            {
+                uploading = false;
+            }
         }
         /// <summary>Save the post.</summary>
         async Task SavePost(CancellationToken token)

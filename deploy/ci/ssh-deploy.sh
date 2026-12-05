@@ -204,7 +204,7 @@ for service in backend-api ai-service web game-server; do
 done
 mv -fT -- "$next_state" "$state_file"
 rm -- "$pending_file"
-printf 'Development release active: %s\n' "$release"
+printf 'Release active: %s\n' "$release"
 REMOTE
 } | sshpass -e ssh -T "${options[@]}" -p "$SSH_PORT" "$target" \
   "bash -s -- '$root' '$PKV_RELEASE' '$PKV_STATE_TOKEN'"

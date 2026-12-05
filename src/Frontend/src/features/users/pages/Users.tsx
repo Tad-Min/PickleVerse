@@ -4,6 +4,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader';
 import { Users as UsersIcon } from 'lucide-react';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
 import { adminApi } from '../../../api/adminApi';
 import { AdminUserDto } from '../../../types/api';
 import {
@@ -88,8 +89,9 @@ export const Users: React.FC = () => {
       setActionMessage({ type: 'success', text: res.message || 'Kích hoạt tài khoản thành công!' });
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     },
-    onError: () => {
-      setActionMessage({ type: 'error', text: 'Kích hoạt tài khoản thất bại.' });
+    onError: (error) => {
+      const message = axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+      setActionMessage({ type: 'error', text: message || 'Kích hoạt tài khoản thất bại.' });
     },
   });
 

@@ -106,8 +106,6 @@ namespace Services.Implementations
                 if (user == null)
                     throw new NotFoundException("Người dùng không tồn tại.");
 
-                if (!user.IsVerified && await _unitOfWork.Users.GetEmailChallengeAsync(userId, EmailChallengePurpose.VerifyEmail) == null)
-                    throw new NotFoundException("Không tìm thấy yêu cầu xác thực email.");
                 user.IsVerified = true;
                 await _unitOfWork.SaveChangesAsync();
                 await tx.CommitAsync();

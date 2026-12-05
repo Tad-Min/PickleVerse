@@ -99,13 +99,31 @@ namespace PickleVerse.FrontEnd
                     {
                         var error = (string)message["error"];
                         if (error == null) call.TrySetResult(true);
-                        else call.TrySetException(new InvalidOperationException(error));
+                        else call.TrySetException(InvocationFailure(error));
                     }
                     else if ((int?)message["type"] == 7)
                         return;
                 }
             }
         }
+
+        static InvalidOperationException InvocationFailure(string error)
+        {
+#if UNITY_EDITOR
+            UnityEngine.Debug.LogWarning(error);
+#endif
+            const string hubErrorPrefix = "HubException: ";
+            const string playerLeft = "Người chơi không còn ở sảnh";
+            int detail = error.IndexOf(hubErrorPrefix, StringComparison.Ordinal);
+            string message = detail >= 0 ? error.Substring(detail + hubErrorPrefix.Length).Trim() : error.Trim();
+
+            if (message == playerLeft || message == playerLeft + ".")
+                return new InvalidOperationException(playerLeft);
+            return new InvalidOperationException(detail >= 0 && message.Length > 0
+                ? message
+                : "Không thực hiện được yêu cầu tới sảnh.");
+        }
+
         /// <summary>Publish the presence.</summary>
         async Task PublishPresence(ClientWebSocket connection)
         {

@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       deploy:
-        description: Deploy the verified release to Linux development
+        description: Deploy the verified release to the configured Linux environment
         type: boolean
         default: false
 
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
-      name: development
+      name: ${{ vars.PKV_DEPLOY_ENVIRONMENT || 'development' }}
       deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -367,7 +367,7 @@ jobs:
         run: bash deploy/ci/publish-release.sh
 
   deploy:
-    name: Deploy Linux development
+    name: Deploy Linux (${{ vars.PKV_DEPLOY_ENVIRONMENT || 'development' }})
     needs: [deployed, publish]
     # The implicit success() also requires every transitive ancestor to succeed, so a
     # skipped API, AI or web check used to skip the deployment of a published release.
@@ -376,9 +376,9 @@ jobs:
           github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    environment: development
+    environment: ${{ vars.PKV_DEPLOY_ENVIRONMENT || 'development' }}
     concurrency:
-      group: pickleverse-linux-development
+      group: pickleverse-linux-deployment
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

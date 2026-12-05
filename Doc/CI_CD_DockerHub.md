@@ -12,7 +12,7 @@ Lần đầu chạy cơ chế này sẽ build cả bốn image để tạo mốc
 
 ## GitHub Secrets và Variables
 
-Thêm giá trị trong **Settings → Secrets and variables → Actions**. Dùng repository secrets cho Unity và token publish. Các job đọc mốc deploy và cập nhật máy chủ dùng thông tin SSH trong environment `development`. Job đọc mốc không tạo bản ghi deployment trên GitHub.
+Thêm giá trị cấp repository trong **Settings → Secrets and variables → Actions**. Hai job đọc mốc deploy và cập nhật máy chủ có thể dùng trực tiếp các SSH secret và biến cấp repository. Nếu cần đặt giá trị SSH riêng cho từng đích, cấu hình các giá trị tương ứng trong GitHub environment. Repository variable `PKV_DEPLOY_ENVIRONMENT` chọn đích triển khai, mặc định là `development`. Job đọc mốc không tạo bản ghi deployment trên GitHub.
 
 | Secret | Giá trị |
 | --- | --- |
@@ -55,6 +55,12 @@ Mỗi replica giữ một trận. `PKV_GAME_REPLICAS` vừa đặt số containe
 
 CD lưu bản dump PostgreSQL dạng custom tại `<PKV_DEPLOY_ROOT>/.deploy/backups/` với quyền truy cập giới hạn cho tài khoản deploy. Bước kiểm tra đọc toàn bộ archive bằng `pg_restore` mà không ghi vào database. Lần cài mới với thư mục PostgreSQL trống được phép chạy khi chưa có container PostgreSQL. Nếu đã có dữ liệu mà PostgreSQL không chạy, khởi động đúng service trước khi deploy. Quản lý dung lượng và thời hạn giữ bản sao lưu trên host.
 
+## Chuyển VPS hiện tại sang production
+
+1. Trong **Settings → Environments**, tạo `production`. Nếu SSH secret và biến cấp repository đã trỏ đúng VPS hiện tại, tiếp tục dùng các giá trị đó. Giữ nguyên thư mục deploy được chọn và `PKV_DATA_ROOT` trong `.env` hiện có để tiếp tục dùng các volume hiện tại.
+2. Đặt **repository variable** `PKV_DEPLOY_ENVIRONMENT` thành `production`. Khi workflow có cấu hình này lên `main`, lượt push đủ điều kiện sẽ triển khai vào `production`. Có thể chạy lại bản `main` đã xác minh qua **Run workflow** với `full_rebuild` và `deploy` để triển khai ngay cả khi commit đang chạy không đổi.
+3. Xác nhận job **Deploy Linux (production)** thành công rồi kiểm tra `/health/ready` và trang đăng nhập admin qua HTTPS. Chạy các ca ghi dữ liệu và kiểm thử end-to-end với tài khoản test trên một stack local hoặc staging riêng.
+
 ## Cập nhật phiên bản
 
 Ưu tiên cập nhật qua workflow để mốc so sánh phản ánh bản đang chạy. Nếu cập nhật thủ công, chép `docker-compose.linux.yml` và `src/Database.sql` từ commit cần chạy, điền bốn tham chiếu image đã qua smoke test trong Summary vào `.env`, rồi chạy lệnh sau trong thư mục deploy. Sau lần cập nhật thủ công, chọn `full_rebuild` và `deploy` cho lượt CD tiếp theo để ghi lại mốc.
@@ -63,7 +69,7 @@ CD lưu bản dump PostgreSQL dạng custom tại `<PKV_DEPLOY_ROOT>/.deploy/bac
 docker compose -f docker-compose.linux.yml up -d --wait
 ```
 
-Cờ `-f` chọn file Compose, `-d` chạy container nền và `--wait` chờ dịch vụ chạy hoặc đạt kiểm tra sức khỏe. Khi job deploy báo `Development release active`, Compose đã hoàn thành bước này.
+Cờ `-f` chọn file Compose, `-d` chạy container nền và `--wait` chờ dịch vụ chạy hoặc đạt kiểm tra sức khỏe. Khi job deploy báo `Release active`, Compose đã hoàn thành bước này.
 
 PostgreSQL dùng `src/Database.sql` khi khởi tạo thư mục dữ liệu rỗng. Với database đã có dữ liệu, CD kiểm tra bảng Social và cột phía sân trước khi đổi image. Với instance development cục bộ đã xác minh, script `scripts/reset-development-database.sh --reset-pickleverse-development` dừng API và các worker, xác minh bản sao lưu, tạo lại database từ `src/Database.sql` và dọn cache riêng của PickleVerse. Sau đó khởi động API, Dedicated và client cùng protocol.
 

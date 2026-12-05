@@ -50,7 +50,7 @@ static class LifecycleChecks
         async Task<bool> Verified(string email)
         {
             using var db = new PickleVerseContext(options);
-            return await db.Verificationemails.AnyAsync(v => v.Email == email && v.Isverified);
+            return await db.Users.AnyAsync(user => user.Email == email && user.IsVerified);
         }
         string Wrong(string code) => code == "000000" ? "111111" : "000000";
 
