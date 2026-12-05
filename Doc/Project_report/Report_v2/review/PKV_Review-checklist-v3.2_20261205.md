@@ -305,3 +305,32 @@ So với lần review trước (v3.0, 68,1 %), những điểm đã được s�
 - **Android:** ảnh chụp của nhóm cho thấy APK V0.8.1 khởi động trên máy Vivo, hiện màn hình Login và gõ được bằng bàn phím ảo. Ảnh lưu ở `Report_v2/evidence/android/`. Đã ghi vào R2 R-06, R5 §1 và NFR-07, R6 Table 1 và §2.2 B, R7, workbook (TC-N10 vẫn Pending vì chưa có đăng nhập và drill).
 - **TC-N10 Passed (06/12/2026, EV-36).** Nhóm chụp ảnh đăng nhập thành công vào Menu trên máy Vivo và xác nhận đã chơi drill. Tỉ lệ đạt chung 95,6 % (215/225); bảng System 60/3/8. NFR-07 vẫn ghi "chưa chạy ở phiên bản tối thiểu" (Windows 10, Android 8.0).
 - **Thư mục:** 7 report chuyển về `Doc/Project_report/Word_V3`. Link này đã điền vào cột Location của R6 Table 1, R7 VII.1 và R1 §7; chỉ mở được sau khi PR được merge vào main.
+
+## Cập nhật v3.4 (06/12/2026) – ghi nhận CI run 148 của PR #12
+
+**Nguồn:** GitHub Actions run 148 (id 47553078663) của pull request #12 do Nguyễn Văn Thành Đạt mở, commit b64e8c3 dựa trên main @ 03ac51e. Mọi job đều xanh (9 phút 53 giây):
+- 34 nhóm IntegrationChecks: 15 nhóm của main, 7 nhóm của PR #9, nhóm auth và 11 nhóm mới.
+- Check trình duyệt cho admin web (Chromium).
+- Test FastAPI và type check của admin web.
+- Bộ Unity EditMode và PlayMode, có artifact kết quả.
+
+Log của job cần đăng nhập GitHub mới đọc được, nên báo cáo không ghi số test từng job.
+
+**Workbook Test Cases 2.8 (gộp ba chiều):**
+- Gốc là main 2.3, bên kia là PR #12 2.7, bên này là nhánh 2.6. Chỉ có một ô xung đột (ghi chú của TC-F20-04); đã giữ chữ của Đạt và đổi số hiệu.
+- Giữ thay đổi của Đạt: bỏ TC-F04-R1, TC-F11-A1, TC-S03-03 (trùng lặp); tự động hoá 15 case; thêm 13 case, trong đó có TC-S03-07/08 và TC-S08-05 – 07; giữ EV-36 – EV-38 (chạy local).
+- Giữ thay đổi của nhánh này: số hiệu v3, tester theo chủ workflow, D-22 đóng, TC-N10 Passed.
+- Đổi số: lần chạy Android thành **EV-40**; run 148 là **EV-39**. Đã khôi phục các dòng Round 1 – 3 mà PR #12 ghi đè.
+- Kết quả: 235 case, 224 được đếm, 159 Auto. Có 217 Passed, 3 Failed, 15 Pending (7 NFR và 8 case giao diện viết ngày 05/12).
+
+**Báo cáo:**
+- **R5:** Table 2 dựng lại (224 dòng), Table 3 – 5, §3, QO-02 (17/18 vì TC-F04-E1 chưa chạy), QO-03 và ma trận §7 (chuyển bị cấm: 7 phủ, 2 phủ một phần, 3 chưa phủ). Các bản chép của R5 trong R7 cũng sửa theo.
+- **R7:** tóm tắt (217/3/15, 159 case = 67,7 %, 17/18 main path), VIII.1, VIII.2.
+- **R2 §7, R4 §1.2, R6 §2.2 C:** thêm câu về PR #12. Số phiên bản v3.0 – v3.4 trong kế hoạch, bảng AI và danh mục bàn giao.
+- Dòng RoC v3.4 trong R2, R4, R5 và R6.
+
+**Ảnh hưởng đến checklist:**
+- **R5 §3 (≥ 50 % tự động trong CI):** từ Không đạt lên **Đạt có điều kiện**. CI của PR #12 chạy 67,7 %; CI của main hiện chỉ chạy 17,4 % (41/235) cho đến khi PR #12 được merge.
+- Tỉ lệ đạt chung giảm từ 95,6 % xuống 92,3 % vì thêm 8 case giao diện còn Pending; vẫn trên ngưỡng 75 %.
+
+**Lưu ý khi merge:** PR #12 sửa cùng file `SEP490_Report5_Test_Cases.xlsx`. Khi merge cả hai PR, giữ bản 2.8 của nhánh `docs/reports-v3.3`, vì bản này đã chứa mọi thay đổi của Đạt. Nếu PR #12 vào main trước, nhánh này cần merge main và chọn bản của mình cho file đó.
