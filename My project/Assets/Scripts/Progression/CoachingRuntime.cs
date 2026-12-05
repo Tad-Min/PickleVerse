@@ -12,9 +12,10 @@ using UnityEngine;
 
 namespace PickleVerse.Progression
 {
-    // Telemetry is an upload spool, never an authoritative player/progression save.
+    // Tệp coaching giữ dữ liệu cú đánh chờ gửi. Tiến trình và phần thưởng thuộc luồng lưu lượt tập riêng.
     public sealed class CoachingSession
     {
+        // sessionId là mã trận hoặc lượt tập. batchId là mã gói dữ liệu của người chơi trong phiên đó.
         public string playerId, sessionId, sessionType, batchId = Guid.NewGuid().ToString("N"), gameVersion;
         public bool closed, partial;
         public long createdUtcTicks = DateTime.UtcNow.Ticks;
@@ -73,6 +74,7 @@ namespace PickleVerse.Progression
             var runtime = ProgressionRuntime.Instance;
             string owner = account.IsSignedIn ? account.Profile.UserId.ToString("N") : type == "training" && runtime.Ready ? runtime.Player.id : null;
             if (!Guid.TryParseExact(owner, "N", out _)) return null;
+            // Mở lại tệp phiên chưa đóng để giữ các cú đã ghi và dùng tiếp cùng batchId.
             string directory = Path.Combine(root, owner);
             foreach (var file in SessionFiles(directory))
                     try
@@ -130,6 +132,7 @@ namespace PickleVerse.Progression
         public void Close(CoachingSession session, bool partial = false)
         {
             if (session == null || session.closed) return;
+            // Khi phiên đóng, lưu checkpoint cuối để lượt gửi nền có thể đọc đủ dữ liệu.
             session.closed = true; session.partial = partial;
             Checkpoint(session);
             UploadSoon();
@@ -180,6 +183,7 @@ namespace PickleVerse.Progression
                         var receipt = await account.SendAuthorizedAsync<TelemetryReceipt>("POST", "api/AiCoaching/telemetry", part);
                         if (receipt == null || receipt.batchId != session.batchId) throw new IOException("Invalid telemetry receipt");
                     }
+                    // Đã nhận xác nhận cho từng phần nên có thể bỏ tệp chờ gửi. Báo cáo sẽ được lấy qua summary.
                     await Task.Run(() => File.Delete(file));
                     writes.Remove(file);
                     if (summaryOwner == owner) Summary = null;

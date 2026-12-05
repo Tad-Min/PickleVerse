@@ -29,6 +29,7 @@ class CoachingCalibration:
         self.status = "unavailable"
         try:
             payload = Path(path).read_bytes()
+            # Checksum xác nhận dịch vụ đang đọc đúng tệp được cấu hình. Báo cáo bên dưới còn phải qua bước duyệt.
             if not hmac.compare_digest(hashlib.sha256(payload).hexdigest(), expected_sha.lower()):
                 return
             artifact = json.loads(payload)
@@ -51,6 +52,7 @@ class CoachingCalibration:
             return
 
     def bind(self, request):
+        # Xóa ngưỡng trong request. Chỉ gắn ngưỡng từ báo cáo đã duyệt nếu đúng phiên bản game và chế độ.
         fields = dict(dinkClearanceThreshold=None, dinkAssisted=None, dinkEngineAimed=None, dinkReferenceId=None)
         if self.report is not None:
             context = self.report["context"]

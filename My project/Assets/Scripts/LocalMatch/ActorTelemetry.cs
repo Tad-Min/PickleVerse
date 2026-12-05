@@ -42,6 +42,7 @@ namespace PickleVerse.LocalMatch
         public void RawInput(ShotInput input, ShotIntent? intent, float? timingError)
         {
             if (pending == null) return;
+            // Ghi thời điểm và vị trí lúc người chơi thao tác. Python ưu tiên dấu vết này khi chấm sớm hoặc muộn.
             pending.rawPressedAt = input.PressedAt;
             pending.rawReleasedAt = input.ReleasedAt;
             pending.rawInputMask = input.ObservedMask;
@@ -60,6 +61,7 @@ namespace PickleVerse.LocalMatch
             if (volley) lastVolley=shot;
             shot.contact = Vector(point); shot.leftFoot = Point(actor.Feet(true)); shot.rightFoot = Point(actor.Feet(false));
             shot.timingError = actor.SwingTime - actor.ContactDelay;
+            // Đánh dấu phần game đã hỗ trợ để bộ luật biết dữ liệu nào phản ánh thao tác của người chơi.
             shot.assisted = true; shot.engineAimed = true;
             shot.volley = volley; shot.kitchen = actor.InKitchen; shot.outcome = success ? "Contact" : "Fault";
             shot.bounces = shot.kind == "Serve" || volley ? 0 : 1;

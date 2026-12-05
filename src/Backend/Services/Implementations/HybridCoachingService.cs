@@ -66,6 +66,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
     /// <summary>Authorize a completed session's telemetry, persist its parts, and queue analysis when the batch is complete.</summary>
     public async Task<TelemetryReceipt> Ingest(Guid player, TelemetryBatch batch, bool trustedServer = false)
     {
+        // Với trận Dedicated, máy chủ mô phỏng trận là nguồn gửi dữ liệu cú đánh.
         if (!trustedServer && batch.sessionType == "match" && Guid.TryParse(batch.sessionId, out var matchId) && await _unitOfWork.Game.IsDedicated(matchId))
             throw new AppException("Telemetry trận dedicated do máy chủ gửi.", HttpStatusCode.Forbidden);
         var timer=System.Diagnostics.Stopwatch.StartNew();double stagePrevious=0;
@@ -76,7 +77,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
         Stage("validate");
         var session = Guid.Parse(batch.sessionId);
         var batchId = Guid.Parse(batch.batchId);
-        // Authenticated ownership and server-accepted completion precede analytics.
+        // Chỉ nhận dữ liệu cho phiên thuộc người chơi và đã được backend lưu kết quả hoàn tất.
         var owner = await _unitOfWork.Game.CompletedSessionOwner(player, session, batch.sessionType);
         if (owner == null) throw Conflict("Phiên chưa được máy chủ xác nhận hoàn tất hoặc không thuộc tài khoản này.");
         Stage("ownership");
@@ -84,6 +85,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
         string fingerprint = Digest(HybridJson.Write(batch.shots));
         Stage("fingerprint");
         await using var tx = await _unitOfWork.Game.BeginTransactionAsync();
+        // Khóa theo người chơi và phiên để những phần gửi song song cập nhật cùng một gói.
         await _unitOfWork.Game.Lock("ai-session:" + player + ":" + session + ":" + batch.sessionType);
         Stage("lock");
         var existing = await _unitOfWork.Game.TelemetrySession(player, session, batch.sessionType);
@@ -102,6 +104,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
                 SessionId = session, SessionType = batch.sessionType, PartCount = batch.partCount,
                 Metadata = GameJson.Payload(new { header, owner.mode, batch.partial }), CreatedAt = owner.ended });
         }
+        // Gửi lại cùng phần và cùng nội dung là hợp lệ. Fingerprint phát hiện phần cũ bị đổi dữ liệu.
         var previous = await _unitOfWork.Game.TelemetryFingerprint(batchId, batch.partIndex);
         Stage("session_and_part_lookup");
         if (previous != null && previous != fingerprint) throw Conflict("Nội dung phần telemetry đã thay đổi.");
@@ -121,11 +124,13 @@ public sealed class HybridCoachingService : IHybridCoachingService
         Stage("queue");
         await tx.CommitAsync();
         Stage("commit");
+        // receiving và queued xác nhận đã lưu phần gửi. Kết quả phân tích được đọc ở endpoint summary.
         return new() { batchId = batch.batchId, acceptedParts = received, status = received == batch.partCount ? "queued" : "receiving" };
     }
     /// <summary>Return the analysis and recommendation state for the player or a specified session.</summary>
     public async Task<CoachingSummary> Summary(Guid player, Guid? sessionId = null, string sessionType = "match")
     {
+        // Có sessionId thì tìm báo cáo của đúng phiên. Thiếu sessionId thì đọc bản tóm tắt theo người chơi.
         if (sessionId.HasValue)
         {
             if (sessionType is not ("match" or "training") || sessionId.Value == Guid.Empty) throw Invalid("Phiên phân tích không hợp lệ.");
@@ -186,6 +191,7 @@ public sealed class HybridCoachingService : IHybridCoachingService
         }
         var rows = await _unitOfWork.Game.TelemetryShots(batch);
         var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-30);
+        // Dữ liệu đầu kỳ phục vụ ước lượng trình độ. Các thống kê gần đây giúp chọn lỗi cần luyện tiếp.
         var onboarding = settings.ModelEnabled ? await _unitOfWork.Game.OnboardingShots(session.PlayerId, mode, cutoff) : new List<string>();
         var history = await _unitOfWork.Game.CoachingHistory(session.PlayerId, cutoff);
         var training = await _unitOfWork.Game.Training(session.PlayerId);

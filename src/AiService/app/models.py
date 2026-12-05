@@ -7,6 +7,7 @@ class WireModel(BaseModel):
 
 
 class Shot(WireModel):
+    # Mỗi bản ghi mô tả một lượt đánh hoặc cơ hội đánh hụt. None nghĩa là thiếu dữ liệu quan sát.
     shotId: str = Field(min_length=1, max_length=100)
     kind: str = Field(max_length=40)
     technique: str = Field(max_length=40)
@@ -17,6 +18,7 @@ class Shot(WireModel):
     gameNumber: int | None = Field(default=None, ge=1, le=3)
     time: float = Field(default=0, ge=0)
     timingError: float | None = None
+    # Nhóm raw ghi thao tác của người chơi trước khi game áp dụng hỗ trợ cho cú đánh.
     rawPressedAt: float | None = Field(default=None, ge=0)
     rawReleasedAt: float | None = Field(default=None, ge=0)
     rawTimingError: float | None = None
@@ -50,6 +52,7 @@ def has_raw_timing(shot: Shot) -> bool:
 
 
 def observed_timing(shot: Shot) -> float | None:
+    # Ưu tiên thời điểm thả nút thực tế. Dùng sai số tiếp xúc khi cú đánh không được hỗ trợ.
     if has_raw_timing(shot):
         return shot.rawTimingError
     if not shot.assisted:
@@ -78,6 +81,7 @@ class AnalyzeRequest(WireModel):
     ruleVersion: Literal["rules-v1"] = "rules-v1"
     mode: str
     gameVersion: str = Field(default="", max_length=80)
+    # shots dùng để chấm phiên hiện tại. onboardingShots là dữ liệu để ước lượng trình độ.
     shots: list[Shot] = Field(max_length=100000)
     onboardingShots: list[Shot] = Field(default_factory=list, max_length=3000)
     useInitialTrainingEvidence: bool = False
@@ -86,7 +90,7 @@ class AnalyzeRequest(WireModel):
     completedLessons: list[str] = Field(default_factory=list)
     fallbackLesson: str = "serve"
     resumeActive: bool = False
-    # Disabled until calibrated game fixtures are shipped with a new rules version.
+    # FastAPI chỉ gắn ngưỡng Dink từ tệp hiệu chỉnh hợp lệ cho đúng ngữ cảnh chơi.
     dinkClearanceThreshold: float | None = None
     dinkAssisted: bool | None = None
     dinkEngineAimed: bool | None = None

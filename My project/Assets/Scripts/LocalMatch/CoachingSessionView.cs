@@ -106,6 +106,7 @@ namespace PickleVerse.LocalMatch
                     }
                     catch (OperationCanceledException) { throw; }
                     catch (Exception) { /* a dropped request must not end the wait: the next attempt asks again */ }
+                    // Bỏ phản hồi cũ nếu người chơi đã đổi tài khoản hoặc chuyển sang phiên khác trong lúc chờ.
                     if (!this || revision != generation || owner != AccountRuntime.Ensure().Account.Profile?.UserId.ToString("N")) return;
                     if (result != null)
                     {

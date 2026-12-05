@@ -2,6 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from .models import TIMING_TOLERANCE_SECONDS, AnalyzeRequest, Shot, has_raw_timing, observed_timing
 
+# Mỗi mã lỗi có mức độ nghiêm trọng và một lời khuyên cố định để giải thích kết quả.
 TIPS = {
     "Early": (1, "Thả nút muộn hơn để vợt đến bóng đúng thời điểm."),
     "Late": (1, "Chuẩn bị vợt và thả nút sớm hơn; di chuyển vào vị trí đón bóng."),
@@ -30,9 +31,11 @@ TECHNIQUES = {"Serve": "giao bóng", "Return": "trả giao bóng", "Drive": "đ�
 
 def observations(s: Shot, threshold: float | None):
     """Yield observable opportunities; missing/engine-controlled values are not failures."""
+    # Mỗi yield trả mã lỗi, có mắc lỗi hay không và bằng chứng. Cú hợp lệ vẫn được tính vào mẫu số.
     outcome = "Miss" if s.outcome == "ServeMiss" else s.outcome
     timing = observed_timing(s)
     if timing is not None:
+        # Sai số âm là đánh sớm, dương là đánh muộn. Ngưỡng mặc định là 65 ms.
         source = "rawRelease" if has_raw_timing(s) else "unassistedContact"
         if s.kind == "Serve":
             yield "LateServe", timing > TIMING_TOLERANCE_SECONDS, f"{source}={timing:.4f}s"
@@ -53,6 +56,7 @@ def observations(s: Shot, threshold: float | None):
     if outcome != "unknown":
         for code in ("Net", "Out", "ServeFeet", "WrongInput", "Spacing", "Miss", "DoubleBounce"):
             yield code, outcome == code, f"outcome={s.outcome}"
+    # Điểm rơi chỉ dùng để chấm khả năng ngắm khi người chơi tự điều khiển hướng bóng.
     if not s.engineAimed and s.targetHit is not None:
         yield "Target", not s.targetHit, f"targetHit={s.targetHit}"
     if s.recovered is not None:
@@ -63,6 +67,7 @@ def observations(s: Shot, threshold: float | None):
 
 
 def analyze(request: AnalyzeRequest, tier_predictor=None, drill_ranker=None):
+    # findings giữ các lỗi cụ thể theo từng cú. rows và games giữ số lần lỗi trên số lần quan sát.
     findings, rows = [], {}
     games = {}
     seen = set()
@@ -78,6 +83,7 @@ def analyze(request: AnalyzeRequest, tier_predictor=None, drill_ranker=None):
             raise ValueError("duplicate shotId")
         seen.add(s.shotId)
         game = games.setdefault(s.gameNumber, {}) if s.gameNumber is not None else None
+        # Chỉ so chiều cao Dink với ngưỡng đã hiệu chỉnh trong cùng điều kiện hỗ trợ và cú mẫu.
         threshold = request.dinkClearanceThreshold
         if (request.dinkAssisted is not None and s.assisted != request.dinkAssisted
                 or request.dinkEngineAimed is not None and s.engineAimed != request.dinkEngineAimed
@@ -93,6 +99,7 @@ def analyze(request: AnalyzeRequest, tier_predictor=None, drill_ranker=None):
                                      severity=severity, tip=tip, evidence=evidence, ruleVersion=request.ruleVersion))
     metrics = list(rows.values())
     ranked = rank_errors(metrics, request.history)
+    # Lọc bài theo điều kiện tiên quyết trước khi xếp gợi ý.
     completed = set(request.completedLessons)
     available = [drill for drill in request.drills if set(drill.prerequisites) <= completed]
     tier = tier_predictor(request) if tier_predictor else dict(status="model_disabled", opportunities=0)
@@ -113,7 +120,7 @@ class ErrorHistory:
 
 def rank_errors(current_metrics, history):
     aggregate = defaultdict(ErrorHistory)
-    # Current session then most recent history; recency resolves equal error rates.
+    # Gộp phiên hiện tại và lịch sử theo cặp kỹ thuật và lỗi. age = 0 là phiên hiện tại.
     for age, metrics in enumerate([current_metrics] + [[m.model_dump() for m in h] for h in history]):
         for row in metrics:
             key = row["technique"], row["code"]
@@ -123,9 +130,11 @@ def rank_errors(current_metrics, history):
             counts.severity = max(counts.severity, row["severity"])
             if row["errors"]:
                 counts.recency = max(counts.recency, 10 - age)
+    # Cần ít nhất 5 lần quan sát và có lỗi mới đưa lỗi đó vào danh sách ưu tiên.
     eligible = [(key, counts) for key, counts in aggregate.items() if counts.opportunities >= 5 and counts.errors]
 
     def priority(entry):
+        # sorted xếp tăng dần. Dấu âm đưa tỷ lệ lỗi cao, lỗi nặng và lỗi mới lên đầu theo thứ tự đó.
         key, counts = entry
         return -counts.errors / counts.opportunities, -counts.severity, -counts.recency, key
 
@@ -139,12 +148,14 @@ def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_act
     recommendations, selected = [], set()
     for (technique, code), counts in ranked_errors:
         candidates = [drill for drill in available if drill.skill == technique and drill.id not in selected]
+        # MiniLM thử xếp lại bài cùng kỹ thuật. Sau khi có thứ tự trả về, các nhóm sau dùng bộ luật.
         if drill_ranker is not None and len(candidates) >= 2:
             ranked = drill_ranker(technique, code, counts.errors, counts.opportunities, candidates)
             if ranked is not None:
                 candidates = ranked
                 drill_ranker = None
                 if target_tier is not None:
+                    # Sắp xếp ổn định giữ thứ tự MiniLM trong nhóm bài gần trình độ như nhau.
                     candidates.sort(key=lambda d: abs(d.tier - target_tier))
         for drill in candidates:
             if drill.id in selected:
@@ -158,6 +169,7 @@ def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_act
                 break
         if len(recommendations) == 3:
             break
+    # Khi chưa tìm được bài theo lỗi, dùng trình độ hoặc lộ trình có sẵn. Ưu tiên để người chơi tiếp tục lượt đang dở.
     if not recommendations:
         fallback = next((d for d in available if d.id == fallback_lesson), None)
         tier_fallback = next((d for d in available if d.tier == target_tier), None) if target_tier is not None and not resume_active else None
@@ -170,6 +182,7 @@ def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_act
 
 def session_summary(shots, metrics, findings):
     """Describe this session's measured events, even when it has no technique fault."""
+    # Tóm tắt chỉ dùng số liệu của phiên đang xem. Lịch sử đã được dùng ở bước chọn bài gợi ý.
     if not shots:
         return "Phiên này chưa ghi nhận được cú đánh. Hãy hoàn thành một lượt có giao và trả bóng để HLV thống kê."
     contacts = sum(s.contact is not None for s in shots)

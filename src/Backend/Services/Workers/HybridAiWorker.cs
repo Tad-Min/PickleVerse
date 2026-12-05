@@ -44,12 +44,14 @@ public sealed class HybridAiWorker(IServiceScopeFactory scopes, IHttpClientFacto
     async Task<bool> Process(IServiceProvider services, CancellationToken stop)
     {
         var data = services.GetRequiredService<Repositories.UnitOfWork.IUnitOfWork>().Game;
+        // Mỗi lần nhận job có một token riêng để xác nhận worker còn quyền ghi kết quả.
         var token = Guid.NewGuid();
         var job = await data.ClaimAnalysis(token);
         if (job == null) return false;
         var timer=System.Diagnostics.Stopwatch.StartNew();
         try
         {
+            // Lưu payload lần đầu để lần thử lại dùng cùng cú đánh, lịch sử và danh mục.
             string request = job.request ?? await services.GetRequiredService<Services.Interfaces.IHybridCoachingService>().BuildRequest(job.id);
             if (job.request == null)
                 await data.SaveAnalysisRequest(job.id, token, request);
@@ -61,6 +63,7 @@ public sealed class HybridAiWorker(IServiceScopeFactory scopes, IHttpClientFacto
             response.EnsureSuccessStatusCode();
             var result = GameJson.Read<CoachingAnalysis>(await response.Content.ReadAsStringAsync(stop));
             using var input = System.Text.Json.JsonDocument.Parse(request);
+            // Đối chiếu phiên và phiên bản luật trước khi ghi phản hồi Python vào hồ sơ người chơi.
             if (result.sessionId != input.RootElement.GetProperty("sessionId").GetString() || result.ruleVersion != "rules-v1"
                 || result.findings == null || result.metrics == null || result.recommendations == null || result.recommendations.Count > 3)
                 throw new InvalidDataException("AI response contract mismatch.");

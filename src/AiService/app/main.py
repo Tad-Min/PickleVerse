@@ -8,6 +8,7 @@ from .models import AnalyzeRequest
 from .tier import TierPredictor
 
 app = FastAPI(title="PickleVerse Hybrid AI", docs_url=None, redoc_url=None)
+# Nạp các mô hình tùy chọn và ngưỡng đã duyệt một lần khi dịch vụ khởi động.
 predictor = TierPredictor(os.getenv("AI_MODEL_PATH"), os.getenv("AI_ENABLE_MODEL", "false").lower() == "true")
 drill_ranker = MiniLmDrillRanker(os.getenv("AI_DRILL_RANKER_PATH", "/app/minilm"),
                                 os.getenv("AI_ENABLE_DRILL_RANKER", "false").lower() == "true")
@@ -35,6 +36,7 @@ def ready():
 
 @app.post("/v1/analyze-session", dependencies=[Depends(authorize)])
 def analyze_session(request: AnalyzeRequest):
+    # Worker .NET gọi endpoint này. Bộ luật chấm cú đánh, còn hai mô hình hỗ trợ đề xuất bài tập.
     try:
         return analyze(calibration.bind(request), predictor.predict, drill_ranker.rank)
     except ValueError as error:

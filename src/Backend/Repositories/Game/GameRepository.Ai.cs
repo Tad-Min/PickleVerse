@@ -114,6 +114,7 @@ public sealed partial class GameRepository
         await db.AiAnalysisJobs.Where(j => j.State == "processing" && j.Attempts >= 10 && j.LeaseUntil < now)
             .ExecuteUpdateAsync(s => s.SetProperty(j => j.State, "failed").SetProperty(j => j.LastError, "Lease expired after final attempt")
                 .SetProperty(j => j.LeaseToken, (Guid?)null).SetProperty(j => j.LeaseUntil, (DateTime?)null));
+        // Sau 60 giây, worker khác có thể nhận lại job còn dang dở. SKIP LOCKED bỏ qua dòng đang bị khóa.
         return await new PostgresCommands(db).One("""
             UPDATE aianalysisjobs SET state='processing',attempts=attempts+1,leasetoken=@token,
                 leaseuntil=now()+interval '60 seconds',updatedat=now()
@@ -142,6 +143,7 @@ public sealed partial class GameRepository
         var session = await db.AiTelemetrySessions.AsNoTracking().SingleAsync(s => s.BatchId == batch, cancellationToken);
         await Lock("ai-profile:" + session.PlayerId);
         var job = await db.AiAnalysisJobs.FromSqlInterpolated($"SELECT * FROM aianalysisjobs WHERE batchid={batch} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+        // Nếu job đã được nhận lại bằng token mới, phản hồi của worker cũ không được ghi vào hồ sơ.
         if (job == null || job.LeaseToken != token) return false;
         var resetAt = await db.Playerprofiles.Where(p => p.Userid == session.PlayerId).Select(p => p.LearningResetAt).SingleAsync(cancellationToken);
         if (resetAt.HasValue && session.CreatedAt <= resetAt.Value)
@@ -171,6 +173,7 @@ public sealed partial class GameRepository
             if (accepted is { status: "ready", confidence: >= .65, opportunities: >= 20 } && accepted.modelVersion == tier.modelVersion)
                 tier = accepted;
         }
+        // Lưu báo cáo đầy đủ theo phiên, rồi cập nhật bản rút gọn mà màn Tiến trình dùng.
         var compact = new CoachingAnalysis { sessionId = result.sessionId, ruleVersion = result.ruleVersion, metrics = result.metrics,
             recommendations = result.recommendations, tier = tier, findings = result.findings.DistinctBy(f => (f.technique, f.code)).Take(20).ToList() };
         await db.Database.ExecuteSqlInterpolatedAsync($"""

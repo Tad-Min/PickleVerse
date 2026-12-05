@@ -57,6 +57,7 @@ class MiniLmDrillRanker:
             self._tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
             self._tokenizer.enable_truncation(max_length=128)
             self._tokenizer.enable_padding()
+            # Tính sẵn vector cho mô tả các bài tập. Mỗi lượt phân tích chỉ cần mã hóa câu mô tả lỗi.
             embeddings = self._encode([description for _, description in DRILL_PROFILES.values()])
             self._profiles = dict(zip(DRILL_PROFILES, embeddings, strict=True))
         except Exception:
@@ -72,6 +73,7 @@ class MiniLmDrillRanker:
             "token_type_ids": np.asarray([row.type_ids for row in tokens], dtype=np.int64),
         }
         hidden_states = self._session.run(None, {name: inputs[name] for name in self._input_names})[0]
+        # Lấy trung bình vector của các token thật, bỏ token đệm, rồi chuẩn hóa độ dài về 1.
         mask = inputs["attention_mask"][..., None].astype(hidden_states.dtype)
         pooled = (hidden_states * mask).sum(axis=1) / mask.sum(axis=1)
         norms = np.linalg.norm(pooled, axis=1, keepdims=True)
@@ -87,13 +89,16 @@ class MiniLmDrillRanker:
                     if drill.id in self._profiles and DRILL_PROFILES[drill.id][0] == technique]
         if len(matching) < 2:
             return None
+        # Chỉ chạy một lượt suy luận cùng lúc. Khi mô hình đang bận, giữ thứ tự từ bộ luật.
         if not self._inference_slot.acquire(blocking=False):
             return candidates
         try:
             query = f"Pickleball {technique.lower()} practice to correct {ISSUES[code]}. Observed in {errors} of {opportunities} attempts."
             vector = self._encode([query])[0]
+            # Với vector đã chuẩn hóa, tích vô hướng là độ tương đồng cosine. Điểm cao hơn xếp trước.
             ranked = sorted((drill for _, drill in matching), key=lambda drill: -(self._profiles[drill.id] @ vector))
             result = list(candidates)
+            # Chỉ đổi chỗ các bài có vector, giữ vị trí của những bài còn lại.
             for (index, _), drill in zip(matching, ranked, strict=True):
                 result[index] = drill
             return result

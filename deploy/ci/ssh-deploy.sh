@@ -49,7 +49,7 @@ if ! flock -n 9; then
   exit 1
 fi
 if [[ $(deployment_token) != "$expected_token" ]]; then
-  echo 'The deployment baseline changed since planning. Rerun this workflow.' >&2
+  echo 'The deployment baseline changed since planning. Use Re-run all jobs to read a fresh baseline.' >&2
   exit 1
 fi
 if [[ ! -f .env || -L .env ]]; then
@@ -116,7 +116,11 @@ backup_postgres() {
 SELECT to_regclass('public.socialposts') IS NOT NULL
    AND to_regclass('public.socialmessages') IS NOT NULL
    AND EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'matchscore' AND column_name = 'teamastartside');
+                WHERE table_schema = 'public' AND table_name = 'matchscore' AND column_name = 'teamastartside')
+   AND EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'isverified')
+   AND EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'verificationemail' AND column_name = 'purpose');
 SQL
   )
   if [[ $schema_ready != t ]]; then
@@ -185,7 +189,8 @@ check_http() {
   local endpoint
   endpoint=$("${compose[@]}" port "$1" "$2")
   [[ $endpoint =~ ^127\.0\.0\.1:[0-9]+$ ]]
-  curl --fail --silent --show-error --retry 12 --retry-all-errors --max-time 5 "http://$endpoint$3" >/dev/null
+  printf 'Checking %s %s\n' "$1" "$3"
+  curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 --retry-max-time 90 --max-time 5 "http://$endpoint$3" >/dev/null
 }
 check_http backend-api 8080 /health/ready
 check_http web 80 /healthz
