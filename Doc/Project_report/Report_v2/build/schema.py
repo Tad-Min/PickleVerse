@@ -7,7 +7,7 @@ import re
 
 from v2lib import REPO
 
-SQL = os.path.join(REPO, "src", "Database.sql")
+SQL = os.environ.get("PKV_SCHEMA_SQL") or os.path.join(REPO, "src", "Database.sql")  # PKV_SCHEMA_SQL: schema of another commit (release)
 
 
 def _split_top(body):
