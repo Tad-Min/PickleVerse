@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      tests_only:
+        description: Run Backend, FastAPI, Admin Web and Unity tests without publishing or deploying
+        type: boolean
+        default: false
       full_rebuild:
         description: Rebuild all four images and run all checks
         type: boolean
@@ -32,7 +36,8 @@ jobs:
     name: Read last successful Linux deployment
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (!inputs.full_rebuild || inputs.deploy)))
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' &&
+        !inputs.tests_only && (!inputs.full_rebuild || inputs.deploy)))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
@@ -73,6 +78,7 @@ jobs:
     needs: deployed
     if: >-
       ${{ !cancelled() && (github.event_name == 'pull_request' || needs.deployed.result == 'success' ||
+          (github.event_name == 'workflow_dispatch' && inputs.tests_only) ||
           (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' &&
            inputs.full_rebuild && !inputs.deploy && needs.deployed.result == 'skipped')) }}
     runs-on: ubuntu-24.04
@@ -82,12 +88,14 @@ jobs:
       test_api: ${{ steps.plan.outputs.test_api }}
       test_ai: ${{ steps.plan.outputs.test_ai }}
       test_web: ${{ steps.plan.outputs.test_web }}
+      test_unity: ${{ steps.plan.outputs.test_unity }}
       native: ${{ steps.plan.outputs.native }}
       release: ${{ steps.plan.outputs.release }}
       images: ${{ steps.plan.outputs.images }}
       protocol: ${{ steps.plan.outputs.protocol }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.tests_only }}
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -101,13 +109,20 @@ jobs:
         with:
           name: deployment-state
           path: ${{ runner.temp }}
-      - name: Compare the PR or deployed baseline
+      - name: Select the checks and builds
         id: plan
         env:
           PKV_PR_BASE: ${{ github.event.pull_request.base.sha }}
           PKV_DEPLOY_STATE_FILE: ${{ needs.deployed.result == 'success' && format('{0}/deployment-state.json', runner.temp) || '' }}
+          PKV_TESTS_ONLY: ${{ inputs.tests_only }}
           PKV_FULL_REBUILD: ${{ inputs.full_rebuild }}
-        run: python3 deploy/ci/plan-release.py
+        run: |
+          set -euo pipefail
+          if [[ "$PKV_TESTS_ONLY" == true ]]; then
+            printf '%s\n' test_api=true test_ai=true test_web=true test_unity=true native=false release=false >> "$GITHUB_OUTPUT"
+          else
+            python3 deploy/ci/plan-release.py
+          fi
 
   backend:
     name: Backend integration checks
@@ -150,15 +165,44 @@ jobs:
           PKV_MIGRATION_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: bash deploy/ci/check-postgres-migrations.sh
       - name: Backend integration checks
-        env:
+        env: &backend_test_environment
           PKV_TEST_POSTGRES: Host=127.0.0.1;Port=15432;Database=pickleverse;Username=sa;Password=ci-only-postgres;GSS Encryption Mode=Disable;Maximum Pool Size=40
           PKV_TEST_REDIS: 127.0.0.1:16379,abortConnect=false
         run: |
           set -euo pipefail
           dotnet build src/Testing/Backend/IntegrationChecks.csproj --configuration Release
-          for check in client-security api-contract schema status-enums content training-sync progress-reset moderation single-session analytics room-invitations dedicated ranked-doubles social-content hybrid; do
-            dotnet run --project src/Testing/Backend --configuration Release --no-build -- "--check-$check"
+          checks=(client-security api-contract schema status-enums content training-sync progress-reset
+                  moderation single-session analytics room-invitations dedicated ranked-doubles social-content hybrid
+                  auth lifecycles feature-http online-social shared-replays password-recovery membership replay-launch
+                  normalized-participants match-columns unified-matches activity-redis match-score relational-progress
+                  redis configuration online-game online-multiplayer app-ranked)
+          failed=()
+          for check in "${checks[@]}"; do
+            args=("--check-$check")
+            if [[ "$check" == auth ]]; then args=(); fi
+            echo "::group::$check"
+            if ! dotnet run --project src/Testing/Backend --configuration Release --no-build -- "${args[@]}"; then
+              failed+=("$check")
+            fi
+            echo '::endgroup::'
           done
+          if (( ${#failed[@]} != 0 )); then
+            printf '::error title=Backend integration checks::Failed groups: %s\n' "${failed[*]}"
+            exit 1
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+      - name: Install Admin browser test dependencies
+        working-directory: src/Frontend
+        run: |
+          npm ci
+          node node_modules/playwright/cli.js install --with-deps --only-shell chromium
+      - name: Admin Web browser System tests
+        env: *backend_test_environment
+        run: dotnet run --project src/Testing/Backend --configuration Release --no-build -- --check-admin-browser
 
   ai:
     name: FastAPI tests
@@ -183,7 +227,12 @@ jobs:
         working-directory: src/AiService
         run: |
           python -m pip install -r requirements-dev.txt
-          python -m pytest -q
+          python -m pytest -q --junitxml="$RUNNER_TEMP/fastapi-junit.xml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && inputs.tests_only }}
+        with:
+          name: fastapi-test-results
+          path: ${{ runner.temp }}/fastapi-junit.xml
 
   web:
     name: Admin web type check
@@ -210,44 +259,21 @@ jobs:
           npm run type-check
           npm run test:session
           npm run test:shop
+      - name: Admin web replay launch checks
+        working-directory: src/Frontend
+        run: node ../Testing/Frontend/replay-launch-check.mjs
 
-  validate:
-    name: Validate .NET, FastAPI and admin web
-    needs: [plan, backend, ai, web]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    env:
-      PLAN: ${{ needs.plan.result }}
-      TEST_API: ${{ needs.plan.outputs.test_api }}
-      TEST_AI: ${{ needs.plan.outputs.test_ai }}
-      TEST_WEB: ${{ needs.plan.outputs.test_web }}
-      API_RESULT: ${{ needs.backend.result }}
-      AI_RESULT: ${{ needs.ai.result }}
-      WEB_RESULT: ${{ needs.web.result }}
-    steps:
-      - name: Require every selected check to pass
-        run: |
-          set -euo pipefail
-          [[ $PLAN == success ]]
-          verify() {
-            if [[ $1 == true ]]; then [[ $2 == success ]]; else [[ $1 == false && $2 == skipped ]]; fi
-          }
-          verify "$TEST_API" "$API_RESULT"
-          verify "$TEST_AI" "$AI_RESULT"
-          verify "$TEST_WEB" "$WEB_RESULT"
-
-  native:
-    name: Build Unity Linux Dedicated Server
+  unity:
+    name: Unity EditMode and PlayMode tests
     needs: plan
     if: >-
-      ${{ !cancelled() && needs.plan.result == 'success' &&
-          github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
-          needs.plan.outputs.release == 'true' && needs.plan.outputs.native == 'true' }}
+      ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.test_unity == 'true' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout_unity
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -259,9 +285,10 @@ jobs:
             !/My project/Assets/FrontEndContent/Loading/Artwork/Playback/PKV_*.mp4
             !/My project/Assets/FrontEndContent/Loading/Artwork/Playback/PKV_*.mp4.meta
           sparse-checkout-cone-mode: false
-      - name: Verify license configuration and resolve exact Unity image
+      - &resolve_unity_editor
+        name: Verify license configuration and resolve exact Unity image
         id: editor
-        env:
+        env: &unity_license
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -277,14 +304,132 @@ jobs:
           tag="unityci/editor:ubuntu-$version-linux-il2cpp-3.2.2"
           digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest.Digest}}' | jq -er 'select(test("^sha256:[0-9a-f]{64}$"))')
           printf 'image=unityci/editor@%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Sync the Unity test assemblies
+        shell: pwsh
+        run: ./src/Testing/Sync-UnityTests.ps1
+      - name: Run the EditMode tests
+        # The existing CI runner uses unity-builder for Personal license activation.
+        uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1 # v5.0.1
+        env: *unity_license
+        with:
+          projectPath: My project
+          unityVersion: auto
+          targetPlatform: StandaloneLinux64
+          customImage: ${{ steps.editor.outputs.image }}
+          buildMethod: PickleVerse.Testing.CiRunner.EditModeCi.Run
+          buildName: EditModeTests
+          buildsPath: artifacts/ci/editmode-build
+          customParameters: -pkvTestResults /github/workspace/artifacts/ci/editmode/editmode-results.xml
+          dockerShmSize: 8g
+          versioning: None
+      - name: Verify the NUnit report
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = Path('artifacts/ci/editmode/editmode-results.xml')
+          if not report.is_file():
+              raise SystemExit('Unity did not write an EditMode test report.')
+          run = ET.parse(report).getroot()
+          for case in run.iter('test-case'):
+              print(f"PKV-TEST {case.get('result')} {case.get('fullname')}")
+          print(f"EditMode passed={run.get('passed')} failed={run.get('failed')} skipped={run.get('skipped')}")
+          if run.get('result') != 'Passed' or int(run.get('passed', '0')) == 0:
+              raise SystemExit('The Unity EditMode suite did not pass.')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: unity-editmode-test-results
+          path: artifacts/ci/editmode/editmode-results.xml
+      - name: Run the PlayMode tests
+        uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1 # v5.0.1
+        env: *unity_license
+        with:
+          projectPath: My project
+          unityVersion: auto
+          targetPlatform: StandaloneLinux64
+          customImage: ${{ steps.editor.outputs.image }}
+          buildMethod: PickleVerse.Testing.CiRunner.PlayModeCi.Run
+          buildName: PlayModeTests
+          buildsPath: artifacts/ci/playmode-build
+          manualExit: true
+          customParameters: -runTests -testPlatform PlayMode -assemblyNames PickleVerse.PlayMode.Tests -testResults /github/workspace/artifacts/ci/playmode-results.xml
+          dockerShmSize: 8g
+          versioning: None
+      - name: Verify the PlayMode NUnit report
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = Path('artifacts/ci/playmode-results.xml')
+          if not report.is_file():
+              raise SystemExit('Unity did not write a PlayMode test report.')
+          run = ET.parse(report).getroot()
+          cases = list(run.iter('test-case'))
+          for case in cases:
+              print(f"PKV-TEST {case.get('result')} {case.get('fullname')}")
+          if run.get('result') != 'Passed' or not cases or any(case.get('result') != 'Passed' for case in cases):
+              raise SystemExit('The PlayMode suite must execute and pass every discovered test.')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: unity-playmode-test-results
+          path: artifacts/ci/playmode-results.xml
+
+  validate:
+    name: ${{ inputs.tests_only && 'Validate all automated suites' || 'Validate .NET, FastAPI and admin web' }}
+    needs: [plan, backend, ai, web, unity]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PLAN: ${{ needs.plan.result }}
+      TEST_API: ${{ needs.plan.outputs.test_api }}
+      TEST_AI: ${{ needs.plan.outputs.test_ai }}
+      TEST_WEB: ${{ needs.plan.outputs.test_web }}
+      TEST_UNITY: >-
+        ${{ needs.plan.outputs.test_unity == 'true' &&
+            (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+      API_RESULT: ${{ needs.backend.result }}
+      AI_RESULT: ${{ needs.ai.result }}
+      WEB_RESULT: ${{ needs.web.result }}
+      UNITY_RESULT: ${{ needs.unity.result }}
+    steps:
+      - name: Require every selected check to pass
+        run: |
+          set -euo pipefail
+          [[ $PLAN == success ]]
+          verify() {
+            if [[ $1 == true ]]; then [[ $2 == success ]]; else [[ $1 == false && $2 == skipped ]]; fi
+          }
+          verify "$TEST_API" "$API_RESULT"
+          verify "$TEST_AI" "$AI_RESULT"
+          verify "$TEST_WEB" "$WEB_RESULT"
+          verify "$TEST_UNITY" "$UNITY_RESULT"
+
+  native:
+    name: Build Unity Linux Dedicated Server
+    needs: [plan, unity]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+          (needs.unity.result == 'success' || needs.unity.result == 'skipped') &&
+          github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+          needs.plan.outputs.release == 'true' && needs.plan.outputs.native == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - *checkout_unity
+      - *resolve_unity_editor
       - name: Build native Dedicated payload
         # v5.0.1 supports the shared memory size required by this Unity build.
         uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1 # v5.0.1
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        env: *unity_license
         with:
           projectPath: My project
           unityVersion: auto
@@ -320,7 +465,7 @@ jobs:
     name: Publish changed images and smoke test the release
     needs: [plan, validate, native]
     if: >-
-      ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      ${{ !cancelled() && !inputs.tests_only && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
           needs.plan.outputs.release == 'true' && needs.validate.result == 'success' &&
           ((needs.plan.outputs.native == 'true' && needs.native.result == 'success') ||
            (needs.plan.outputs.native == 'false' && needs.native.result == 'skipped')) }}

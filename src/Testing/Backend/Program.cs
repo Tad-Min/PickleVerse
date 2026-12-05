@@ -122,6 +122,12 @@ try
         Console.WriteLine($"SUCCESS: {checks} analytics/queue/daily-activity checks; disposable database removed.");
         return;
     }
+    if (args.Contains("--check-admin-browser"))
+    {
+        await Annotated("admin-browser", () => FeatureHttpChecks.Run(options, testBuilder.ConnectionString, Check, adminBrowserRoot: root));
+        Console.WriteLine("SUCCESS: admin browser checks passed against a disposable PostgreSQL database.");
+        return;
+    }
     if (args.Contains("--check-feature-http"))
     {
         await Annotated("feature-http", () => FeatureHttpChecks.Run(options, testBuilder.ConnectionString, Check));

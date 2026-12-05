@@ -67,6 +67,19 @@ static class ModerationChecks
         using (var db = new PickleVerseContext(options))
             check(await db.UserSanctions.CountAsync(x => x.UserId == player) == 3 && await db.AdminAudits.CountAsync(x => x.TargetId == player) == 5,
                 "sanctions, revocation and appeal retain durable audit history");
+
+        var ban = await Call(s => s.Apply(actor, new() { UserId = player, Restriction = UserStatus.Banned, Reason = "Quyết định cần xem xét lại" }));
+        var bannedSession = await Login();
+        var banAppeal = await Call(s => s.SubmitAppeal(player, new() { SanctionId = ban.SanctionId, Statement = "Tôi đề nghị xem lại quyết định cấm." }));
+        const string revocationReason = "Đã chấp nhận khiếu nại";
+        var restored = await Call(s => s.ReviewAppeal(actor, banAppeal.AppealId, new() { Status = AppealStatus.Accepted, Reason = revocationReason }));
+        using (var db = new PickleVerseContext(options))
+            check(bannedSession.AccessScope == SessionScope.Appeals && restored.Status == AppealStatus.Accepted
+                && await db.Users.AnyAsync(u => u.Userid == player && u.Status == UserStatus.Active)
+                && await db.UserSanctions.AnyAsync(x => x.SanctionId == ban.SanctionId && x.RevokedAt != null && x.RevocationReason == revocationReason)
+                && (await Login()).AccessScope == SessionScope.Game,
+                "TC-S01-03: accepting the only active ban appeal restores game sign-in and retains the revocation history");
+
         Guid match = Guid.NewGuid();
         using (var db = new PickleVerseContext(options))
         {
@@ -78,13 +91,25 @@ static class ModerationChecks
                 Reason = "Bằng chứng tố cáo fixture", Createdat = clock.Now.UtcDateTime, Updatedat = clock.Now.UtcDateTime });
             await db.SaveChangesAsync();
         }
+        const string checkingReason = "Đang kiểm tra bằng chứng";
+        await Call(async s =>
+        {
+            await s.ReviewReport(actor, new() { ReporterId = other, ReportedPlayerId = player, MatchId = match,
+                Status = ReportStatus.Checking, DecisionReason = checkingReason });
+            return true;
+        });
+        using (var db = new PickleVerseContext(options))
+            check(await db.Reportplayerinmatches.AnyAsync(x => x.Matchid == match && x.Status == ReportStatus.Checking
+                    && x.ReviewerId == actor && x.DecisionReason == checkingReason)
+                && !await db.UserSanctions.AnyAsync(x => x.ReportMatchId == match),
+                "TC-S11-01 TR-14: checking a pending report records the reviewer and reason without a sanction");
         var review = new ReviewReportRequest { ReporterId = other, ReportedPlayerId = player, MatchId = match, Status = ReportStatus.Accepted,
             BanReportedPlayer = true, BanReason = "Đã xác nhận bằng chứng", DecisionReason = "Đã xem replay và kết luận" };
         await Call(async s => { await s.ReviewReport(actor, review); return true; });
         using (var db = new PickleVerseContext(options))
             check(await db.DedicatedOperations.AnyAsync(x => x.MatchId == match) && await db.UserSanctions.AnyAsync(x => x.ReportMatchId == match && x.ReporterId == other)
                 && await db.Reportplayerinmatches.AnyAsync(x => x.Matchid == match && x.Status == ReportStatus.Accepted && x.ReviewerId == actor),
-                "report decision, sanction and durable stop command commit together");
+                "TC-S11-02 TR-16: accepting a checked report commits the decision, sanction and durable stop command together");
         await Reject(() => Call(async s => { await s.ReviewReport(actor, review); return true; }), HttpStatusCode.Conflict, "final report cannot issue a second sanction");
     }
 }

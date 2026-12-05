@@ -87,6 +87,14 @@ static class ContentChecks
         config.trials = 3; config.required = 2;
         var edited = await Content(s => s.SaveDrill(created, drillId, new SaveDrillRequest { ExpectedVersion = published.Version, Order = 1, Config = config }));
         await Reject(() => Content(s => s.SaveDrill(created, drillId, new SaveDrillRequest { ExpectedVersion = published.Version, Order = 1, Config = config })), HttpStatusCode.Conflict, "stale CMS edit is rejected");
+        await Reject(() => Content(s => s.Publish(created, new ContentVersionRequest { ExpectedVersion = published.Version }, true)),
+            HttpStatusCode.Conflict, "TC-S10-03: publishing with a stale CMS version returns a conflict");
+        var afterRejectedPublish = await Content(s => s.Get(created));
+        var unchangedDrill = afterRejectedPublish.Drills.Single(d => d.Code == config.id);
+        check(afterRejectedPublish.Version == edited.Version && afterRejectedPublish.Status == published.Status
+            && unchangedDrill.Draft.referenceId == nextReference.ReferenceId.ToString("D")
+            && unchangedDrill.Published!.referenceId == published.Drills.Single(d => d.Code == config.id).Published!.referenceId,
+            "TC-S10-03: the stale publish preserves the latest draft and previous published drill");
         var republished = await Content(s => s.Publish(created, new ContentVersionRequest { ExpectedVersion = edited.Version }, true));
         check(republished.Drills.Single(d => d.Code == config.id).Published!.reference.contactWindowSeconds==.18f,"republished lesson resolves the selected version rather than client-supplied parameters");
         var hidden = await Content(s => s.Publish(created, new ContentVersionRequest { ExpectedVersion = republished.Version }, false));

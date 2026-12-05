@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const [apiAddress, adminEmail, playerEmail, secondAdminEmail] = process.argv.slice(2);
+const api = new URL(apiAddress);
+assert.equal(api.protocol, 'http:');
+assert.equal(api.hostname, '127.0.0.1');
+assert.ok([adminEmail, playerEmail, secondAdminEmail].every(email => /^[a-f0-9]{32}@example\.invalid$/.test(email)));
+
+const root = fileURLToPath(new URL('../../Frontend/', import.meta.url));
+const requireFrontend = createRequire(path.join(root, 'package.json'));
+const { chromium } = requireFrontend('playwright');
+const { expect } = requireFrontend('playwright/test');
+const viteDirectory = path.dirname(requireFrontend.resolve('vite/package.json'));
+const { createServer } = await import(pathToFileURL(path.join(viteDirectory, 'dist/node/index.js')));
+
+process.env.VITE_API_BASE_URL = '/';
+process.env.VITE_USE_MOCK_DATA = 'false';
+const web = await createServer({
+  root,
+  configFile: path.join(root, 'vite.config.ts'),
+  logLevel: 'warn',
+  server: { host: '127.0.0.1', port: 0, watch: null, proxy: { '/api': api.origin } },
+});
+
+async function signIn(page, email) {
+  await page.goto('/login');
+  await page.getByPlaceholder('admin@pickleverse.vn').fill(email);
+  await page.locator('input[type="password"]').fill('TestPass!234');
+  await page.getByRole('button', { name: 'Xác thực & Truy cập' }).click();
+}
+
+async function pageFor(browser, origin) {
+  const context = await browser.newContext({ baseURL: origin, locale: 'vi-VN', serviceWorkers: 'block' });
+  await context.route('**/*', route =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  );
+  return context.newPage();
+}
+
+function lessonDescription(page) {
+  return page.locator('form').filter({
+    has: page.getByRole('heading', { name: 'Thông tin bài học', exact: true }),
+  }).locator('textarea');
+}
+
+await web.listen();
+try {
+  const origin = new URL(web.resolvedUrls.local[0]).origin;
+  const browser = await chromium.launch();
+  try {
+    const player = await pageFor(browser, origin);
+    const [playerLogin] = await Promise.all([
+      player.waitForResponse(response => new URL(response.url()).pathname === '/api/Auth/login'),
+      signIn(player, playerEmail),
+    ]);
+    assert.equal(playerLogin.status(), 200);
+    const { data: { accessToken } } = await playerLogin.json();
+    await expect(player.getByText('Tài khoản của bạn không có vai trò Quản trị viên. Truy cập bị từ chối.', { exact: true })).toBeVisible();
+    await player.goto('/users');
+    await expect(player).toHaveURL(/\/login$/);
+    console.log('PASS: TC-F15-E1 a valid player account cannot enter admin pages');
+    await player.context().close();
+
+    const admin = await pageFor(browser, origin);
+    const [response] = await Promise.all([
+      admin.waitForResponse(response => new URL(response.url()).pathname === '/api/Admin/analytics/summary'),
+      signIn(admin, adminEmail),
+    ]);
+    await expect(admin).toHaveURL(new URL('/', origin).href);
+    await expect(admin.getByRole('heading', { name: /^Xin chào,/ })).toBeVisible();
+    assert.equal(response.status(), 200);
+    const { data: summary } = await response.json();
+    const metrics = [
+      ['Tổng người dùng', summary.totalUsers.toLocaleString('vi-VN')],
+      ['Hoạt động hôm nay', summary.activeUsersToday.toLocaleString('vi-VN')],
+      ['Trận đã đấu', summary.totalMatchesPlayed.toLocaleString('vi-VN')],
+      ['Thời gian thi đấu', (summary.totalPlayTimeSeconds / 3600).toFixed(1) + ' giờ'],
+      ['Báo cáo chờ duyệt', summary.totalReportsPending.toLocaleString('vi-VN')],
+    ];
+    for (const [label, expected] of metrics) {
+      const card = admin.getByText(label, { exact: true }).locator('../..');
+      await expect(card.getByText(expected, { exact: true })).toBeVisible();
+    }
+    console.log('PASS: TC-F18-03 the dashboard displays all five live summary metrics');
+
+    await admin.getByRole('link', { name: 'Quản lý người dùng', exact: true }).click();
+    await admin.getByPlaceholder('Tìm theo tên người chơi, email...').fill(playerEmail);
+    const row = admin.getByRole('row').filter({ hasText: playerEmail });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole('cell').nth(1)).toHaveText('Người chơi');
+    await expect(row.getByRole('cell').nth(2)).toHaveText('Đang hoạt động');
+    await expect(row.getByRole('cell').nth(3)).toHaveText('2000');
+    await expect(row.getByRole('cell').nth(4)).toHaveText(/^[0-9]+ phút$/);
+    await expect(admin.getByRole('row').filter({ hasText: adminEmail })).toHaveCount(0);
+    console.log('PASS: TC-F15-01 an admin signs in and can find the account and its details by email');
+
+    const search = { searchId: randomUUID(), region: 'admin-browser' };
+    const ranked = action => fetch(new URL('/api/Game/ranked/' + action, api.origin), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      body: JSON.stringify(search),
+    });
+    await row.getByRole('button', { name: 'Đặt lại tiến trình' }).click();
+    const reset = admin.getByRole('dialog', { name: 'Đặt lại tiến trình' });
+    await reset.getByRole('checkbox', { name: /^Học tập/ }).uncheck();
+    await reset.getByRole('checkbox', { name: /^Xếp hạng/ }).check();
+    const confirmReset = reset.getByRole('button', { name: 'Xác nhận đặt lại' });
+    const previewReset = reset.getByRole('button', { name: 'Xem trước tác động' });
+    await expect(confirmReset).toBeDisabled();
+    const searching = await ranked('search');
+    assert.equal(searching.status, 200);
+    assert.equal((await searching.json()).data.state, 'SEARCHING');
+    await previewReset.click();
+    await expect(reset.getByText('Người chơi đang tìm trận hoặc có trận chưa hoàn tất. Chưa thể reset.', { exact: true })).toBeVisible();
+    await expect(confirmReset).toBeDisabled();
+    assert.equal((await ranked('cancel')).status, 200);
+    await previewReset.click();
+    await expect(confirmReset).toBeEnabled();
+    await confirmReset.click();
+    await expect(reset).toBeHidden();
+    await expect(row.getByRole('cell').nth(3)).toHaveText('100');
+
+    await admin.goto('/analytics');
+    const dates = admin.getByPlaceholder('dd/mm/yyyy');
+    const [invalidReport] = await Promise.all([
+      admin.waitForResponse(response => {
+        const url = new URL(response.url());
+        return url.pathname === '/api/Admin/analytics/report'
+          && url.searchParams.get('from') === '2025-01-01' && url.searchParams.get('to') === '2026-11-11';
+      }),
+      (async () => {
+        await dates.nth(0).fill('01/01/2025');
+        await dates.nth(1).fill('11/11/2026');
+      })(),
+    ]);
+    assert.equal(invalidReport.status(), 400);
+    await expect(admin.getByRole('alert')).toHaveText('Biểu đồ hỗ trợ tối đa 366 ngày mỗi lần xem.');
+    await expect(admin.getByText('2025-01-01 → 2026-11-11', { exact: false })).toHaveCount(0);
+    console.log('PASS: TC-F18-02 an out-of-range report shows the date validation and no report data');
+
+    const secondAdmin = await pageFor(browser, origin);
+    await signIn(secondAdmin, secondAdminEmail);
+    await expect(secondAdmin).toHaveURL(new URL('/', origin).href);
+    for (const editor of [admin, secondAdmin]) {
+      await editor.goto('/cms');
+      await editor.getByRole('button', { name: /^Giao bóng đúng ô/ }).click();
+      await expect(editor.getByLabel('Tên bài học', { exact: true })).toHaveValue('Giao bóng đúng ô');
+    }
+    const description = 'Bản mô tả đã lưu từ tài khoản quản trị thứ nhất.';
+    await lessonDescription(admin).fill(description);
+    const savesLesson = response => response.request().method() === 'PUT'
+      && /^\/api\/Admin\/cms\/lessons\/\d+$/.test(new URL(response.url()).pathname);
+    const [savedLesson] = await Promise.all([
+      admin.waitForResponse(savesLesson),
+      admin.getByRole('button', { name: 'Lưu thông tin bài học' }).click(),
+    ]);
+    assert.equal(savedLesson.status(), 200);
+    await expect(admin.getByRole('status')).toHaveText('Đã lưu thông tin bài học.');
+
+    await lessonDescription(secondAdmin).fill('Bản mô tả từ phiên bản cũ.');
+    const [rejectedEdit] = await Promise.all([
+      secondAdmin.waitForResponse(savesLesson),
+      secondAdmin.getByRole('button', { name: 'Lưu thông tin bài học' }).click(),
+    ]);
+    assert.equal(rejectedEdit.status(), 409);
+    await expect(secondAdmin.getByRole('status')).toHaveText('Nội dung đã thay đổi. Hãy tải lại trước khi lưu.');
+    const [rejectedPublish] = await Promise.all([
+      secondAdmin.waitForResponse(response => /^\/api\/Admin\/cms\/lessons\/\d+\/publish$/.test(new URL(response.url()).pathname)),
+      secondAdmin.getByRole('button', { name: 'Xuất bản bài học', exact: true }).click(),
+    ]);
+    assert.equal(rejectedPublish.status(), 409);
+    await expect(secondAdmin.getByRole('status')).toHaveText('Nội dung đã thay đổi. Hãy tải lại trước khi lưu.');
+    await secondAdmin.reload();
+    await secondAdmin.getByRole('button', { name: /^Giao bóng đúng ô/ }).click();
+    await expect(lessonDescription(secondAdmin)).toHaveValue(description);
+    console.log("PASS: TC-F16-03 the stale CMS editor cannot save or publish over another admin's change");
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await web.close();
+}

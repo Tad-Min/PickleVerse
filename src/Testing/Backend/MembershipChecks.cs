@@ -206,7 +206,24 @@ static class MembershipChecks
         }
         using (var anonymous = await Send(HttpMethod.Post, "/api/Game/membership/checkout", null))
             check(anonymous.StatusCode == HttpStatusCode.Unauthorized, "HTTP checkout requires login");
-        using (var webhook = await Send(HttpMethod.Post, "/api/payments/payos/webhook", null, provider.Webhook(paidOrder)))
+
+        const string webhookRoute = "/api/payments/payos/webhook";
+        await using (var db = new PickleVerseContext(options))
+        {
+            int orders = await db.MembershipOrders.CountAsync();
+            int paid = await db.MembershipOrders.CountAsync(order => order.Status == MembershipOrder.Paid);
+            int credits = await db.CurrencyTransactions.CountAsync();
+            int merchantReads = provider.Reads;
+            using var emptyBody = new StringContent("", Encoding.UTF8, "application/json");
+            using var malformed = await http.PostAsync(webhookRoute, emptyBody);
+            using var unsigned = await Send(HttpMethod.Post, webhookRoute, null, new { });
+            check(malformed.StatusCode == HttpStatusCode.BadRequest && unsigned.StatusCode == HttpStatusCode.Forbidden
+                && await db.MembershipOrders.CountAsync() == orders
+                && await db.MembershipOrders.CountAsync(order => order.Status == MembershipOrder.Paid) == paid
+                && await db.CurrencyTransactions.CountAsync() == credits && provider.Reads == merchantReads,
+                "TC-F20-04: an empty payload and unsigned JSON cannot change order status, grant membership or query PayOS");
+        }
+        using (var webhook = await Send(HttpMethod.Post, webhookRoute, null, provider.Webhook(paidOrder)))
             check(webhook.IsSuccessStatusCode, "the public PayOS webhook acknowledges signed notifications without a game session");
         using (var offer = await Send(HttpMethod.Get, "/api/Game/membership", buyer))
         {
