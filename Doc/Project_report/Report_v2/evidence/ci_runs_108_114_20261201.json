@@ -1,0 +1,2129 @@
+{
+ "114": {
+  "sha": "2d3c2b999dee57bca1b57ec37408826131db4c4b",
+  "title": "Feat: Add new UI",
+  "conclusion": "success",
+  "created": "2026-11-30T12:13:02Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46416468979",
+  "jobs": [
+   {
+    "id": 141840324268,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-30T12:13:05Z",
+    "completed": "2026-11-30T12:13:23Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141840516811,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-30T12:13:35Z",
+    "completed": "2026-11-30T12:13:43Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141840700369,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-30T12:13:46Z",
+    "completed": "2026-11-30T12:15:42Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141840700454,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "success",
+    "started": "2026-11-30T12:13:46Z",
+    "completed": "2026-11-30T12:22:36Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Verify license configuration and resolve exact Unity image",
+      "success"
+     ],
+     [
+      "Build native Dedicated payload",
+      "success"
+     ],
+     [
+      "Verify and package the native output",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141840702986,
+    "name": "Admin web type check",
+    "conclusion": "skipped",
+    "started": "2026-11-30T12:13:44Z",
+    "completed": "2026-11-30T12:13:43Z",
+    "steps": []
+   },
+   {
+    "id": 141840703863,
+    "name": "FastAPI tests",
+    "conclusion": "skipped",
+    "started": "2026-11-30T12:13:44Z",
+    "completed": "2026-11-30T12:13:43Z",
+    "steps": []
+   },
+   {
+    "id": 141841790171,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-30T12:15:44Z",
+    "completed": "2026-11-30T12:15:47Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141845635323,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-30T12:22:38Z",
+    "completed": "2026-11-30T12:23:58Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Verify and extract native artifact",
+      "success"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141846412978,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-30T12:24:02Z",
+    "completed": "2026-11-30T12:25:11Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ },
+ "113": {
+  "sha": "7aa156f7a8c43a76d43a048863ea69a670a9df1b",
+  "title": "Feat: Add lightweigh models for Ai service replace for Scikit-learn",
+  "conclusion": "success",
+  "created": "2026-11-29T19:20:13Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46300310985",
+  "jobs": [
+   {
+    "id": 141463468237,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-29T19:20:16Z",
+    "completed": "2026-11-29T19:20:44Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141463622924,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-29T19:20:46Z",
+    "completed": "2026-11-29T19:20:52Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141463662562,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-29T19:20:54Z",
+    "completed": "2026-11-29T19:22:54Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141463662575,
+    "name": "FastAPI tests",
+    "conclusion": "success",
+    "started": "2026-11-29T19:20:54Z",
+    "completed": "2026-11-29T19:21:26Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "success"
+     ],
+     [
+      "FastAPI tests",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141463664633,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "skipped",
+    "started": "2026-11-29T19:20:52Z",
+    "completed": "2026-11-29T19:20:52Z",
+    "steps": []
+   },
+   {
+    "id": 141463664833,
+    "name": "Admin web type check",
+    "conclusion": "skipped",
+    "started": "2026-11-29T19:20:52Z",
+    "completed": "2026-11-29T19:20:52Z",
+    "steps": []
+   },
+   {
+    "id": 141464281612,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-29T19:22:56Z",
+    "completed": "2026-11-29T19:22:58Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141464305014,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-29T19:23:03Z",
+    "completed": "2026-11-29T19:24:56Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "skipped"
+     ],
+     [
+      "Verify and extract native artifact",
+      "skipped"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141464894579,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-29T19:24:58Z",
+    "completed": "2026-11-29T19:26:09Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ },
+ "112": {
+  "sha": "8443f1eab928ce6ae9dff731f8aa267fdd6e5927",
+  "title": "Delete: UI \"Refresh Hint\" in btnPlay of Main scene",
+  "conclusion": "success",
+  "created": "2026-11-29T15:23:39Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46278165637",
+  "jobs": [
+   {
+    "id": 141394044390,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-29T15:23:43Z",
+    "completed": "2026-11-29T15:24:01Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141394153897,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-29T15:24:03Z",
+    "completed": "2026-11-29T15:24:13Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141394214058,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-29T15:24:16Z",
+    "completed": "2026-11-29T15:26:30Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141394214060,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "success",
+    "started": "2026-11-29T15:24:16Z",
+    "completed": "2026-11-29T15:33:19Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Verify license configuration and resolve exact Unity image",
+      "success"
+     ],
+     [
+      "Build native Dedicated payload",
+      "success"
+     ],
+     [
+      "Verify and package the native output",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141394215293,
+    "name": "FastAPI tests",
+    "conclusion": "skipped",
+    "started": "2026-11-29T15:24:14Z",
+    "completed": "2026-11-29T15:24:13Z",
+    "steps": []
+   },
+   {
+    "id": 141394215339,
+    "name": "Admin web type check",
+    "conclusion": "skipped",
+    "started": "2026-11-29T15:24:14Z",
+    "completed": "2026-11-29T15:24:13Z",
+    "steps": []
+   },
+   {
+    "id": 141394885064,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-29T15:26:33Z",
+    "completed": "2026-11-29T15:26:35Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141396871877,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-29T15:33:22Z",
+    "completed": "2026-11-29T15:34:55Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Verify and extract native artifact",
+      "success"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141397346954,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-29T15:34:58Z",
+    "completed": "2026-11-29T15:35:55Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ },
+ "111": {
+  "sha": "afc64137cdc1feee4373e68bf9a387ab9c34da45",
+  "title": "Modify: Comment codebase and reafactor CI/CD",
+  "conclusion": "success",
+  "created": "2026-11-29T14:38:06Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46273909233",
+  "jobs": [
+   {
+    "id": 141380712773,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-29T14:38:11Z",
+    "completed": "2026-11-29T14:38:38Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141380858145,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-29T14:38:41Z",
+    "completed": "2026-11-29T14:38:46Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141380898057,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "success",
+    "started": "2026-11-29T14:38:48Z",
+    "completed": "2026-11-29T14:47:28Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Verify license configuration and resolve exact Unity image",
+      "success"
+     ],
+     [
+      "Build native Dedicated payload",
+      "success"
+     ],
+     [
+      "Verify and package the native output",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141380898059,
+    "name": "Admin web type check",
+    "conclusion": "success",
+    "started": "2026-11-29T14:38:49Z",
+    "completed": "2026-11-29T14:39:16Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "success"
+     ],
+     [
+      "Admin web type check",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141380898074,
+    "name": "FastAPI tests",
+    "conclusion": "success",
+    "started": "2026-11-29T14:38:48Z",
+    "completed": "2026-11-29T14:39:16Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "success"
+     ],
+     [
+      "FastAPI tests",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141380898079,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-29T14:38:48Z",
+    "completed": "2026-11-29T14:41:13Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141381615714,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-29T14:41:15Z",
+    "completed": "2026-11-29T14:41:19Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141383406330,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-29T14:48:23Z",
+    "completed": "2026-11-29T14:51:21Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Verify and extract native artifact",
+      "success"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141384517865,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-29T14:51:25Z",
+    "completed": "2026-11-29T14:53:58Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ },
+ "110": {
+  "sha": "a96a27b6c3fead89a908041e66fd77ec80d70782",
+  "title": "fix: Animation with Shift+W+D",
+  "conclusion": "success",
+  "created": "2026-11-29T04:08:15Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46223452467",
+  "jobs": [
+   {
+    "id": 141223093018,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-29T04:08:18Z",
+    "completed": "2026-11-29T04:08:43Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141223202446,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-29T04:08:46Z",
+    "completed": "2026-11-29T04:09:00Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141223264938,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-29T04:09:02Z",
+    "completed": "2026-11-29T04:11:22Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141223264961,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "success",
+    "started": "2026-11-29T04:09:02Z",
+    "completed": "2026-11-29T04:17:50Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Verify license configuration and resolve exact Unity image",
+      "success"
+     ],
+     [
+      "Build native Dedicated payload",
+      "success"
+     ],
+     [
+      "Verify and package the native output",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141223266318,
+    "name": "Admin web type check",
+    "conclusion": "skipped",
+    "started": "2026-11-29T04:09:00Z",
+    "completed": "2026-11-29T04:09:00Z",
+    "steps": []
+   },
+   {
+    "id": 141223266432,
+    "name": "FastAPI tests",
+    "conclusion": "skipped",
+    "started": "2026-11-29T04:09:00Z",
+    "completed": "2026-11-29T04:09:00Z",
+    "steps": []
+   },
+   {
+    "id": 141223823397,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-29T04:11:23Z",
+    "completed": "2026-11-29T04:11:26Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141225359219,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-29T04:17:51Z",
+    "completed": "2026-11-29T04:20:02Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Verify and extract native artifact",
+      "success"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141225869811,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-29T04:20:05Z",
+    "completed": "2026-11-29T04:21:03Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ },
+ "109": {
+  "sha": "65d484ed1c128f6cc4d2179d4bb1ed065e107c84",
+  "title": "Fix: UX/UI social, Crash game because old unity version, bot with aut\u2026",
+  "conclusion": "success",
+  "created": "2026-11-29T02:43:00Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46217083811",
+  "jobs": [
+   {
+    "id": 141203519284,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-29T02:43:02Z",
+    "completed": "2026-11-29T02:43:25Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141203611951,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-29T02:43:28Z",
+    "completed": "2026-11-29T02:43:39Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141203663719,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-29T02:43:41Z",
+    "completed": "2026-11-29T02:45:52Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141203663741,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "success",
+    "started": "2026-11-29T02:43:41Z",
+    "completed": "2026-11-29T02:55:33Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Verify license configuration and resolve exact Unity image",
+      "success"
+     ],
+     [
+      "Build native Dedicated payload",
+      "success"
+     ],
+     [
+      "Verify and package the native output",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141203665062,
+    "name": "Admin web type check",
+    "conclusion": "skipped",
+    "started": "2026-11-29T02:43:39Z",
+    "completed": "2026-11-29T02:43:39Z",
+    "steps": []
+   },
+   {
+    "id": 141203665454,
+    "name": "FastAPI tests",
+    "conclusion": "skipped",
+    "started": "2026-11-29T02:43:39Z",
+    "completed": "2026-11-29T02:43:39Z",
+    "steps": []
+   },
+   {
+    "id": 141204173551,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-29T02:45:55Z",
+    "completed": "2026-11-29T02:45:59Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141206342692,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-29T02:55:35Z",
+    "completed": "2026-11-29T02:57:07Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Verify and extract native artifact",
+      "success"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 141206700726,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-29T02:57:11Z",
+    "completed": "2026-11-29T02:58:24Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ },
+ "108": {
+  "sha": "3a4457a66de0ae0c109d8ecc3cd8d5937acb0af7",
+  "title": "Merge pull request #8 from Tad-Min/claude/blue-phoenix-paddle",
+  "conclusion": "success",
+  "created": "2026-11-26T05:47:51Z",
+  "url": "https://github.com/Tad-Min/PickleVerse/actions/runs/45763916922",
+  "jobs": [
+   {
+    "id": 139720135604,
+    "name": "Read last successful Linux deployment",
+    "conclusion": "success",
+    "started": "2026-11-26T05:47:54Z",
+    "completed": "2026-11-26T05:48:09Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Read deployment metadata over SSH",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d***962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139720236178,
+    "name": "Plan affected builds and checks",
+    "conclusion": "success",
+    "started": "2026-11-26T05:48:11Z",
+    "completed": "2026-11-26T05:48:19Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Compare the PR or deployed baseline",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139720292960,
+    "name": "Build Unity Linux Dedicated Server",
+    "conclusion": "success",
+    "started": "2026-11-26T05:48:22Z",
+    "completed": "2026-11-26T05:57:11Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Verify license configuration and resolve exact Unity image",
+      "success"
+     ],
+     [
+      "Build native Dedicated payload",
+      "success"
+     ],
+     [
+      "Verify and package the native output",
+      "success"
+     ],
+     [
+      "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139720293012,
+    "name": "Admin web type check",
+    "conclusion": "success",
+    "started": "2026-11-26T05:48:21Z",
+    "completed": "2026-11-26T05:48:46Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "success"
+     ],
+     [
+      "Admin web type check",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139720293089,
+    "name": "Backend integration checks",
+    "conclusion": "success",
+    "started": "2026-11-26T05:48:21Z",
+    "completed": "2026-11-26T05:50:40Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Initialize containers",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Backend integration checks",
+      "success"
+     ],
+     [
+      "Post Run actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Stop containers",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139720294405,
+    "name": "FastAPI tests",
+    "conclusion": "skipped",
+    "started": "2026-11-26T05:48:20Z",
+    "completed": "2026-11-26T05:48:19Z",
+    "steps": []
+   },
+   {
+    "id": 139721091835,
+    "name": "Validate .NET, FastAPI and admin web",
+    "conclusion": "success",
+    "started": "2026-11-26T05:50:42Z",
+    "completed": "2026-11-26T05:50:47Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Require every selected check to pass",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139723334131,
+    "name": "Publish changed images and smoke test the release",
+    "conclusion": "success",
+    "started": "2026-11-26T05:57:13Z",
+    "completed": "2026-11-26T06:00:03Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Verify and extract native artifact",
+      "success"
+     ],
+     [
+      "Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Build, push and smoke test the release",
+      "success"
+     ],
+     [
+      "Post Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+      "success"
+     ],
+     [
+      "Post Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   },
+   {
+    "id": 139724311044,
+    "name": "Deploy Linux development",
+    "conclusion": "success",
+    "started": "2026-11-26T06:00:06Z",
+    "completed": "2026-11-26T06:02:02Z",
+    "steps": [
+     [
+      "Set up job",
+      "success"
+     ],
+     [
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "success"
+     ],
+     [
+      "Install SSH password transport",
+      "success"
+     ],
+     [
+      "Sync deployment files and run Compose over SSH",
+      "success"
+     ],
+     [
+      "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "success"
+     ],
+     [
+      "Complete job",
+      "success"
+     ]
+    ]
+   }
+  ]
+ }
+}

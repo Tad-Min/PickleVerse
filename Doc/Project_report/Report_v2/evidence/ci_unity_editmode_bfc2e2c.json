@@ -1,0 +1,36 @@
+{
+ "id": 142609641766,
+ "name": "Unity EditMode tests",
+ "head_sha": "bfc2e2cb48364fda913ccf98f748484b7410732a",
+ "status": "completed",
+ "conclusion": "success",
+ "started_at": "2026-12-01T11:36:25Z",
+ "completed_at": "2026-12-01T11:44:40Z",
+ "html_url": "https://github.com/Tad-Min/PickleVerse/actions/runs/46638017467/job/142609641766"
+}
+[
+  {
+    "path": ".github",
+    "blob_href": "https://github.com/Tad-Min/PickleVerse/blob/bfc2e2cb48364fda913ccf98f748484b7410732a/.github",
+    "start_line": 22,
+    "start_column": null,
+    "end_line": 22,
+    "end_column": null,
+    "annotation_level": "notice",
+    "title": "Unity EditMode",
+    "message": "753 of 753 EditMode tests passed, 0 failed (Passed).",
+    "raw_details": ""
+  },
+  {
+    "path": ".github",
+    "blob_href": "https://github.com/Tad-Min/PickleVerse/blob/bfc2e2cb48364fda913ccf98f748484b7410732a/.github",
+    "start_line": 33,
+    "start_column": null,
+    "end_line": 33,
+    "end_column": null,
+    "annotation_level": "warning",
+    "title": "",
+    "message": "\n      Library folder does not exist.\n      Consider setting up caching to speed up your workflow,\n      if this is not your first build.\n    ",
+    "raw_details": ""
+  }
+]

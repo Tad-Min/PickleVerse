@@ -1,0 +1,52 @@
+@startuml r3v2_act_wf01
+!include _style.iuml
+|Player|
+start
+:Register and verify email;
+:Sign in;
+|Game client|
+if () then ([first sign-in, BR-07])
+  :Show experience choice;
+  |Player|
+  if () then ([beginner, BR-07])
+    |Game client|
+    :Open Tutorial;
+    |Player|
+    :Complete tutorial steps;
+  else ([else])
+  endif
+else ([else])
+endif
+|Player|
+:Select unlocked drill;
+|Game client|
+if () then ([network available; else cached profile, BR-21])
+  |Web API|
+  :Check lesson is published and unlocked\n(BR-19, BR-47);
+  :Create training attempt;
+else ([else])
+  |Game client|
+  :Start attempt from cached catalog;
+endif
+|Player|
+:Play all trials;
+|Game client|
+:Evaluate contact, rules and target;
+if () then ([online])
+  |Web API|
+  :Recompute stars and grant reward once\n(BR-18, BR-20);
+else ([else])
+  |Game client|
+  :Save completed run on device;
+  :Upload run after reconnect;
+  |Web API|
+  if () then ([attempt already applied, BR-21])
+    :Return receipt DUPLICATE;
+  else ([else])
+    :Validate epoch and apply once;
+  endif
+endif
+|Game client|
+:Show stars, reward and tips;
+stop
+@enduml

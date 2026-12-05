@@ -1,0 +1,35 @@
+@startuml r3v2_act_wf04a
+!include _style.iuml
+|Player|
+start
+:Report a player from match history;
+|Web API|
+:Validate reporter and target (BR-41);
+:Store report as PENDING;
+|Administrator|
+:Review evidence and replay;
+if () then ([report accepted, BR-44])
+  :Apply ban or suspension with reason (BR-42);
+  |Web API|
+  :Restrict account and revoke sessions;
+  |Restricted Player|
+  :Sign in and read decision;
+  if () then ([appeal submitted, BR-43])
+    :Write appeal statement;
+    |Administrator|
+    :Review appeal;
+    if () then ([appeal accepted, BR-43, BR-44])
+      |Web API|
+      :Revoke sanction;
+    else ([else])
+      |Web API|
+      :Keep sanction and record reason;
+    endif
+  else ([else])
+  endif
+else ([else])
+  |Web API|
+  :Close report as DECLINED;
+endif
+stop
+@enduml

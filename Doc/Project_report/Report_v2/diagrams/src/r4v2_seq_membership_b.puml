@@ -1,0 +1,42 @@
+@startuml r4v2_seq_membership_b
+' Membership, part 2: payment confirmation (Visual Paradigm style, drawn by build/vpdraw.py)
+autonumber 14
+
+actor Player
+participant ":MembershipPanel" as UI
+participant ":MembershipController" as C
+participant ":MembershipService" as S
+participant ":GameRepository" as G
+participant ":PayOsGateway" as P
+actor "PayOS" as Ext
+Player -> Ext : pay
+Ext -> C : Webhook(body)
+activate C
+C -> S : ReceiveWebhook(body)
+activate S
+S -> P : VerifyWebhook(body)
+alt signature invalid
+  S --> C : error 403
+else order known and not paid
+  S -> P : Read(orderCode)
+  P -> Ext : order query
+  Ext --> P : status, amount, amountPaid (signed)
+  S -> G : Lock(membership-checkout, player)
+  alt PAID, amount matches, nothing remaining (BR-60)
+    S -> G : SaveBalance(+3000 Elite Token), order PAID
+  else partial payment
+    S --> C : error 409
+  else else
+    S -> G : order CANCELLED or EXPIRED
+  end
+end
+deactivate S
+C --> Ext : 200
+deactivate C
+Player -> UI : return to the game
+UI -> C : Refresh()
+activate C
+C --> UI : MembershipOffer (active)
+deactivate C
+note over UI : Refresh also reads the order when no webhook has arrived\n(at most every 10 s per order)
+@enduml

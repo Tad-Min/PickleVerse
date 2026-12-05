@@ -1,0 +1,6 @@
+Public (anonymous) player data of the staging API, checked 01/12/2026 (TC-N12, NFR-08 / NFR-06 privacy part)
+GET https://tad-min.io.vn/api/Profiles/leaderboard  -> 200, 14 players
+GET https://tad-min.io.vn/api/Profiles/{userId}     -> 200 (first player of the leaderboard)
+Fields returned by both: avatar, dayStreak, elo, exp, isMale, level, loseCount, playerName, timePlayedFormatted,
+timePlayedSeconds, userId, winCount, winRate, winStreak
+E-mail field present: no; '@' character present in either response: no

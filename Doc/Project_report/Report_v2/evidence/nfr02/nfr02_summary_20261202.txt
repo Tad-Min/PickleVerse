@@ -1,0 +1,30 @@
+NFR-02 / TC-N02, TC-N03 – retest of 02/12/2026 (UTC+7), run EV-35.
+Build: release candidate PickleVerse-main-95add70 (protocol 22) against staging tad-min.io.vn, dedicated game server.
+Machine: team development laptop – Intel Core i5-11400H, NVIDIA GeForce RTX 3050 Laptop GPU 4 GB, 16 GB RAM, Windows 11; home broadband.
+One game window only (960x540, default quality), started with -pkvNetworkDiagnostics; account Huy signed in by its owner.
+Method: 10 ranked 1v1 searches; no human opponent was found, so each match was played against a ranked bot on the dedicated server after
+about 180 s (BR-26). The PowerShell/Win32 script only started the searches, accepted the offers and opened the summaries; it took no
+screenshots while a match was running. The player did not move, so every match ended 0-2 (0-11, 0-11) after about 2.5 minutes;
+Elo stayed 100 (floor) – see match_summaries_20261202/summary_01..10.png.
+Samples: one every 5 s while a networked match runs (rttSeconds = Photon Fusion RTT to the server; fps = 1/frame time at the sample;
+frameP95Milliseconds = 95th-percentile frame time of the 5-second window). Summary produced with nfr02_summarise.py:
+
+match 690810da  09:30:00–09:32:30 UTC  Relayed  region asia  samples 31  RTT p50 146 ms  p95 166 ms  max 203 ms  FPS mean 140.3  frame-time p95 (median of windows) 7.0 ms
+match a54ea2cf  09:38:05–09:40:35 UTC  Relayed  region asia  samples 31  RTT p50 146 ms  p95 167 ms  max 180 ms  FPS mean 141.8  frame-time p95 (median of windows) 7.0 ms
+match 372cc358  09:44:16–09:46:46 UTC  Relayed  region asia  samples 31  RTT p50 139 ms  p95 160 ms  max 181 ms  FPS mean 141.7  frame-time p95 (median of windows) 7.0 ms
+match b6f92011  09:50:25–09:52:55 UTC  Relayed  region asia  samples 31  RTT p50 180 ms  p95 194 ms  max 201 ms  FPS mean 144.0  frame-time p95 (median of windows) 7.0 ms
+match e280dd5f  09:56:38–09:59:08 UTC  Relayed  region asia  samples 31  RTT p50 139 ms  p95 160 ms  max 180 ms  FPS mean 141.4  frame-time p95 (median of windows) 7.0 ms
+match 6025f6ba  10:02:50–10:05:20 UTC  Relayed  region asia  samples 31  RTT p50 153 ms  p95 167 ms  max 180 ms  FPS mean 140.5  frame-time p95 (median of windows) 7.0 ms
+match 687b8ec7  10:09:02–10:11:32 UTC  Relayed  region asia  samples 31  RTT p50 146 ms  p95 160 ms  max 181 ms  FPS mean 140.7  frame-time p95 (median of windows) 7.0 ms
+match 52c06ba1  10:15:11–10:17:41 UTC  Relayed  region asia  samples 31  RTT p50 139 ms  p95 160 ms  max 180 ms  FPS mean 140.3  frame-time p95 (median of windows) 7.0 ms
+match caa106aa  10:21:19–10:23:49 UTC  Relayed  region asia  samples 31  RTT p50 159 ms  p95 174 ms  max 181 ms  FPS mean 140.5  frame-time p95 (median of windows) 7.0 ms
+match 1f8cee99  10:27:33–10:30:03 UTC  Relayed  region asia  samples 31  RTT p50 139 ms  p95 160 ms  max 167 ms  FPS mean 137.0  frame-time p95 (median of windows) 7.0 ms
+ALL: matches 10, samples 310, RTT p50 146 ms, p95 180 ms, max 203 ms; FPS mean 140.8, frame-time p95 median 7.0 ms (≈ 143 FPS), worst window 35.0 ms
+
+Result TC-N02: Failed. RTT p95 180 ms over 310 samples of 10 matches (target p95 <= 100 ms); per match p95 160-194 ms. Every sample
+reports the connection type Relayed (Photon relay, region asia); no match had a direct connection. In EV-32 (01/12/2026) the only match
+with a direct connection had p95 48-56 ms, so the relay path is what separates the result from the target. Smooth play was observed
+by the tester, but it does not change the measured round-trip time.
+Frame rate (TC-N03): 140.8 FPS on average over the 310 samples; median of the per-window 95th-percentile frame times 7.0 ms (about
+143 FPS), worst window 35.0 ms. The 1% low is not computed (the diagnostics keep only the 95th percentile per window). This laptop is
+not the reference PC of NFR-02 (Core i5 10th gen, GTX 1650) and no Android phone was tested, so TC-N03 stays Pending.

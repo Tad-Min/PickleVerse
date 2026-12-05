@@ -1,0 +1,653 @@
+<title>Đọc sơ đồ PickleVerse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a reading column with a sticky contents rail on wide screens; each diagram is one chapter:
+   figure, one-line gist, participants, numbered steps, rules, failure paths, a spoken script and likely questions. */
+:root {
+  --bg: #f3f6f9;
+  --surface: #ffffff;
+  --ink: #16212b;
+  --muted: #586776;
+  --line: #d6dfe7;
+  --accent: #1d6aa8;        /* the blue of the Report 4 diagrams, deepened for text */
+  --accent-soft: #e2eef8;
+  --rule: #b25a0c;          /* business-rule badges */
+  --rule-soft: #f8ead9;
+  --ok: #2c7a4b;
+  --warn: #a8321f;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1620; --surface: #15202b; --ink: #e3ebf2; --muted: #93a4b3; --line: #263544;
+    --accent: #7ab6e6; --accent-soft: #1b2f42; --rule: #e7a05a; --rule-soft: #3a2a17;
+    --ok: #6cc794; --warn: #f08b78; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1620; --surface: #15202b; --ink: #e3ebf2; --muted: #93a4b3; --line: #263544;
+  --accent: #7ab6e6; --accent-soft: #1b2f42; --rule: #e7a05a; --rule-soft: #3a2a17;
+  --ok: #6cc794; --warn: #f08b78; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 15.5px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.layout { max-width: 1180px; margin: 0 auto; padding-block: 32px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; font-size: 0.86rem; }
+@media (max-width: 900px) { nav.toc { position: static; } }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.toc .grp { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: 12px; }
+nav.toc a { display: block; color: var(--ink); text-decoration: none; padding: 4px 8px; border-radius: 6px; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+nav.toc .fig { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); margin-right: 6px; }
+main { min-width: 0; display: grid; gap: 44px; }
+h1, h2, h3, h4 { margin: 0; text-wrap: balance; line-height: 1.25; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.55rem; font-weight: 700; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+h4 { font-size: 0.95rem; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+.eyebrow { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { color: var(--muted); max-width: 70ch; }
+code, .m { font-family: var(--font-mono); font-size: 0.86em; }
+.m { color: var(--accent); }
+header.top { display: grid; gap: 12px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
+.meta b { color: var(--ink); font-weight: 600; }
+section.chapter { display: grid; gap: 18px; scroll-margin-top: 20px; }
+.chapter-head { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 2px solid var(--line); }
+.diagram { display: grid; gap: 16px; scroll-margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+@media (max-width: 520px) { .diagram { padding: 18px 14px; } }
+.diagram-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 10px; }
+.gist { font-size: 1.02rem; border-left: 3px solid var(--accent); padding-left: 12px; max-width: 72ch; }
+figure { margin: 0; display: grid; gap: 6px; }
+.scroller { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #ffffff; max-height: 80vh; }
+.scroller img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+.scroller.full img { width: 1800px; max-width: none; cursor: zoom-out; }
+figcaption { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 0.82rem; color: var(--muted); }
+button.zoom { font: inherit; font-size: 0.8rem; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); cursor: pointer; }
+button.zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td:first-child { white-space: nowrap; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+ol.steps li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; align-items: start; }
+ol.steps .n { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; text-align: center; }
+ol.steps .divider { grid-column: 1 / -1; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-top: 1px dashed var(--line); padding-top: 8px; }
+.br { font-family: var(--font-mono); font-size: 0.78em; color: var(--rule); background: var(--rule-soft); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.cols > div { min-width: 0; display: grid; gap: 6px; align-content: start; }
+ul.plain { margin: 0; padding-left: 1.1em; display: grid; gap: 5px; }
+.say { background: var(--accent-soft); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.say p { font-size: 0.98rem; }
+.qa { display: grid; gap: 10px; }
+.qa div { display: grid; gap: 2px; }
+.qa b { font-weight: 600; }
+.qa p { color: var(--ink); }
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.legend > div { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+dl.sym { margin: 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 12px; align-items: center; font-size: 0.9rem; }
+dl.sym dt { display: flex; justify-content: center; }
+dl.sym dd { margin: 0; }
+svg.s { width: 76px; height: 26px; }
+svg.s line, svg.s path, svg.s rect, svg.s polygon, svg.s polyline { stroke: var(--ink); stroke-width: 1.6; }
+.overview td:nth-child(4) { white-space: normal; }
+footer { font-size: 0.8rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="layout">
+  <nav class="toc" aria-label="Mục lục">
+    <ol>
+      <li><a href="#tong-quan">Bản đồ 9 sơ đồ</a></li>
+      <li><a href="#ky-hieu">Cách đọc ký hiệu</a></li>
+      <li class="grp">WF-01 · Học và đồng bộ</li>
+      <li><a href="#fig19"><span class="fig">F19</span>Lớp: luyện tập</a></li>
+      <li><a href="#fig24"><span class="fig">F24</span>Đồng bộ offline</a></li>
+      <li class="grp">WF-02 · Bot và gợi ý</li>
+      <li><a href="#fig25"><span class="fig">F25</span>Phân tích AI</a></li>
+      <li class="grp">WF-03 · Đấu online</li>
+      <li><a href="#fig20"><span class="fig">F20</span>Lớp: dedicated server</a></li>
+      <li><a href="#fig21"><span class="fig">F21</span>Cấp server, vào trận</a></li>
+      <li><a href="#fig22"><span class="fig">F22</span>Heartbeat, lưu kết quả</a></li>
+      <li><a href="#fig23"><span class="fig">F23</span>Đầu hàng</a></li>
+      <li><a href="#fig26"><span class="fig">F26</span>Mua gói: tạo đơn</a></li>
+      <li><a href="#fig27"><span class="fig">F27</span>Mua gói: xác nhận</a></li>
+      <li class="grp">Ôn tập</li>
+      <li><a href="#cau-hoi-chung">Câu hỏi chung về sơ đồ</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="top">
+      <div class="eyebrow">Report 4 §3.1–3.2 · SWP490 · GFA26SE111</div>
+      <h1>Đọc sơ đồ PickleVerse</h1>
+      <p class="lede">Giải thích từng bước của 2 class diagram và 7 sequence diagram trong Report 4 (Figure 19 – 27), bằng lời dễ hiểu để trình bày lại trước hội đồng. Mỗi sơ đồ có: một câu tóm tắt, các bên tham gia, từng bước theo đúng số thứ tự trên hình, luật nghiệp vụ được bảo vệ, chuyện gì xảy ra khi có lỗi, một đoạn nói mẫu khoảng 30 giây và các câu hội đồng hay hỏi.</p>
+      <div class="meta">
+        <span>Nguồn: <b>Report 4 v2.5</b></span>
+        <span>Code đối chiếu: <b>main @ ab7a797</b></span>
+        <span>Ngày soạn: <b>03/12/2026</b></span>
+        <span>Bấm vào hình để phóng to</span>
+      </div>
+    </header>
+
+    <!-- ======================================================== overview -->
+    <section class="chapter" id="tong-quan">
+      <div class="chapter-head">
+        <div class="eyebrow">Nhìn một lần</div>
+        <h2>Bản đồ 9 sơ đồ</h2>
+        <p class="lede">Hai class diagram trả lời "phần mềm gồm những lớp nào, ai gọi ai". Bảy sequence diagram trả lời "khi người chơi làm X thì các lớp đó nói chuyện với nhau theo thứ tự nào". Mỗi sơ đồ được chọn vì nó bảo vệ một luật quan trọng: nếu sai thì mất dữ liệu, mất công bằng hoặc mất tiền.</p>
+      </div>
+      <div class="tablewrap">
+        <table class="overview">
+          <thead><tr><th>Hình</th><th>Loại</th><th>Luồng</th><th>Ý chính khi trình bày</th><th>Luật</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#fig19">Figure 19</a></td><td>Class</td><td>WF-01</td><td>Luyện tập chạy ở client, nhưng luật chấm và thưởng nằm ở service trên server.</td><td><span class="br">BR-18–21</span></td></tr>
+            <tr><td><a href="#fig24">Figure 24</a></td><td>Sequence</td><td>WF-01</td><td>Lần tập offline được gửi lại khi có mạng và chỉ được tính đúng một lần.</td><td><span class="br">BR-21</span></td></tr>
+            <tr><td><a href="#fig25">Figure 25</a></td><td>Sequence</td><td>WF-02</td><td>AI chạy nền, game không bao giờ phải chờ AI.</td><td><span class="br">BR-50</span> <span class="br">AI-01</span></td></tr>
+            <tr><td><a href="#fig20">Figure 20</a></td><td>Class</td><td>WF-03</td><td>Server trận Unity nói chuyện với Web API bằng khoá dịch vụ; Redis giữ "hợp đồng thuê" (lease) của từng server.</td><td><span class="br">BR-28</span> <span class="br">BR-48</span></td></tr>
+            <tr><td><a href="#fig21">Figure 21</a></td><td>Sequence</td><td>WF-03</td><td>Cấp một server cho trận, phát vé có chữ ký, chỉ người trong danh sách mới vào được.</td><td><span class="br">BR-29</span> <span class="br">BR-62</span></td></tr>
+            <tr><td><a href="#fig22">Figure 22</a></td><td>Sequence</td><td>WF-03</td><td>Server báo "còn sống" mỗi 5 giây; kết quả trận chỉ được lưu một lần.</td><td><span class="br">BR-29</span> <span class="br">BR-64</span></td></tr>
+            <tr><td><a href="#fig23">Figure 23</a></td><td>Sequence</td><td>WF-03</td><td>Đầu hàng cần mọi người thật trong đội đồng ý, do server quyết định.</td><td><span class="br">BR-66</span></td></tr>
+            <tr><td><a href="#fig26">Figure 26</a></td><td>Sequence</td><td>WF-03</td><td>Tạo đơn PayOS: mỗi người chỉ có một đơn chờ, link có hạn 15 phút.</td><td><span class="br">BR-59</span></td></tr>
+            <tr><td><a href="#fig27">Figure 27</a></td><td>Sequence</td><td>WF-03</td><td>Chỉ kích hoạt gói khi API tự đọc đơn từ PayOS và thấy đã trả đủ.</td><td><span class="br">BR-60</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================== legend -->
+    <section class="chapter" id="ky-hieu">
+      <div class="chapter-head">
+        <div class="eyebrow">Trước khi đọc</div>
+        <h2>Cách đọc ký hiệu</h2>
+        <p class="lede">Các sơ đồ vẽ theo ký hiệu UML kiểu Visual Paradigm. Nắm chừng này ký hiệu là đọc được mọi hình bên dưới.</p>
+      </div>
+      <div class="legend">
+        <div>
+          <h3>Sequence diagram</h3>
+          <dl class="sym">
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><rect x="10" y="3" width="56" height="20" fill="none"/></svg></dt>
+            <dd>Hộp <code>:TênLớp</code> ở trên cùng là một đối tượng đang chạy. Hình người là người dùng hoặc hệ thống ngoài (PayOS).</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="38" y1="0" x2="38" y2="26" stroke-dasharray="4 3"/></svg></dt>
+            <dd>Đường đứt dọc: thời gian chạy từ trên xuống dưới.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><rect x="33" y="1" width="10" height="24" fill="none"/></svg></dt>
+            <dd>Thanh mảnh trên đường dọc: đối tượng đang bận xử lý.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="4" y1="13" x2="64" y2="13"/><polygon points="64,8 72,13 64,18" fill="currentColor"/></svg></dt>
+            <dd>Mũi tên liền, đầu đặc: một lời gọi (gọi hàm hoặc gửi request). Số trước tên là thứ tự xảy ra.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="10" y1="13" x2="72" y2="13" stroke-dasharray="5 3"/><polyline points="16,7 6,13 16,19" fill="none"/></svg></dt>
+            <dd>Mũi tên đứt, đầu rỗng: trả kết quả về.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><polyline points="30,4 54,4 54,20 34,20" fill="none"/><polygon points="34,16 28,20 34,24" fill="currentColor"/></svg></dt>
+            <dd>Mũi tên vòng về chính nó: đối tượng tự làm một việc bên trong.</dd>
+            <dt><span class="tag">alt</span></dt>
+            <dd>Rẽ nhánh kiểu if / else. Mỗi nhánh có điều kiện trong ngoặc vuông, thường kèm mã luật (BR).</dd>
+            <dt><span class="tag">opt</span></dt>
+            <dd>Một nhánh có thể xảy ra hoặc không (if không có else).</dd>
+            <dt><span class="tag">loop</span></dt>
+            <dd>Lặp lại, điều kiện lặp ghi trong ngoặc vuông.</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Class diagram</h3>
+          <dl class="sym">
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><rect x="14" y="1" width="48" height="24" fill="none"/><line x1="14" y1="9" x2="62" y2="9"/><line x1="14" y1="17" x2="62" y2="17"/></svg></dt>
+            <dd>Hộp 3 ngăn: tên lớp, thuộc tính, phương thức. Dấu <code>+</code> là public, <code>-</code> private, <code>#</code> protected.</dd>
+            <dt><span class="tag">«...»</span></dt>
+            <dd>Stereotype cho biết loại lớp: <code>«MonoBehaviour»</code> script Unity, <code>«static»</code> lớp chỉ có hàm tĩnh, <code>«enumeration»</code> danh sách giá trị cố định, <code>«ApiController»</code> nơi nhận HTTP, <code>«BackgroundService»</code> chạy nền, <code>«interface»</code> chỉ khai báo hàm (tên in nghiêng).</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="4" y1="13" x2="70" y2="13"/><polyline points="62,7 72,13 62,19" fill="none"/></svg></dt>
+            <dd>Đường liền, đầu mở: liên kết. Lớp ở gốc giữ tham chiếu tới lớp ở đầu mũi tên và gọi nó.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="4" y1="13" x2="70" y2="13" stroke-dasharray="5 3"/><polyline points="62,7 72,13 62,19" fill="none"/></svg></dt>
+            <dd>Đường đứt, đầu mở: phụ thuộc. Dùng tạm (<code>«use»</code>) hoặc gọi sang chương trình khác qua HTTP.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="4" y1="13" x2="60" y2="13" stroke-dasharray="5 3"/><polygon points="60,6 72,13 60,20" fill="none"/></svg></dt>
+            <dd>Đường đứt, đầu tam giác rỗng: lớp này hiện thực interface kia.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><line x1="22" y1="13" x2="72" y2="13"/><polygon points="4,13 13,7 22,13 13,19" fill="none"/></svg></dt>
+            <dd>Hình thoi rỗng: tập hợp. Đầu có hình thoi chứa nhiều phần tử của lớp kia; số <code>1</code> và <code>0..*</code> là số lượng.</dd>
+            <dt><svg class="s" viewBox="0 0 76 26" aria-hidden="true"><rect x="6" y="2" width="22" height="7" fill="none"/><rect x="6" y="9" width="64" height="15" fill="none"/></svg></dt>
+            <dd>Khung có tab (package): một chương trình chạy riêng, ví dụ Unity client, Web API, server trận.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== WF-01 -->
+    <section class="chapter" id="wf01">
+      <div class="chapter-head">
+        <div class="eyebrow">Luồng WF-01 · Học và đồng bộ bài tập</div>
+        <h2>Luyện tập, chấm sao và đồng bộ offline</h2>
+      </div>
+
+      <article class="diagram" id="fig19">
+        <div class="diagram-head"><span class="tag">Figure 19</span><h3>Class diagram: luyện tập và đồng bộ offline</h3></div>
+        <p class="gist">Màn luyện tập chạy hoàn toàn trong game, kể cả khi không có mạng; nhưng sao, thưởng và biên nhận chỉ được quyết định bởi service trên server.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_cls_training.png" alt="Class diagram training and offline synchronisation: Unity client package with TrainingDirector, TrainingPhase, TrainingEngine, ProgressionRuntime, OfflineTrainingStore, TrainingAttempt; Web API package with GameTrainingController, IGameTrainingService, OnlineGameService, IGameCatalogService" width="1800" height="1928" loading="lazy"></div>
+          <figcaption>Report 4, Figure 19 · Nguồn: build/vpclass.py <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Các lớp, nói bằng lời thường</h4>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Lớp</th><th>Vai trò</th></tr></thead>
+          <tbody>
+            <tr><td class="m">TrainingDirector</td><td>"Đạo diễn" của màn luyện tập (script Unity). Hiện danh sách bài (<code>Catalogue</code>), chọn bài (<code>Select</code>), bắt đầu (<code>StartLesson</code>), nhận phím và chạm mỗi khung hình (<code>Advance</code>, <code>CommitTouchShot</code>) và lưu lần tập (<code>SaveActive</code>). Giữ giai đoạn hiện tại, bài đang tập và lần tập đang chạy.</td></tr>
+            <tr><td class="m">TrainingPhase</td><td>Các giai đoạn của màn: <code>Catalogue</code> (danh sách) → <code>Briefing</code> (giới thiệu bài) → <code>Practice</code> (đang đánh) → <code>Recovery</code> (sau mỗi cú: chấm cú vừa đánh; bài di chuyển hoặc đánh đôi thì phải về vòng hồi vị) → <code>Finished</code>.</td></tr>
+            <tr><td class="m">TrainingEngine</td><td>Bộ luật chấm phía client (lớp tĩnh): bài đã mở khoá chưa, tạo lần tập, chấm hoàn thành, gợi ý bài tiếp theo. Dùng để hiện kết quả ngay và để tập khi offline.</td></tr>
+            <tr><td class="m">ProgressionRuntime</td><td>"Cổng" giữa game và server. Giữ ảnh chụp hồ sơ (<code>Snapshot</code>), biết đang offline hay không, đếm thao tác đang chờ. Gọi API khi bắt đầu hoặc lưu lần tập, vào chế độ offline, và gửi hàng đợi khi có mạng lại.</td></tr>
+            <tr><td class="m">OfflineTrainingStore</td><td>Kho lưu trên máy của một tài khoản. Lưu lần tập vào file (<code>Save</code>), lấy một lô để gửi (<code>UploadBatch</code>), nhận biên nhận và xoá các mục đã xử lý (<code>Accept</code>). Giữ 0 đến nhiều <code>TrainingAttempt</code> (hình thoi rỗng).</td></tr>
+            <tr><td class="m">TrainingAttempt</td><td>Dữ liệu một lần tập: <code>id</code> (chính là request ID duy nhất), bài, số lượt, số lượt thành công, số sao, phiên bản catalogue, và <code>progressEpoch</code> (số "kỳ" tiến trình, tăng khi admin reset).</td></tr>
+            <tr><td class="m">GameTrainingController</td><td>Nơi nhận HTTP <code>api/Game/training/*</code>: bắt đầu, lưu mốc giữa chừng, hoàn thành, đồng bộ. Chỉ nhận rồi chuyển, không chứa luật.</td></tr>
+            <tr><td class="m">IGameTrainingService</td><td>Interface: "hợp đồng" của nghiệp vụ luyện tập. Controller chỉ biết interface này.</td></tr>
+            <tr><td class="m">OnlineGameService</td><td>Lớp thật sự áp luật: tính lại sao, kiểm tra mở khoá và xuất bản, cấp thưởng lần đầu một lần, trả biên nhận. Lưu qua <code>IUnitOfWork</code> (một transaction) và đọc bài đã xuất bản qua <code>IGameCatalogService</code>.</td></tr>
+          </tbody>
+        </table></div>
+        <h4>Các đường nối</h4>
+        <ul class="plain">
+          <li><span class="m">TrainingDirector</span> → <span class="m">TrainingPhase</span>: đạo diễn giữ giai đoạn hiện tại. Nét đứt <code>«use»</code> sang <span class="m">TrainingEngine</span>: chỉ gọi hàm tĩnh để chấm.</li>
+          <li><span class="m">TrainingDirector</span> → <span class="m">ProgressionRuntime</span> → <span class="m">OfflineTrainingStore</span>: lưu và gửi lần tập đi theo chuỗi này.</li>
+          <li><span class="m">ProgressionRuntime</span> ⇢ <span class="m">GameTrainingController</span> (nét đứt, "HTTPS JSON"): hai chương trình khác nhau, nói chuyện qua mạng.</li>
+          <li><span class="m">OnlineGameService</span> hiện thực <span class="m">IGameTrainingService</span> (tam giác rỗng): có thể thay hoặc giả lập service khi kiểm thử mà không sửa controller.</li>
+        </ul>
+        <div class="cols">
+          <div>
+            <h4>Vì sao thiết kế như vậy</h4>
+            <ul class="plain">
+              <li>Client có thể bị sửa, nên mọi thứ có giá trị (sao, Tokenpad, XP) do server tính lại <span class="br">BR-18</span> <span class="br">BR-20</span>.</li>
+              <li>Client vẫn có bộ luật riêng để chấm ngay và chạy offline <span class="br">BR-21</span>.</li>
+              <li>Luật nằm ở đâu thì được kiểm thử ở đó: EditMode cho TrainingEngine, IntegrationChecks cho OnlineGameService.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Khi có sự cố</h4>
+            <ul class="plain">
+              <li>File hàng đợi hỏng: kho đọc bản dự phòng và báo đã khôi phục (TC-S04-01).</li>
+              <li>Phản hồi về muộn mang ảnh chụp cũ: <code>Accept</code> không ghi đè ảnh chụp mới hơn (TC-S04-02).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Hình này chia làm hai gói. Ở trên là game Unity: TrainingDirector điều khiển màn tập, TrainingEngine chấm ngay để người chơi thấy kết quả, OfflineTrainingStore lưu lần tập trên máy khi không có mạng. Ở dưới là Web API: controller chỉ nhận request, còn OnlineGameService mới là nơi áp luật – tính lại sao, cấp thưởng lần đầu đúng một lần – và lưu trong một transaction. Như vậy client bị sửa cũng không tự cộng thưởng được."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Server đã chấm rồi thì client cần TrainingEngine làm gì?</b><p>Để hiện kết quả ngay sau cú đánh và để tập được khi offline. Khi đồng bộ, server tính lại; kết quả của server là kết quả cuối cùng.</p></div>
+          <div><b>progressEpoch để làm gì?</b><p>Khi admin reset nhóm LEARNING, "kỳ" tiến trình tăng lên. Lần tập offline mang kỳ cũ sẽ bị từ chối với lý do "Tiến trình đã được đặt lại; lượt cũ không được áp dụng", nên không hồi sinh được tiến trình đã xoá <span class="br">BR-46</span>.</p></div>
+          <div><b>Vì sao controller không gọi thẳng OnlineGameService?</b><p>Controller phụ thuộc interface, đúng kiến trúc API → Services → Repositories; service có thể thay bằng bản giả khi kiểm thử.</p></div>
+        </div>
+      </article>
+
+      <article class="diagram" id="fig24">
+        <div class="diagram-head"><span class="tag">Figure 24</span><h3>Sequence: đồng bộ các lần tập offline</h3></div>
+        <p class="gist">Không có mạng thì lần tập được lưu trên máy; có mạng lại thì gửi lên, và server dùng request ID để mỗi lần tập chỉ được tính đúng một lần, dù gửi lại bao nhiêu lần.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_offline_sync.png" alt="Sequence diagram Synchronise offline attempts, messages 1 to 20" width="1800" height="1659" loading="lazy"></div>
+          <figcaption>Report 4, Figure 24 · Nguồn: diagrams/src/r4v2_seq_offline_sync.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Các bên tham gia</h4>
+        <p>Người chơi; trong game: <span class="m">TrainingDirector</span>, <span class="m">ProgressionRuntime</span>, <span class="m">OfflineTrainingStore</span>; trên Web API: <span class="m">GameTrainingController</span>, <span class="m">OnlineGameService</span>, <span class="m">GameRepository</span> (truy cập database).</p>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li><span class="n">1 – 3</span><div>Không có mạng, người chơi chọn <b>Luyện tập ngoại tuyến</b>. <code>TryEnterOffline</code> mở kho của tài khoản đã từng đăng nhập trên máy và trả về catalogue đã lưu sẵn. Máy chưa từng đăng nhập thì không có nút này <span class="br">BR-21</span>.</div></li>
+          <li><span class="n">4 – 6</span><div>Người chơi tập như bình thường. Khi xong, <code>Save(attempt, true)</code> ghi lần tập (kèm request ID) vào file trên máy. Banner hiện "n mục chờ đồng bộ".</div></li>
+          <li class="divider">Có mạng trở lại</li>
+          <li><span class="n">7 – 10</span><div><code>SyncOfflineAsync</code> lấy một lô từ kho (<code>UploadBatch</code>) và gửi <code>SyncTraining</code> lên API; controller chuyển cho service.</div></li>
+          <li><span class="n">11 – 12</span><div>Với từng lần tập trong lô (tối đa 50), service hỏi database: request ID này đã dùng chưa, và "kỳ" tiến trình hiện tại của người chơi là gì.</div></li>
+          <li><span class="n">13 – 15</span><div>Lần tập mới và đúng kỳ: lưu lần tập, cấp thưởng bằng <code>GrantOnce</code> (thưởng lần đầu chỉ một lần) và ghi biên nhận <b>APPLIED</b> <span class="br">BR-20</span>.</div></li>
+          <li><span class="n">16</span><div>Request ID đã áp dụng rồi: biên nhận <b>DUPLICATE</b>, không cộng gì thêm <span class="br">BR-21</span>.</div></li>
+          <li><span class="n">17</span><div>Còn lại (ví dụ kỳ tiến trình cũ sau khi bị reset): biên nhận <b>REJECTED</b> kèm lý do.</div></li>
+          <li><span class="n">18 – 20</span><div>Kết quả trả về game; <code>Accept</code> xoá các mục đã có biên nhận, đưa mục bị từ chối vào danh sách "Chi tiết", và chỉ nhận ảnh chụp hồ sơ nếu nó mới hơn ảnh đang có.</div></li>
+        </ol>
+        <div class="cols">
+          <div>
+            <h4>Luật được bảo vệ</h4>
+            <ul class="plain">
+              <li>Mỗi lần tập áp dụng tối đa một lần <span class="br">BR-21</span>.</li>
+              <li>Thưởng lần đầu chỉ một lần, tập lại hay tập trượt không có tiền <span class="br">BR-20</span>.</li>
+              <li>Chỉ tập offline với hồ sơ đã lưu từ lần đăng nhập online <span class="br">BR-21</span>.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Khi có sự cố</h4>
+            <ul class="plain">
+              <li>Gửi xong nhưng mất mạng trước khi nhận phản hồi: lần sau gửi lại, server trả DUPLICATE, không cộng lần hai.</li>
+              <li>Hai lần gửi song song: vẫn chỉ một lần được áp dụng (TC-S04-03, EV-08).</li>
+              <li>Lô quá 50 lần tập bị từ chối: "Mỗi lần chỉ đồng bộ từ 1 đến 50 lượt".</li>
+            </ul>
+          </div>
+        </div>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Khi offline, mỗi lần tập được lưu trên máy với một mã duy nhất. Có mạng lại, game gửi cả lô lên. Server kiểm từng mã: mã mới thì lưu, cộng thưởng một lần và trả APPLIED; mã đã thấy thì trả DUPLICATE; lần tập không hợp lệ thì REJECTED kèm lý do. Nhờ vậy dù mạng chập chờn và game gửi lại nhiều lần, người chơi vẫn chỉ được thưởng một lần. Trong buổi kiểm thử EV-32, Tokenpad tăng từ 150 lên 300 đúng một lần."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Sao không dùng thời gian hay số thứ tự thay cho request ID?</b><p>Thời gian trên máy có thể sai hoặc bị chỉnh; request ID do client tạo một lần cho mỗi lần tập và đi theo lần tập đó qua mọi lần gửi lại, nên server nhận ra lần gửi lặp.</p></div>
+          <div><b>Có bằng chứng chạy thật không?</b><p>TC-W01 và TC-F14-02 trong EV-32 (01/12, staging): hai bài tập offline, sau khi đăng nhập game báo "Đã đồng bộ tiến trình và phần thưởng", Tokenpad tăng một lần. Kịch bản gửi lại → DUPLICATE (DS-01b) chạy trong CI, chưa chạy trên staging.</p></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ======================================================== WF-02 -->
+    <section class="chapter" id="wf02">
+      <div class="chapter-head">
+        <div class="eyebrow">Luồng WF-02 · Đấu bot và nhận gợi ý</div>
+        <h2>Phân tích AI sau trận và sau bài tập</h2>
+      </div>
+
+      <article class="diagram" id="fig25">
+        <div class="diagram-head"><span class="tag">Figure 25</span><h3>Sequence: phân tích một phiên (Analyse a session)</h3></div>
+        <p class="gist">Game gửi dữ liệu cú đánh và nhận "đã nhận" ngay; một worker chạy nền mới gọi dịch vụ AI; game hỏi lại kết quả trong tối đa 90 giây. AI chậm hay hỏng thì game vẫn chạy bình thường.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_coaching.png" alt="Sequence diagram Analyse a session, messages 1 to 16" width="1800" height="1260" loading="lazy"></div>
+          <figcaption>Report 4, Figure 25 · Nguồn: diagrams/src/r4v2_seq_coaching.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Các bên tham gia</h4>
+        <p><span class="m">ProgressionRuntime</span> (trong game); trên Web API: <span class="m">AiCoachingController</span>, <span class="m">HybridCoachingService</span>, <span class="m">GameRepository</span>, <span class="m">HybridAiWorker</span> (tiến trình nền); và <span class="m">AI coaching service</span> viết bằng Python FastAPI, chỉ nằm trong mạng nội bộ.</p>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li><span class="n">1 – 2</span><div>Sau bài tập hoặc trận bot, game gửi dữ liệu cú đánh (telemetry) theo từng phần.</div></li>
+          <li><span class="n">3 – 5</span><div>Service tạo phiên và lưu từng phần vào database. Khi đã đủ mọi phần (khung opt), tạo đúng một job phân tích (<code>QueueAnalysis</code>).</div></li>
+          <li><span class="n">6 – 7</span><div>Trả biên nhận và <b>ACK</b> ngay. Game không chờ AI.</div></li>
+          <li><span class="n">8</span><div>Worker chạy nền nhận một job và giữ nó 60 giây (<code>ClaimAnalysis</code>), để hai worker không làm trùng một job.</div></li>
+          <li><span class="n">9 – 11</span><div>Worker dựng request và gọi <code>POST /v1/analyze-session</code> kèm khoá bí mật. Dịch vụ AI trả về: các lỗi tìm thấy (15 mã lỗi, mỗi lỗi có số lần sai trên số cơ hội), tóm tắt, tối đa 3 bài tập đề xuất, và trình độ (tier) chỉ khi mô hình đã được duyệt <span class="br">BR-50</span>.</div></li>
+          <li><span class="n">12</span><div>Thành công: lưu kết quả vào job.</div></li>
+          <li><span class="n">13</span><div>Lỗi hoặc quá giờ: trả job về hàng chờ với thời gian chờ tăng dần (back-off), tối đa 10 lần, sau đó job ở trạng thái failed <span class="br">AI-01</span>.</div></li>
+          <li><span class="n">14 – 16</span><div>Bảng coaching trong game hỏi <code>Summary</code> mỗi 1,5 – 3 giây, tối đa 90 giây. Có kết quả thì hiện lỗi, lời khuyên và bài đề xuất; chưa có thì hiện "Phân tích chưa xong" và nút <b>THỬ LẠI</b>.</div></li>
+        </ol>
+        <div class="cols">
+          <div>
+            <h4>Luật được bảo vệ</h4>
+            <ul class="plain">
+              <li>Chỉ đề xuất bài cho lỗi có ít nhất 5 cơ hội; tối đa 3 bài; tier chỉ hiện khi qua cổng NFR-04 <span class="br">BR-50</span>.</li>
+              <li>Telemetry trận online chỉ do dedicated server gửi; client chỉ gửi cho bài tập và trận bot của mình <span class="br">BR-51</span>.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Khi có sự cố</h4>
+            <ul class="plain">
+              <li>Dịch vụ AI sập: job thử lại 10 lần rồi failed, kết quả cũ vẫn giữ (TC-S13-02).</li>
+              <li>Worker chết giữa chừng: hết 60 giây, job tự về hàng chờ cho worker khác.</li>
+              <li>Gửi trùng dữ liệu: bị bỏ qua và không lẫn sang tài khoản khác (TC-S13-03).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Phân tích AI được làm bất đồng bộ. Game gửi dữ liệu cú đánh, server lưu lại, tạo một job và trả lời ngay. Một worker chạy nền nhận job, giữ nó 60 giây, gọi dịch vụ FastAPI để lấy lỗi, tóm tắt và tối đa ba bài tập. Lỗi thì thử lại, tối đa mười lần. Game chỉ hỏi kết quả trong 90 giây; quá thì cho người chơi bấm Thử lại. Nhờ vậy AI chậm hay hỏng cũng không làm đứng game."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Sao game không gọi thẳng dịch vụ AI?</b><p>Dịch vụ AI chỉ mở trong mạng nội bộ và cần khoá X-AI-Key mà chỉ Web API giữ. Đi qua API thì kiểm soát được quyền, hàng đợi, số lần thử lại và tải lên dịch vụ AI.</p></div>
+          <div><b>"AI" ở đây là học máy à?</b><p>Phần tìm lỗi là bộ luật trên dữ liệu cú đánh. MiniLM chỉ xếp hạng lại các bài tập thay thế. Mô hình tier (scikit-learn) còn khoá vì chưa có đủ nhãn chuyên gia để đạt precision ≥ 0,80 và recall ≥ 0,70.</p></div>
+          <div><b>Bằng chứng?</b><p>EV-20 (25/11): sau trận bot, bảng hiện 28 cú, 19 cú chuẩn, lỗi Đánh hụt 7/28, Bóng nảy hai lần 2/28 và hai bài đề xuất. Lỗi D-37 còn mở: cách đếm cú chuẩn chưa đúng.</p></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ======================================================== WF-03 -->
+    <section class="chapter" id="wf03">
+      <div class="chapter-head">
+        <div class="eyebrow">Luồng WF-03 · Đấu online và lưu kết quả</div>
+        <h2>Dedicated server, đầu hàng và gói thành viên</h2>
+        <p class="lede">Ý tưởng trung tâm là <b>lease</b>: một "hợp đồng thuê" có thời hạn (mặc định 45 giây) giữa một container server trận và một trận đấu, lưu trong Redis. Server phải gia hạn bằng heartbeat mỗi 5 giây; không gia hạn được thì trận bị coi là mất server và kết thúc dạng interrupted.</p>
+      </div>
+
+      <article class="diagram" id="fig20">
+        <div class="diagram-head"><span class="tag">Figure 20</span><h3>Class diagram: điều phối dedicated server</h3></div>
+        <p class="gist">Server trận (bản build Linux của Unity) chỉ nói chuyện với Web API qua các endpoint <code>api/Server/*</code> có khoá dịch vụ; Web API giữ lease của từng server trong Redis bằng các lệnh nguyên tử.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_cls_dedicated.png" alt="Class diagram dedicated server coordination: DedicatedWorker and DedicatedAdmission in the game server package; DedicatedWorkerController, DedicatedController, DedicatedLeaseMonitor, IDedicatedServerService, DedicatedServerService and DedicatedLeaseRepository in the Web API package" width="1800" height="2172" loading="lazy"></div>
+          <figcaption>Report 4, Figure 20 · Nguồn: build/vpclass.py <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Các lớp</h4>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Lớp</th><th>Vai trò</th></tr></thead>
+          <tbody>
+            <tr><td class="m">DedicatedWorker</td><td>"Bộ não" của container server trận (script Unity). Vòng lặp <code>Loop</code>: hỏi việc, khởi động trận, gửi heartbeat. <code>Admit</code> cho người chơi vào; <code>Record</code> ghi dữ liệu cú đánh; <code>SubmitResults</code> gửi kết quả; <code>Abort</code> huỷ. Giữ khoá dịch vụ, job đang chạy và mã worker.</td></tr>
+            <tr><td class="m">DedicatedAdmission</td><td>Kiểm vé ngay trên server (lớp tĩnh): <code>Verify</code> kiểm chữ ký HMAC, đúng trận, đúng lease, còn hạn; <code>ConnectionIdentity</code> tạo danh tính kết nối từ người chơi và phiên bản đăng nhập.</td></tr>
+            <tr><td class="m">DedicatedWorkerController</td><td>Các endpoint chỉ server trận gọi, có khoá dịch vụ: <code>Poll</code> (xin việc), <code>Ready</code>, <code>Heartbeat</code>, <code>Acknowledge</code>, <code>AuthorizeAdmission</code>, <code>Complete</code>, <code>Release</code>, <code>Telemetry</code>, và các endpoint replay (<code>Replay</code>, <code>Chunk</code>, <code>ReplayBatch</code>).</td></tr>
+            <tr><td class="m">DedicatedController</td><td>Endpoint cho người chơi: <code>Ticket</code> – xin vé vào trận.</td></tr>
+            <tr><td class="m">DedicatedLeaseMonitor</td><td>Tiến trình nền: mỗi 5 giây gọi <code>InterruptExpired</code> để kết thúc các trận có lease đã hết hạn (server chết hoặc mất mạng).</td></tr>
+            <tr><td class="m">IDedicatedServerService</td><td>Interface gom toàn bộ nghiệp vụ dedicated: xác thực khoá, phát vé, cấp việc, gia hạn, cho vào trận, lưu kết quả, trả server, telemetry, replay, danh sách trận đang chạy cho admin.</td></tr>
+            <tr><td class="m">DedicatedServerService</td><td>Hiện thực interface. Giữ <code>IUnitOfWork</code> (database), <code>DedicatedLeaseRepository</code> (Redis) và cấu hình.</td></tr>
+            <tr><td class="m">DedicatedLeaseRepository</td><td>Làm việc với Redis bằng Lua script để mỗi thao tác là nguyên tử: đặt chỗ (<code>Reserve</code>), kích hoạt, cấp việc (<code>Poll</code>), gia hạn (<code>Renew</code>), trả (<code>Release</code>), đọc trạng thái trận và lease, lưu trạng thái trận đang chạy (<code>SaveLive</code>).</td></tr>
+          </tbody>
+        </table></div>
+        <h4>Các đường nối</h4>
+        <ul class="plain">
+          <li><span class="m">DedicatedWorker</span> ⇢ <span class="m">DedicatedAdmission</span> <code>«use» (verify ticket)</code>: chỉ gọi hàm tĩnh để kiểm vé.</li>
+          <li><span class="m">DedicatedWorker</span> ⇢ <span class="m">DedicatedWorkerController</span> (nét đứt, "HTTPS api/Server/* (service key)"): hai chương trình khác nhau, gọi qua HTTP.</li>
+          <li>Hai controller và <span class="m">DedicatedLeaseMonitor</span> → <span class="m">IDedicatedServerService</span>; <span class="m">DedicatedServerService</span> hiện thực interface đó và dùng <span class="m">DedicatedLeaseRepository</span>.</li>
+        </ul>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Gói trên là server trận Unity chạy headless trong container: DedicatedWorker quản lý vòng đời trận, DedicatedAdmission kiểm vé có chữ ký. Gói dưới là Web API: controller api/Server chỉ cho server trận gọi bằng khoá dịch vụ, DedicatedController phát vé cho người chơi, và DedicatedServerService giữ lease trong Redis bằng Lua script để hai server không bao giờ nhận cùng một trận. Monitor chạy nền mỗi 5 giây kết thúc các trận mất server."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Vì sao dùng Lua script trong Redis?</b><p>Đọc rồi ghi lease phải là một bước không chen ngang được; Redis chạy cả script một lần nên hai worker không thể cùng nhận một trận, và một server cũ không gia hạn được lease đã cấp cho server khác.</p></div>
+          <div><b>Khoá dịch vụ để làm gì?</b><p>Chỉ server trận mới được báo kết quả và gửi telemetry trận online. Client không có khoá này nên không có đường nào tự báo thắng.</p></div>
+        </div>
+      </article>
+
+      <article class="diagram" id="fig21">
+        <div class="diagram-head"><span class="tag">Figure 21</span><h3>Sequence phần 1: cấp server, phát vé và cho vào trận (bước 1 – 30)</h3></div>
+        <p class="gist">Server rảnh nhận một trận đã đặt chỗ; người chơi hỏi vé cho tới khi server sẵn sàng; vé có chữ ký được kiểm hai lớp: trên server trận và trên Web API.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_dedicated_a.png" alt="Sequence diagram Allocate the dedicated server and play, part 1, messages 1 to 30" width="1800" height="1772" loading="lazy"></div>
+          <figcaption>Report 4, Figure 21 · Nguồn: diagrams/src/r4v2_seq_dedicated_a.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <p>Trước bước 1: mọi người đã chấp nhận ready check. Nếu lúc đó không còn server trống, trận chờ trong Redis và người chơi thấy "Máy chủ đang bận • Đang chờ chỗ thi đấu…".</p>
+        <h4>Các bên tham gia</h4>
+        <p><span class="m">DedicatedWorker</span> và <span class="m">server:PhotonSession</span> (trong container server trận); <span class="m">DedicatedWorkerController</span>, <span class="m">DedicatedServerService</span>, <span class="m">DedicatedLeaseRepository</span>, <span class="m">OnlineGameService</span>, <span class="m">DedicatedController</span> (Web API); <span class="m">client:PhotonSession</span> và <span class="m">MultiplayerApp</span> (game của người chơi).</p>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li><span class="n">1 – 5</span><div>Worker rảnh hỏi "có trận nào cho tôi không" (<code>Poll</code>, kèm phiên bản protocol). Service lấy trận đã đặt chỗ trong Redis và trả về: trận, danh sách người chơi (roster) và lease.</div></li>
+          <li><span class="n">6</span><div>Worker khởi động phiên Fusion ở chế độ server trên <span class="m">PhotonSession</span> của nó (<code>StartDedicatedAsync</code>), kèm hàm kiểm vé.</div></li>
+          <li><span class="n">7 – 9</span><div>Worker báo <b>Ready</b>; lease trong Redis chuyển sang trạng thái sẵn sàng.</div></li>
+          <li class="divider">Vòng lặp của người chơi: mỗi 0,5 giây, tối đa 120 giây</li>
+          <li><span class="n">10 – 12</span><div>Game hỏi vé (<code>Ticket(MatchId)</code>); service đọc trạng thái trận trong Redis.</div></li>
+          <li><span class="n">13 – 15</span><div>Không còn lease (server đã mất): trận bị đánh dấu ngắt, trả <b>410 Gone</b>, game báo trận bị gián đoạn.</div></li>
+          <li><span class="n">16 – 18</span><div>Server đã sẵn sàng: tạo token HMAC từ khoá dịch vụ, trận, người chơi và lease, trả vé <b>Ready</b>.</div></li>
+          <li><span class="n">19 – 20</span><div>Chưa sẵn sàng: trả vé <b>Starting</b> không có token; game hiện "Đang chuẩn bị máy chủ thi đấu…" và hỏi lại.</div></li>
+          <li class="divider">Vào trận</li>
+          <li><span class="n">21 – 22</span><div>Game gọi <code>JoinDedicatedAsync</code> trên <span class="m">PhotonSession</span> của mình; yêu cầu kết nối kèm token đi qua Photon Cloud tới server trận.</div></li>
+          <li><span class="n">23 – 24</span><div>Server trận gọi hàm kiểm vé; worker dùng <code>DedicatedAdmission.Verify</code> kiểm chữ ký, đúng trận, đúng lease và hạn. Sai thì từ chối kết nối ngay, không cần hỏi API.</div></li>
+          <li><span class="n">25 – 27</span><div>Kết nối được nhận, Fusion báo <code>PeerJoined</code>; worker hỏi API <code>AuthorizeAdmission</code>: người này có trong danh sách không, còn quyền vào không, phiên đăng nhập còn hiệu lực không.</div></li>
+          <li><span class="n">28 – 30</span><div>Không hợp lệ (khung opt): API trả <b>403</b>, worker ngắt kết nối người đó (<code>Runner.Disconnect</code>).</div></li>
+        </ol>
+        <div class="cols">
+          <div>
+            <h4>Vì sao kiểm hai lớp</h4>
+            <ul class="plain">
+              <li>Lớp 1 trên server trận (bước 24): chặn vé giả ngay, không tốn một lần gọi API. Ở bước 25, server còn từ chối vé đã dùng rồi và danh tính kết nối không khớp với vé.</li>
+              <li>Lớp 2 trên Web API (bước 26 – 27): dùng dữ liệu mới nhất, ví dụ người chơi vừa đăng nhập ở máy khác <span class="br">BR-62</span> hoặc vừa bị xử phạt.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Luật được bảo vệ</h4>
+            <ul class="plain">
+              <li>Chỉ người trong danh sách trận được vào; trận chỉ bắt đầu khi mọi người đã kết nối <span class="br">BR-25</span>.</li>
+              <li>Mất server thì trận kết thúc dạng interrupted, không Elo, không thưởng <span class="br">BR-29</span> <span class="br">BR-48</span>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Sau ready check, một server rảnh xin việc và nhận trận cùng danh sách người chơi, rồi khởi động phiên Fusion và báo sẵn sàng. Trong lúc đó game hỏi vé mỗi nửa giây. Khi server sẵn sàng, API phát vé có chữ ký HMAC. Game kết nối qua Photon Cloud; server trận kiểm chữ ký trước, sau đó hỏi API xem người này có thật sự được vào không. Ai không hợp lệ bị ngắt ngay."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Sao game phải hỏi vé nhiều lần?</b><p>Khởi động một server trận mất vài chục giây (EV-02: khoảng 23 giây từ lúc chấp nhận). Game hỏi mỗi 0,5 giây và chỉ nhận token khi server thật sự sẵn sàng, tối đa 120 giây.</p></div>
+          <div><b>410 Gone khác 403 thế nào?</b><p>410: trận không còn server (lease đã mất), trận bị ngắt cho mọi người. 403: trận vẫn chạy nhưng người này không được vào.</p></div>
+        </div>
+      </article>
+
+      <article class="diagram" id="fig22">
+        <div class="diagram-head"><span class="tag">Figure 22</span><h3>Sequence phần 2: heartbeat, lưu kết quả và trả server (bước 31 – 55)</h3></div>
+        <p class="gist">Trong lúc đấu, server báo "còn sống" mỗi 5 giây và tải replay dần lên. Hết trận, API lưu kết quả đúng một lần rồi server được trả về để phục vụ trận khác.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_dedicated_b.png" alt="Sequence diagram Allocate the dedicated server and play, part 2, messages 31 to 55" width="1800" height="2309" loading="lazy"></div>
+          <figcaption>Report 4, Figure 22 · Nguồn: diagrams/src/r4v2_seq_dedicated_b.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li class="divider">Vòng lặp trong lúc trận chạy: mỗi 5 giây</li>
+          <li><span class="n">31 – 33</span><div>Worker gửi <code>Heartbeat</code>; service gia hạn lease trong Redis.</div></li>
+          <li><span class="n">34 – 36</span><div>Gia hạn thất bại vì lease đã mất (ví dụ monitor đã kết thúc trận): API trả <b>410</b>; worker tự "rào" (fence) – ngừng mọi thao tác ghi – rồi tắt phiên Fusion (<code>Runner.Shutdown</code>).</div></li>
+          <li><span class="n">37 – 38</span><div>Gia hạn thành công: phản hồi kèm danh sách phiên đăng nhập đã hết hiệu lực và lệnh dừng (nếu admin vừa dừng trận).</div></li>
+          <li><span class="n">39</span><div>Có người đã đăng nhập ở máy khác (khung opt): worker ngắt thiết bị cũ, thiết bị mới lấy lại chỗ <span class="br">BR-62</span>.</div></li>
+          <li><span class="n">40</span><div>Gửi một lô chunk replay lên (replay được tải dần trong lúc chơi) <span class="br">BR-64</span>.</div></li>
+          <li class="divider">Hết trận</li>
+          <li><span class="n">41 – 43</span><div>Worker gửi <code>Complete</code> với kết quả và số chunk replay; API chuyển cho <code>OnlineGameService.CompleteDedicated</code>.</div></li>
+          <li><span class="n">44</span><div>Trận đã FINISHED hoặc CANCELLED: không làm gì thêm – kết quả chỉ được lưu một lần <span class="br">BR-29</span>.</div></li>
+          <li><span class="n">45 – 46</span><div>Có lệnh dừng của admin, một đội bỏ trận, hoặc trận bị ngắt: <code>EndOnline</code> lưu đúng kiểu kết thúc đó (interrupted thì không Elo, không thưởng) <span class="br">BR-28</span> <span class="br">BR-48</span>.</div></li>
+          <li><span class="n">47 – 48</span><div>Bình thường: lưu kết quả của từng người và <code>FinishOnline</code> – tỉ số, Elo, Tokenpad, XP trong một transaction <span class="br">BR-23</span> <span class="br">BR-32</span>.</div></li>
+          <li><span class="n">49 – 51</span><div>Lease chuyển sang "Finishing"; API trả ok.</div></li>
+          <li><span class="n">52</span><div>Gửi telemetry của trận để phân tích AI (chỉ server được gửi telemetry trận online) <span class="br">BR-51</span>.</div></li>
+          <li><span class="n">53 – 55</span><div><code>Release</code>: trả lease, container quay lại hàng chờ việc.</div></li>
+        </ol>
+        <div class="cols">
+          <div>
+            <h4>Luật được bảo vệ</h4>
+            <ul class="plain">
+              <li>Kết quả và Elo lưu đúng một lần; database còn có khoá chính (playerid, matchid) của ratingledger <span class="br">BR-29</span>.</li>
+              <li>Thiếu replay không bao giờ đổi tỉ số, Elo hay thưởng; quá 60 giây thì lưu kết quả không kèm replay <span class="br">BR-64</span>.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Khi có sự cố</h4>
+            <ul class="plain">
+              <li>Server chết: không còn heartbeat, lease hết hạn, monitor kết thúc trận dạng interrupted (TC-S09-03).</li>
+              <li>Server gửi kết quả hai lần, hoặc hai lần cùng lúc: chỉ một kết quả được lưu (TC-S08-03).</li>
+              <li>Admin dừng trận: kết quả gửi muộn sau đó bị chặn (TC-S08-02).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Trong lúc đấu, cứ 5 giây server gia hạn lease một lần, nhận lại danh sách phiên đã hết hạn và lệnh dừng nếu có, rồi tải thêm một lô replay. Nếu gia hạn thất bại, server tự rào và tắt, để không ghi đè một trận đã bị kết thúc. Hết trận, server gửi kết quả; API chỉ lưu nếu trận chưa kết thúc, tất cả trong một transaction. Cuối cùng server gửi telemetry và trả lease để nhận trận khác."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>"Fence" nghĩa là gì?</b><p>Khi mất lease, server cũ có thể vẫn đang chạy (ví dụ mất mạng tạm thời). Nó tự rào lại – không gửi kết quả, không ghi gì nữa – để không đè lên quyết định mà API đã đưa ra cho trận đó.</p></div>
+          <div><b>Heartbeat 5 giây và lease 45 giây có quan hệ gì?</b><p>Lease 45 giây cho phép trượt vài nhịp heartbeat do mạng chập chờn mà trận không bị ngắt oan. Client cũng gửi heartbeat riêng của nó mỗi 8 giây; đó là một cơ chế khác.</p></div>
+        </div>
+      </article>
+
+      <article class="diagram" id="fig23">
+        <div class="diagram-head"><span class="tag">Figure 23</span><h3>Sequence: đầu hàng một trận (Surrender)</h3></div>
+        <p class="gist">Đầu hàng được xử lý trên server trận: cần mọi người thật trong đội đồng ý trong 20 giây; một người từ chối là trận tiếp tục.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_surrender.png" alt="Sequence diagram Surrender a match, messages 1 to 25" width="1800" height="2046" loading="lazy"></div>
+          <figcaption>Report 4, Figure 23 · Nguồn: diagrams/src/r4v2_seq_surrender.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Các bên tham gia</h4>
+        <p>Người chơi và đồng đội; <span class="m">SurrenderPanel</span> trong game của mỗi người; <span class="m">NetworkMatch</span> (trận trên server); <span class="m">SurrenderDesk</span> ("bàn" giữ trạng thái yêu cầu đầu hàng trên server).</p>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li><span class="n">1 – 3</span><div>Người chơi bấm <b>Đầu hàng</b>; gói tin <code>surrender-ask</code> tới trận trên server; <span class="m">SurrenderDesk</span> nhận yêu cầu.</div></li>
+          <li><span class="n">4 – 5</span><div>Đồng đội đang mất kết nối, hoặc đội vừa xin chưa đủ 15 giây: yêu cầu đóng ngay <span class="br">BR-66</span>.</div></li>
+          <li><span class="n">6 – 8</span><div>Mở yêu cầu cho cả hai người, đếm ngược 20 giây. Người xin thấy "ĐẦU HÀNG?", đồng đội thấy "ĐỒNG ĐỘI MUỐN ĐẦU HÀNG".</div></li>
+          <li><span class="n">9 – 13</span><div>Người xin xác nhận; desk ghi nhận và chờ đồng đội.</div></li>
+          <li><span class="n">14 – 20</span><div>Đồng đội cũng xác nhận: desk báo cả đội đầu hàng; server xử thua đội đó (<code>Rules.Forfeit</code>) và kết thúc trận. Kết quả gửi về API theo phần 2 (Figure 22) và tính như bỏ trận: trận ranked đổi Elo, không có Tokenpad hay XP <span class="br">BR-28</span>.</div></li>
+          <li><span class="n">21 – 25</span><div>Đồng đội từ chối, người xin rút lại, hết 20 giây hoặc có người mất kết nối: yêu cầu đóng với lý do, trận tiếp tục; đội phải chờ 15 giây mới xin lại.</div></li>
+        </ol>
+        <p>Đánh đơn hoặc đánh cạnh bot: đội chỉ có một người thật, nên xác nhận của người đó là đủ để kết thúc.</p>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Đầu hàng không do client quyết định. Yêu cầu đi lên server trận, SurrenderDesk giữ trạng thái. Đánh đôi thì cả hai phải xác nhận trong 20 giây; một người từ chối hoặc hết giờ là trận tiếp tục và phải chờ 15 giây mới xin lại. Khi đủ xác nhận, server xử thua đội đó và kết quả được lưu như một trận bỏ cuộc."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Sao phải cần cả đồng đội?</b><p>Đầu hàng làm cả đội mất Elo, nên một người không được quyết thay đồng đội <span class="br">BR-66</span>.</p></div>
+          <div><b>Bằng chứng?</b><p>EV-32 (01/12, staging): đánh đơn, Elo 100 → 100 do chạm sàn; đánh đôi, đồng đội từ chối thì trận tiếp tục, xin lại trước 15 giây bị chặn ("Thử lại sau 7 giây"), lần sau cả hai xác nhận và trận kết thúc (TC-F09-06, TC-F09-09).</p></div>
+        </div>
+      </article>
+
+      <article class="diagram" id="fig26">
+        <div class="diagram-head"><span class="tag">Figure 26</span><h3>Sequence phần 1: mua gói thành viên – tạo đơn (bước 1 – 13)</h3></div>
+        <p class="gist">Bấm Mua thì server tạo đúng một đơn PayOS có chữ ký (hoặc trả lại đơn cũ còn hạn), rồi mở trang thanh toán trong trình duyệt.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_membership_a.png" alt="Sequence diagram Buy the membership, part 1, messages 1 to 13" width="1800" height="1198" loading="lazy"></div>
+          <figcaption>Report 4, Figure 26 · Nguồn: diagrams/src/r4v2_seq_membership_a.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Các bên tham gia</h4>
+        <p>Người chơi; <span class="m">MembershipPanel</span> trong game; <span class="m">MembershipController</span>, <span class="m">MembershipService</span>, <span class="m">GameRepository</span>, <span class="m">PayOsGateway</span> trên Web API; và PayOS (hệ thống ngoài).</p>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li><span class="n">1 – 3</span><div>Người chơi bấm <b>MUA NGAY</b>; game gọi <code>Checkout</code>.</div></li>
+          <li><span class="n">4</span><div>Khoá theo người chơi trong database (<code>Lock</code>), để bấm hai lần liên tiếp không tạo hai đơn.</div></li>
+          <li><span class="n">5</span><div>Đã là thành viên: trả về gói đang hoạt động.</div></li>
+          <li><span class="n">6</span><div>Còn một đơn chờ chưa hết hạn: trả lại đúng link cũ <span class="br">BR-59</span>.</div></li>
+          <li><span class="n">7 – 9</span><div>Ngược lại: tạo đơn 49.000đ qua <span class="m">PayOsGateway</span>, gửi request có chữ ký tới PayOS, nhận mã link và địa chỉ trang thanh toán (cũng có chữ ký).</div></li>
+          <li><span class="n">10 – 11</span><div>Lưu đơn vào <code>MembershipOrders</code> với trạng thái PENDING; link có hạn 15 phút.</div></li>
+          <li><span class="n">12 – 13</span><div>Game nhận thông tin và mở trang thanh toán PayOS trong trình duyệt.</div></li>
+        </ol>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Khi người chơi bấm Mua, server khoá theo người chơi để không tạo trùng đơn. Nếu đã là thành viên hoặc còn đơn chờ hợp lệ thì trả lại cái đang có. Nếu chưa, server tạo đơn 49.000 đồng có chữ ký với PayOS, lưu đơn trạng thái PENDING, và game mở trang thanh toán trong trình duyệt. Lúc này chưa kích hoạt gì cả."</p></div>
+      </article>
+
+      <article class="diagram" id="fig27">
+        <div class="diagram-head"><span class="tag">Figure 27</span><h3>Sequence phần 2: xác nhận thanh toán (bước 14 – 29)</h3></div>
+        <p class="gist">Webhook của PayOS chỉ là "tín hiệu"; gói chỉ được kích hoạt khi API tự đọc đơn từ PayOS và thấy đã trả đủ tiền.</p>
+        <figure>
+          <div class="scroller"><img src="img/r4v2_seq_membership_b.png" alt="Sequence diagram Buy the membership, part 2, messages 14 to 29" width="1800" height="1168" loading="lazy"></div>
+          <figcaption>Report 4, Figure 27 · Nguồn: diagrams/src/r4v2_seq_membership_b.puml <button class="zoom" type="button">Phóng to</button></figcaption>
+        </figure>
+        <h4>Từng bước</h4>
+        <ol class="steps">
+          <li><span class="n">14 – 16</span><div>Người chơi trả tiền trên trang PayOS; PayOS gọi webhook về API.</div></li>
+          <li><span class="n">17 – 18</span><div>Kiểm chữ ký webhook (HMAC-SHA256). Sai chữ ký: trả <b>403</b>, không làm gì.</div></li>
+          <li><span class="n">19 – 21</span><div>Đơn có thật và chưa trả: API <b>tự hỏi PayOS</b> trạng thái đơn, số tiền và số đã trả – không tin nội dung webhook.</div></li>
+          <li><span class="n">22</span><div>Khoá theo người chơi, để webhook và lần làm mới của game không kích hoạt hai lần.</div></li>
+          <li><span class="n">23</span><div>PAID, đúng số tiền, không còn thiếu: cộng 3.000 Elite Token và đánh dấu đơn PAID trong cùng một transaction <span class="br">BR-60</span>.</div></li>
+          <li><span class="n">24</span><div>Trả thiếu: <b>409</b>, không kích hoạt; xử lý bằng tay.</div></li>
+          <li><span class="n">25</span><div>Còn lại: đơn chuyển CANCELLED hoặc EXPIRED.</div></li>
+          <li><span class="n">26</span><div>Trả 200 cho PayOS.</div></li>
+          <li><span class="n">27 – 29</span><div>Người chơi quay lại game; <code>Refresh</code> trả gói đang hoạt động. Nếu webhook chưa tới, <code>Refresh</code> cũng tự đọc đơn từ PayOS (tối đa 10 giây một lần cho mỗi đơn).</div></li>
+        </ol>
+        <div class="cols">
+          <div>
+            <h4>Luật được bảo vệ</h4>
+            <ul class="plain">
+              <li>Redirect hay webhook đều không phải biên lai; chỉ đơn PAID đủ tiền mới kích hoạt <span class="br">BR-60</span>.</li>
+              <li>Kích hoạt và cộng Elite Token một lần cho mỗi người; database có CHECK: Status = PAID khi và chỉ khi PaidAt có giá trị.</li>
+              <li>Mỗi người tối đa một đơn chờ; trước khi tạo đơn mới, đọc lại đơn cũ để không mất thanh toán trễ <span class="br">BR-59</span>.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Khi có sự cố</h4>
+            <ul class="plain">
+              <li>Webhook giả: sai chữ ký, bị 403.</li>
+              <li>Webhook không tới: game làm mới vẫn đọc được đơn và kích hoạt.</li>
+              <li>Người chơi đóng trang thanh toán: không kích hoạt gì; có nút MỞ THANH TOÁN để mở lại.</li>
+              <li>Không có hoàn tiền trong bản 1.0 (LI-14).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="say"><span class="eyebrow">Nói trong 30 giây</span><p>"Khi PayOS gọi webhook, server kiểm chữ ký trước. Nhưng kể cả chữ ký đúng, server vẫn tự hỏi PayOS trạng thái đơn và chỉ kích hoạt khi đơn đã trả đủ tiền. Việc kích hoạt và cộng 3.000 Elite Token nằm trong một transaction có khoá theo người chơi, nên không bao giờ cộng hai lần. Nếu webhook không tới, game làm mới cũng tự kiểm tra đơn. Ngày 02/12 nhóm đã mua bằng tiền thật thành công."</p></div>
+        <div class="qa"><span class="eyebrow">Hội đồng hay hỏi</span>
+          <div><b>Đã có chữ ký webhook rồi, sao còn đọc lại đơn?</b><p>Webhook có thể tới trễ, tới nhiều lần hoặc không tới; đọc trực tiếp từ PayOS cho biết số tiền thật sự đã trả, nên tránh kích hoạt khi trả thiếu hoặc đơn đã huỷ.</p></div>
+          <div><b>Test thế nào khi staging dùng PayOS thật?</b><p>Không có tài khoản test, nên chủ tài khoản tự trả 49.000đ thật (TC-F20-03, 02/12/2026). Đường thanh toán còn được kiểm bằng nhóm IntegrationChecks membership trong CI của PR #9.</p></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ======================================================== general Q&A -->
+    <section class="chapter" id="cau-hoi-chung">
+      <div class="chapter-head">
+        <div class="eyebrow">Ôn tập</div>
+        <h2>Câu hỏi chung về sơ đồ</h2>
+      </div>
+      <div class="diagram">
+        <div class="qa">
+          <div><b>Các sơ đồ có khớp code thật không?</b><p>Có. Tên lớp, tên hàm và tên endpoint lấy từ code; v2.5 (03/12) đã đối chiếu lại với main @ ab7a797. Lần đó sửa sequence phần 1 để thể hiện đúng chủ thể: <code>StartDedicatedAsync</code> và <code>JoinDedicatedAsync</code> là hàm của <span class="m">PhotonSession</span>, không phải của worker hay client.</p></div>
+          <div><b>Vì sao chỉ có 2 class diagram và 5 tương tác?</b><p>Report 4 chọn những phần mà sai sót sẽ làm mất dữ liệu, mất công bằng hoặc mất tiền: đồng bộ offline, phân tích AI, dedicated server, đầu hàng và thanh toán. Các class diagram khác của bản v1.7 (tài khoản, gameplay, bot, mạng xã hội, quản trị…) vẫn nằm trong Report/diagrams/src và được truy vết ở Report 4 §4.</p></div>
+          <div><b>Vì sao phần 2 của dedicated server đánh số từ 31?</b><p>Hai phần là một tương tác liên tục, cắt đôi cho dễ đọc; phần 1 kết thúc ở bước 30, phần 2 tiếp tục từ bước 31. Tương tự, mua gói phần 1 kết thúc ở bước 13, phần 2 bắt đầu từ bước 14.</p></div>
+          <div><b>Mũi tên trả về có cần vẽ đủ không?</b><p>Chỉ vẽ các kết quả có ý nghĩa nghiệp vụ (vé, biên nhận, mã lỗi 403 / 409 / 410). Các lời gọi lưu database không có giá trị trả đáng chú ý thì bỏ mũi tên về cho gọn.</p></div>
+          <div><b>Luật nằm ở đâu: client, server trận hay Web API?</b><p>Luật chơi trong trận (bóng, lỗi, điểm, đầu hàng) nằm trên server trận vì nó có quyền quyết định trận. Luật về giá trị (sao, thưởng, Elo, thanh toán) nằm trong service của Web API và được lưu trong transaction. Client chỉ hiển thị và chấm tạm.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>Nguồn: Report 4 v2.5 (§3.1 Core Class Design, §3.2 Key Interactions, §3.6 AI), Report 3 (BR, NS), Report 5 (TC, EV). Hình lấy từ Doc/Project_report/Report_v2/diagrams/png.</footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll("figure").forEach(function (fig) {
+    var box = fig.querySelector(".scroller");
+    var btn = fig.querySelector("button.zoom");
+    function toggle() {
+      var on = box.classList.toggle("full");
+      if (btn) btn.textContent = on ? "Thu nhỏ" : "Phóng to";
+    }
+    if (btn) btn.addEventListener("click", toggle);
+    var img = box.querySelector("img");
+    if (img) img.addEventListener("click", toggle);
+  });
+})();
+</script>

@@ -1,0 +1,61 @@
+@startuml r4v2_seq_dedicated_b
+' Dedicated server, part 2: heartbeats, result and release (Visual Paradigm style, drawn by build/vpdraw.py)
+autonumber 31
+participant ":DedicatedWorker" as W
+participant ":DedicatedWorkerController" as WC
+participant ":DedicatedServerService" as S
+participant ":OnlineGameService" as G
+participant ":DedicatedLeaseRepository" as L
+activate W
+loop match running (every 5 s)
+  W -> WC : Heartbeat(request)
+  activate WC
+  WC -> S : Renew(request, false, worker)
+  activate S
+  S -> L : Renew(lease, worker, null, seconds)
+  alt renewal failed: the lease was lost
+    S --> WC : error 410 Gone
+    WC --> W : heartbeat failed
+    W -> W : fence the lease, Runner.Shutdown()
+  else else
+    S --> WC : DedicatedHeartbeat (expired sessions, stop operation)
+    WC --> W : reply
+    opt a sign-in session has expired
+      W -> W : ExpireSessions(reply): disconnect the old device
+    end
+  end
+  deactivate S
+  deactivate WC
+  W -> WC : ReplayBatch(lease, batch of chunks)
+end
+W -> WC : Complete(request: results, replayChunkCount)
+activate WC
+WC -> S : Complete(request, worker)
+activate S
+S -> G : CompleteDedicated(match, results, replayChunkCount)
+activate G
+alt the match is already FINISHED or CANCELLED (BR-29)
+  G --> S : no change: the result is saved once
+else a stop operation is pending, a team forfeited or the match was interrupted
+  G -> G : EndOnline(match, …)
+  G --> S : saved
+else else
+  G -> G : SaveSubmittedResult(…) for each player, FinishOnline(match, …)
+  G --> S : saved
+end
+deactivate G
+S -> L : Renew(lease, worker, Finishing, seconds)
+S --> WC : ok
+deactivate S
+WC --> W : ok
+deactivate WC
+W -> WC : Telemetry(lease, batch)
+W -> WC : Release(request)
+activate WC
+WC -> S : Release(request, worker)
+activate S
+S -> L : Release(lease, worker)
+deactivate S
+deactivate WC
+deactivate W
+@enduml

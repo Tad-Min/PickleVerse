@@ -1,0 +1,37 @@
+{
+ "source": "GET https://tad-min.io.vn/api/Profiles/leaderboard (public), read 01/12/2026 19:33 UTC+7 after match 9eb5eca8059e4eeab9f4c88f8712561d",
+ "entries": [
+  {
+   "userId": "2adfc12a-211a-4069-b263-3e2a13324940",
+   "playerName": "Giahuy",
+   "avatar": "initial",
+   "elo": 120,
+   "isMale": true,
+   "level": 5,
+   "exp": 40,
+   "winStreak": 0,
+   "dayStreak": 1,
+   "winCount": 4,
+   "loseCount": 6,
+   "winRate": 40,
+   "timePlayedSeconds": 15585,
+   "timePlayedFormatted": "4h 19m"
+  },
+  {
+   "userId": "fbd30f0a-e752-4e58-b376-a532860e2be7",
+   "playerName": "Huy",
+   "avatar": "initial",
+   "elo": 100,
+   "isMale": true,
+   "level": 6,
+   "exp": 25,
+   "winStreak": 0,
+   "dayStreak": 1,
+   "winCount": 7,
+   "loseCount": 27,
+   "winRate": 20.6,
+   "timePlayedSeconds": 42158,
+   "timePlayedFormatted": "11h 42m"
+  }
+ ]
+}

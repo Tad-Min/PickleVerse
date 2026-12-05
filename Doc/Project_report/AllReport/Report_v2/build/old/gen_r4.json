@@ -1,0 +1,5680 @@
+{
+ "events": [
+  {
+   "kind": "h1",
+   "text": "II. Software Design Document"
+  },
+  {
+   "kind": "h2",
+   "text": "1. System Design"
+  },
+  {
+   "kind": "h3",
+   "text": "1.1 System Architecture"
+  },
+  {
+   "kind": "h4",
+   "text": "1.1.1 Component View"
+  },
+  {
+   "kind": "p",
+   "text": "PickleVerse uses a client–server architecture with five deployable sub-systems (Figure 1). The Unity game client contains the presentation, the local gameplay simulation used for training and bot matches, and an offline store. All persistent data and business rules that must be trusted are on the server side: the ASP.NET Core Web API owns accounts, progression, economy, matchmaking and moderation; the Unity dedicated server owns the state of online matches; the AI coaching service analyses shot telemetry; the React administration application is a pure client of the Web API. Background workers run inside the Web API process. PostgreSQL is the system of record, Redis holds short-lived coordination data, object storage keeps replays and videos, and the payment provider PayOS hosts the payment page of the membership."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_architecture.png",
+   "caption": "System architecture – UML component diagram with provided and required interfaces",
+   "no": 1
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Component",
+    "Technology",
+    "Responsibility"
+   ],
+   "rows": [
+    [
+     "Unity game client",
+     "Unity 6000.6.2f1, C#, uGUI, Input System",
+     "Scenes and UI, local physics and rules for training and bot matches, Photon Fusion client, offline training store, REST client (ApiClient) to the Web API"
+    ],
+    [
+     "Dedicated game servers",
+     "Unity Linux headless build, Photon Fusion 2.1.3 (server mode); one container per match",
+     "Authoritative simulation of online matches; validates signed tickets; sends heartbeats, telemetry, replay and result to the Web API. The number of containers is PKV_GAME_REPLICAS"
+    ],
+    [
+     "Web API",
+     "ASP.NET Core (.NET 10), layered API → Services → Repositories → Entities; SignalR",
+     "REST endpoints, JWT authentication, business rules, transactions through IUnitOfWork and Npgsql EF Core; SocialHub for lobby presence, whispers and message notifications; MP4 validation with ffprobe"
+    ],
+    [
+     "Background workers",
+     "Hosted services in the Web API",
+     "HybridAiWorker (analysis jobs), DedicatedLeaseMonitor (expired leases), ModerationExpiryWorker (expired suspensions), AnalyticsProjectionWorker (daily aggregates), PasswordRecoveryMailQueue (e-mail sending), SocialMediaCleanup (unused post videos)"
+    ],
+    [
+     "AI coaching service",
+     "Python 3.12, FastAPI, scikit-learn",
+     "Rule engine for technique errors, summary and drill recommendations, gated tier model; internal API protected by an API key"
+    ],
+    [
+     "Admin web application",
+     "React 18, TypeScript 5, Vite 5, React Query, Axios",
+     "Administration screens served by nginx; calls the Web API with the administrator's JWT"
+    ],
+    [
+     "PostgreSQL 16",
+     "Relational database",
+     "60 tables: accounts, profiles, content, matches, economy, membership orders, moderation, telemetry, coaching, posts and messages"
+    ],
+    [
+     "Redis 7.4",
+     "In-memory store",
+     "Matchmaking queue and search state, dedicated-server pool (reservations, waiting queue, leases), presence and lobby connections, video playback grants, replay launch tickets, SignalR backplane, leaderboard cache (15 s)"
+    ],
+    [
+     "Object storage",
+     "S3-compatible container",
+     "Replay manifests and compressed chunks; MP4 videos of posts"
+    ],
+    [
+     "Photon Cloud",
+     "External service",
+     "Fusion session lookup and relay for clients and the dedicated server"
+    ],
+    [
+     "Gmail SMTP",
+     "External service",
+     "Delivery of verification and password-reset e-mails"
+    ],
+    [
+     "PayOS",
+     "External payment provider (api-merchant.payos.vn)",
+     "Payment page of the membership, order status and signed webhook; called only by the Web API (PayOsGateway)"
+    ]
+   ],
+   "caption": "Architecture components",
+   "no": 1
+  },
+  {
+   "kind": "p",
+   "text": "Online matches support two authority modes recorded in GameMatches.AuthorityMode. In **dedicated** mode, enabled by the configuration flag DedicatedServer:Enabled (true on staging), the dedicated server runs the simulation and is the only authority for points, faults and the result. In **shared** mode, kept for local development without a server, the room host runs the simulation through Photon Fusion shared mode. Since 15/11/2026 the dedicated servers form a pool: each container polls the API for work and runs one match, Docker Compose starts PKV_GAME_REPLICAS containers (default 1) and the API reserves at most DedicatedServer:MaxConcurrentMatches matches (1 to 500) in a Redis queue. When every container is busy the offer stays in the phase WAITING_CAPACITY and the client shows MSG36 (Report 3) until a container is reserved."
+  },
+  {
+   "kind": "h4",
+   "text": "1.1.2 Deployment View"
+  },
+  {
+   "kind": "p",
+   "text": "Figure 2 shows the staging deployment on the host tad-min.io.vn (Ubuntu 24.04, Docker Engine). On each push to main the GitHub Actions workflow dockerhub.yml first reads the release that is deployed and plans which checks and images the changed files need (plan-release.py). It then runs the selected checks – sixteen IntegrationChecks groups on PostgreSQL and Redis, the FastAPI tests and the admin web type check – and builds the Unity Linux dedicated server with GameCI when the Unity project changed. **Publish** (publish-release.sh) removes the credentials from the settings files, builds the changed images among api, ai, web and server, pushes them to Docker Hub with the tag <component>-<commit>-<run>-<attempt> and smoke-tests the four image digests with Docker Compose on the runner. **Deploy** (ssh-deploy.sh) locks the release on the host, takes a PostgreSQL dump and checks it with pg_restore, copies docker-compose.linux.yml and Database.sql, writes the four image digests into the host .env file, runs docker compose up and records the deployed release. The script refuses to start when three older database objects are missing, but it does not change the schema: Database.sql is used only to create an empty database, so a schema change has to be applied on the host by hand in the same step (Report 2, risk 17). **Status on 13/11/2026:** the pipeline passed. Of its 35 runs, 30 did not pass: two configuration failures on 05/11/2026, 18 runs that did not start while the GitHub account was locked for a billing issue (06/11 to 11/11), six failures of the dedicated-server build (11/11 and 12/11), one failed FastAPI test, two failed deployment steps and one cancelled manual run. Runs 27, 28, 30, 33 and 34 of 13/11/2026 completed every job in about 15 minutes each, and run 34 (17:07) deployed the release of that day. **Status on 17/11/2026:** 17 of 53 runs have passed. The deploy job ran only in the passing runs in which the FastAPI and admin web checks also ran (runs 38, 39 and 52 since 13/11/2026); in the other nine passing runs it was skipped (Report 5, D-23), and run 52 deployed main @ 96ff8e9 on 17/11/2026. **Status on 25/11/2026:** D-23 was fixed on 18/11/2026 (291542a), every passing run deploys; of the 51 runs since then 33 passed, 15 were cancelled by a newer push and 3 failed, and run 103 deployed main @ adcb4e2 on 25/11/2026. The four earlier staging releases (Docker Hub tags api-, ai-, web- and server-manual-<date-time>, 08/11 to 10/11/2026) were built and started by hand. Since 13/11/2026 a Caddy reverse proxy on the host serves the admin web and the Web API over HTTPS; Table 2 lists the ports that are reachable from the Internet."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_deployment.png",
+   "caption": "Deployment diagram of the staging environment",
+   "no": 2
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Node / container",
+    "Image or artifact",
+    "Port",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "Host reverse proxy",
+     "Caddy with deploy/linux/Caddyfile",
+     "80/tcp, 443/tcp",
+     "Port 80 redirects to HTTPS. Port 443 terminates TLS (Let's Encrypt certificate, TLS 1.3) and forwards /api and /health/ready to backend-api and every other path to the web container"
+    ],
+    [
+     "web",
+     "tadminm/pickelverse:web-<release>",
+     "3000/tcp (bound to 127.0.0.1)",
+     "nginx serving the React build of the admin web; reached only through the reverse proxy"
+    ],
+    [
+     "backend-api",
+     "tadminm/pickelverse:api-<release>",
+     "8080/tcp (bound to 127.0.0.1)",
+     "Web API, SignalR hub and background workers; ffmpeg/ffprobe installed for video checks; reached from the Internet only through the reverse proxy since 13/11/2026 (port 8080 was public before)"
+    ],
+    [
+     "game-server (× PKV_GAME_REPLICAS)",
+     "tadminm/pickelverse:server-<release>",
+     "host UDP range PKV_GAME_UDP_RANGE (default 3669–4168) → 3669/udp",
+     "Unity dedicated server, one match per container; each limited to 2 CPUs and 2 GB RAM by default; data on a named Docker volume"
+    ],
+    [
+     "ai-service",
+     "tadminm/pickelverse:ai-<release>",
+     "8000/tcp (internal)",
+     "FastAPI coaching service, reachable only from backend-api"
+    ],
+    [
+     "postgres",
+     "postgres:16-alpine",
+     "5432/tcp (internal)",
+     "Volume for data; schema and seed from src/Database.sql; dumped before each deployment"
+    ],
+    [
+     "redis",
+     "redis:7.4-alpine",
+     "6379/tcp (internal)",
+     "Coordination data (queue, leases, presence, cache) with an append-only file on the host volume"
+    ],
+    [
+     "s3-storage",
+     "ghcr.io/shyim/local-s3 (S3-compatible server)",
+     "9000/tcp (internal)",
+     "Bucket pickleverse for replays"
+    ],
+    [
+     "Player PC / phone",
+     "PickleVerse.exe (Windows, Mono) / PickleVerse.apk (Android 8.0+, IL2CPP, ARM64)",
+     "–",
+     "Connects to the API, Photon Cloud and the game server"
+    ]
+   ],
+   "caption": "Deployment nodes",
+   "no": 2
+  },
+  {
+   "kind": "h3",
+   "text": "1.2 Package Diagram"
+  },
+  {
+   "kind": "p",
+   "text": "The three code bases are organised in layers. Dependencies point only downwards: a package may use the packages below it but never the reverse. Figures 3 to 5 show the packages of the Web API, the Unity client and the admin web with the AI service."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_pkg_backend.png",
+   "caption": "Package diagram of the Web API solution",
+   "no": 3
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "No",
+    "Package",
+    "Description"
+   ],
+   "rows": [
+    [
+     "01",
+     "PickleVerse.API",
+     "Entry point: 31 controller classes in 27 files, the SignalR hub SocialHub, Program.cs (dependency injection, JWT, CORS, rate limiter, Redis), filters that wrap responses in ApiResponse<T>, the global exception handler that maps service exceptions to HTTP status codes"
+    ],
+    [
+     "02",
+     "PickleVerse.Services",
+     "Business logic: service interfaces (Interfaces) and implementations (Implementations), background workers (including SocialMediaCleanup), typed settings (ServerSettings) and pure rule classes (TrainingEngine, ProgressionEngine, EloPolicy); the social services SocialContentService, SocialDirectService, SocialMediaService and SocialSessionService; MembershipService with PayOsGateway, and ReplayLaunchService"
+    ],
+    [
+     "03",
+     "PickleVerse.Repositories",
+     "Data access: PickleVerseContext (Npgsql EF Core mapping of the 60 tables), IUnitOfWork, repositories, GameRepository partial classes for match, progress and social persistence, Redis repositories for queues, the dedicated-server pool, social presence and caches"
+    ],
+    [
+     "04",
+     "PickleVerse.Entities",
+     "Shared model: EF entity classes, DTOs and contracts, enums, configuration models (RedisSettings, DedicatedServerSettings) and exception/response types (AppException, ApiResponse)"
+    ]
+   ],
+   "caption": "Web API package descriptions",
+   "no": 3
+  },
+  {
+   "kind": "figure",
+   "path": "r4_pkg_unity.png",
+   "caption": "Package diagram of the Unity client (assembly definitions)",
+   "no": 4
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "No",
+    "Package",
+    "Description"
+   ],
+   "rows": [
+    [
+     "01",
+     "PickleVerse.FrontEnd",
+     "Menus and screens: login (with the quit button), loading, menu, mode selection, settings entry, overlays, history, match detail and missions popups, social feed, inbox and whispers (SocialLobbyMenu, SocialLobbyConnection); membership panel (MembershipPanel) and the launch of a replay from the admin web (WindowsReplayBridge, WebReplayLauncher)"
+    ],
+    [
+     "02",
+     "PickleVerse.Multiplayer",
+     "Online flow: MultiplayerApp, PhotonSession, room state with host migration and position swap, match-found intro and ready check (MatchFoundStage, MatchReadyOverlay), NetworkMatch and NetworkPlayer, outcome cinematic and summary (MultiplayerResultScreen), dedicated-server client and reconnection"
+    ],
+    [
+     "03",
+     "PickleVerse.LocalMatch",
+     "Local gameplay: BotMatch, MatchActor, ball flight, paddle contact, shot input, LocalBot and BhTreeBot, training and tutorial directors"
+    ],
+    [
+     "04",
+     "PickleVerse.Rules",
+     "Engine-independent rules shared by local and online play (scoring, faults, court geometry)"
+    ],
+    [
+     "05",
+     "PickleVerse.Progression",
+     "ProgressionRuntime, training engine on the client, offline training store, wallet and profile cache"
+    ],
+    [
+     "06",
+     "PickleVerse.Services",
+     "ApiClient, AccountService and backend settings"
+    ],
+    [
+     "07",
+     "PickleVerse.Entites",
+     "Data contracts shared by client assemblies (room models, DTOs); the name keeps the original spelling of the assembly"
+    ],
+    [
+     "08",
+     "PickleVerse.Shop",
+     "Shop and collection scenes"
+    ],
+    [
+     "09",
+     "PickleVerse.Social",
+     "Friends, blocking and leaderboard UI"
+    ],
+    [
+     "10",
+     "PickleVerse.Replays",
+     "Replay recording, upload and the replay viewer"
+    ],
+    [
+     "11",
+     "PickleVerse.Settings",
+     "Settings scene: audio, graphics, key binding, touch layout and PC display modes; the PickleVerse window frame (DesktopWindowFrame, NativeWindow) and the quit confirmation (GameExitPrompt)"
+    ],
+    [
+     "12",
+     "PickleVerse.Audio",
+     "Music player and sound effects policy"
+    ],
+    [
+     "13",
+     "PickleVerse.CharacterMotion",
+     "Character animation controller and movement blending"
+    ],
+    [
+     "14",
+     "PickleVerse.ArtDirection",
+     "Looks of the venues (stylised materials, lighting, atmosphere, courtside kit, geometry budget and depth of field), added on 24/11/2026"
+    ],
+    [
+     "15",
+     "PickleVerse.VFX",
+     "Ball effects of the Gemstone and Dragon Ruby paddles, which follow the ball registered by the running match (BallPresentationRegistry of LocalMatch), added on 24–25/11/2026"
+    ]
+   ],
+   "caption": "Unity client package descriptions",
+   "no": 4
+  },
+  {
+   "kind": "figure",
+   "path": "r4_pkg_web_ai.png",
+   "caption": "Package diagram of the admin web application and the AI coaching service",
+   "no": 5
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "No",
+    "Package",
+    "Description"
+   ],
+   "rows": [
+    [
+     "01",
+     "features (admin web)",
+     "One folder per area: auth, dashboard, users, content, matches, moderation (with the replay launch dialog), analytics (including expert review) and membership (the page after a payment); each holds its pages"
+    ],
+    [
+     "02",
+     "api",
+     "Axios client with the JWT interceptor (client.ts) and typed API modules (adminApi.ts, lessonApi.ts, coachingApi.ts, replayLaunchApi.ts)"
+    ],
+    [
+     "03",
+     "context",
+     "AuthContext: stores the session and exposes sign-in and sign-out"
+    ],
+    [
+     "04",
+     "components/layout",
+     "AdminLayout, Sidebar and ProtectedRoute, which redirects users without the Admin role to the login page"
+    ],
+    [
+     "05",
+     "main.py (AI service)",
+     "FastAPI application, request validation and the X-AI-Key check"
+    ],
+    [
+     "06",
+     "engine.py",
+     "Rule-based findings for 15 error codes, summary and at most three recommendations"
+    ],
+    [
+     "07",
+     "tier.py",
+     "Gated tier model: 8 features, minimum confidence 0.65, minimum 20 opportunities"
+    ],
+    [
+     "08",
+     "calibration.py / models.py",
+     "Threshold calibration against expert labels; request and response schemas"
+    ]
+   ],
+   "caption": "Admin web and AI service package descriptions",
+   "no": 5
+  },
+  {
+   "kind": "h3",
+   "text": "1.3 Technology Stack"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Layer",
+    "Technology and version",
+    "Purpose"
+   ],
+   "rows": [
+    [
+     "Game client",
+     "Unity 6000.6.2f1, C#, uGUI, Input System, Unity Behavior 1.0.16, Photon Fusion 2.1.3",
+     "Gameplay, UI, bot behaviour graph, networking"
+    ],
+    [
+     "Game server",
+     "Unity 6000.6.2f1 Linux dedicated server build",
+     "Authoritative online matches"
+    ],
+    [
+     "Web API",
+     "ASP.NET Core on .NET 10, Npgsql EF Core 10, StackExchange.Redis 3.4, BCrypt.Net-Next 4.2, MailKit 4.17, AWSSDK.S3 4.0, JwtBearer 10",
+     "REST API, persistence, caching, password hashing, e-mail"
+    ],
+    [
+     "AI service",
+     "Python 3.12, FastAPI, Pydantic, scikit-learn",
+     "Coaching analysis and tier model"
+    ],
+    [
+     "Admin web",
+     "React 18, TypeScript 5, Vite 5, TanStack React Query 5, Axios 1.6, Recharts 2, Tailwind CSS 3",
+     "Administration UI"
+    ],
+    [
+     "Data",
+     "PostgreSQL 16, Redis 7.4, S3-compatible storage",
+     "Persistence, coordination, replays"
+    ],
+    [
+     "DevOps",
+     "Docker, Docker Compose, Docker Hub, Caddy (HTTPS reverse proxy), Ubuntu 24.04; GitHub Actions workflow with plan, check, build, publish and deploy jobs, passing since 13/11/2026",
+     "Build, delivery and hosting"
+    ]
+   ],
+   "caption": "Technology stack",
+   "no": 6
+  },
+  {
+   "kind": "h3",
+   "text": "1.4 Architecture Decisions"
+  },
+  {
+   "kind": "p",
+   "text": "Table 7 records the main decisions that differ from the registered proposal, the alternatives considered and their consequences. Report 1 (LI-08) refers to this table."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "#",
+    "Decision",
+    "Alternatives",
+    "Reason",
+    "Consequence"
+   ],
+   "rows": [
+    [
+     "1",
+     "ASP.NET Core Web API (.NET 10)",
+     "Spring Boot; FastAPI",
+     "The team writes C# for Unity; sharing the language reduces context switching and lets DTOs be checked against the Unity client in IntegrationChecks",
+     "The AI service stays in Python; two runtimes on the server"
+    ],
+    [
+     "2",
+     "Photon Fusion 2 with a dedicated server",
+     "Netcode for GameObjects with Relay (prototype 07–21/10/2026); Mirror",
+     "The NGO prototype showed unstable relayed connections; Fusion provides input authority, a server mode and tick-based state replication on which client prediction is built",
+     "Dependency on Photon Cloud and its CCU plan (Report 2, risk 4)"
+    ],
+    [
+     "3",
+     "Custom fixed-step ball simulation (120 Hz)",
+     "Unity PhysX rigidbody",
+     "Deterministic, engine-independent flight and bounce that the server and replays can reproduce exactly",
+     "Collision with paddle and net is implemented by the team (sphere sweep against a contact box)"
+    ],
+    [
+     "4",
+     "uGUI for the game interface",
+     "UI Toolkit",
+     "Existing art assets and world-space panels were built with uGUI; better support for runtime animation",
+     "Two UI systems are not mixed; layout code is in C#"
+    ],
+    [
+     "5",
+     "Server-authoritative results and rewards",
+     "Client-reported results",
+     "Prevents cheating on Elo, currency and missions",
+     "Bot matches are reported by the client; only Elo-neutral practice uses this path except Ranked Bot, whose result is validated against the server-created match"
+    ],
+    [
+     "6",
+     "Single schema file (src/Database.sql) without migrations during development",
+     "EF Core migrations",
+     "The schema changed often; one reviewed file is the single source for schema and seed data",
+     "Database resets are allowed only on the development instance (AGENTS.md)"
+    ],
+    [
+     "7",
+     "Gated AI tier model with rule fallback",
+     "Always show the model output",
+     "Too little labelled real data; a wrong tier would mislead beginners",
+     "The tier is hidden until the acceptance criteria of NFR-06 are met"
+    ],
+    [
+     "8",
+     "Pool of single-match dedicated-server containers coordinated in Redis",
+     "One server process hosting many matches; a managed game-server service",
+     "A container per match isolates crashes and keeps the Fusion server code unchanged; Redis scripts make reservation, activation and release atomic",
+     "Capacity grows with containers and host resources; every container needs its own UDP port (PKV_GAME_UDP_RANGE)"
+    ],
+    [
+     "9",
+     "SignalR hub only for live lobby events; REST for posts, messages and history",
+     "WebSocket for everything; polling only",
+     "Messages must survive an offline recipient, so they are stored through REST; whispers and notifications need a push channel",
+     "Whispers are lost if the recipient leaves the lobby; clients reconnect the hub every 3 s after a drop"
+    ],
+    [
+     "10",
+     "One-time lifetime membership through PayOS, confirmed by reading the order (CR-01)",
+     "Monthly subscription; in-game currency packs; payment through an app store",
+     "One payment needs no renewal, cancellation or proration logic, which fits the remaining time; PayOS serves Vietnamese bank transfers; reading the order makes a forged redirect or a replayed webhook harmless",
+     "No recurring income; a store release would need the billing of the store; refunds are handled outside the system (Report 1, LI-14)"
+    ],
+    [
+     "11",
+     "Replay uploaded during the match and sealed before the result is saved",
+     "Upload after the result (until 22/11/2026)",
+     "The result and the replay appear together, and the container is released earlier",
+     "The result waits up to 60 s for storage; when it fails the result is saved without a replay, so storage never decides a match"
+    ],
+    [
+     "12",
+     "One session per account (authentication version raised at every sign-in)",
+     "Several devices at once; a list of devices",
+     "A second device cannot search or play with the same account; a stolen token ends at the next sign-in",
+     "Clients ask the API every 3 s, which adds load that the NFR-04 test has to include"
+    ]
+   ],
+   "caption": "Architecture decisions",
+   "no": 7
+  },
+  {
+   "kind": "h2",
+   "text": "2. Database Design"
+  },
+  {
+   "kind": "p",
+   "text": "The database is designed at three levels in one notation (crow's foot): the conceptual ERD of Report 3, §3.1.5, the logical data model in §2.1 and the physical data model in §2.2. Both lower levels are derived directly from src/Database.sql (60 tables, 411 columns, 89 foreign keys) and divided into the same eight subject areas so that the diagrams stay readable. «PK» and «FK» mark keys, * marks mandatory attributes, and tables drawn without attributes belong to another area and are shown only for their relationships. Table names follow the PascalCase convention of the EF model; the AI tables (ai*) and ratingledger use lower case because they were created for the Python service and the rating ledger and are mapped explicitly in PickleVerseContext."
+  },
+  {
+   "kind": "h3",
+   "text": "2.1 Logical Data Model"
+  },
+  {
+   "kind": "p",
+   "text": "The logical data model lists every entity with its attributes, keys and relationships, without DBMS data types, indexes or storage details (Figures 6 to 13). Optional relationships (|o) correspond to nullable foreign keys; one-to-one relationships are those whose foreign key is also the primary key."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_account.png",
+   "caption": "Logical ERD – accounts and profiles",
+   "no": 6
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_social.png",
+   "caption": "Logical ERD – friends and blocking",
+   "no": 7
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_training.png",
+   "caption": "Logical ERD – techniques, lessons and training",
+   "no": 8
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_match.png",
+   "caption": "Logical ERD – matches, ratings, replays and matchmaking",
+   "no": 9
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_economy.png",
+   "caption": "Logical ERD – currencies, cosmetics, missions and achievements",
+   "no": 10
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_moderation.png",
+   "caption": "Logical ERD – reports, sanctions, appeals and audit",
+   "no": 11
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_coaching.png",
+   "caption": "Logical ERD – telemetry, coaching and expert review",
+   "no": 12
+  },
+  {
+   "kind": "figure",
+   "path": "r4_lerd_feed.png",
+   "caption": "Logical ERD – posts, videos and messages",
+   "no": 13
+  },
+  {
+   "kind": "h3",
+   "text": "2.2 Physical Data Model"
+  },
+  {
+   "kind": "p",
+   "text": "The physical data model maps the logical model to PostgreSQL 16: every column has its PostgreSQL type, and NOT NULL constraints and keys are those of src/Database.sql (Figures 14 to 21). Table 8 describes every table with its keys, and §2.3 gives the column-level data dictionary of the core tables."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_account.png",
+   "caption": "Physical ERD – accounts and profiles",
+   "no": 14
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_social.png",
+   "caption": "Physical ERD – friends and blocking",
+   "no": 15
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_training.png",
+   "caption": "Physical ERD – techniques, lessons and training",
+   "no": 16
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_match.png",
+   "caption": "Physical ERD – matches, ratings, replays and matchmaking",
+   "no": 17
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_economy.png",
+   "caption": "Physical ERD – currencies, cosmetics, missions and achievements",
+   "no": 18
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_moderation.png",
+   "caption": "Physical ERD – reports, sanctions, appeals and audit",
+   "no": 19
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_coaching.png",
+   "caption": "Physical ERD – telemetry, coaching and expert review",
+   "no": 20
+  },
+  {
+   "kind": "figure",
+   "path": "r4_erd_feed.png",
+   "caption": "Physical ERD – posts, videos and messages",
+   "no": 21
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "No",
+    "Table",
+    "Description"
+   ],
+   "rows": [
+    [
+     "01",
+     "Roles",
+     "Role catalogue (Player, Admin).\n- Primary keys: RoleId\n- Foreign keys: none"
+    ],
+    [
+     "02",
+     "Users",
+     "Account: e-mail, BCrypt password hash, role, status (ACTIVE, SUSPENDED, BANNED), creation time and the auth version used to revoke tokens. Whether the e-mail is verified is read from VerificationEmail.IsVerified.\n- Primary keys: UserId\n- Foreign keys: RoleId → Roles"
+    ],
+    [
+     "03",
+     "RefreshTokens",
+     "Refresh tokens stored as SHA-256 hashes with expiry and revocation time.\n- Primary keys: TokenId\n- Foreign keys: UserId → Users"
+    ],
+    [
+     "04",
+     "VerificationEmail",
+     "E-mail verification record of an account: HMAC of the current code, expiry, failed attempts and the IsVerified flag.\n- Primary keys: VerificationEmailId\n- Foreign keys: UserId → Users"
+    ],
+    [
+     "05",
+     "PasswordResetChallenges",
+     "The current password-reset challenge of an account (one per user).\n- Primary keys: UserId\n- Foreign keys: UserId → Users"
+    ],
+    [
+     "06",
+     "PlayerProfiles",
+     "Game profile of an account: display name, avatar, gender of the character, onboarding and tutorial state, level, XP, Elo, wins, losses, streaks, reset epochs and lifetime statistics. Equipped items are stored in PlayerCosmetics.Equipped.\n- Primary keys: UserId\n- Foreign keys: UserId → Users"
+    ],
+    [
+     "07",
+     "MembershipOrders",
+     "Orders of the lifetime membership: PayOS order code and payment link, amount and Elite Token bonus, status (PENDING, PAID, CANCELLED, EXPIRED), link expiry, payment time and the time of the last check with PayOS. A partial unique index allows one PENDING order per player.\n- Primary keys: OrderCode\n- Foreign keys: PlayerId → PlayerProfiles"
+    ],
+    [
+     "08",
+     "FriendRequests",
+     "Friend requests with status PENDING, ACCEPTED or DECLINED.\n- Primary keys: RequestId\n- Foreign keys: SenderId → Users; ReceiverId → Users"
+    ],
+    [
+     "09",
+     "Friendships",
+     "Accepted friendships stored once per pair (UserId1 < UserId2).\n- Primary keys: UserId1, UserId2\n- Foreign keys: UserId1 → Users; UserId2 → Users"
+    ],
+    [
+     "10",
+     "BlockedUsers",
+     "Blocks from one user to another.\n- Primary keys: UserId, BlockedUserId\n- Foreign keys: UserId → Users; BlockedUserId → Users"
+    ],
+    [
+     "11",
+     "GameMatches",
+     "Matches of every kind with mode, kind, authority mode, status (PREPARING, PLAYING, FINISHED, CANCELLED), rating policy and timestamps.\n- Primary keys: MatchId\n- Foreign keys: none"
+    ],
+    [
+     "12",
+     "PlayerLoginDays",
+     "Days (Vietnam time) on which a player signed in; used for retention.\n- Primary keys: PlayerId, Day\n- Foreign keys: PlayerId → Users"
+    ],
+    [
+     "13",
+     "PlayerActivityDays",
+     "Days on which a player was active, with active seconds.\n- Primary keys: PlayerId, Day\n- Foreign keys: PlayerId → PlayerProfiles"
+    ],
+    [
+     "14",
+     "MatchmakingSearches",
+     "Durable log of ranked searches with status SEARCHING, MATCHED, BOT, CANCELLED or TIMEOUT.\n- Primary keys: SearchId\n- Foreign keys: PlayerId → PlayerProfiles"
+    ],
+    [
+     "15",
+     "ReportPlayerInMatch",
+     "Player reports, one per reporter, reported player and match, with status and decision.\n- Primary keys: ReporterId, ReportedPlayerId, MatchId\n- Foreign keys: ReviewerId → Users; ReporterId → PlayerProfiles; ReportedPlayerId → PlayerProfiles; MatchId → GameMatches"
+    ],
+    [
+     "16",
+     "UserSanctions",
+     "Suspensions and bans with actor, reason, expiry and revocation data.\n- Primary keys: SanctionId\n- Foreign keys: UserId → Users; ActorId → Users; RevokedBy → Users; ReportMatchId → GameMatches; ReporterId → Users"
+    ],
+    [
+     "17",
+     "SanctionAppeals",
+     "Appeals, at most one per sanction, with statement, status and decision.\n- Primary keys: AppealId\n- Foreign keys: SanctionId → UserSanctions; UserId → Users; ReviewerId → Users"
+    ],
+    [
+     "18",
+     "SocialMedia",
+     "Uploaded MP4 videos of a player: size, creation time, Ready after storage and Deleted when removed; the clean-up worker deletes removed and unattached videos.\n- Primary keys: MediaId\n- Foreign keys: OwnerId → PlayerProfiles"
+    ],
+    [
+     "19",
+     "SocialPosts",
+     "Posts of the social feed: author, text (≤ 2,000 characters), audience, optional video (UNIQUE) and shared match replay, creation and edit times.\n- Primary keys: PostId\n- Foreign keys: AuthorId → PlayerProfiles; MediaId → SocialMedia; ReplayMatchId → GameMatches"
+    ],
+    [
+     "20",
+     "SocialPostExclusions",
+     "Players excluded from a post with the audience friends_except.\n- Primary keys: PostId, PlayerId\n- Foreign keys: PostId → SocialPosts; PlayerId → PlayerProfiles"
+    ],
+    [
+     "21",
+     "SocialPostLikes",
+     "One like per player and post.\n- Primary keys: PostId, PlayerId\n- Foreign keys: PostId → SocialPosts; PlayerId → PlayerProfiles"
+    ],
+    [
+     "22",
+     "SocialPostComments",
+     "Comments on posts (≤ 1,000 characters).\n- Primary keys: CommentId\n- Foreign keys: PostId → SocialPosts; AuthorId → PlayerProfiles"
+    ],
+    [
+     "23",
+     "SocialConversations",
+     "One direct-message conversation per pair of players, stored with FirstPlayerId < SecondPlayerId.\n- Primary keys: ConversationId\n- Foreign keys: FirstPlayerId → PlayerProfiles; SecondPlayerId → PlayerProfiles"
+    ],
+    [
+     "24",
+     "SocialConversationMembers",
+     "The two members of a conversation and the last message each has read (ReadThrough).\n- Primary keys: ConversationId, PlayerId\n- Foreign keys: ConversationId → SocialConversations; PlayerId → PlayerProfiles"
+    ],
+    [
+     "25",
+     "SocialMessages",
+     "Direct messages with sender, body (≤ 1,000 characters) and the client message ID that is UNIQUE per sender.\n- Primary keys: MessageId\n- Foreign keys: ConversationId → SocialConversations; SenderId → PlayerProfiles; ConversationId, SenderId → SocialConversationMembers"
+    ],
+    [
+     "26",
+     "MatchHistoryReplay",
+     "Object-storage key of the replay manifest of a match.\n- Primary keys: MatchId\n- Foreign keys: MatchId → GameMatches"
+    ],
+    [
+     "27",
+     "Currencies",
+     "Currency catalogue (TOKENPAD, ELITE TOKEN).\n- Primary keys: CurrencyId\n- Foreign keys: none"
+    ],
+    [
+     "28",
+     "PlayerCurrencies",
+     "Wallet balance of a player per currency.\n- Primary keys: PlayerId, CurrencyId\n- Foreign keys: PlayerId → PlayerProfiles; CurrencyId → Currencies"
+    ],
+    [
+     "29",
+     "Cosmetics",
+     "Cosmetic items with code, type, default price and currency, and display configuration.\n- Primary keys: CosmeticId\n- Foreign keys: CurrencyId → Currencies"
+    ],
+    [
+     "30",
+     "PlayerCosmetics",
+     "Items owned by a player and the equipped flag.\n- Primary keys: PlayerId, CosmeticId\n- Foreign keys: PlayerId → PlayerProfiles; CosmeticId → Cosmetics"
+    ],
+    [
+     "31",
+     "Achievements",
+     "Achievement definitions with type, target and reward.\n- Primary keys: AchievementId\n- Foreign keys: none"
+    ],
+    [
+     "32",
+     "PlayerAchievements",
+     "Achievement progress and claim time of a player.\n- Primary keys: PlayerId, AchievementId\n- Foreign keys: PlayerId → PlayerProfiles; AchievementId → Achievements"
+    ],
+    [
+     "33",
+     "Missions",
+     "Daily and weekly mission definitions with target and reward.\n- Primary keys: MissionId\n- Foreign keys: none"
+    ],
+    [
+     "34",
+     "PlayerMissions",
+     "Mission progress of a player in one period (PeriodKey) and the claim time.\n- Primary keys: PlayerId, MissionId, PeriodKey\n- Foreign keys: PlayerId → PlayerProfiles; MissionId → Missions"
+    ],
+    [
+     "35",
+     "Techniques",
+     "Techniques taught by the curriculum.\n- Primary keys: TechniqueId\n- Foreign keys: none"
+    ],
+    [
+     "36",
+     "TechniqueReferences",
+     "Versioned reference values used to judge a technique.\n- Primary keys: ReferenceId\n- Foreign keys: TechniqueId → Techniques"
+    ],
+    [
+     "37",
+     "Lessons",
+     "Lessons with code, name, description, order, content version and status (DRAFT, PUBLISHED, UNPUBLISHED); since 22/11/2026 a lesson only groups drills.\n- Primary keys: LessonId\n- Foreign keys: none"
+    ],
+    [
+     "38",
+     "Drills",
+     "Drills that practise one technique, with the published configuration (Config, JSONB) and the configuration being edited (DraftConfig): target, shots, reward, prerequisite, coach text and technique reference.\n- Primary keys: DrillId\n- Foreign keys: TechniqueId → Techniques"
+    ],
+    [
+     "39",
+     "LessonDrills",
+     "Drills of a lesson with their target and order (many-to-many).\n- Primary keys: LessonId, DrillId\n- Foreign keys: LessonId → Lessons; DrillId → Drills"
+    ],
+    [
+     "40",
+     "PlayerTechniqueMastery",
+     "Mastery score of a player per technique.\n- Primary keys: PlayerId, TechniqueId\n- Foreign keys: PlayerId → PlayerProfiles; TechniqueId → Techniques"
+    ],
+    [
+     "41",
+     "PlayerTechniquesErrors",
+     "Technique errors detected for a player in a lesson or match.\n- Primary keys: ErrorLogId\n- Foreign keys: PlayerId → PlayerProfiles; TechniqueId → Techniques; MatchId → GameMatches; LessonId → Lessons"
+    ],
+    [
+     "42",
+     "PlayerLessonDrills",
+     "Best result of a player per lesson drill: stars, accuracy, timing, attempts and first-pass time.\n- Primary keys: PlayerId, LessonId, DrillId\n- Foreign keys: PlayerId → PlayerProfiles; LessonId, DrillId → LessonDrills"
+    ],
+    [
+     "43",
+     "CosmeticPrices",
+     "Prices of an item in each accepted currency.\n- Primary keys: CosmeticId, CurrencyId\n- Foreign keys: CosmeticId → Cosmetics; CurrencyId → Currencies"
+    ],
+    [
+     "44",
+     "GameCommands",
+     "Idempotency log of client commands (purchase, claim, sync) per player and command ID.\n- Primary keys: PlayerId, CommandId\n- Foreign keys: PlayerId → PlayerProfiles"
+    ],
+    [
+     "45",
+     "TrainingSessions",
+     "Each training attempt with lesson, drill, shots, hits, timing, stars and receipt status.\n- Primary keys: AttemptId\n- Foreign keys: PlayerId → PlayerProfiles; LessonId → Lessons; DrillId → Drills; LessonId, DrillId → LessonDrills"
+    ],
+    [
+     "46",
+     "MatchScore",
+     "Score of each game of a match (weak entity identified by match and game number) and the side on which team A started (TeamAStartSide, −1 or 1).\n- Primary keys: MatchId, GameNumber\n- Foreign keys: MatchId → GameMatches"
+    ],
+    [
+     "47",
+     "GameMatchPlayers",
+     "Participants of a match: team, party group, roster slot, Elo before the match, replay-writer flag, valid serves and returns, end reason, last-seen time and outcome (WIN, LOSE, INTERRUPTED). Names, characters and bot accounts are joined from the profile tables.\n- Primary keys: MatchId, PlayerId\n- Foreign keys: MatchId → GameMatches; PlayerId → PlayerProfiles"
+    ],
+    [
+     "48",
+     "CurrencyTransactions",
+     "Ledger of every currency change with reason and reference.\n- Primary keys: TransactionId\n- Foreign keys: PlayerId → PlayerProfiles; CurrencyId → Currencies"
+    ],
+    [
+     "49",
+     "ratingledger",
+     "Elo before, delta and after for one player in one ranked match.\n- Primary keys: playerid, matchid\n- Foreign keys: playerid → PlayerProfiles; matchid → GameMatches"
+    ],
+    [
+     "50",
+     "aitelemetrysessions",
+     "Telemetry batch of a drill or match with source, mode and status.\n- Primary keys: batchid\n- Foreign keys: playerid → PlayerProfiles"
+    ],
+    [
+     "51",
+     "ExpertReviews",
+     "Expert labels (level, errors, data group) for a telemetry batch.\n- Primary keys: ReviewId\n- Foreign keys: BatchId → aitelemetrysessions; ReviewerId → Users"
+    ],
+    [
+     "52",
+     "CoachingDemoSessions",
+     "Simulated demonstration sessions kept apart from real player data.\n- Primary keys: SessionId\n- Foreign keys: none"
+    ],
+    [
+     "53",
+     "aitelemetryparts",
+     "Compressed parts of a telemetry batch.\n- Primary keys: batchid, partindex\n- Foreign keys: batchid → aitelemetrysessions"
+    ],
+    [
+     "54",
+     "aianalysisjobs",
+     "Analysis job of a batch with status pending, processing, completed or failed, attempts and error.\n- Primary keys: batchid\n- Foreign keys: batchid → aitelemetrysessions"
+    ],
+    [
+     "55",
+     "aicoachingsessions",
+     "Coaching result of a batch: findings, summary and recommendations.\n- Primary keys: batchid\n- Foreign keys: playerid → PlayerProfiles"
+    ],
+    [
+     "56",
+     "aicoachingprofiles",
+     "Aggregated coaching profile of a player.\n- Primary keys: playerid\n- Foreign keys: playerid → PlayerProfiles"
+    ],
+    [
+     "57",
+     "ContentCatalogs",
+     "Published versions of the content catalogue sent to clients.\n- Primary keys: Version\n- Foreign keys: none"
+    ],
+    [
+     "58",
+     "ProgressRewardGrants",
+     "Log of one-time progression rewards (for example THOT, GEMSTONE) per player.\n- Primary keys: PlayerId, RewardKey\n- Foreign keys: PlayerId → PlayerProfiles"
+    ],
+    [
+     "59",
+     "DedicatedOperations",
+     "Operations on dedicated matches (stop requests and their acknowledgement).\n- Primary keys: OperationId\n- Foreign keys: MatchId → GameMatches"
+    ],
+    [
+     "60",
+     "AdminAudits",
+     "Audit trail of administrative actions with actor, action, target and data.\n- Primary keys: AuditId\n- Foreign keys: none"
+    ]
+   ],
+   "caption": "Table descriptions (60 tables)",
+   "no": 8
+  },
+  {
+   "kind": "h3",
+   "text": "2.3 Data Dictionary of the Core Tables"
+  },
+  {
+   "kind": "p",
+   "text": "The core tables of the account, match, training and moderation domains are listed column by column. Types are PostgreSQL types; * marks NOT NULL."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "UserId",
+     "UUID",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "Email",
+     "VARCHAR(254)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "PasswordHash",
+     "VARCHAR(254)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "AuthVersion",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "RoleId",
+     "INT",
+     "*",
+     "FK → Roles",
+     ""
+    ],
+    [
+     "Status",
+     "VARCHAR(20)",
+     "*",
+     "",
+     "ACTIVE, SUSPENDED, BANNED"
+    ],
+    [
+     "CreatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – Users",
+   "no": 9
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "UserId",
+     "UUID",
+     "*",
+     "PK, FK → Users",
+     ""
+    ],
+    [
+     "Avatar",
+     "VARCHAR(80)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "PlayerName",
+     "VARCHAR(18)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Elo",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "IsMale",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "TimePlayedSeconds",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Level",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Exp",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "WinStreak",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "DayStreak",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "WinCount",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LoseCount",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Revision",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LearningEpoch",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LearningResetAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "MissionEpoch",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "EconomyEpoch",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ExperienceChoice",
+     "VARCHAR(20)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "TutorialCompleted",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "TutorialSkipped",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "TutorialCheckpoint",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "DailyStreakEnabledAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "RankWinStreak",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "RankLossStreak",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "BestWinStreak",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeMatches",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimePoints",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeReturns",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeServes",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeBotMatches",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeHumanMatches",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeHumanWins",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeRankedWins",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeDoublesWins",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "LifetimeHigherRatedWins",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – PlayerProfiles",
+   "no": 10
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "AuthorityMode",
+     "VARCHAR(16)",
+     "*",
+     "",
+     "shared or dedicated"
+    ],
+    [
+     "ServerHeartbeatAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "MatchId",
+     "UUID",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "Kind",
+     "VARCHAR(32)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Status",
+     "VARCHAR(20)",
+     "*",
+     "",
+     "PREPARING, PLAYING, FINISHED, CANCELLED"
+    ],
+    [
+     "RatingPolicyVersion",
+     "VARCHAR(64)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Mode",
+     "SMALLINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "PhotonSession",
+     "VARCHAR(100)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "SearchId",
+     "UUID",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Region",
+     "VARCHAR(30)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Night",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Venue",
+     "SMALLINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "CreatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "UpdatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "StartedAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "EndedAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Sequence",
+     "BIGINT",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – GameMatches",
+   "no": 11
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "MatchId",
+     "UUID",
+     "*",
+     "PK, FK → GameMatches",
+     ""
+    ],
+    [
+     "PlayerId",
+     "UUID",
+     "*",
+     "PK, FK → PlayerProfiles",
+     ""
+    ],
+    [
+     "Team",
+     "SMALLINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "EloBefore",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "GroupId",
+     "TEXT",
+     "",
+     "",
+     ""
+    ],
+    [
+     "RosterIndex",
+     "SMALLINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "IsReplayWriter",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ValidReturns",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ValidServes",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "EndReason",
+     "VARCHAR(500)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ReportedAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "LastSeenAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Outcome",
+     "VARCHAR(16)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "LocalForfeit",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "FinalizedAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – GameMatchPlayers",
+   "no": 12
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "MatchId",
+     "UUID",
+     "*",
+     "PK, FK → GameMatches",
+     ""
+    ],
+    [
+     "GameNumber",
+     "SMALLINT",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "TeamAScore",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "TeamBScore",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Completed",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "TeamAStartSide",
+     "SMALLINT",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – MatchScore",
+   "no": 13
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "playerid",
+     "UUID",
+     "*",
+     "PK, FK → PlayerProfiles",
+     ""
+    ],
+    [
+     "matchid",
+     "UUID",
+     "*",
+     "PK, FK → GameMatches",
+     ""
+    ],
+    [
+     "beforeelo",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "afterelo",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "opponentelo",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "delta",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "policyversion",
+     "TEXT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "createdat",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – ratingledger",
+   "no": 14
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "LessonId",
+     "SERIAL",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "LessonName",
+     "VARCHAR(254)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Description",
+     "VARCHAR(254)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Code",
+     "VARCHAR(50)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "SortOrder",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "PublishStatus",
+     "VARCHAR(20)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ContentVersion",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – Lessons",
+   "no": 15
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "DrillId",
+     "SERIAL",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "TechniqueId",
+     "INT",
+     "*",
+     "FK → Techniques",
+     ""
+    ],
+    [
+     "DrillName",
+     "VARCHAR(254)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Description",
+     "VARCHAR(254)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Code",
+     "VARCHAR(50)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Config",
+     "JSONB",
+     "",
+     "",
+     "Published configuration; NULL while the drill has never been published"
+    ],
+    [
+     "DraftConfig",
+     "JSONB",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – Drills",
+   "no": 16
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "OrderCode",
+     "BIGINT",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "PlayerId",
+     "UUID",
+     "*",
+     "FK → PlayerProfiles",
+     ""
+    ],
+    [
+     "PaymentLinkId",
+     "VARCHAR(64)",
+     "*",
+     "",
+     "UNIQUE; identifier of the PayOS payment link"
+    ],
+    [
+     "AmountVnd",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "EliteTokenBonus",
+     "INT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Status",
+     "VARCHAR(16)",
+     "*",
+     "",
+     "PENDING, PAID, CANCELLED, EXPIRED; PAID if and only if PaidAt is set"
+    ],
+    [
+     "CreatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ExpiresAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "PaidAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "LastCheckedAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – MembershipOrders",
+   "no": 17
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "AttemptId",
+     "UUID",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "Sequence",
+     "BIGINT",
+     "",
+     "",
+     ""
+    ],
+    [
+     "PlayerId",
+     "UUID",
+     "*",
+     "FK → PlayerProfiles",
+     ""
+    ],
+    [
+     "LessonId",
+     "INT",
+     "*",
+     "FK → LessonDrills",
+     ""
+    ],
+    [
+     "DrillId",
+     "INT",
+     "*",
+     "FK → LessonDrills",
+     ""
+    ],
+    [
+     "Data",
+     "JSONB",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "CatalogVersion",
+     "VARCHAR(64)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ProgressEpoch",
+     "BIGINT",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Fingerprint",
+     "VARCHAR(64)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Completed",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "IsCurrent",
+     "BOOLEAN",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "CreatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "UpdatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – TrainingSessions",
+   "no": 18
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "SanctionId",
+     "UUID",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "UserId",
+     "UUID",
+     "*",
+     "FK → Users",
+     ""
+    ],
+    [
+     "ActorId",
+     "UUID",
+     "*",
+     "FK → Users",
+     ""
+    ],
+    [
+     "Restriction",
+     "VARCHAR(20)",
+     "*",
+     "",
+     "BANNED or SUSPENDED; SUSPENDED requires ExpiresAt"
+    ],
+    [
+     "Reason",
+     "VARCHAR(2000)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "CreatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ExpiresAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "RevokedAt",
+     "TIMESTAMPTZ",
+     "",
+     "",
+     ""
+    ],
+    [
+     "RevokedBy",
+     "UUID",
+     "",
+     "FK → Users",
+     ""
+    ],
+    [
+     "RevocationReason",
+     "VARCHAR(2000)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "ReportMatchId",
+     "UUID",
+     "",
+     "FK → GameMatches",
+     ""
+    ],
+    [
+     "ReporterId",
+     "UUID",
+     "",
+     "FK → Users",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – UserSanctions",
+   "no": 19
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Column",
+    "Type",
+    "Null",
+    "Key",
+    "Notes"
+   ],
+   "rows": [
+    [
+     "AppealId",
+     "UUID",
+     "*",
+     "PK",
+     ""
+    ],
+    [
+     "SanctionId",
+     "UUID",
+     "*",
+     "FK → UserSanctions",
+     "UNIQUE: one appeal per sanction"
+    ],
+    [
+     "UserId",
+     "UUID",
+     "*",
+     "FK → Users",
+     ""
+    ],
+    [
+     "Statement",
+     "VARCHAR(4000)",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "Status",
+     "VARCHAR(20)",
+     "*",
+     "",
+     "PENDING, CHECKING, ACCEPTED, DECLINED"
+    ],
+    [
+     "CreatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "UpdatedAt",
+     "TIMESTAMPTZ",
+     "*",
+     "",
+     ""
+    ],
+    [
+     "ReviewerId",
+     "UUID",
+     "",
+     "FK → Users",
+     ""
+    ],
+    [
+     "DecisionReason",
+     "VARCHAR(2000)",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "caption": "Data dictionary – SanctionAppeals",
+   "no": 20
+  },
+  {
+   "kind": "h3",
+   "text": "2.4 Design Notes"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    "Team game totals are not stored in GameMatches; they are derived from the completed MatchScore rows, which avoids inconsistent copies (AGENTS.md).",
+    "GameMatchPlayers keeps only facts that belong to the participant in that match, including the fixed Elo input needed before a rating ledger row exists; names and cosmetics are joined from the profile tables.",
+    "PlayerProfiles is wide (35 columns) because it is the hot read model of the menu; statistics that change together are kept in one row to avoid joins on every screen.",
+    "TrainingSessions references Lessons, Drills and the composite LessonDrills key: the composite key guarantees that the drill belongs to the lesson, and the single keys keep historical attempts when a lesson is re-configured.",
+    "Drills.Config and Drills.DraftConfig are JSONB because each drill type has different parameters; the API validates them before saving, and publishing a lesson copies the drafts of all its drills.",
+    "MembershipOrders has no separate membership flag: a player is a member when a paid order exists, so the payment record is the only source; the CHECK (Status = 'PAID') = (PaidAt IS NOT NULL) keeps both columns consistent.",
+    "AdminAudits stores the actor ID without a foreign key so that audit records survive the deletion of an administrator account.",
+    "CoachingDemoSessions holds simulated data in its own table so that it can never be mixed with real sessions used for AI evaluation.",
+    "Idempotency: GameCommands, TrainingSessions receipts and the UNIQUE constraints on rewards (ProgressRewardGrants, PlayerMissions period key) make retried requests safe; for messages the pair (SenderId, ClientMessageId) is UNIQUE.",
+    "SocialMessages references SocialConversationMembers with the composite key (ConversationId, SenderId), so the database itself refuses a message whose sender is not a member of the conversation.",
+    "Post visibility is not stored: it is computed in every query from the audience, the exclusions, Friendships and BlockedUsers, so a change of friendship or a block applies at once."
+   ]
+  },
+  {
+   "kind": "h2",
+   "text": "3. Detailed Design"
+  },
+  {
+   "kind": "p",
+   "text": "Each subsection gives the class diagram of one feature group, the specification of its classes and the sequence diagrams of its main functions. Client classes (Unity) and server classes (Web API) are drawn in the same diagram only when the diagram shows their interaction; the boundary is the HTTP API, marked as a dependency to the controller. The sequence diagrams follow UML 2.5: lifelines are instances (:Class) drawn as boundary, control or entity objects; every message is an operation of the receiving class with its arguments, as named in the class diagrams and the source code; execution bars show when an object is processing; alt, opt and loop fragments carry their guards in square brackets. Messages from a client class to a controller travel as HTTPS requests, whose routes are listed in §3.9."
+  },
+  {
+   "kind": "h3",
+   "text": "3.1 Account and Authentication"
+  },
+  {
+   "kind": "p",
+   "text": "This feature group implements FR-01 to FR-05. The Unity AccountScreen calls AccountService, which uses ApiClient to reach AuthController. AuthService performs the rules of BR-01 to BR-05 and BR-62 through IUnitOfWork and sends e-mails through IEmailSender. Every successful sign-in raises Users.AuthVersion and revokes the refresh tokens of the account, so tokens issued to another device stop working; the client checks GET /api/Auth/session every 3 seconds and returns to the Login screen when its session has been replaced."
+  },
+  {
+   "kind": "h4",
+   "text": "3.1.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_account.png",
+   "caption": "Class diagram – account and authentication",
+   "no": 22
+  },
+  {
+   "kind": "h4",
+   "text": "3.1.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "AccountScreen\n«MonoBehaviour»",
+     "Login, register, verification and password-reset pages of the Login scene; client-side validation",
+     "- panel : AccountPanelView",
+     "+ SignIn() : void\n+ Register() : void\n+ VerifyCode() : void\n+ RequestPasswordReset() : void"
+    ],
+    [
+     "AccountService",
+     "Client facade for authentication; keeps the session, scope and profile and refreshes tokens",
+     "+ Profile : BackendPlayerProfile\n+ IsSignedIn : bool\n+ AccessScope : SessionAccessScope\n+ IsRestricted : bool",
+     "+ RegisterAsync(email, password, confirm) : Task\n+ VerifyEmailAsync(email, code) : Task<ApiMessage>\n+ ResendOtpAsync(email) : Task<ResendOtpResponse>\n+ LoginAsync(email, password) : Task\n+ ForgotPasswordAsync(email) : Task<ResendOtpResponse>\n+ ResetPasswordAsync(email, code, password) : Task<ApiMessage>\n+ LogoutAsync() : Task"
+    ],
+    [
+     "ApiClient",
+     "Sends HTTP requests with the bearer token and unwraps the ApiResponse envelope",
+     "–",
+     "+ SendAsync<T>(method, path, body, token) : Task<T>"
+    ],
+    [
+     "AuthController\n«ApiController»",
+     "REST endpoints /api/Auth/*; rate-limited",
+     "–",
+     "+ Register(RegisterRequest) : IActionResult\n+ VerifyEmail(VerifyEmailRequest) : IActionResult\n+ Login(LoginRequest) : IActionResult\n+ RefreshToken(RefreshRequest) : IActionResult\n+ ResendOtp(ResendOtpRequest) : IActionResult\n+ ForgotPassword(ForgotPasswordRequest) : IActionResult\n+ ResetPassword(ResetPasswordRequest) : IActionResult\n+ Logout() : IActionResult"
+    ],
+    [
+     "IAuthService\n«interface»",
+     "Contract of the authentication use cases",
+     "–",
+     "+ RegisterAsync(RegisterRequest) : Task<AuthResponse>\n+ VerifyEmailAsync(VerifyEmailRequest) : Task<bool>\n+ ResendOtpAsync(ResendOtpRequest) : Task<ResendOtpResponse>\n+ LoginAsync(LoginRequest) : Task<AuthResponse>\n+ RefreshTokenAsync(RefreshRequest) : Task<AuthResponse>\n+ LogoutAsync(Guid userId) : Task<bool>\n+ ForgotPasswordAsync(ForgotPasswordRequest) : Task<ResendOtpResponse>\n+ ResetPasswordAsync(ResetPasswordRequest) : Task\n+ ValidateSessionAsync(Guid userId, int version, string scope) : Task<bool>"
+    ],
+    [
+     "AuthService",
+     "Registration, OTP, sign-in, token issue and rotation, password reset, session validation",
+     "- unitOfWork : IUnitOfWork\n- emailSender : IEmailSender\n- settings : ServerSettings",
+     "- HashRefreshToken(token) : string"
+    ],
+    [
+     "IEmailSender\n«interface»",
+     "Abstraction for sending e-mail",
+     "–",
+     "+ SendAsync(to, subject, body) : Task"
+    ],
+    [
+     "SmtpEmailSender",
+     "Sends e-mail through Gmail SMTP with STARTTLS",
+     "–",
+     "–"
+    ],
+    [
+     "IUnitOfWork\n«interface»",
+     "Gives services access to repositories and one shared transaction",
+     "+ Users : IUserRepository\n+ Profiles : IPlayerProfileRepository",
+     "+ SaveChangesAsync() : Task<int>\n+ BeginTransactionAsync() : Task\n+ CommitTransactionAsync() : Task"
+    ]
+   ],
+   "caption": "Class specifications – account and authentication",
+   "no": 21
+  },
+  {
+   "kind": "h4",
+   "text": "3.1.3 Register and verify e-mail"
+  },
+  {
+   "kind": "p",
+   "text": "The visitor registers; the service hashes the password, stores the HMAC of a six-digit code and queues the e-mail. The alternative fragments show a confirmation mismatch, a registered e-mail, a valid code and an invalid or expired code."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_register.png",
+   "caption": "Sequence diagram – Register and verify e-mail",
+   "no": 23
+  },
+  {
+   "kind": "h4",
+   "text": "3.1.4 Sign in"
+  },
+  {
+   "kind": "p",
+   "text": "The service checks the password hash and the account state. A wrong password, an unverified e-mail and a restricted account return different results; an active account gets a new authentication version, its older refresh tokens are revoked, and the new JWT and refresh token are returned, after which the client loads the profile."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_login.png",
+   "caption": "Sequence diagram – Sign in",
+   "no": 24
+  },
+  {
+   "kind": "h4",
+   "text": "3.1.5 Reset password"
+  },
+  {
+   "kind": "p",
+   "text": "The reset request always returns the same message; the mail queue sends the code only for a verified account. A valid code changes the hash and revokes every refresh token."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_reset_pwd.png",
+   "caption": "Sequence diagram – Reset password",
+   "no": 25
+  },
+  {
+   "kind": "h3",
+   "text": "3.2 Gameplay Core and Ball Physics"
+  },
+  {
+   "kind": "p",
+   "text": "The gameplay core implements FR-11 to FR-13. BotMatch drives the match phases. Each MatchActor reads its intent from ShotInput (player) or a bot. PaddleContact accepts the hit, ShotTrajectory computes the launch velocity, BallFlight advances the ball and SinglesRules decides the outcome. The rule and physics classes have no Unity dependencies, so the same code runs in the client, in the dedicated server and in EditMode unit tests. The camera follows the common sports-game convention of a view from behind the player's own baseline: MatchCamera and the online camera both call CourtFollowView, which keeps the player's feet above the bottom HUD band (shot cue on PC, touch controls on Android) and widens the view slightly so that the far baseline stays visible; HudActorClearance moves the shot cue if it would still cover the player (defect D-03)."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Parameter",
+    "Value",
+    "Source / meaning"
+   ],
+   "rows": [
+    [
+     "Simulation step",
+     "120 Hz (1/120 s)",
+     "BallFlight fixed step, independent of frame rate"
+    ],
+    [
+     "Gravity",
+     "9.81 m/s²",
+     "Ball flight"
+    ],
+    [
+     "Bounce restitution",
+     "0.73",
+     "Vertical speed kept after a bounce"
+    ],
+    [
+     "Ball radius",
+     "0.037 m",
+     "Line calls use the ball edge"
+    ],
+    [
+     "Court half width / half length / kitchen",
+     "3.048 / 6.7056 / 2.1336 m",
+     "SinglesRules.Court, official dimensions"
+    ],
+    [
+     "Contact window",
+     "±65 ms",
+     "PaddleContact; outside the window the swing misses"
+    ],
+    [
+     "Perfect contact",
+     "≤ 0.145 m and ±30 ms",
+     "Higher speed and accuracy"
+    ],
+    [
+     "Serve timer",
+     "10 s",
+     "Fault ServeTimeout"
+    ],
+    [
+     "Contact delay per shot",
+     "serve 0.80 s, dink 0.367 s, drop 0.533 s, smash 0.50 s, volley/reset 0.233 s, drive 0.433 s",
+     "ShotIntent.ContactDelay: time from release to the animation's contact frame"
+    ],
+    [
+     "Camera height / distance / field of view",
+     "5.3 m / 4.25 m / 56°",
+     "CourtFollowView: position behind the player's baseline"
+    ],
+    [
+     "Feet line",
+     "25 % of screen height on PC, 32 % on Android",
+     "CourtFollowView.DesktopFeetLine / TouchFeetLine: the feet are never drawn lower"
+    ],
+    [
+     "Extra field of view",
+     "up to 8°",
+     "Added only when needed to keep the far baseline and the opponent's head in view"
+    ]
+   ],
+   "caption": "Gameplay and physics parameters",
+   "no": 22
+  },
+  {
+   "kind": "h4",
+   "text": "3.2.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_gameplay.png",
+   "caption": "Class diagram – gameplay core (bot match)",
+   "no": 26
+  },
+  {
+   "kind": "h4",
+   "text": "3.2.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "BotMatch\n«MonoBehaviour»",
+     "Orchestrates a local singles match: phases, serve, rally, scoring and result",
+     "+ human : MatchActor\n+ bot : MatchActor\n+ Rules : SinglesRules\n+ Phase : MatchPhase\n+ BallPosition : Vector3\n+ BallVelocity : Vector3",
+     "+ TickInput(mask, cancel) : void\n+ RequestShot(id, intent) : bool\n+ StepSimulation(dt, move, run) : void\n+ PredictContact(end, bounce, out point, out delay) : bool\n+ Restart() : void"
+    ],
+    [
+     "MatchActor\n«MonoBehaviour»",
+     "Moves and animates one player and performs hits",
+     "+ playerId : int\n+ end : int\n+ Intent : ShotIntent\n+ Swinging : bool\n+ InKitchen : bool",
+     "+ Swing(intent) : bool\n+ CanContact(...) : bool\n+ ConsumeContact() : void\n+ Feet() : CourtPoint"
+    ],
+    [
+     "SinglesRules",
+     "Decides faults, points, side-outs, games and match end (BR-10 to BR-15)",
+     "+ Server : int\n+ Points : int[2]\n+ Games : int[2]\n+ Live : bool\n+ LastFault : Fault",
+     "+ PrepareServe(end) : void\n+ Serve(player, left, right, contact, elapsed) : Fault\n+ Hit(player, contact, feetInKitchen) : Fault\n+ Bounce(point) : Fault\n+ CommitRally() : void\n+ NextGame() : void"
+    ],
+    [
+     "ShotInput",
+     "Decodes the J/K/L/U/I key state into one shot intent on the first release",
+     "+ Selection : string\n+ CommittedMask : int",
+     "+ Tick(mask, cancel, serve, out intent) : bool\n+ Cancel() : void"
+    ],
+    [
+     "ShotIntent\n«struct»",
+     "Requested shot kind with power and cross modifiers",
+     "+ kind : ShotKind\n+ power : bool\n+ cross : bool\n+ ContactDelay : float",
+     "–"
+    ],
+    [
+     "ShotKind\n«enum»",
+     "Seven shot kinds of the local game",
+     "Drive\nDink\nVolley\nDrop\nSmash\nReset\nServe",
+     "–"
+    ],
+    [
+     "PaddleContact\n«static»",
+     "Checks the contact window (±65 ms) and the contact quality (Perfect, Good)",
+     "+ TimingWindow = 0.065\n+ PerfectWindow = 0.030\n+ PaddleRadius = 0.145",
+     "+ TryEvaluate(...) : bool\n+ Grade(distance, timing) : HitGrade"
+    ],
+    [
+     "BallFlight\n«static»",
+     "Fixed-step ball flight: gravity, drag-free arc and bounce with restitution 0.73",
+     "+ Gravity = 9.81\n+ Restitution = 0.73",
+     "+ Launch(from, target, apex) : Vector3\n+ Integrate(ref p, ref v, dt) : void\n+ Rebound(ref p, ref v) : void"
+    ],
+    [
+     "ShotTrajectory\n«static»",
+     "Computes launch velocity for a target point and flight time",
+     "–",
+     "+ Target(actor, shot, ball, serverX) : Vector3\n+ Launch(shot, ball, target) : Vector3"
+    ],
+    [
+     "MatchPhase\n«enum»",
+     "Phases of a match (Intro, Cinematic, PreServe, Rally, Settling, BetweenPoints, BetweenGames, MatchOver); the Timeout phase and SinglesRules.TakeTimeout were removed on 15/11/2026",
+     "Intro\nCinematic\nPreServe\nRally\nSettling\nBetweenPoints\nBetweenGames\nMatchOver",
+     "–"
+    ],
+    [
+     "MatchCamera\n«MonoBehaviour»",
+     "Follows the local player behind the baseline and smooths position and rotation",
+     "+ player : MatchActor\n+ DesiredPosition : Vector3\n+ DesiredRotation : Quaternion",
+     "+ SnapToPlayer() : void"
+    ],
+    [
+     "CourtFollowView\n«static»",
+     "Shared framing rule for local and online matches: keeps the player's feet above the bottom HUD band and the far baseline in view",
+     "+ DesktopFeetLine = 0.25\n+ TouchFeetLine = 0.32",
+     "+ Position(player, end, doubles) : Vector3\n+ Frame(camera, player, end, doubles, feetLine, out rotation, out fov) : void\n+ KeepFeetAbove(rotation, camera, feet, fov, feetLine) : Quaternion\n+ Apply(view, player, end, doubles, dt) : void"
+    ],
+    [
+     "HudActorClearance\n«MonoBehaviour»",
+     "Moves the shot-cue panel so that it never covers the player",
+     "–",
+     "+ Attach(panel, actor) : HudActorClearance"
+    ]
+   ],
+   "caption": "Class specifications – gameplay core",
+   "no": 23
+  },
+  {
+   "kind": "h3",
+   "text": "3.3 Training and Offline Synchronisation"
+  },
+  {
+   "kind": "p",
+   "text": "Training implements FR-06 to FR-10. TrainingDirector runs a drill locally with the gameplay core and evaluates it with TrainingEngine. Online, the attempt is sent at once; offline, OfflineTrainingStore keeps it until the device reconnects. On the server OnlineGameService re-evaluates the attempt with the same engine and returns a receipt."
+  },
+  {
+   "kind": "h4",
+   "text": "3.3.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_training.png",
+   "caption": "Class diagram – training and synchronisation",
+   "no": 27
+  },
+  {
+   "kind": "h4",
+   "text": "3.3.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "TrainingDirector\n«MonoBehaviour»",
+     "Runs a drill in the Training scene: briefing, shots, feedback and result popup",
+     "+ Phase : TrainingPhase\n+ Lesson : TrainingDrill\n+ Session : TrainingAttempt",
+     "+ Catalogue() : void\n+ Select(id : string) : void\n+ StartLesson(retry : bool) : void\n+ Advance(dt, mask, movement, run, tap) : void\n+ CommitTouchShot(mask : int) : void\n+ SaveActive(force : bool) : void"
+    ],
+    [
+     "TrainingPhase\n«enum»",
+     "Phases of the training screen",
+     "Catalogue\nBriefing\nPractice\nRecovery\nFinished",
+     "–"
+    ],
+    [
+     "TrainingEngine\n«static»",
+     "Pure rules for drill evaluation: hits, timing and stars (BR-18)",
+     "–",
+     "+ Unlocked(profile, drill) : bool\n+ Start(profile, id, retry, catalog) : TrainingAttempt\n+ Complete(profile, attempt, catalog) : bool\n+ Recommended(profile, catalog) : string"
+    ],
+    [
+     "ProgressionRuntime",
+     "Client-side cache of profile, wallet, catalogue and the synchronisation queue",
+     "+ Snapshot : OnlineGameSnapshot\n+ IsOffline : bool\n+ PendingOperations : int",
+     "+ StartTrainingAsync(id, retry) : Task<OnlineGameSnapshot>\n+ SaveTrainingAsync(attempt, completed) : Task<OnlineGameSnapshot>\n+ TryEnterOffline() : bool\n+ SyncOfflineAsync() : Task"
+    ],
+    [
+     "OfflineTrainingStore",
+     "Durable local queue of offline attempts with request IDs",
+     "+ Owner : string\n+ PendingCount : int",
+     "+ Start(code, retry) : OnlineGameSnapshot\n+ Save(attempt, completed) : OnlineGameSnapshot\n+ UploadBatch() : List<TrainingAttempt>\n+ Accept(OnlineTrainingSyncResult) : void"
+    ],
+    [
+     "TrainingAttempt",
+     "Data of one drill attempt sent to the server",
+     "+ id : string\n+ lessonId : string\n+ trials : int\n+ successes : int\n+ stars : int\n+ catalogVersion : string\n+ progressEpoch : long",
+     "–"
+    ],
+    [
+     "GameTrainingController\n«ApiController»",
+     "REST endpoints for starting, completing and synchronising training",
+     "–",
+     "+ Start(StartTrainingRequest) : GameSnapshot\n+ Checkpoint(TrainingCheckpointRequest) : GameSnapshot\n+ Complete(TrainingCompleteRequest) : GameSnapshot\n+ SyncTraining(TrainingSyncRequest) : TrainingSyncResult"
+    ],
+    [
+     "IGameTrainingService\n«interface»",
+     "Contract of the training use cases",
+     "–",
+     "+ StartTraining(player, request) : Task<GameSnapshot>\n+ UpdateTraining(player, request, completed) : Task<GameSnapshot>\n+ SyncTraining(player, request) : Task<TrainingSyncResult>"
+    ],
+    [
+     "OnlineGameService",
+     "Server implementation of training, match settlement, matchmaking and economy use cases",
+     "- unitOfWork : IUnitOfWork\n- catalog : IGameCatalogService",
+     "–"
+    ],
+    [
+     "IGameCatalogService\n«interface»",
+     "Provides the published content catalogue and its version",
+     "–",
+     "+ Load() : Task<GameCatalog>"
+    ]
+   ],
+   "caption": "Class specifications – training",
+   "no": 24
+  },
+  {
+   "kind": "h4",
+   "text": "3.3.3 Practise a drill online"
+  },
+  {
+   "kind": "p",
+   "text": "The server first checks that the lesson is published and unlocked, then records each trial; at the end it applies stars and the first-pass reward in one transaction."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_training_online.png",
+   "caption": "Sequence diagram – Practise a drill online",
+   "no": 28
+  },
+  {
+   "kind": "h4",
+   "text": "3.3.4 Synchronise offline attempts"
+  },
+  {
+   "kind": "p",
+   "text": "Each queued attempt is sent with its request ID. A new and valid attempt is applied, an already applied one is answered DUPLICATE, and a stale or invalid one is REJECTED."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_offline_sync.png",
+   "caption": "Sequence diagram – Synchronise offline attempts",
+   "no": 29
+  },
+  {
+   "kind": "h3",
+   "text": "3.4 Bot AI"
+  },
+  {
+   "kind": "p",
+   "text": "The bot design implements FR-13 and BR-31. LocalBot provides three fixed levels. BhTreeBot executes a Unity Behavior graph whose decisions (position, shot choice, aggression, deliberate errors) are parameterised by BotPolicy and a BotTierProfile selected from the opponent's Elo. The IAdaptiveBotContext interface hides whether the bot plays locally or on the dedicated server, so the same bot is used for practice and for the ranked bot fallback."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Parameter",
+    "Value",
+    "Source / meaning"
+   ],
+   "rows": [
+    [
+     "Fixed levels",
+     "Easy, Medium, Hard",
+     "LocalBot: fixed reaction and accuracy"
+    ],
+    [
+     "Adaptive tiers",
+     "Elo < 500 beginner; < 2000 intermediate; ≥ 2000 advanced",
+     "BotPolicy tier selection"
+    ],
+    [
+     "Ranked bot Elo",
+     "own + 120 (own − 100 after 5 losses)",
+     "EloPolicy.BotElo (BR-26)"
+    ],
+    [
+     "Ranked bot accuracy",
+     "min(100, 25 + (Elo − 100) / 120) %",
+     "EloPolicy.BotAccuracy"
+    ]
+   ],
+   "caption": "Bot parameters",
+   "no": 25
+  },
+  {
+   "kind": "h4",
+   "text": "3.4.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_bot.png",
+   "caption": "Class diagram – bots",
+   "no": 30
+  },
+  {
+   "kind": "h4",
+   "text": "3.4.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "IAdaptiveBotContext\n«interface»",
+     "Information the bot needs about ball, court and opponent, independent of local or network play",
+     "+ Actor : MatchActor\n+ BallPosition : Vector3\n+ BallVelocity : Vector3\n+ Incoming : bool\n+ Serving : bool\n+ Stroke : int",
+     "+ PredictContact(bounce, out point, out delay, height, beforeBounce) : bool\n+ RequestShot(intent) : bool"
+    ],
+    [
+     "LocalAdaptiveBotContext",
+     "Bot context for a local bot match",
+     "–",
+     "–"
+    ],
+    [
+     "NetworkBotContext",
+     "Bot context for a ranked bot on the dedicated server",
+     "–",
+     "–"
+    ],
+    [
+     "BhTreeBot\n«MonoBehaviour»",
+     "Adaptive bot driven by the Unity Behavior graph; tier chosen from Elo",
+     "+ graph : BehaviorGraph\n+ Elo : int\n+ Tier : int\n+ ReactionSeconds : float\n+ AimError : float",
+     "+ Initialize(context, elo, policy, seed) : void\n+ Step(dt, out move, out run) : void\n+ Wait() : bool\n+ Serve() : bool\n+ Shot(kind) : bool\n+ Recover() : bool"
+    ],
+    [
+     "BotPolicy",
+     "Maps a tier to reaction time, accuracy, aggression and error rate",
+     "+ tiers : BotTierProfile[]",
+     "+ Profile(elo) : BotTierProfile"
+    ],
+    [
+     "BotTierProfile",
+     "Parameter set of one bot tier",
+     "+ minimumElo : int\n+ reactionSeconds : float\n+ aimError : float\n+ aggressiveness : float",
+     "–"
+    ],
+    [
+     "LocalBot",
+     "Fixed-level bot (Easy, Medium, Hard) with deterministic settings",
+     "+ difficulty : int",
+     "+ Step(...) : void\n+ Reset() : void"
+    ],
+    [
+     "Bot Behavior (Unity Behavior graph)\n«asset»",
+     "Behaviour tree asset: position, choose shot, hit, recover",
+     "–",
+     "–"
+    ],
+    [
+     "BotContactChance",
+     "Probability that the bot reaches and returns a ball",
+     "–",
+     "+ Resolve(random, elo, stroke) : bool"
+    ]
+   ],
+   "caption": "Class specifications – bot AI",
+   "no": 26
+  },
+  {
+   "kind": "h4",
+   "text": "3.4.3 Play a bot match"
+  },
+  {
+   "kind": "p",
+   "text": "The loop fragment repeats rallies until one side wins two games; at the end the client reports the result to GameMatchesController, which settles rewards."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_bot_match.png",
+   "caption": "Sequence diagram – Play a bot match",
+   "no": 31
+  },
+  {
+   "kind": "h3",
+   "text": "3.5 Online Matchmaking and Netcode"
+  },
+  {
+   "kind": "p",
+   "text": "Online play implements FR-14 to FR-18. MultiplayerApp is a state machine over FlowState; PlayMultiplayerPresenter and LobbyFriendsSidebar form the lobby screen. Unity Gaming Services code from the earlier prototype (files guarded by PICKLEVERSE_LEGACY_NGO) is not compiled; the live path uses only Photon Fusion and the Web API. Ranked singles, ranked doubles (2v2 filled from solo players and parties of two; after 180 seconds the free seats are filled with ranked bots, for clients of protocol 20) and private rooms share the same match-found intro, ready check and dedicated-server pool, and all of them need the membership of every human player. A room keeps its state in PhotonRoomState: when the host leaves, Fusion promotes the next player, who publishes the room again, and a position swap is a request with an epoch, a deadline of 20 seconds and one answer. PhotonSession connects to Fusion; NetworkMatch and NetworkPlayer replicate state from the dedicated server, which is the only authority. Table below gives the netcode design: clients send input only, predict their own movement and reconcile with the server frame; remote players are interpolated."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Parameter",
+    "Value",
+    "Source / meaning"
+   ],
+   "rows": [
+    [
+     "Authority",
+     "Dedicated server (Fusion server mode)",
+     "Shared mode is kept only for local development without a server"
+    ],
+    [
+     "Client input",
+     "DedicatedInput {Movement, Running, Sequence}",
+     "Sent every tick; shot commands travel as reliable messages (JSON, at most 16 KB) and are judged on the server"
+    ],
+    [
+     "Local prediction",
+     "Own player only",
+     "The client applies its input at once and keeps the unacknowledged moves in a sequence-numbered list"
+    ],
+    [
+     "Server frame",
+     "PlayerFrame {position, velocity, sequence, motionEpoch, movement, running}",
+     "Networked state of each player; sequence acknowledges the last input applied"
+    ],
+    [
+     "Reconciliation",
+     "Replay unacknowledged moves from the server state",
+     "Acknowledged moves are dropped; the visible correction is smoothed and clamped to 1.5 m; a new motionEpoch (serve reset, teleport) forces a hard reset"
+    ],
+    [
+     "Movement integration",
+     "120 Hz sub-steps",
+     "Same step as the authority, so prediction and server agree"
+    ],
+    [
+     "Remote players and ball",
+     "Interpolated in Render",
+     "Fusion snapshot interpolation"
+    ],
+    [
+     "Lag compensation",
+     "Disabled",
+     "Hits are judged on the server's own state"
+    ],
+    [
+     "Tick rate",
+     "Fusion project default",
+     "No explicit override in the project settings"
+    ],
+    [
+     "Protocol version",
+     "22 (release 20261121-p22, since 21/11/2026)",
+     "Client and server must match or the connection is refused; ranked doubles with bot fill needs protocol 20 or later"
+    ],
+    [
+     "Session of a player",
+     "AuthVersion in the ticket and in the Fusion user id",
+     "Heartbeats list the sessions on the server; the API answers with the expired ones, which are disconnected; the new device takes over the seat"
+    ],
+    [
+     "Replay upload",
+     "batches of 4 chunks while the match runs; 60 s grace at the end",
+     "POST /api/Server/{lease}/replay/chunks/batch; the result carries the number of sealed chunks, 0 when there is no replay"
+    ],
+    [
+     "Surrender",
+     "request of a team: 20 s to answer, 15 s before the next one",
+     "SurrenderDesk runs on the state authority; reliable messages surrender-ask, -agree and -refuse to the server, surrender-open and -end to the humans of the team; no networked state, so the protocol version does not change (BR-66)"
+    ],
+    [
+     "Ready check",
+     "4 s intro + 10 s confirmation",
+     "Matchmaking:ReadyIntroSeconds and ReadyConfirmationSeconds (BR-25)"
+    ],
+    [
+     "Reconnection",
+     "client 30 s; server keeps the slot 30 s; API interrupts after 35 s without heartbeat (heartbeat every 8 s)",
+     "MultiplayerSettings.reconnectSeconds, NetworkMatch reservations, OnlineMatch settings (BR-28)"
+    ]
+   ],
+   "caption": "Netcode design parameters",
+   "no": 27
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_online.png",
+   "caption": "Class diagram – online client",
+   "no": 32
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "MultiplayerApp\n«MonoBehaviour»",
+     "Online flow controller: lobby, search, ready check, loading, match, reconnection and results",
+     "+ State : FlowState\n+ Mode : PlayMode\n+ Room : PhotonSession\n+ Match : PhotonSession\n+ Roster : MatchRoster",
+     "+ FindAsync() : Task\n+ CancelSearchAsync() : Task\n+ CreateCustomAsync() : Task\n+ JoinRoomAsync(code) : Task\n+ AcceptMatchAsync() : Task\n+ DeclineMatchAsync() : Task\n- ConnectDedicatedAsync(roster) : Task"
+    ],
+    [
+     "FlowState\n«enum»",
+     "States of the online flow (Menu, WaitingRoom, Delay, Searching, Connecting, InMatch, Reconnecting, Results)",
+     "Menu\nWaitingRoom\nDelay\nSearching\nConnecting\nInMatch\nReconnecting\nResults",
+     "–"
+    ],
+    [
+     "PhotonSession",
+     "Starts and joins Fusion sessions in shared or client mode and handles disconnects",
+     "+ Runner : NetworkRunner\n+ Lobby : PhotonRoomState\n+ Data : PhotonRoomData\n+ IsDedicated : bool",
+     "+ StartAsync(session, player, region, data) : Task\n+ JoinAsync(session, player) : Task\n+ StartDedicatedAsync(session, region, roster, port, admission) : Task\n+ JoinDedicatedAsync(session, region, player, token, roster) : Task\n+ LeaveAsync() : Task"
+    ],
+    [
+     "PhotonRoomState\n«NetworkBehaviour»",
+     "Networked room state: roster, phase and host",
+     "+ Data : PhotonRoomData",
+     "+ TryBeginRankedFallback() : bool\n+ CompleteRankedFallback(bot) : void"
+    ],
+    [
+     "NetworkMatch\n«NetworkBehaviour»",
+     "Networked match state replicated from the authority: score, phase and ball",
+     "+ ScoreA : int\n+ ScoreB : int\n+ GamesA : int\n+ GamesB : int\n+ Finished : bool\n+ Rules : PickleballRules\n+ Roster : MatchRoster",
+     "–"
+    ],
+    [
+     "NetworkPlayer\n«NetworkBehaviour»",
+     "Networked player: input, position and animation",
+     "+ Identity : string\n+ Team : int\n+ Actor : MatchActor",
+     "+ Simulate() : void\n+ CaptureDedicatedInput() : DedicatedInput\n+ CommitTouchShot(mask) : void"
+    ],
+    [
+     "PickleballRules",
+     "Rules engine used by the network match (singles and doubles)",
+     "+ mode : PlayMode\n+ score : int[2]\n+ games : int[2]",
+     "+ Serve(...) : bool\n+ Hit(...) : bool\n+ Bounce(...) : void\n+ Fault(...) : void\n+ SettleRally() : void\n+ Forfeit(team) : void"
+    ],
+    [
+     "MatchRoster",
+     "Teams, slots, bot flags and mode of a match",
+     "+ matchId : string\n+ mode : PlayMode\n+ members : List<RoomMember>",
+     "–"
+    ],
+    [
+     "SurrenderDesk",
+     "Surrender requests of both teams on the match server: one open request per team, answers of its humans, timeout and waiting time",
+     "–",
+     "+ Ask(player) : void\n+ Agree(player) : void\n+ Refuse(player) : void\n+ Disconnected(player) : void\n+ Tick() : void\n+ IsOpen(team) : bool"
+    ],
+    [
+     "SurrenderPanel\n«MonoBehaviour»",
+     "Confirmation box of Đầu hàng on the court, for the player who asked and for the doubles partner",
+     "+ Current : View",
+     "+ Ask(court) : void\n+ Cancel() : void\n+ Refresh(court, hidden) : void"
+    ],
+    [
+     "PlayMultiplayerPresenter\n«MonoBehaviour»",
+     "Online lobby screen: singles or doubles room, room code, search timer, invite button and ready state",
+     "+ CanInviteFriends : bool",
+     "+ ShowInvite() : void\n- Refresh() : void"
+    ],
+    [
+     "LobbyFriendsSidebar\n«MonoBehaviour»",
+     "Collapsible friends column of the lobby: paged list of friends who can be invited, search and send invitation",
+     "+ IsOpen : bool\n+ Page : InvitableFriendsPage",
+     "+ Open(focusSearch) : void\n+ Fetch(append) : Task\n+ SendAsync(friend) : Task"
+    ]
+   ],
+   "caption": "Class specifications – online play",
+   "no": 28
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.3 Class Diagram – dedicated server coordination"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_dedicated.png",
+   "caption": "Class diagram – dedicated server coordination",
+   "no": 33
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "DedicatedWorker\n«MonoBehaviour»",
+     "Main loop of the dedicated server: lease, admission, heartbeats, telemetry, replay and result",
+     "- serviceKey : string\n- job : Allocation",
+     "+ Record(player, shot) : void\n+ SubmitResults(json) : void\n+ Abort() : void\n- Loop() : Task\n- Heartbeat(lease) : Task"
+    ],
+    [
+     "DedicatedAdmission\n«static»",
+     "Validates HMAC tickets and admits players to the session",
+     "–",
+     "+ Verify(token, secret, match, lease, now) : Claims"
+    ],
+    [
+     "DedicatedWorkerController\n«ApiController»",
+     "Service-key endpoints /api/Server/* used only by the dedicated server: poll, ready, heartbeat, admission, operation acknowledgement, telemetry, replay chunks, result and release",
+     "–",
+     "+ Poll()\n+ Ready()\n+ Heartbeat()\n+ Acknowledge()\n+ AuthorizeAdmission()\n+ Complete()\n+ Release()\n+ Telemetry(lease)\n+ Replay(lease)\n+ Chunk(lease, index)"
+    ],
+    [
+     "DedicatedController\n«ApiController»",
+     "Player endpoint /api/Game/dedicated/ticket: returns the signed connection ticket of the container reserved for the match",
+     "–",
+     "+ Ticket(MatchId) : DedicatedTicket"
+    ],
+    [
+     "IDedicatedServerService\n«interface»",
+     "Contract of dedicated-server coordination",
+     "–",
+     "+ Authenticate(key) : bool\n+ Ticket(player, match) : Task<DedicatedTicket>\n+ Poll(worker) : Task<Allocation>\n+ Renew(lease) : Task<HeartbeatReply>\n+ AuthorizeAdmission(lease, token) : Task<bool>\n+ Complete(lease, result) : Task\n+ Release(lease) : Task\n+ InterruptExpired() : Task\n+ LiveMatches() : Task<List<LiveMatchDto>>"
+    ],
+    [
+     "DedicatedServerService",
+     "Hands reserved matches to polling containers, signs tickets, records heartbeats and settles results",
+     "–",
+     "–"
+    ],
+    [
+     "DedicatedLeaseRepository",
+     "Redis pool of game-server containers: alive and idle workers, waiting queue, reservations and leases with expiry, updated by atomic Lua scripts",
+     "–",
+     "+ Current() : Task<DedicatedLease>\n+ Claim(worker, seconds) : Task<bool>\n+ Renew(lease, seconds) : Task<bool>\n+ Release(lease) : Task"
+    ],
+    [
+     "DedicatedLeaseMonitor\n«BackgroundService»",
+     "Background worker that releases expired leases and interrupts orphan matches",
+     "–",
+     "–"
+    ]
+   ],
+   "caption": "Class specifications – dedicated server",
+   "no": 29
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.4 Find a ranked singles or ranked doubles match"
+  },
+  {
+   "kind": "p",
+   "text": "The client polls the search. For singles the alternatives show a human opponent inside the Elo window and the bot fallback after 180 seconds. For ranked doubles the captain sends the party members; the API fills two sides of two from parties and solo players and, after 180 seconds, fills the free seats with ranked bots. The offer waits in WAITING_CAPACITY while every game-server container is busy. In all modes every human must accept, and a decline or timeout closes the offer."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_ranked.png",
+   "caption": "Sequence diagram – Find a ranked singles or ranked doubles match",
+   "no": 34
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.5 Invite a friend to a room"
+  },
+  {
+   "kind": "p",
+   "text": "The invitation is rejected when the friend is not in the lobby, is blocked or the room is full; otherwise the friend polls and accepts it."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_invite.png",
+   "caption": "Sequence diagram – Invite a friend to a room",
+   "no": 35
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.6 Allocate the dedicated server and play"
+  },
+  {
+   "kind": "p",
+   "text": "Each container waits for work on /api/Server/poll. When every container is busy the client waits. When a container is reserved and all humans accepted, the API signs tickets; the client polls every 500 ms until the server is ready; during play the server sends heartbeats and uploads the replay in batches; at the end it seals the replay, sends the telemetry and commits the result together with the number of replay chunks."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_dedicated.png",
+   "caption": "Sequence diagram – Allocate the dedicated server and play",
+   "no": 36
+  },
+  {
+   "kind": "h4",
+   "text": "3.5.7 Surrender a match"
+  },
+  {
+   "kind": "p",
+   "text": "The figure shows doubles. In singles, or next to a bot, the box is local and the first confirmation already ends the match. The result carries the reason of the surrender and marks every human of the team as a forfeit; the API stores it like a forfeit (BR-28, BR-66)."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_surrender.png",
+   "caption": "Sequence diagram – Surrender a match",
+   "no": 37
+  },
+  {
+   "kind": "h3",
+   "text": "3.6 AI Coaching"
+  },
+  {
+   "kind": "p",
+   "text": "AI coaching implements FR-19 and NFR-05/NFR-06. Telemetry is uploaded by CoachingRuntime (drills and bot matches) or DedicatedWorker (online matches). HybridCoachingService stores it and creates an analysis job; HybridAiWorker calls the FastAPI service, which runs the rule engine and, when approved, the tier model."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Parameter",
+    "Value",
+    "Source / meaning"
+   ],
+   "rows": [
+    [
+     "Model features",
+     "8",
+     "mean_abs_timing, late_rate, early_rate, kitchen_rate, momentum_rate, target_rate, recovery_rate, input_error_rate"
+    ],
+    [
+     "Tiers",
+     "beginner, intermediate, advanced",
+     "tier.py"
+    ],
+    [
+     "Minimum confidence / opportunities",
+     "0.65 / 20",
+     "Below these values no tier is returned"
+    ],
+    [
+     "Finding acceptance",
+     "precision ≥ 0.80, recall ≥ 0.70",
+     "calibration.py, NFR-06"
+    ],
+    [
+     "Model approval",
+     "real data, ≥ 10 holdout players per tier, macro-F1 ≥ 0.70 and ≥ baseline + 0.05",
+     "train.py"
+    ],
+    [
+     "Recommendations",
+     "at most 3",
+     "engine.py"
+    ]
+   ],
+   "caption": "AI coaching parameters",
+   "no": 30
+  },
+  {
+   "kind": "h4",
+   "text": "3.6.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_coaching.png",
+   "caption": "Class diagram – AI coaching",
+   "no": 38
+  },
+  {
+   "kind": "h4",
+   "text": "3.6.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "QuickCoachingRules\n«static»",
+     "Client-side quick tip shown when offline or before the AI result arrives",
+     "–",
+     "+ RallyTip(playerFault, fault) : string\n+ Tip(shots, start) : string"
+    ],
+    [
+     "CoachingRuntime",
+     "Uploads telemetry, polls the analysis job and shows the coaching popup",
+     "+ Summary : CoachingSummary",
+     "+ Begin(sessionId, type) : CoachingSession\n+ Checkpoint() : void\n+ Close() : void\n+ LoadSummary(sessionId) : Task<CoachingSummary>"
+    ],
+    [
+     "ShotTelemetry",
+     "Per-shot record: timing, contact, landing, position and errors",
+     "+ shotId : string\n+ kind : string\n+ technique : string\n+ outcome : string\n+ timingError : float?\n+ assisted : bool\n+ kitchen : bool?",
+     "–"
+    ],
+    [
+     "AiCoachingController\n«ApiController»",
+     "REST endpoints for telemetry upload and coaching results",
+     "–",
+     "+ Telemetry(TelemetryBatch)\n+ Summary(sessionId)"
+    ],
+    [
+     "IHybridCoachingService\n«interface»",
+     "Contract of telemetry ingestion and coaching retrieval",
+     "–",
+     "+ Ingest(player, batch) : Task<TelemetryAck>\n+ Summary(player, session) : Task<CoachingSummary>\n+ BuildRequest(job) : Task<AnalyzeRequest>"
+    ],
+    [
+     "HybridCoachingService",
+     "Stores telemetry, creates analysis jobs and returns results",
+     "–",
+     "–"
+    ],
+    [
+     "HybridAiWorker\n«BackgroundService»",
+     "Sends pending jobs to the AI service with retries and stores the result",
+     "–",
+     "- ClaimJob() : Task<AnalysisJob>\n- Analyze(job) : Task"
+    ],
+    [
+     "main.py",
+     "FastAPI entry point: /v1/analyze-session and health",
+     "+ POST /v1/analyze-session\n+ GET /ready",
+     "–"
+    ],
+    [
+     "engine.analyze()",
+     "Rule-based analysis producing findings, summary and recommendations",
+     "–",
+     "–"
+    ],
+    [
+     "TierPredictor",
+     "Loads the approved model and predicts the tier with a confidence threshold",
+     "+ status : str",
+     "+ predict(request) : dict"
+    ]
+   ],
+   "caption": "Class specifications – AI coaching",
+   "no": 31
+  },
+  {
+   "kind": "h4",
+   "text": "3.6.3 Analyse a session"
+  },
+  {
+   "kind": "p",
+   "text": "The worker marks the job processing and calls the service; on success the result is stored and the job completed, on failure the job is retried and finally marked failed."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_coaching.png",
+   "caption": "Sequence diagram – Analyse a session",
+   "no": 39
+  },
+  {
+   "kind": "h3",
+   "text": "3.7 Progress, Economy, Social and Replays"
+  },
+  {
+   "kind": "p",
+   "text": "This group implements FR-20 to FR-26 and FR-34 to FR-36. The client screens share ProgressionRuntime. On the server, OnlineGameService settles rewards and purchases, OnlineSocialService manages friends and the leaderboard, and IMatchReplayService stores replays; GameRepository performs the EF Core queries and row locks inside the unit of work. The social feed and messaging of FR-34 and FR-35 (added on 15/11/2026 after Review 1) are shown in a second class diagram: SocialLobbyMenu talks to SocialContentController over REST and to SocialHub over a SignalR WebSocket; four services keep posts, messages, videos and lobby presence apart. The membership of FR-36 (added on 22/11/2026) has its own class diagram: MembershipService is the only class that decides whether a player is a member, PayOsGateway is the only class that talks to PayOS, and the controllers of matches and rooms call Require before any action that needs the membership. The client hides nothing that the server would allow: the lock badges of ModeSelectionMenu only mirror the answer of the API."
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_progress.png",
+   "caption": "Class diagram – progress, economy, social and replays",
+   "no": 40
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "ProgressionRuntime",
+     "Client-side cache of profile, wallet, catalogue and the synchronisation queue",
+     "+ Snapshot : OnlineGameSnapshot",
+     "+ ReloadAsync() : Task\n+ CommandAsync(path, payload) : Task<OnlineGameSnapshot>\n+ ClaimAsync(key) : Task"
+    ],
+    [
+     "PlayerProgressionMenu\n«MonoBehaviour»",
+     "Progress, missions and history popups",
+     "–",
+     "–"
+    ],
+    [
+     "OfflineSocialMenu\n«MonoBehaviour»",
+     "Friends and leaderboard drawer",
+     "–",
+     "–"
+    ],
+    [
+     "ShopScreen\n«MonoBehaviour»",
+     "Shop scene: list, preview and purchase",
+     "–",
+     "–"
+    ],
+    [
+     "ReplayView\n«MonoBehaviour»",
+     "Replay viewer: download and playback controls",
+     "–",
+     "–"
+    ],
+    [
+     "GameController\n«ApiController»",
+     "REST endpoints for profile, wallet, catalogue, purchase and claims",
+     "–",
+     "+ State() : GameSnapshot\n+ Catalog() : GameCatalog\n+ Claim(ClaimRequest) : GameSnapshot\n+ Purchase(PurchaseRequest) : GameSnapshot\n+ Equip(EquipRequest) : GameSnapshot\n+ Onboarding(OnboardingRequest) : GameSnapshot"
+    ],
+    [
+     "OnlineSocialController\n«ApiController»",
+     "REST endpoints for friends, blocking and leaderboard",
+     "–",
+     "+ Read(view) : OnlineSocialPage\n+ Act(SocialAction) : void"
+    ],
+    [
+     "OnlineReplaysController\n«ApiController»",
+     "REST endpoints for replay upload and download",
+     "–",
+     "–"
+    ],
+    [
+     "IOnlineGameService\n«interface»",
+     "Contract of progression, economy and match use cases",
+     "–",
+     "+ Read(player) : Task<GameSnapshot>\n+ Claim(player, request) : Task<GameSnapshot>\n+ Purchase(player, request) : Task<GameSnapshot>\n+ Equip(player, request) : Task<GameSnapshot>\n+ Onboarding(player, request) : Task<GameSnapshot>"
+    ],
+    [
+     "IOnlineSocialService\n«interface»",
+     "Contract of social use cases",
+     "–",
+     "+ Read(player, view, query) : Task<OnlineSocialPage>\n+ Act(player, action) : Task"
+    ],
+    [
+     "IMatchReplayService\n«interface»",
+     "Contract of replay storage",
+     "–",
+     "–"
+    ],
+    [
+     "OnlineGameService",
+     "Server implementation of training, match settlement, matchmaking and economy use cases",
+     "–",
+     "–"
+    ],
+    [
+     "OnlineSocialService",
+     "Friend requests, friendships, blocks and leaderboard cache",
+     "–",
+     "–"
+    ],
+    [
+     "IUnitOfWork\n«interface»",
+     "Gives services access to repositories and one shared transaction",
+     "–",
+     "–"
+    ],
+    [
+     "GameRepository",
+     "EF Core queries and locks for matches, progression and economy",
+     "–",
+     "–"
+    ],
+    [
+     "PickleVerseContext\n«DbContext»",
+     "EF Core DbContext mapping the 60 tables",
+     "–",
+     "–"
+    ]
+   ],
+   "caption": "Class specifications – progress, economy and social",
+   "no": 32
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.3 Class Diagram – social feed and messaging"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_social.png",
+   "caption": "Class diagram – social feed and messaging",
+   "no": 41
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "SocialLobbyMenu\n«MonoBehaviour»",
+     "Feed, post editor, comments, video player, inbox, conversation and whispers screens of the lobby",
+     "–",
+     "+ OpenFeed() : void\n+ OpenInbox() : void\n+ OpenDirect(player, name, friend) : void\n- Compose(post) : void\n- SavePost(token) : Task\n- SendDirect() : Task\n- PlayVideo(post, token) : Task"
+    ],
+    [
+     "SocialLobbyConnection",
+     "SignalR JSON client over WebSocket: presence, Whisper invocation, events WhisperReceived and MessageChanged; reconnects every 3 s",
+     "+ Ready : bool",
+     "+ Run() : Task\n+ Invoke(method, args) : Task"
+    ],
+    [
+     "SocialTransport\n«static»",
+     "MP4 upload with UnityWebRequest (Unity Editor and Windows build; the Android build has no file picker yet) and the authenticated WebSocket connection",
+     "–",
+     "+ UploadVideo(file, progress, token) : Task<Guid>\n+ ConnectLobby(token) : Task<ClientWebSocket>"
+    ],
+    [
+     "SocialContentController\n«ApiController»",
+     "REST endpoints /api/Game/social/posts, video, conversations and messages",
+     "–",
+     "+ Feed(before) : SocialPage<SocialPostItem>\n+ Create(input) / Edit(post, input) / Delete(post)\n+ Like(post, input) / Comment(post, input)\n+ Upload() : SocialMediaReceipt\n+ Playback(post) / Video(post, playback)\n+ Inbox(offset) / Messages(conversation, before)\n+ Read(conversation, input) / Send(input)"
+    ],
+    [
+     "SocialHub\n«SignalR Hub»",
+     "SignalR hub /api/Game/social/hub: Presence and Whisper; checks the game scope and the session version",
+     "–",
+     "+ Presence() : Task\n+ Whisper(recipient, body) : Task"
+    ],
+    [
+     "ISocialContentService\n«interface»",
+     "Contract of posts, likes, comments and shared replays",
+     "–",
+     "–"
+    ],
+    [
+     "ISocialDirectService\n«interface»",
+     "Contract of direct messages and whispers",
+     "–",
+     "–"
+    ],
+    [
+     "ISocialMediaService\n«interface»",
+     "Contract of video upload, playback and clean-up",
+     "–",
+     "–"
+    ],
+    [
+     "ISocialSessionService\n«interface»",
+     "Contract of lobby presence and video playback grants",
+     "–",
+     "–"
+    ],
+    [
+     "SocialContentService",
+     "Saves posts with audience and exclusions under row locks, likes, comments and shared replays",
+     "–",
+     "–"
+    ],
+    [
+     "SocialDirectService",
+     "Validates friendship, blocks and account state; stores idempotent messages; delivers whispers",
+     "–",
+     "–"
+    ],
+    [
+     "SocialMediaService",
+     "Spools, validates (ffprobe) and stores videos; serves byte ranges; deletes unused videos",
+     "+ MaxVideoBytes = 250000000",
+     "+ Upload(actor, stream, length, token)\n+ Open(viewer, post, range, token)\n+ Cleanup(token)"
+    ],
+    [
+     "SocialSessionService",
+     "Lobby presence and 20-minute video playback grants in Redis",
+     "–",
+     "–"
+    ],
+    [
+     "SocialPresenceRepository\n«Redis»",
+     "Redis sorted sets of live hub connections (45 s, at most 8 per player) and playback grants",
+     "–",
+     "–"
+    ],
+    [
+     "SocialMediaCleanup\n«BackgroundService»",
+     "Background worker that runs the video clean-up every 10 minutes",
+     "–",
+     "–"
+    ],
+    [
+     "IUnitOfWork\n«interface»",
+     "Gives services access to repositories and one shared transaction",
+     "–",
+     "–"
+    ],
+    [
+     "GameRepository",
+     "EF Core queries and locks for matches, progression and economy",
+     "–",
+     "–"
+    ]
+   ],
+   "caption": "Class specifications – social feed and messaging",
+   "no": 33
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.4 Class Diagram – membership and payment"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_membership.png",
+   "caption": "Class diagram – membership and payment",
+   "no": 42
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "MembershipPanel\n«MonoBehaviour»",
+     "Membership popup of the game: price, benefits, status and the button that opens the PayOS page",
+     "–",
+     "+ Show(locked) : void\n- Buy() : Task\n- Render() : void"
+    ],
+    [
+     "ModeSelectionMenu\n«MonoBehaviour»",
+     "Mode cards and bot setup with the lock badges of the membership",
+     "–",
+     "- RequireMembership() : bool\n- RefreshMembership() : void"
+    ],
+    [
+     "ProgressionRuntime",
+     "Client-side cache of profile, wallet, catalogue and the synchronisation queue",
+     "+ HasMembership : bool\n+ CurrentMembership : MembershipOffer",
+     "+ ReadMembershipAsync(token) : Task<MembershipOffer>\n+ CheckoutMembershipAsync(token) : Task<MembershipOffer>"
+    ],
+    [
+     "MembershipController\n«ApiController»",
+     "REST endpoints /api/Game/membership (read, checkout, refresh) and the PayOS webhook",
+     "–",
+     "+ Read() : MembershipOffer\n+ Checkout(token) : MembershipOffer\n+ Refresh(token) : MembershipOffer\n+ Webhook(body, token) : ApiResponse"
+    ],
+    [
+     "GameMatchesController\n«ApiController»",
+     "Match endpoints; calls IMembershipService.Require for every human player before online play",
+     "–",
+     "- MemberAction(action, otherPlayers)"
+    ],
+    [
+     "IMembershipService\n«interface»",
+     "Contract of the membership use cases and of the permission check Require",
+     "–",
+     "+ Read(player) : MembershipOffer\n+ Checkout(player, token) : MembershipOffer\n+ Refresh(player, token) : MembershipOffer\n+ ReceiveWebhook(body, token) : void\n+ Require(players) : void"
+    ],
+    [
+     "MembershipService",
+     "Creates and reconciles orders, activates the membership once and credits the Elite Token in one transaction",
+     "+ PriceVnd = 49000\n+ EliteTokenBonus = 3000",
+     "- Reconcile(order, token)\n- Apply(order, payment)"
+    ],
+    [
+     "IPayOsGateway\n«interface»",
+     "Abstraction of the payment provider",
+     "–",
+     "+ Create(orderCode, amount, expiresAt, token) : PayOsCheckout\n+ Read(orderCode, token) : PayOsPayment\n+ VerifyWebhook(body) : PayOsNotification"
+    ],
+    [
+     "PayOsGateway",
+     "Signed HTTP calls to PayOS; verifies the signature of answers and webhooks and the host of the payment page",
+     "–",
+     "- Send(method, path, body, token) : JsonElement\n- Verify(data, signature) : bool"
+    ],
+    [
+     "MembershipOrder\n«entity»",
+     "Order of the membership (PENDING, PAID, CANCELLED, EXPIRED)",
+     "+ OrderCode : long\n+ Status : string\n+ ExpiresAt : DateTime\n+ PaidAt : DateTime?",
+     "–"
+    ],
+    [
+     "IUnitOfWork\n«interface»",
+     "Gives services access to repositories and one shared transaction",
+     "–",
+     "–"
+    ],
+    [
+     "GameRepository",
+     "EF Core queries and locks for matches, progression and economy",
+     "–",
+     "–"
+    ]
+   ],
+   "caption": "Class specifications – membership and payment",
+   "no": 34
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.5 Buy the membership"
+  },
+  {
+   "kind": "p",
+   "text": "The checkout holds an advisory lock of the player, so two clicks create one order. The browser redirect changes nothing. The webhook is verified with HMAC-SHA256 and, like the refresh of the client, only triggers a read of the order from PayOS; the membership is activated when the order is PAID with the exact amount and nothing remaining, and the Elite Token is credited in the same transaction."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_membership.png",
+   "caption": "Sequence diagram – Buy the membership",
+   "no": 43
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.6 Purchase a cosmetic"
+  },
+  {
+   "kind": "p",
+   "text": "The command ID makes the purchase idempotent: an already processed request returns the stored receipt; otherwise ownership and balance are checked and the debit, ledger entry and ownership are written in one transaction."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_purchase.png",
+   "caption": "Sequence diagram – Purchase a cosmetic",
+   "no": 44
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.7 Publish a post with a video"
+  },
+  {
+   "kind": "p",
+   "text": "The video is uploaded and validated before the post exists; a draft row is written before the object, so a failure leaves only a draft that the clean-up removes. Saving the post locks the post and the media and checks the audience, the exclusions, the replay and the ownership of the video in one transaction."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_social_post.png",
+   "caption": "Sequence diagram – Publish a post with a video",
+   "no": 45
+  },
+  {
+   "kind": "h4",
+   "text": "3.7.8 Send a direct message and a whisper"
+  },
+  {
+   "kind": "p",
+   "text": "A direct message is stored once per client message ID and announced to both players through the hub. A whisper is delivered only to the live hub connections of the recipient and is not stored."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_message.png",
+   "caption": "Sequence diagram – Send a direct message and a whisper",
+   "no": 46
+  },
+  {
+   "kind": "h3",
+   "text": "3.8 Administration and Moderation"
+  },
+  {
+   "kind": "p",
+   "text": "Administration implements FR-27 to FR-33. Since 22/11/2026 a lesson contains several drills and a replay of a reported match can be opened in the installed Windows game. Every admin controller requires the Admin role; services write an AdminAudits record in the same transaction as the change."
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.1 Class Diagram"
+  },
+  {
+   "kind": "figure",
+   "path": "r4_cls_admin.png",
+   "caption": "Class diagram – administration web and admin API",
+   "no": 47
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.2 Class Specifications"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Class",
+    "Responsibility",
+    "Main attributes",
+    "Main operations"
+   ],
+   "rows": [
+    [
+     "AuthContext",
+     "Admin web session state and role check",
+     "–",
+     "+ login(email, password) : Promise\n+ logout() : void"
+    ],
+    [
+     "CmsPage\n«page»",
+     "",
+     "–",
+     "+ saveDraft(id, draft, version) : Promise\n+ publish(id) : Promise\n+ unpublish(id) : Promise"
+    ],
+    [
+     "UsersPage\n«page»",
+     "",
+     "–",
+     "+ search(query) : Promise\n+ previewReset(player, groups) : Promise\n+ resetProgress(player, request) : Promise"
+    ],
+    [
+     "ModerationPage\n«page»",
+     "",
+     "–",
+     "+ reviewReport(request) : Promise\n+ reviewAppeal(id, request) : Promise"
+    ],
+    [
+     "MatchesPage\n«page»",
+     "",
+     "–",
+     "+ stopMatch(match, reason) : Promise\n+ stopStatus(match) : Promise"
+    ],
+    [
+     "AnalyticsPage\n«page»",
+     "",
+     "–",
+     "+ load() : Promise"
+    ],
+    [
+     "Axios client (ApiResponse unwrap)",
+     "HTTP client that adds the JWT and unwraps the ApiResponse envelope",
+     "–",
+     "–"
+    ],
+    [
+     "ContentController\n«ApiController»",
+     "Admin endpoints for lessons and catalogue",
+     "–",
+     "+ List() / Get(id)\n+ Create(request) / Save(id, request)\n+ AddDrill(id, request) / SaveDrill(id, drillId, request)\n+ DeleteDrill(id, drillId, expectedVersion)\n+ Publish(id, request) / Unpublish(id, request)"
+    ],
+    [
+     "ReplayLaunchController\n«ApiController»",
+     "REST endpoints /api/replay-launch: issue (Admin), redeem and read with the view token",
+     "–",
+     "+ Issue(match) : ReplayLaunchLink\n+ Redeem(input) : ReplayLaunchView\n+ Read(match) / Chunk(match, index)"
+    ],
+    [
+     "ProgressResetController\n«ApiController»",
+     "Admin endpoints for reset preview and execution",
+     "–",
+     "+ Preview(player, request) : IActionResult\n+ Reset(player, request) : IActionResult"
+    ],
+    [
+     "AdminController\n«ApiController»",
+     "Admin endpoints for users, roles, sanctions and e-mail activation",
+     "–",
+     "+ GetUsers(query) : IActionResult\n+ AssignRole(request) : IActionResult\n+ BanUser(request) : IActionResult\n+ UnbanUser(request) : IActionResult\n+ ManualVerifyUserEmail(user) : IActionResult\n+ GetReports(query) : IActionResult\n+ ReviewReport(request) : IActionResult"
+    ],
+    [
+     "AdminModerationController\n«ApiController»",
+     "Admin endpoints for reports, appeals and match stop",
+     "–",
+     "+ Sanctions(player) : IActionResult\n+ Appeals(query) : IActionResult\n+ Review(id, request) : IActionResult\n+ Stop(match, request) : IActionResult\n+ StopOperation(match) : IActionResult"
+    ],
+    [
+     "LiveMatchesController\n«ApiController»",
+     "Admin endpoints for live and finished matches",
+     "–",
+     "+ Live() : IActionResult"
+    ],
+    [
+     "AnalyticsController\n«ApiController»",
+     "Admin endpoints for analytics summary and error heat map",
+     "–",
+     "+ Summary() : IActionResult\n+ Errors() : IActionResult\n+ Report(from, to) : IActionResult"
+    ],
+    [
+     "ExpertReviewController\n«ApiController»",
+     "Admin endpoints for expert labelling and dataset export",
+     "–",
+     "+ Sessions(query) : IActionResult\n+ Evidence(session) : IActionResult\n+ Review(batch, request) : IActionResult\n+ TierDataset() : IActionResult\n+ CoachingDataset() : IActionResult"
+    ],
+    [
+     "IContentService\n«interface»",
+     "Contract of content management",
+     "+ AddDrill / SaveDrill / DeleteDrill",
+     "+ Lessons() / Get(lessonId)\n+ CreateLesson(request) / SaveLesson(lessonId, request)\n+ Publish(lessonId, request, publish)"
+    ],
+    [
+     "IReplayLaunchService\n«interface»",
+     "Contract of the replay launch",
+     "–",
+     "+ Issue(admin, authVersion, match)\n+ Redeem(code)\n+ Read(token, match) / Chunk(token, match, index)"
+    ],
+    [
+     "IProgressResetService\n«interface»",
+     "Contract of progress reset",
+     "–",
+     "+ Preview(player, groups) : Task<ResetPreview>\n+ Execute(actor, player, request) : Task<ResetReceipt>"
+    ],
+    [
+     "IModerationService\n«interface»",
+     "Contract of moderation use cases",
+     "–",
+     "+ Apply(actor, request) : Task<SanctionDecision>\n+ Revoke(actor, sanction, reason) : Task\n+ ReviewReport(actor, request) : Task\n+ SubmitAppeal(player, request) : Task<SanctionAppeal>\n+ ReviewAppeal(actor, id, request) : Task<SanctionAppeal>\n+ StopMatch(actor, match, reason) : Task<DedicatedOperationRecord>"
+    ],
+    [
+     "IAnalyticsService\n«interface»",
+     "Contract of analytics queries",
+     "–",
+     "+ Summary() : Task<AdminAnalyticsResponse>\n+ Errors() : Task<List<HeatmapDto>>\n+ Report(from, to) : Task<AnalyticsReport>"
+    ],
+    [
+     "IExpertReviewService\n«interface»",
+     "Contract of expert review and export",
+     "–",
+     "+ Sessions() : Task\n+ Evidence(batch) : Task\n+ Review(actor, batch, request) : Task\n+ Export() : Task"
+    ]
+   ],
+   "caption": "Class specifications – administration",
+   "no": 35
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.3 Report, sanction and appeal"
+  },
+  {
+   "kind": "p",
+   "text": "A player reports; the administrator accepts the report and applies a sanction; the restricted player appeals; the administrator accepts or declines the appeal."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_moderation.png",
+   "caption": "Sequence diagram – Report, sanction and appeal",
+   "no": 48
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.4 Reset player progress"
+  },
+  {
+   "kind": "p",
+   "text": "The dialog previews the impact; execution is refused when the revision changed after the preview."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_reset.png",
+   "caption": "Sequence diagram – Reset player progress",
+   "no": 49
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.5 Publish a lesson"
+  },
+  {
+   "kind": "p",
+   "text": "Publishing is refused when the expected version changed or the lesson has no drill; otherwise the drafts of all its drills are published together, the lesson becomes PUBLISHED and a new catalogue version is produced."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_publish.png",
+   "caption": "Sequence diagram – Publish a lesson",
+   "no": 50
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.6 Open a replay in the game"
+  },
+  {
+   "kind": "p",
+   "text": "The administrator asks for a ticket; the API checks that the replay exists and stores the ticket in Redis for 2 minutes. The game opened by the pickleverse:// link exchanges the ticket once for a view token (2 hours) and reads the manifest and the chunks; every read checks the administrator again."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_replay_launch.png",
+   "caption": "Sequence diagram – Open a replay in the game",
+   "no": 51
+  },
+  {
+   "kind": "h4",
+   "text": "3.8.7 Stop a live match"
+  },
+  {
+   "kind": "p",
+   "text": "The stop request is stored as a dedicated operation; the server reads it with the next heartbeat, ends the match as interrupted and acknowledges."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_seq_stop.png",
+   "caption": "Sequence diagram – Stop a live match",
+   "no": 52
+  },
+  {
+   "kind": "h3",
+   "text": "3.9 API Design"
+  },
+  {
+   "kind": "p",
+   "text": "The Web API exposes 160 REST endpoints in 31 controller classes (27 source files) and one SignalR hub (/api/Game/social/hub). The endpoint list below is extracted from the controller attributes by build/api_extract.py, so routes and access levels are those of the code on 25/11/2026 (main @ adcb4e2). The column Used by shows which program calls each route (game client, dedicated game server or admin web), found by searching the client sources; code compiled only for the old Netcode prototype is ignored. Access: Anonymous (no token), Player (any signed-in account with game scope), Player, Restricted (also allowed for a restricted account with appeals scope), Admin (role Admin), Service key (dedicated server only)."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Item",
+    "Design"
+   ],
+   "rows": [
+    [
+     "Base path and format",
+     "/api/<Controller>/...; JSON (UTF-8); enum values serialised as strings"
+    ],
+    [
+     "Envelope",
+     "Success: ApiResponse<T> {success: true, message, data}. Error: ApiResponse {success: false, message, code, errors}"
+    ],
+    [
+     "Status codes",
+     "400 validation, 401 missing or expired token, 403 role or scope not allowed, 404 not found, 409 conflict or stale version, 429 rate limit, 503 dependency unavailable, 500 internal (no details)"
+    ],
+    [
+     "Authentication",
+     "Bearer JWT (HS256) with claims sub/NameIdentifier, email, role (Player, Admin or Restricted), access_scope (game or appeals) and auth_version; refresh tokens rotate"
+    ],
+    [
+     "Rate limiting",
+     "Policy auth: 20 requests per minute per IP on authentication endpoints; rejection returns 429 with Retry-After: 60"
+    ],
+    [
+     "Idempotency",
+     "Commands carry a request/command ID stored in GameCommands or receipts"
+    ],
+    [
+     "Service calls",
+     "Dedicated server: service key header and HMAC-signed tickets; AI service: X-AI-Key header"
+    ],
+    [
+     "Documentation",
+     "OpenAPI document generated at runtime with the ApiResponse schema"
+    ]
+   ],
+   "caption": "API conventions",
+   "no": 36
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Controller",
+    "Method",
+    "Route",
+    "Action",
+    "Access",
+    "Used by"
+   ],
+   "rows": [
+    [
+     "Achievements",
+     "GET",
+     "/api/Achievements",
+     "GetMyAchievements",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Achievements",
+     "POST",
+     "/api/Achievements/{achievementId}/claim",
+     "ClaimReward",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/cms/cosmetics",
+     "CreateCosmetic",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/cms/missions",
+     "CreateMission",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "GET",
+     "/api/Admin/matches/recent",
+     "GetRecentMatches",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "GET",
+     "/api/Admin/reports",
+     "GetReports",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/reports/review",
+     "ReviewReport",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "GET",
+     "/api/Admin/users",
+     "GetUsers",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/users/assign-role",
+     "AssignRole",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/users/ban",
+     "BanUser",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/users/{playerId}/reset-elo",
+     "ResetPlayerElo",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/users/{userId}/unban",
+     "UnbanUser",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Admin",
+     "POST",
+     "/api/Admin/users/{userId}/verify-email",
+     "ManualVerifyUserEmail",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AdminModeration",
+     "GET",
+     "/api/Admin/appeals",
+     "Appeals",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AdminModeration",
+     "POST",
+     "/api/Admin/appeals/{id:guid}/review",
+     "Review",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AdminModeration",
+     "GET",
+     "/api/Admin/matches/{match:guid}/stop",
+     "StopOperation",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AdminModeration",
+     "POST",
+     "/api/Admin/matches/{match:guid}/stop",
+     "Stop",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AdminModeration",
+     "GET",
+     "/api/Admin/sanctions",
+     "Sanctions",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AiCoaching",
+     "POST",
+     "/api/AiCoaching/log-error",
+     "LogTechniqueError",
+     "Player",
+     "Not called"
+    ],
+    [
+     "AiCoaching",
+     "GET",
+     "/api/AiCoaching/mastery",
+     "GetMastery",
+     "Player",
+     "Not called"
+    ],
+    [
+     "AiCoaching",
+     "GET",
+     "/api/AiCoaching/recommendation",
+     "GetRecommendation",
+     "Player",
+     "Not called"
+    ],
+    [
+     "AiCoaching",
+     "GET",
+     "/api/AiCoaching/summary",
+     "Summary",
+     "Player",
+     "Game client"
+    ],
+    [
+     "AiCoaching",
+     "POST",
+     "/api/AiCoaching/telemetry",
+     "Telemetry",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Analytics",
+     "GET",
+     "/api/Admin/analytics/error-heatmap",
+     "Errors",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Analytics",
+     "GET",
+     "/api/Admin/analytics/report",
+     "Report",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Analytics",
+     "GET",
+     "/api/Admin/analytics/summary",
+     "Summary",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "AppActivity",
+     "POST",
+     "/api/Game/activity/checkpoint",
+     "Activity",
+     "Player",
+     "Game client"
+    ],
+    [
+     "AppActivity",
+     "POST",
+     "/api/Game/activity/open",
+     "OpenActivity",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/forgot-password",
+     "ForgotPassword",
+     "Anonymous",
+     "Admin web, Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/login",
+     "Login",
+     "Anonymous",
+     "Admin web, Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/logout",
+     "Logout",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/refresh-token",
+     "RefreshToken",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/register",
+     "Register",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/resend-otp",
+     "ResendOtp",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/reset-password",
+     "ResetPassword",
+     "Anonymous",
+     "Admin web, Game client"
+    ],
+    [
+     "Auth",
+     "GET",
+     "/api/Auth/session",
+     "Session",
+     "Player",
+     "Admin web, Game client"
+    ],
+    [
+     "Auth",
+     "POST",
+     "/api/Auth/verify-email",
+     "VerifyEmail",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "Content",
+     "GET",
+     "/api/Admin/cms/lessons",
+     "List",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Content",
+     "POST",
+     "/api/Admin/cms/lessons",
+     "Create",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Content",
+     "GET",
+     "/api/Admin/cms/lessons/{id:int}",
+     "Get",
+     "Admin",
+     "Not called"
+    ],
+    [
+     "Content",
+     "PUT",
+     "/api/Admin/cms/lessons/{id:int}",
+     "Save",
+     "Admin",
+     "Not called"
+    ],
+    [
+     "Content",
+     "POST",
+     "/api/Admin/cms/lessons/{id:int}/drills",
+     "AddDrill",
+     "Admin",
+     "Not called"
+    ],
+    [
+     "Content",
+     "DELETE",
+     "/api/Admin/cms/lessons/{id:int}/drills/{drillId:int}",
+     "DeleteDrill",
+     "Admin",
+     "Not called"
+    ],
+    [
+     "Content",
+     "PUT",
+     "/api/Admin/cms/lessons/{id:int}/drills/{drillId:int}",
+     "SaveDrill",
+     "Admin",
+     "Not called"
+    ],
+    [
+     "Content",
+     "POST",
+     "/api/Admin/cms/lessons/{id:int}/publish",
+     "Publish",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Content",
+     "POST",
+     "/api/Admin/cms/lessons/{id:int}/unpublish",
+     "Unpublish",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Dedicated",
+     "POST",
+     "/api/Game/dedicated/ticket",
+     "Ticket",
+     "Player",
+     "Game client"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/admission",
+     "AuthorizeAdmission",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/complete",
+     "Complete",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/heartbeat",
+     "Heartbeat",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/operations/ack",
+     "Acknowledge",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/poll",
+     "Poll",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/ready",
+     "Ready",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/release",
+     "Release",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/{lease}/replay",
+     "Replay",
+     "Service key",
+     "Not called"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/{lease}/replay/chunks/batch",
+     "ReplayBatch",
+     "Service key",
+     "Not called"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/{lease}/replay/chunks/{index:int}",
+     "Chunk",
+     "Service key",
+     "Not called"
+    ],
+    [
+     "DedicatedWorker",
+     "POST",
+     "/api/Server/{lease}/telemetry",
+     "Telemetry",
+     "Service key",
+     "Game server"
+    ],
+    [
+     "Economy",
+     "POST",
+     "/api/Economy/buy",
+     "BuyCosmetic",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Economy",
+     "GET",
+     "/api/Economy/currencies",
+     "GetCurrencies",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Economy",
+     "POST",
+     "/api/Economy/equip",
+     "EquipCosmetic",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Economy",
+     "GET",
+     "/api/Economy/my-inventory",
+     "GetMyCosmetics",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Economy",
+     "GET",
+     "/api/Economy/shop",
+     "GetShopItems",
+     "Player",
+     "Not called"
+    ],
+    [
+     "ExpertReview",
+     "GET",
+     "/api/Admin/coaching/dataset/coaching",
+     "CoachingDataset",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ExpertReview",
+     "GET",
+     "/api/Admin/coaching/dataset/tier",
+     "TierDataset",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ExpertReview",
+     "GET",
+     "/api/Admin/coaching/demo-sessions",
+     "DemoSessions",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ExpertReview",
+     "GET",
+     "/api/Admin/coaching/demo-sessions/{sessionId}",
+     "DemoEvidence",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ExpertReview",
+     "GET",
+     "/api/Admin/coaching/sessions",
+     "Sessions",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ExpertReview",
+     "GET",
+     "/api/Admin/coaching/sessions/{batch:guid}",
+     "Evidence",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ExpertReview",
+     "POST",
+     "/api/Admin/coaching/sessions/{batch:guid}/review",
+     "Review",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Friends",
+     "GET",
+     "/api/Friends",
+     "GetFriends",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Friends",
+     "POST",
+     "/api/Friends/block/{targetUserId}",
+     "BlockUser",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Friends",
+     "POST",
+     "/api/Friends/request",
+     "SendFriendRequest",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Friends",
+     "POST",
+     "/api/Friends/respond",
+     "RespondFriendRequest",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Friends",
+     "DELETE",
+     "/api/Friends/{friendId}",
+     "RemoveFriend",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Game",
+     "GET",
+     "/api/Game/catalog",
+     "Catalog",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Game",
+     "POST",
+     "/api/Game/claim",
+     "Claim",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Game",
+     "POST",
+     "/api/Game/equip",
+     "Equip",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Game",
+     "POST",
+     "/api/Game/onboarding",
+     "Onboarding",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Game",
+     "POST",
+     "/api/Game/purchase",
+     "Purchase",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Game",
+     "GET",
+     "/api/Game/state",
+     "State",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Game",
+     "POST",
+     "/api/Game/tutorial",
+     "Tutorial",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/bot/complete",
+     "FinishBot",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/bot/start",
+     "StartBot",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/online/heartbeat",
+     "HeartbeatOnline",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/online/leave",
+     "LeaveOnline",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/online/offer",
+     "OfferOnline",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/online/prepare",
+     "PrepareOnline",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/online/report",
+     "ReportOnline",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/match/online/start",
+     "StartOnline",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/ranked/bot",
+     "Bot",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/ranked/cancel",
+     "CancelSearch",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/ranked/poll",
+     "Poll",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/ranked/room-ready",
+     "PublishRoom",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameMatches",
+     "POST",
+     "/api/Game/ranked/search",
+     "Search",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameTraining",
+     "POST",
+     "/api/Game/training/checkpoint",
+     "Checkpoint",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameTraining",
+     "POST",
+     "/api/Game/training/complete",
+     "Complete",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameTraining",
+     "POST",
+     "/api/Game/training/start",
+     "Start",
+     "Player",
+     "Game client"
+    ],
+    [
+     "GameTraining",
+     "POST",
+     "/api/Game/training/sync",
+     "SyncTraining",
+     "Player",
+     "Game client"
+    ],
+    [
+     "LiveMatches",
+     "GET",
+     "/api/Admin/matches/live",
+     "Live",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Matches",
+     "POST",
+     "/api/Matches/finish",
+     "FinishMatch",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Matches",
+     "GET",
+     "/api/Matches/my-history",
+     "GetMyMatchHistory",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Matches",
+     "POST",
+     "/api/Matches/report",
+     "ReportPlayer",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Matches",
+     "GET",
+     "/api/Matches/{id:guid}",
+     "Detail",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Matches",
+     "GET",
+     "/api/Matches/{id:guid}/report-targets",
+     "ReportTargets",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Membership",
+     "GET",
+     "/api/Game/membership",
+     "Read",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Membership",
+     "POST",
+     "/api/Game/membership/checkout",
+     "Checkout",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Membership",
+     "POST",
+     "/api/Game/membership/refresh",
+     "Refresh",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Membership",
+     "POST",
+     "/api/payments/payos/webhook",
+     "Webhook",
+     "Anonymous",
+     "Not called"
+    ],
+    [
+     "Missions",
+     "GET",
+     "/api/Missions",
+     "GetMyMissions",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Missions",
+     "POST",
+     "/api/Missions/{missionId}/claim",
+     "ClaimReward",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Moderation",
+     "GET",
+     "/api/Moderation/appeals",
+     "Appeals",
+     "Player, Restricted",
+     "Game client"
+    ],
+    [
+     "Moderation",
+     "POST",
+     "/api/Moderation/appeals",
+     "Appeal",
+     "Player, Restricted",
+     "Game client"
+    ],
+    [
+     "Moderation",
+     "GET",
+     "/api/Moderation/decisions",
+     "Decisions",
+     "Player, Restricted",
+     "Game client"
+    ],
+    [
+     "OnlineReplays",
+     "GET",
+     "/api/Game/replays",
+     "List",
+     "Player",
+     "Game client"
+    ],
+    [
+     "OnlineReplays",
+     "GET",
+     "/api/Game/replays/{match:guid}",
+     "Read",
+     "Player",
+     "Game client"
+    ],
+    [
+     "OnlineReplays",
+     "PUT",
+     "/api/Game/replays/{match:guid}",
+     "Save",
+     "Player",
+     "Game client"
+    ],
+    [
+     "OnlineReplays",
+     "GET",
+     "/api/Game/replays/{match:guid}/chunks/{index:int}",
+     "Chunk",
+     "Player",
+     "Game client"
+    ],
+    [
+     "OnlineReplays",
+     "PUT",
+     "/api/Game/replays/{match:guid}/chunks/{index:int}",
+     "Upload",
+     "Player",
+     "Game client"
+    ],
+    [
+     "OnlineSocial",
+     "GET",
+     "/api/Game/social",
+     "Read",
+     "Player",
+     "Game client"
+    ],
+    [
+     "OnlineSocial",
+     "POST",
+     "/api/Game/social",
+     "Act",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Profiles",
+     "GET",
+     "/api/Profiles/leaderboard",
+     "GetLeaderboard",
+     "Anonymous",
+     "Not called"
+    ],
+    [
+     "Profiles",
+     "GET",
+     "/api/Profiles/me",
+     "GetMyProfile",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Profiles",
+     "PUT",
+     "/api/Profiles/me",
+     "UpdateProfile",
+     "Player",
+     "Game client"
+    ],
+    [
+     "Profiles",
+     "POST",
+     "/api/Profiles/sync-time",
+     "SyncTime",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Profiles",
+     "GET",
+     "/api/Profiles/{playerId}",
+     "GetProfileById",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "ProgressReset",
+     "POST",
+     "/api/Admin/users/{player:guid}/progress-reset",
+     "Reset",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ProgressReset",
+     "POST",
+     "/api/Admin/users/{player:guid}/progress-reset/preview",
+     "Preview",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "ReplayLaunch",
+     "POST",
+     "/api/replay-launch/redeem",
+     "Redeem",
+     "Anonymous",
+     "Game client"
+    ],
+    [
+     "ReplayLaunch",
+     "GET",
+     "/api/replay-launch/view/{match:guid}",
+     "Read",
+     "Anonymous",
+     "Not called"
+    ],
+    [
+     "ReplayLaunch",
+     "GET",
+     "/api/replay-launch/view/{match:guid}/chunks/{index:int}",
+     "Chunk",
+     "Anonymous",
+     "Not called"
+    ],
+    [
+     "ReplayLaunch",
+     "POST",
+     "/api/replay-launch/{match:guid}",
+     "Issue",
+     "Admin",
+     "Admin web, Game client"
+    ],
+    [
+     "Replays",
+     "POST",
+     "/api/Replays/save",
+     "SaveReplay",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Replays",
+     "GET",
+     "/api/Replays/{matchId}",
+     "GetReplay",
+     "Player",
+     "Not called"
+    ],
+    [
+     "RoomInvitations",
+     "GET",
+     "/api/Game/lobby/friends",
+     "Friends",
+     "Player",
+     "Game client"
+    ],
+    [
+     "RoomInvitations",
+     "POST",
+     "/api/Game/lobby/invitations",
+     "Send",
+     "Player",
+     "Game client"
+    ],
+    [
+     "RoomInvitations",
+     "POST",
+     "/api/Game/lobby/invitations/{id}/respond",
+     "Respond",
+     "Player",
+     "Game client"
+    ],
+    [
+     "RoomInvitations",
+     "POST",
+     "/api/Game/lobby/presence",
+     "Presence",
+     "Player",
+     "Game client"
+    ],
+    [
+     "RoomInvitations",
+     "GET",
+     "/api/Game/lobby/rooms/{code}",
+     "JoinInfo",
+     "Player",
+     "Not called"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/conversation",
+     "Conversation",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/conversations",
+     "Inbox",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/conversations/{conversation:guid}/messages",
+     "Messages",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "PUT",
+     "/api/Game/social/conversations/{conversation:guid}/read",
+     "Read",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "POST",
+     "/api/Game/social/messages",
+     "Send",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/posts",
+     "Feed",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "POST",
+     "/api/Game/social/posts",
+     "Create",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "DELETE",
+     "/api/Game/social/posts/{post:long}",
+     "Delete",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "PUT",
+     "/api/Game/social/posts/{post:long}",
+     "Edit",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/posts/{post:long}/comments",
+     "Comments",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "POST",
+     "/api/Game/social/posts/{post:long}/comments",
+     "Comment",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "DELETE",
+     "/api/Game/social/posts/{post:long}/comments/{comment:long}",
+     "DeleteComment",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "PUT",
+     "/api/Game/social/posts/{post:long}/like",
+     "Like",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/posts/{post:long}/replay",
+     "Replay",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "GET",
+     "/api/Game/social/posts/{post:long}/replay/chunks/{index:int}",
+     "Chunk",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "POST",
+     "/api/Game/social/posts/{post:long}/video-playback",
+     "Playback",
+     "Player",
+     "Game client"
+    ],
+    [
+     "SocialContent",
+     "POST",
+     "/api/Game/social/video",
+     "Upload",
+     "Player",
+     "Game client"
+    ],
+    [
+     "TechniqueReferences",
+     "GET",
+     "/api/Admin/cms/techniques/references",
+     "References",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "TechniqueReferences",
+     "POST",
+     "/api/Admin/cms/techniques/{id:int}/references",
+     "Create",
+     "Admin",
+     "Admin web"
+    ],
+    [
+     "Training",
+     "GET",
+     "/api/Training/lessons",
+     "GetLessons",
+     "Player",
+     "Not called"
+    ],
+    [
+     "Training",
+     "POST",
+     "/api/Training/submit-drill",
+     "SubmitDrill",
+     "Player",
+     "Not called"
+    ]
+   ],
+   "caption": "Web API endpoints (160)",
+   "no": 37
+  },
+  {
+   "kind": "p",
+   "text": "24 endpoints are marked Not called. They belong to the first resource-style controllers (Achievements, Economy, Friends, Matches, Missions, Profiles, Replays, Training) and to three AiCoaching routes; the game now uses the command-style /api/Game routes for the same data. They still require authentication. Five of them are retired and only answer HTTP 410 Gone (POST /api/Matches/finish, /api/Training/submit-drill, /api/AiCoaching/log-error, /api/Profiles/sync-time and /api/Replays/save), so a client cannot submit its own result through them; the others use the same services as the /api/Game routes but are not tested by the clients and are recorded as issue I-12 of the project tracking workbook: they will be removed or documented as public API before release."
+  },
+  {
+   "kind": "h3",
+   "text": "3.10 Security Design"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "Concern",
+    "Design"
+   ],
+   "rows": [
+    [
+     "Passwords",
+     "BCrypt hash with salt; 6–128 characters; never logged"
+    ],
+    [
+     "Tokens",
+     "JWT HS256, 2-hour access token; refresh token 14 days stored as SHA-256 hash, rotated on use; auth_version in the token is incremented to end all earlier sessions (sign-in, sign-out, password reset, ban), so an account has one session at a time"
+    ],
+    [
+     "Codes",
+     "OTP and reset codes stored as HMAC, 10-minute expiry, 5 attempts, 60-second resend cooldown"
+    ],
+    [
+     "Authorisation",
+     "Role-based ([Authorize(Roles = \"Admin\")]) plus access scope: restricted accounts receive scope appeals and can call only moderation endpoints; resource ownership is checked in services (own matches, replays, telemetry)"
+    ],
+    [
+     "Transport",
+     "HTTPS with TLS 1.2+ behind the reverse proxy. Since 13/11/2026 the staging API and admin web are served only over HTTPS on port 443 (Let's Encrypt certificate, TLS 1.3; port 80 redirects and port 8080 is closed) and the game client uses https://tad-min.io.vn (commit be556a1; Report 5, D-18 fixed)"
+    ],
+    [
+     "User content",
+     "Post visibility is evaluated in the database query of every read (audience, exclusions, friendship, blocks); messages only between unblocked friends; videos accepted only after an ffprobe check restricted to local files (MP4, H.264, optional AAC, ≤ 250 MB, ≤ 15 min), at most four uploads at once, request body limit 250 MB; playback through a 20-minute random grant bound to the session version; the hub requires the game scope and closes on token expiry. Posts, comments and messages cannot yet be reported or removed by administrators (Report 2, risk 15)"
+    ],
+    [
+     "Payment",
+     "Request, answer and webhook of PayOS are signed with HMAC-SHA256 over the sorted fields and compared in constant time; the payment page must be https://pay.payos.vn/web/<link id>; order code, link, amount and currency are compared with the stored order; a redirect or webhook only triggers a read of the order; activation is idempotent under an advisory lock and a profile row lock; keys only in environment variables and the API refuses to start with incomplete PayOS settings; the webhook body is limited to 32 KB and the checkout is rate-limited"
+    ],
+    [
+     "Replay launch",
+     "Random 256-bit ticket, stored as a SHA-256 key in Redis, valid 2 minutes and one use; the view token is read-only, bound to one match and 2 hours and is refused when the issuing administrator is no longer active, not an Admin or has signed in again"
+    ],
+    [
+     "Secrets",
+     "Read from environment variables and the server .env file (since 22/11/2026 also the PayOS keys). Commit be556a1 (13/11/2026) emptied the development credentials in appsettings.json and removed the fallback JWT key from Program.cs: the API refuses to start without a key of at least 32 bytes. The published images are also built from sanitised settings (deploy/api/sanitize_settings.py). The old values remain in the Git history of the public repository and must be rotated (Report 5, D-17 partly fixed)"
+    ],
+    [
+     "Abuse protection",
+     "Rate limiting on authentication; server-authoritative online results; idempotent commands; validation of telemetry ownership; HMAC tickets bind a player to a match and slot"
+    ],
+    [
+     "CORS",
+     "AdminWebPolicy allows only the admin web origins; production serves the admin web and API under the same origin through the reverse proxy"
+    ],
+    [
+     "Data protection",
+     "Other players never receive e-mail addresses; audit log for administrative actions; since be556a1 the deployment takes a PostgreSQL dump before every release and verifies it with pg_restore (kept under .deploy/backups on the host); there is no scheduled daily backup or off-host copy yet (Report 2, risk 11)"
+    ],
+    [
+     "Data at rest",
+     "Passwords are BCrypt hashes, refresh tokens SHA-256 hashes and codes HMACs. Database files, backups and replays are not encrypted with AES-256 as the proposal stated; disk encryption of the production host is planned and the deviation is recorded in Report 1 (LI-10)"
+    ],
+    [
+     "Error handling",
+     "GlobalExceptionHandler maps AppException types to status codes and hides internal details of unexpected exceptions"
+    ]
+   ],
+   "caption": "Security design",
+   "no": 38
+  },
+  {
+   "kind": "h2",
+   "text": "4. Workflows and State Changes"
+  },
+  {
+   "kind": "h3",
+   "text": "4.1 Activity Diagrams"
+  },
+  {
+   "kind": "p",
+   "text": "Each review workflow is owned by one team member, as committed in the Review 2 form BM04 (W01 Learn and sync a drill – Trần Nguyễn Hiếu Thuận; W02 Play a bot and get a tip – Nguyễn Gia Huy; W03 Play online and save the result – Nguyễn Văn Thành Đạt; W04 Review a report and publish a lesson – Huỳnh Trung Kiên), and is drawn as a UML activity diagram with one swimlane per participant, decisions and exception branches. W04 has two independent parts and therefore two diagrams."
+  },
+  {
+   "kind": "h4",
+   "text": "W01 – Learn and sync a drill (owner: Trần Nguyễn Hiếu Thuận)"
+  },
+  {
+   "kind": "p",
+   "text": "The player signs in or opens offline training; a beginner is sent to the tutorial; the player practises a drill; the attempt is applied online or queued offline and synchronised when the network returns."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_act_w01.png",
+   "caption": "W01 – Learn and sync a drill (owner: Trần Nguyễn Hiếu Thuận)",
+   "no": 53
+  },
+  {
+   "kind": "h4",
+   "text": "W02 – Play a bot and get a tip (owner: Nguyễn Gia Huy)"
+  },
+  {
+   "kind": "p",
+   "text": "The player sets up a bot match and plays rallies until a side wins; the API settles the result, the AI service analyses the telemetry and the player reads the tip and opens the recommended drill."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_act_w02.png",
+   "caption": "W02 – Play a bot and get a tip (owner: Nguyễn Gia Huy)",
+   "no": 54
+  },
+  {
+   "kind": "h4",
+   "text": "W03 – Play online and save the result (owner: Nguyễn Văn Thành Đạt)"
+  },
+  {
+   "kind": "p",
+   "text": "The player creates a private room, starts ranked doubles (alone or with a party of two) or searches a ranked singles match; a player without membership is sent to the membership panel first; after 180 seconds singles offers a ranked bot opponent and doubles fills the free seats with ranked bots; all players must accept; the dedicated server runs the match and uploads the replay unless the match is stopped or the lease is lost, and the API saves the result once, after the replay has been sealed or 60 seconds have passed."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_act_w03.png",
+   "caption": "W03 – Play online and save the result (owner: Nguyễn Văn Thành Đạt)",
+   "no": 55
+  },
+  {
+   "kind": "h4",
+   "text": "W04 – Review a report and publish a lesson, part 1: report, sanction and appeal (owner: Huỳnh Trung Kiên)"
+  },
+  {
+   "kind": "p",
+   "text": "A player reports an opponent; the administrator reviews and may sanction; the restricted player may appeal; the administrator decides the appeal."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_act_w04.png",
+   "caption": "W04 – Review a report and publish a lesson, part 1: report, sanction and appeal (owner: Huỳnh Trung Kiên)",
+   "no": 56
+  },
+  {
+   "kind": "h4",
+   "text": "W04 – Review a report and publish a lesson, part 2: publish a lesson (owner: Huỳnh Trung Kiên)"
+  },
+  {
+   "kind": "p",
+   "text": "The administrator edits and publishes a lesson; the API checks the expected version and that prerequisites are published; clients receive the new catalogue version."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_act_content.png",
+   "caption": "W04 – Review a report and publish a lesson, part 2: publish a lesson (owner: Huỳnh Trung Kiên)",
+   "no": 57
+  },
+  {
+   "kind": "h3",
+   "text": "4.2 State Machine Diagrams"
+  },
+  {
+   "kind": "p",
+   "text": "The following state machines specify every entity or runtime object with a life cycle. Each transition is labelled trigger [guard] / effect, as in UML 2.5; a missing part means that the transition has no guard or no effect. State names are the status values stored in the database or held by the runtime object."
+  },
+  {
+   "kind": "h4",
+   "text": "SM-01 Account status"
+  },
+  {
+   "kind": "p",
+   "text": "ACTIVE, SUSPENDED and BANNED; suspensions end by expiry or revocation, and an accepted appeal revokes the sanction."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_account.png",
+   "caption": "SM-01 Account status",
+   "no": 58
+  },
+  {
+   "kind": "h4",
+   "text": "SM-02 E-mail verification code"
+  },
+  {
+   "kind": "p",
+   "text": "Pending, verified, expired and locked after 5 wrong attempts; a resend creates a new pending code."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_email.png",
+   "caption": "SM-02 E-mail verification code",
+   "no": 59
+  },
+  {
+   "kind": "h4",
+   "text": "SM-03 Training attempt and receipt"
+  },
+  {
+   "kind": "p",
+   "text": "Briefing, practice, result; the receipt is APPLIED, DUPLICATE or REJECTED."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_training.png",
+   "caption": "SM-03 Training attempt and receipt",
+   "no": 60
+  },
+  {
+   "kind": "h4",
+   "text": "SM-04 Offline queue item"
+  },
+  {
+   "kind": "p",
+   "text": "Queued, sending, applied, duplicate or rejected; network failure returns the item to the queue."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_offline.png",
+   "caption": "SM-04 Offline queue item",
+   "no": 61
+  },
+  {
+   "kind": "h4",
+   "text": "SM-05 Match phase (local match)"
+  },
+  {
+   "kind": "p",
+   "text": "Intro, Cinematic, PreServe, Rally, Settling, BetweenPoints, BetweenGames and MatchOver. The Timeout phase was removed from the code on 15/11/2026."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_botmatch.png",
+   "caption": "SM-05 Match phase (local match)",
+   "no": 62
+  },
+  {
+   "kind": "h4",
+   "text": "SM-06 Matchmaking search"
+  },
+  {
+   "kind": "p",
+   "text": "SEARCHING ends in MATCHED (for doubles also with bots in the free seats after 180 seconds), BOT (ranked singles fallback), CANCELLED or TIMEOUT; a declined offer returns the other player to SEARCHING."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_search.png",
+   "caption": "SM-06 Matchmaking search",
+   "no": 63
+  },
+  {
+   "kind": "h4",
+   "text": "SM-07 Online room phase"
+  },
+  {
+   "kind": "p",
+   "text": "idle, searching, assigning-bot, ready, loading, playing, interrupted, closed and rejected."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_room.png",
+   "caption": "SM-07 Online room phase",
+   "no": 64
+  },
+  {
+   "kind": "h4",
+   "text": "SM-08 Game match"
+  },
+  {
+   "kind": "p",
+   "text": "PREPARING, PLAYING, FINISHED and CANCELLED; interruption and administrator stop end the match without Elo."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_match.png",
+   "caption": "SM-08 Game match",
+   "no": 65
+  },
+  {
+   "kind": "h4",
+   "text": "SM-09 Dedicated server reservation and lease"
+  },
+  {
+   "kind": "p",
+   "text": "waiting (all containers busy), reserved, queued, starting, ready and finishing; an expired lease or a cancelled offer releases the container."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_lease.png",
+   "caption": "SM-09 Dedicated server reservation and lease",
+   "no": 66
+  },
+  {
+   "kind": "h4",
+   "text": "SM-10 Lesson publication"
+  },
+  {
+   "kind": "p",
+   "text": "DRAFT, PUBLISHED and UNPUBLISHED."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_lesson.png",
+   "caption": "SM-10 Lesson publication",
+   "no": 67
+  },
+  {
+   "kind": "h4",
+   "text": "SM-11 Player report"
+  },
+  {
+   "kind": "p",
+   "text": "PENDING, CHECKING, ACCEPTED and DECLINED."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_report.png",
+   "caption": "SM-11 Player report",
+   "no": 68
+  },
+  {
+   "kind": "h4",
+   "text": "SM-12 Sanction appeal"
+  },
+  {
+   "kind": "p",
+   "text": "PENDING, CHECKING, ACCEPTED (sanction revoked) and DECLINED."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_appeal.png",
+   "caption": "SM-12 Sanction appeal",
+   "no": 69
+  },
+  {
+   "kind": "h4",
+   "text": "SM-13 AI analysis job"
+  },
+  {
+   "kind": "p",
+   "text": "pending, processing, completed and failed with retries."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_aijob.png",
+   "caption": "SM-13 AI analysis job",
+   "no": 70
+  },
+  {
+   "kind": "h4",
+   "text": "SM-14 Friend request"
+  },
+  {
+   "kind": "p",
+   "text": "PENDING, ACCEPTED and DECLINED; blocking removes the friendship."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_friend.png",
+   "caption": "SM-14 Friend request",
+   "no": 71
+  },
+  {
+   "kind": "h4",
+   "text": "SM-15 Post video"
+  },
+  {
+   "kind": "p",
+   "text": "Draft, Ready, Attached, Deleted and Removed; a video that is not attached within 24 hours, or whose post is deleted, is removed by the clean-up worker."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_media.png",
+   "caption": "SM-15 Post video",
+   "no": 72
+  },
+  {
+   "kind": "h4",
+   "text": "SM-16 Membership order"
+  },
+  {
+   "kind": "p",
+   "text": "PENDING, PAID, CANCELLED and EXPIRED; only an order that PayOS reports as paid in full becomes PAID, also when it had expired before."
+  },
+  {
+   "kind": "figure",
+   "path": "r4_sm_membership.png",
+   "caption": "SM-16 Membership order",
+   "no": 73
+  }
+ ],
+ "changes": [
+  [
+   "27/10/2026",
+   "A",
+   "Nguyễn Gia Huy",
+   "v0.1 – Architecture, workflows W01–W04 and state machines summarised for the Review 2 design brief (BM01)."
+  ],
+  [
+   "06/11/2026",
+   "A",
+   "Nguyễn Văn Thành Đạt",
+   "v0.2 – First SDD on the official template: architecture, packages, database groups, 7 class/sequence pairs, activities and state machines."
+  ],
+  [
+   "11/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.0 – Rewritten after the internal review: deployment diagram and architecture decisions; full package diagrams; logical ERDs covering all 51 tables with keys and a data dictionary; UML class diagrams with class specifications; 15 sequence diagrams with alternative paths; new sections for gameplay physics, netcode, bot AI, API and security design; activity diagrams with swimlanes; 14 corrected state machines."
+  ],
+  [
+   "11/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.1 – Activity diagrams: workflow owners aligned with BM04."
+  ],
+  [
+   "12/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.2 – Revised after the second internal review: API table regenerated from the controllers (129 endpoints, access and Used by); dedicated-server controllers corrected; time-out removed from the gameplay class diagram and SM-05; FlowState Delay, camera framing, lobby classes and quick doubles added; netcode design table; table descriptions of Users, PlayerProfiles and GameMatchPlayers corrected; delivery pipeline status and data-at-rest deviation recorded; workflow names aligned with BM04."
+  ],
+  [
+   "13/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.3 – Deployment updated after the fixes of 12–13/11/2026 (main @ d9200cc): delivery pipeline described as it runs (plan, checks, build, publish by digest, deploy with a verified dump) with the history of the 35 runs; Caddy HTTPS reverse proxy and the ports of staging; transport, secrets and data-protection rows of the security table."
+  ],
+  [
+   "17/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.4 – Updated to main @ 96ff8e9: social feed and messaging (class diagram, two sequence diagrams, SM-15, logical ERD of the 8 new tables, security row); dedicated-server pool with WAITING_CAPACITY (architecture, deployment, SM-09, decision 8); ranked doubles with bot fill in the ranked sequence, W03 and SM-06; protocol 20; time-out removed from the gameplay class diagram and SM-05; 59 tables, 147 endpoints; delivery status with the skipped deploy job."
+  ],
+  [
+   "19/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.5 – Diagrams corrected to UML 2.5: architecture redrawn as a component diagram with provided and required interfaces; sequence diagrams with boundary, control and entity lifelines, messages named after the operations of the receiving classes, execution bars and bracketed guards; activity diagrams with guards on every flow and [else], and the forfeit path in W03; state machine transitions written trigger [guard] / effect; operations added to the admin web and controller classes. Database design split into a logical data model (§2.1, new figures) and a physical data model (§2.2); PickleVerseContext maps 59 tables. Diagrams rendered at 200 dpi."
+  ],
+  [
+   "19/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.6 – §3.9: the five retired legacy endpoints that answer HTTP 410 Gone are named."
+  ],
+  [
+   "25/11/2026",
+   "M",
+   "Nguyễn Gia Huy",
+   "v1.7 – Updated to main @ adcb4e2 (changes of 18–25/11/2026): PayOS in the architecture and deployment views; membership (class diagram, sequence, SM-16, table MembershipOrders, security rows); single session (§3.1, sequence Sign in, security); replay upload during the match, sealed result, host migration, position swap and protocol 22 (§3.5); replay launch from the admin web (§3.8); lessons with several drills (data model and sequence Publish a lesson); client packages ArtDirection and VFX; decision 10 (one-time membership) and 11 (replay before result); 60 tables, 160 endpoints; API table regenerated; W02, W03 and the deployment status updated; surrender request of a team (class diagram, sequence, SM-08 and W03)."
+  ]
+ ]
+}

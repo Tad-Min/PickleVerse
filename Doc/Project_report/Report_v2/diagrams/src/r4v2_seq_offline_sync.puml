@@ -1,0 +1,50 @@
+@startuml r4v2_seq_offline_sync
+autonumber
+
+actor Player
+participant ":TrainingDirector" as TD
+participant ":ProgressionRuntime" as PR
+participant ":OfflineTrainingStore" as OS
+participant ":GameTrainingController" as C
+participant ":OnlineGameService" as S
+participant ":GameRepository" as G
+Player -> PR : TryEnterOffline()
+activate PR
+PR -> OS : Start(code, retry)
+PR --> Player : cached catalog
+deactivate PR
+Player -> TD : StartLesson(false)
+activate TD
+TD -> OS : Save(attempt, true)
+activate OS
+OS --> TD : snapshot (stored on the device)
+deactivate OS
+deactivate TD
+== Network available again ==
+PR -> PR : SyncOfflineAsync()
+activate PR
+PR -> OS : UploadBatch()
+PR -> C : SyncTraining(request)
+activate C
+C -> S : SyncTraining(player, request)
+activate S
+loop attempt in batch (at most 50)
+  S -> G : AttemptIdUsed(player, attempt)
+  S -> G : LearningEpoch(player)
+  alt new attempt and current learning epoch (BR-21)
+    S -> G : AddSyncedTraining(attempt)
+    S -> G : GrantOnce(player, reward)
+    S -> S : receipt APPLIED
+  else attempt already applied (BR-21)
+    S -> S : receipt DUPLICATE
+  else else
+    S -> S : receipt REJECTED with reason
+  end
+end
+S --> C : TrainingSyncResult
+deactivate S
+C --> PR : ApiResponse
+deactivate C
+PR -> OS : Accept(result)
+deactivate PR
+@enduml

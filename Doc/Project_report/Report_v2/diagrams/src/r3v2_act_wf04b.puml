@@ -1,0 +1,29 @@
+@startuml r3v2_act_wf04b
+!include _style.iuml
+|Administrator|
+start
+:Open lesson in CMS (Admin role, BR-45);
+:Edit the drafts of its drills\n(target, reward, prerequisites);
+|Web API|
+if () then ([expected version matches, BR-47])
+  :Save draft and audit;
+else ([else])
+  :Return 409 conflict;
+  |Administrator|
+  :Reload draft;
+  stop
+endif
+|Administrator|
+:Publish lesson;
+|Web API|
+if () then ([at least one drill and all prerequisites published,\nBR-47, BR-19])
+  :Create new catalog snapshot;
+else ([else])
+  :Reject publish;
+  stop
+endif
+|Game client|
+:Load new catalog version;
+:Show lesson to eligible players;
+stop
+@enduml

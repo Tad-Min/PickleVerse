@@ -54,6 +54,8 @@ def parse():
         if not name.endswith(".cs"):
             continue
         src = open(os.path.join(CONTROLLERS, name), encoding="utf-8").read()
+        # XML documentation comments can contain words such as "public" that the action pattern below would take for code.
+        src = re.sub(r"(?m)^[ \t]*///.*$", "", src)
         classes = list(CLASS.finditer(src))
         for i, cls in enumerate(classes):
             cattrs = class_attributes(src, cls.start())

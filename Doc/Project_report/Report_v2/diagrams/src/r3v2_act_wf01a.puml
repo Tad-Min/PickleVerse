@@ -1,0 +1,24 @@
+@startuml r3v2_act_wf01a
+!include _style.iuml
+|Player|
+start
+:Register and verify\nthe e-mail;
+:Sign in;
+|Game client|
+if () then ([first sign-in]\n[BR-07])
+  :Show the\nexperience choice;
+  |Player|
+  if () then ([beginner]\n[BR-07])
+    |Game client|
+    :Open the tutorial;
+    |Player|
+    :Complete the\n17 tutorial steps;
+  else ([else])
+  endif
+else ([else])
+endif
+|Game client|
+:Open the Menu;
+(B)
+detach
+@enduml
