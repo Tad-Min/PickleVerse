@@ -12,7 +12,7 @@ rectangle "P6 Admin: Users and Moderation" {
   usecase "UC-53 Reset Player Progress" as UC53
   usecase "UC-54 Review Player Report" as UC54
   usecase "UC-55 Review Appeal" as UC55
-  usecase "UC-80 Open Replay in the Game" as UC80
+  usecase "UC-78 Open Replay in the Game" as UC78
 }
 Admin -- UC47
 Admin -- UC48
@@ -24,5 +24,5 @@ Admin -- UC55
 UC48 <.. UC49 : <<extend>>
 UC48 <.. UC50 : <<extend>>
 UC54 <.. UC51 : <<extend>>
-UC54 <.. UC80 : <<extend>>
+UC54 <.. UC78 : <<extend>>
 @enduml

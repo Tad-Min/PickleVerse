@@ -12,7 +12,7 @@ rectangle "P4 Progress, Economy and Social (part 1: history, ranking and friends
   usecase "UC-34 Remove Friend" as UC34
   usecase "UC-35 Block Player" as UC35
   usecase "UC-36 Unblock Player" as UC36
-  usecase "UC-76 View Match Detail" as UC76
+  usecase "UC-74 View Match Detail" as UC74
 }
 Player -- UC28
 Player -- UC31
@@ -23,6 +23,6 @@ Player -- UC35
 Player -- UC36
 UC28 <.. UC29 : <<extend>>
 UC28 <.. UC30 : <<extend>>
-UC28 <.. UC76 : <<extend>>
-UC76 <.. UC30 : <<extend>>
+UC28 <.. UC74 : <<extend>>
+UC74 <.. UC30 : <<extend>>
 @enduml

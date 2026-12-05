@@ -26,19 +26,17 @@ def out(name):
 
 # ====================================================================== logical ERDs (Report 4 §2.2)
 def lerd_account():
-    e = LogicalErd(T, ["Roles", "Users", "RefreshTokens", "VerificationEmail", "PasswordResetChallenges", "PlayerProfiles",
+    e = LogicalErd(T, ["Roles", "Users", "RefreshTokens", "VerificationEmail", "PlayerProfiles",
                        "PlayerLoginDays", "PlayerActivityDays"])
     e.place("Roles", 175, 10)
     u = e.place("Users", 170, 120, w=120)
     e.place("RefreshTokens", 8, 40)
     e.place("VerificationEmail", 8, 140)
-    e.place("PasswordResetChallenges", 8, 262)
     e.place("PlayerLoginDays", 180, 262)
     p = e.place("PlayerProfiles", 318, 10)
     e.place("PlayerActivityDays", 330, 345)
     e.routes[("RefreshTokens", "Users")] = dict(sa="right", sb="left", fb=0.18)
     e.routes[("VerificationEmail", "Users")] = dict(sa="right", fa=(u.y + u.h * 0.5 - 140) / e.boxes["VerificationEmail"].h, sb="left", fb=0.5)
-    e.routes[("PasswordResetChallenges", "Users")] = dict(sa="right", sb="left", fb=0.82)
     e.routes[("PlayerProfiles", "Users")] = dict(sa="left", fa=(u.y + u.h * 0.5 - p.y) / p.h, sb="right", fb=0.5)
     return e.draw(out("r4v2_lerd_account"), 468, 395)
 
@@ -155,17 +153,14 @@ def lerd_feed():
 
 def lerd_coaching():
     e = LogicalErd(T, ["aitelemetrysessions", "aitelemetryparts", "aianalysisjobs", "aicoachingsessions",
-                       "aicoachingprofiles", "ExpertReviews", "CoachingDemoSessions"], ["PlayerProfiles", "Users"])
+                       "aicoachingprofiles"], ["PlayerProfiles"])
     e.place("aicoachingprofiles", 8, 10)
     e.place("PlayerProfiles", 180, 10, w=107)
     e.place("aicoachingsessions", 340, 10)
     e.place("aitelemetryparts", 8, 112)
     e.place("aitelemetrysessions", 180, 112)
     e.place("aianalysisjobs", 340, 112)
-    e.place("CoachingDemoSessions", 8, 240)
-    e.place("ExpertReviews", 180, 240)
-    e.place("Users", 340, 256, w=104)
-    return e.draw(out("r4v2_lerd_coaching"), 468, 315)
+    return e.draw(out("r4v2_lerd_coaching"), 468, 230)
 
 
 def lerd_content():
@@ -224,12 +219,10 @@ def cerd_account():
     u = e.place("Users", 100, 80, w=215)
     e.place("PlayerProfiles", 382, 80)
     ve = e.place("VerificationEmail", 8, 178)
-    e.place("PasswordResetChallenges", 150, 178)
     rt = e.place("RefreshTokens", 345, 178)
     e.rel("Roles", ONE, "Users", MANY, "has role")
     e.rel("Users", ONE, "PlayerProfiles", ZO, "owns profile")
-    e.rel("Users", ONE, "VerificationEmail", MANY, "verifies e-mail", sa="bottom", fa=0.08, sb="top")
-    e.rel("Users", ONE, "PasswordResetChallenges", ZO, "resets password", at=(212.5, 160), dir="right")
+    e.rel("Users", ONE, "VerificationEmail", MANY, "holds codes for\ne-mail and password", sa="bottom", fa=0.08, sb="top")
     e.rel("Users", ONE, "RefreshTokens", MANY, "signs in with", sa="bottom", fa=0.92, sb="top")
     e.rel("Users", MANY, "Users", MANY, "friend of\n(Friendships)", loop="top", fx=0.05, lw=30, depth=26)
     e.rel("Users", MANY, "Users", MANY, "blocks\n(BlockedUsers)", loop="top", fx=0.40, lw=30, depth=26)
@@ -291,7 +284,7 @@ def cerd_moderation():
     u = e.place("Users", 8, 10, w=452)
     rp = e.place("ReportPlayerInMatch", 20, 115, w=150)
     s = e.place("UserSanctions", 300, 115, w=120)
-    pp = e.place("PlayerProfiles", 8, 215)
+    pp = e.place("PlayerProfiles", 8, 215, w=105)
     gm = e.place("GameMatches", 130, 215)
     e.place("SanctionAppeals", 315, 215)
 
@@ -314,8 +307,6 @@ def cerd_coaching():
     e.place("aicoachingsessions", 350, 20)
     e.place("aitelemetryparts", 8, 115)
     e.place("aianalysisjobs", 150, 115)
-    er = e.place("ExpertReviews", 265, 115)
-    e.place("Users", 400, 115)
 
     def v(box, x):
         return (x - box.x) / box.w
@@ -323,8 +314,6 @@ def cerd_coaching():
     e.rel("aitelemetrysessions", ONE, "aicoachingsessions", ZO, "analysed into")
     e.rel("aitelemetrysessions", ONE, "aitelemetryparts", MANY, "consists of", sa="bottom", fa=v(ts, 168), sb="top", dir="left", at=(115, 78))
     e.rel("aitelemetrysessions", ONE, "aianalysisjobs", ZO, "queued as", sa="bottom", fa=v(ts, 192), sb="top", fb=v(e.boxes["aianalysisjobs"], 192), at=(192, 92), dir="right")
-    e.rel("aitelemetrysessions", ONE, "ExpertReviews", MANY, "labelled in", sa="bottom", fa=v(ts, 262), sb="top", fb=v(er, 300), at=(262, 70), dir="right")
-    e.rel("ExpertReviews", MANY, "Users", ONE, "written by")
     return e.draw(out("r4v2_cerd_coaching"), 468, 145)
 
 

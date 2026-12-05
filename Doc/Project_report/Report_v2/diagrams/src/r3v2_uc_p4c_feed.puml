@@ -3,21 +3,21 @@
 left to right direction
 actor Player
 rectangle "P4 Progress, Economy and Social (part 3: social feed and messages)" {
-  usecase "UC-69 Browse Social Feed" as UC69
-  usecase "UC-70 Write, Edit or Delete Post" as UC70
-  usecase "UC-71 Like and Comment on Post" as UC71
-  usecase "UC-72 Watch Shared Video or Replay" as UC72
-  usecase "UC-73 Send Direct Message" as UC73
-  usecase "UC-74 Read Inbox and Conversation" as UC74
-  usecase "UC-75 Whisper in the Lobby" as UC75
+  usecase "UC-67 Browse Social Feed" as UC67
+  usecase "UC-68 Write, Edit or Delete Post" as UC68
+  usecase "UC-69 Like and Comment on Post" as UC69
+  usecase "UC-70 Watch Shared Video or Replay" as UC70
+  usecase "UC-71 Send Direct Message" as UC71
+  usecase "UC-72 Read Inbox and Conversation" as UC72
+  usecase "UC-73 Whisper in the Lobby" as UC73
   usecase "UC-29 Watch Match Replay" as UC29
 }
-Player -- UC69
-Player -- UC70
-Player -- UC74
-Player -- UC75
-UC69 <.. UC71 : <<extend>>
-UC69 <.. UC72 : <<extend>>
-UC72 ..> UC29 : <<include>>\n(shared replay)
-UC74 <.. UC73 : <<extend>>
+Player -- UC67
+Player -- UC68
+Player -- UC72
+Player -- UC73
+UC67 <.. UC69 : <<extend>>
+UC67 <.. UC70 : <<extend>>
+UC70 ..> UC29 : <<include>>\n(shared replay)
+UC72 <.. UC71 : <<extend>>
 @enduml
