@@ -8,12 +8,23 @@ Mã kiểm thử hiện được nhóm theo môi trường chạy. Các assembly
 src/Testing/
   Backend/                 IntegrationChecks của .NET
   AiService/               pytest cho FastAPI, coaching và model
-  Frontend/                Kiểm tra phiên đăng nhập qua Axios adapter
-  Unity/EditMode/          Các assembly NUnit và file .meta của Unity
+  Frontend/                Kiểm tra Admin Web qua Axios và Chromium
+  Unity/EditMode/          Các ca Unity chạy trong Edit Mode
+  Unity/PlayMode/          Các ca Unity chạy qua vòng lặp game
   Sync-UnityTests.ps1      Đồng bộ test Unity trước khi chạy
 ```
 
 ## Cách chạy hiện tại
+
+Trên Windows, chạy `./src/Testing/Start-LocalTestEnvironment.ps1` từ PowerShell với Docker Desktop và Python 3.12. Script khởi động PostgreSQL `pickleverse_testing` tại `127.0.0.1:15433`, Redis tại `127.0.0.1:16380` và tạo Python virtual environment tại `artifacts/testing/.venv`. PostgreSQL nạp `src/Database.sql` khi khởi tạo volume lần đầu. Backend test dùng database tạm và tự dọn sau mỗi nhóm.
+
+Thêm `-InstallAiDependencies` để cài gói trong `src/AiService/requirements-dev.txt` vào virtual environment. Chạy các lệnh sau trong cùng phiên PowerShell sau khi setup:
+
+```powershell
+dotnet run --project src/Testing/Backend -- --check-feature-http
+Push-Location src/AiService
+try { ../../artifacts/testing/.venv/Scripts/python.exe -m pytest -q } finally { Pop-Location }
+```
 
 Từ thư mục repository, chạy ca hợp đồng ticket và coaching cục bộ hoặc dùng script tích hợp với PostgreSQL development đã xác minh.
 
@@ -26,9 +37,18 @@ Các ca tích hợp tạo database tạm từ `src/Database.sql`.
 
 Chạy `python -m pytest -q` từ `src/AiService` như trước. `pyproject.toml` trỏ pytest sang test ở `src/Testing/AiService`. Fixture hợp đồng dùng chung vẫn nằm trong `contracts/` để Unity, API và FastAPI đối chiếu cùng định dạng.
 
-Chạy `./src/Testing/Sync-UnityTests.ps1` sau khi clone và sau khi sửa test Unity. Script đồng bộ mã và GUID `.meta` sang `My project/Assets/PickleVerse.Testing.Generated`. Thư mục này là bản sinh tự động, đã loại khỏi Git. Mở **Window → General → Test Runner → EditMode** trong Unity Editor để chạy. Thay đổi test ở `src/Testing/Unity/EditMode` rồi đồng bộ lại. Các script smoke và probe Editor hiện có vẫn dùng các điểm chạy cũ.
+Chạy `./src/Testing/Sync-UnityTests.ps1` sau khi clone và sau khi sửa test Unity. Script đồng bộ mã và GUID `.meta` sang `My project/Assets/PickleVerse.Testing.Generated`, thư mục sinh tự động đã loại khỏi Git. Chọn **EditMode** hoặc **PlayMode** trong **Window → General → Test Runner**. Với Unity CLI, `unity test "My project" --mode PlayMode --output artifacts/testing/unity-playmode.xml` chạy qua Editor batch và lưu kết quả NUnit XML. Dùng bản sao project riêng khi Editor chính đang mở.
 
-Web admin hiện có `npm run type-check` và `npm run build` trong `src/Frontend`. Có thể bổ sung bộ test trình duyệt sau khi thống nhất phạm vi E2E.
+Web admin có `npm run type-check` và `npm run build` trong `src/Frontend`. Bộ System test Chromium chạy web qua Vite, gọi API thật trên loopback và dùng database tạm. Cài dependency và Chromium từ thư mục repository, rồi chạy suite trong cùng phiên PowerShell đã khởi động môi trường test:
+
+```powershell
+Push-Location src/Frontend
+try {
+    npm ci
+    node node_modules/playwright/cli.js install chromium --only-shell
+} finally { Pop-Location }
+dotnet run --project src/Testing/Backend -- --check-admin-browser
+```
 
 `npm run test:session` trong `src/Frontend` kiểm tra interceptor Axios thật: lỗi 401 đến muộn từ phiên cũ giữ nguyên phiên mới; lỗi 401 của phiên hiện tại xóa credential và chuyển về đăng nhập. Không gọi mạng.
 

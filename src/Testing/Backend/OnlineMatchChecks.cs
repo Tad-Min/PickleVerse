@@ -1,4 +1,5 @@
 using System.Net;
+using Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using PickleVerse;
 using PickleVerse.Multiplayer;
@@ -10,7 +11,7 @@ using static Repositories.Data.PostgresCommands;
 
 static class OnlineMatchChecks
 {
-    public static async Task Run(DbContextOptions<PickleVerseContext> options, TimeProvider clock, Action<bool, string> check, Guid a)
+    public static async Task Run(DbContextOptions<PickleVerseContext> options, TestClock clock, Action<bool, string> check, Guid a)
     {
         async Task<T> Call<T>(Func<OnlineGameService, Task<T>> action)
         {
@@ -139,5 +140,28 @@ static class OnlineMatchChecks
             await new PostgresCommands(context).Run("UPDATE gamematchplayers SET lastseenat=@stale WHERE matchid=@match", P("stale", clock.GetUtcNow().UtcDateTime.AddMinutes(-1)), P("match", Guid.Parse(custom.Roster.matchId)));
         var recovered = await Call(s => s.Read(a));
         check(recovered.player.pendingMatch == null && recovered.player.history[0].outcome == MatchOutcome.Interrupted && recovered.player.coins == forfeited.player.coins, "both disconnected accounts reconcile as interrupted without reward on next read");
+
+        var disconnected = Request();
+        await Call(s => s.PrepareOnline(a, disconnected));
+        await Call(s => s.PrepareOnline(b, disconnected));
+        var playing = await Call(s => s.StartOnline(a, disconnected));
+        var heartbeat = new OnlineMatchCommand { MatchId = disconnected.Roster.matchId };
+        int timeout = TestSettings.Load().OnlineMatch.DisconnectTimeoutSeconds;
+        clock.Now = clock.Now.AddSeconds(timeout - 1);
+        var beforeTimeout = await Call(s => s.HeartbeatOnline(b, heartbeat));
+        clock.Now = clock.Now.AddSeconds(2);
+        var surviving = await Call(s => s.HeartbeatOnline(b, heartbeat));
+        var disconnectedPlayer = await Call(s => s.Read(a));
+        var repeatedHeartbeat = await Call(s => s.HeartbeatOnline(b, heartbeat));
+        await using (var context = new PickleVerseContext(options))
+        {
+            var match = await context.Gamematches.SingleAsync(x => x.Matchid == Guid.Parse(heartbeat.MatchId));
+            check(playing.phase == "PLAYING" && beforeTimeout.player.pendingMatch?.id == heartbeat.MatchId
+                && match.Status == MatchStatus.Finished && surviving.player.pendingMatch == null && disconnectedPlayer.player.pendingMatch == null
+                && surviving.player.history[0].outcome == MatchOutcome.Won
+                && disconnectedPlayer.player.history[0] is { outcome: MatchOutcome.Lost, localForfeit: true }
+                && surviving.player.wins == beforeTimeout.player.wins + 1 && repeatedHeartbeat.player.wins == surviving.player.wins,
+                "TC-S07-02 TR-10: after the reconnect window, the disconnected player forfeits and the opponent receives one win");
+        }
     }
 }

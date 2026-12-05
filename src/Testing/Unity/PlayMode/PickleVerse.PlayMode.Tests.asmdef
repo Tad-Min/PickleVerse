@@ -1,0 +1,14 @@
+{
+  "name": "PickleVerse.PlayMode.Tests",
+  "references": [
+    "PickleVerse.FrontEnd",
+    "PickleVerse.Services",
+    "Unity.TextMeshPro",
+    "Unity.ugui",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "autoReferenced": false
+}
