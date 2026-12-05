@@ -138,12 +138,17 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             src
+            deploy/ci
             contracts
             My project/Assets/Scripts
             My project/Assets/Resources/BackendApiSettings.asset
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
+      - name: Verify PostgreSQL initialization and migrations
+        env:
+          PKV_MIGRATION_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash deploy/ci/check-postgres-migrations.sh
       - name: Backend integration checks
         env:
           PKV_TEST_POSTGRES: Host=127.0.0.1;Port=15432;Database=pickleverse;Username=sa;Password=ci-only-postgres;GSS Encryption Mode=Disable;Maximum Pool Size=40
@@ -384,6 +389,7 @@ jobs:
             /deploy/ci/
             /docker-compose.linux.yml
             /src/Database.sql
+            /src/Migrations/
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -393,7 +399,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends sshpass
-      - name: Sync deployment files and run Compose over SSH
+      - name: Back up and migrate PostgreSQL, then deploy over SSH
         env:
           GH_TOKEN: ${{ github.token }}
           PKV_RELEASE: ${{ needs.publish.outputs.release }}

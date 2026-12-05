@@ -22,12 +22,14 @@ fi
 
 source deploy/ci/ssh-common.sh
 compose_payload=$(base64 -w 0 -- docker-compose.linux.yml)
-database_payload=$(base64 -w 0 -- src/Database.sql)
+database_payload=$(bash deploy/ci/postgres-migrations.sh bootstrap | base64 -w 0)
+migrations_payload=$(bash deploy/ci/postgres-migrations.sh upgrade | base64 -w 0)
 {
   printf 'set -euo pipefail\n'
   cat deploy/ci/deployment-state.sh
   printf 'compose_payload=%s\n' "$compose_payload"
   printf 'database_payload=%s\n' "$database_payload"
+  printf 'migrations_payload=%s\n' "$migrations_payload"
   printf 'manifest_payload=%s\n' "$(printf '%s' "$manifest" | base64 -w 0)"
   printf 'image_env_payload=%s\n' "$(printf '%s\n' "$image_env" | base64 -w 0)"
   cat <<'REMOTE'
@@ -90,7 +92,7 @@ if [[ $data_root != /* || $data_root == *$'\n'* ]]; then
   exit 1
 fi
 
-backup_postgres() {
+upgrade_postgres() {
   local postgres identity backup_dir backup
   postgres=$(docker ps -aq --filter 'name=^/pickleverse_postgres$')
   if [[ -z $postgres ]]; then
@@ -107,27 +109,6 @@ backup_postgres() {
     echo 'Start the existing PickleVerse PostgreSQL service before deploying.' >&2
     return 1
   fi
-  local schema_ready
-  schema_ready=$(docker exec -i "$postgres" sh -ec '
-    [ "$POSTGRES_DB" = pickleverse ]
-    export PGPASSWORD="$POSTGRES_PASSWORD"
-    exec psql -XAtq --no-password --username="$POSTGRES_USER" --dbname=pickleverse -v ON_ERROR_STOP=1
-  ' <<'SQL'
-SELECT to_regclass('public.socialposts') IS NOT NULL
-   AND to_regclass('public.socialmessages') IS NOT NULL
-   AND EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'matchscore' AND column_name = 'teamastartside')
-   AND EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'isverified')
-   AND EXISTS (SELECT 1 FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'verificationemail' AND column_name = 'purpose');
-SQL
-  )
-  if [[ $schema_ready != t ]]; then
-    echo 'PostgreSQL needs the schema from this release before the images can be activated.' >&2
-    return 1
-  fi
-
   backup_dir="$root/.deploy/backups"
   if [[ -L $root/.deploy || -L $backup_dir ]]; then
     echo 'PostgreSQL backup directories must not be symbolic links.' >&2
@@ -151,10 +132,17 @@ SQL
   mv -T -- "$next_backup" "$backup"
   next_backup=
   printf 'Verified PostgreSQL backup: %s\n' "$backup"
+
+  printf '%s' "$migrations_payload" | base64 --decode | docker exec -i "$postgres" sh -ec '
+    [ "$POSTGRES_DB" = pickleverse ]
+    export PGPASSWORD="$POSTGRES_PASSWORD"
+    exec psql -Xq --no-password --username="$POSTGRES_USER" --dbname=pickleverse --set=ON_ERROR_STOP=1 --file=-
+  '
+  printf 'PostgreSQL migrations verified.\n'
 }
 
 "${staged_compose[@]}" pull --quiet --policy missing backend-api ai-service web game-server
-backup_postgres
+upgrade_postgres
 
 mkdir -p -- "$data_root"/{PostgresData,RedisData,S3Data}
 (umask 022; mkdir -p -- "$data_root/AiService/models")

@@ -25,7 +25,7 @@ CHECK_PATHS = {
 API_BUILD_FILES = {
     "global.json", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "NuGet.Config",
 }
-API_CHECK_FILES = {"src/Database.sql", UNITY + "Assets/Resources/BackendApiSettings.asset"}
+UNITY_API_SETTINGS = UNITY + "Assets/Resources/BackendApiSettings.asset"
 
 
 def git(*args):
@@ -46,9 +46,10 @@ def classify(paths, protocol_changed, full=False):
             full = True
         build.update(component for component, prefixes in BUILD_PATHS.items() if path.startswith(prefixes))
         checks.update(component for component, prefixes in CHECK_PATHS.items() if path.startswith(prefixes))
-        if path in API_CHECK_FILES:
+        schema_changed = path == "src/Database.sql" or path.startswith("src/Migrations/")
+        if schema_changed or path == UNITY_API_SETTINGS:
             checks.add("api")
-        if path in {"src/Database.sql", "docker-compose.linux.yml"}:
+        if schema_changed or path == "docker-compose.linux.yml":
             deploy = True
         if path in API_BUILD_FILES:
             build.add("api")

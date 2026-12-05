@@ -1,33 +1,47 @@
-# Project instructions
+# Working in PickleVerse
 
-## Development database policy
+These instructions apply to the entire PickleVerse repository. See [README.md](README.md) for setup and environment configuration.
 
-Confirmed by the user on 2026-10-31:
+## Workflow
 
-- This project is currently in development. When a schema change needs a database reset, the user authorizes dropping and recreating the project's development database without asking again.
-- Use `src/Database.sql` as the single source for schema and initial seed data. Do not add migration scripts for these development schema changes.
-- Identify the exact project development instance and database before resetting it. The current local instance is Docker container `pickleverse_postgres`, database `pickleverse`, normally exposed on localhost:15432. Recheck the active configuration before acting.
-- This permission does not apply to production, shared databases, or databases belonging to other projects.
-- Keep the running backend compatible with the recreated schema and clear only this project's stale cache when needed.
+- Check Git status and review existing changes before editing. Preserve the user's work in progress and keep changes within the requested scope.
+- Read the relevant code and follow the architecture and conventions of the area you are changing. Prefer existing logic, scripts, and tools.
+- When tracing a flow or dependency across components, use Graphify if the tool and a code graph are available. Verify important findings against the source code. If Graphify or the graph is unavailable, inspect the source directly.
+- Make changes and run tests locally. Commit, push, or deploy only when the user requests the specific action.
+- Edit reports, slides, and submission documents only when requested. If a code change makes any of these documents inaccurate, identify the document and the section that needs updating in your handoff.
 
-Additional project handover context: `Remember/PickleVerse_Codex_Handover.md`.
+## Explaining commands
 
-## Backend data access
+- When the user asks about a Linux command or any other command-line command, explain in English what it does and what each part means.
+- Explain each flag used in the command in English. Where applicable, list a few other commonly used flags and explain what each one does in English.
 
-- The user requires Npgsql Entity Framework Core for the backend (confirmed 2026-10-31).
-- Use `PickleVerseContext`, entity mappings/Fluent API and EF Core queries/updates for domain persistence. Keep the model consistent with `src/Database.sql`.
-- PostgreSQL-specific operations such as advisory locks, sequence values and upserts may use parameterized SQL through the EF Core connection/transaction.
-- In GameMatchPlayers, use joins/calculated aggregates for data already available in profiles, cosmetics, MatchScore or ratingledger. Do not add duplicate descriptive fields or totals. Keep facts specific to the participant in that match, including the fixed Elo input required before a rating ledger exists.
-- In GameMatches, derive team game-win totals from completed MatchScore rows; do not store TeamAScore/TeamBScore copies. Keep Mode explicit because custom Doubles currently permits an underfilled roster, and preserve the match's creation-time rating policy even before a ledger exists.
+## Source code and documentation
 
-## Backend architecture and API conventions
+| Area | Location |
+| --- | --- |
+| Unity game, gameplay, UI, and networking | [My project/](My%20project/) |
+| .NET backend | [src/Backend/](src/Backend/), [layered architecture](Doc/Backend_Layering_20261031.md) |
+| PostgreSQL | [src/Database.sql](src/Database.sql) contains the schema and seed data |
+| Admin web app | [src/Frontend/](src/Frontend/), [frontend guide](src/Frontend/README.md) |
+| AI Coaching and models | [src/AiService/](src/AiService/), [AI Service guide](src/AiService/README.md), [data contracts](contracts/) |
+| Testing | [src/Testing/](src/Testing/), [test guide by component](src/Testing/README.md) |
+| Docker and deployment | [deploy/](deploy/), [Docker Hub workflow](.github/workflows/dockerhub.yml), and the Compose files at the repository root |
+| Capstone documentation | [Doc/Project_report/](Doc/Project_report/) |
 
-Confirmed by the user on 2026-10-31, with `D:/Repository/SmashHub/BESmashClub` as a reference:
+## Testing and handoff
 
-- Keep the existing layered architecture: `Repositories -> Entities`; `Services -> Entities, Repositories`; `API -> Entities, Services`. Do not introduce Domain/Application/Infrastructure projects as a replacement.
-- Put DTOs and common API response/exception types in `Entities`. Put service contracts in `Services/Interfaces` and business implementations in `Services/Implementations`.
-- Services access domain repositories through `IUnitOfWork`; repository implementations own EF Core queries, database locks and persistence. Keep multi-step match/reward operations in one shared transaction.
-- Controllers depend on service interfaces. JSON responses use `ApiResponse<T>` / `ApiResponse`; central API handling maps service exceptions to HTTP statuses. Binary/file downloads retain their contents and media type.
-- Bind Redis configuration and register its connection in `API/Program.cs`. Keep Redis settings as a plain configuration model in `Entities`; cache/repository implementations receive the settings and connection through dependency injection rather than reading configuration themselves.
-- Synchronize response changes with Unity `ApiClient` and the frontend Axios client. Preserve error messages/codes and avoid exposing internal exception details in HTTP 500 responses.
-- Production backend projects compile their own models and rules; do not link source under Unity `Assets`. IntegrationChecks may compile the pure C# Unity client to verify the actual wire contract.
+- Run the tests or checks relevant to your changes. Use the [testing guide](src/Testing/README.md) to choose the appropriate commands, environment, and test data.
+- In your handoff, report what you ran, the results, and what remains unverified. For any check you could not run, explain why.
+
+## Database schema changes
+
+- For each PostgreSQL schema change, update [src/Database.sql](src/Database.sql) for fresh installations and include a versioned migration in the same change for existing databases. Preserve existing data during the upgrade.
+- Add new migrations in [src/Migrations/](src/Migrations/) as `YYYYMMDDNNNN_description.sql`. The deployment runner manages the transaction and verifies the stored checksum of each applied migration. Use a new file for any follow-up correction.
+- Test both a fresh installation and the migration from the previous release schema on disposable databases. Verify that existing records remain usable after the upgrade.
+- For releases that deploy automatically after a push, verify that deployment applies pending migrations before starting a backend version that depends on them. Treat a missing or failed migration as a release blocker.
+
+## Development database
+
+- When a task requires a database reset, you may reset the local PickleVerse development PostgreSQL database. Before proceeding, verify the active environment, database host and name, and the container if Docker is in use.
+- This permission applies only to the local PickleVerse development database. If you cannot verify the target, stop the reset and report the blocker.
+- Use [src/Database.sql](src/Database.sql) to recreate the schema and seed data. Check the [database setup guide](README.md#khởi-tạo-database-mới) against the active configuration.
