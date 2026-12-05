@@ -333,4 +333,4 @@ Log của job cần đăng nhập GitHub mới đọc được, nên báo cáo k
 - **R5 §3 (≥ 50 % tự động trong CI):** từ Không đạt lên **Đạt có điều kiện**. CI của PR #12 chạy 67,7 %; CI của main hiện chỉ chạy 17,4 % (41/235) cho đến khi PR #12 được merge.
 - Tỉ lệ đạt chung giảm từ 95,6 % xuống 92,3 % vì thêm 8 case giao diện còn Pending; vẫn trên ngưỡng 75 %.
 
-**Lưu ý khi merge:** PR #12 sửa cùng file `SEP490_Report5_Test_Cases.xlsx`. Khi merge cả hai PR, giữ bản 2.8 của nhánh `docs/reports-v3.3`, vì bản này đã chứa mọi thay đổi của Đạt. Nếu PR #12 vào main trước, nhánh này cần merge main và chọn bản của mình cho file đó.
+**PR #12 đã vào main (06/12/2026, 04:04 GMT+7).** Huy19N duyệt (review APPROVED trên b64e8c3) và merge bằng merge commit `63fb2b7`; issue #11 đóng theo PR. Nhánh `docs/reports-v3.3` đã merge main mới (giữ workbook 2.8), nên PR #13 chỉ còn phần báo cáo. Các câu "khi PR #12 được merge" trong R2, R4 – R7 và ô I15 của workbook đã đổi thành "đã merge vào main ngày 06/12/2026 (63fb2b7)". R5 §3 (≥ 50 % tự động trong CI) giờ **Đạt** trên main. Run 150 của main (push `63fb2b7`) đang chạy lúc ghi; kết quả của nó chưa được ghi vào báo cáo.
