@@ -91,7 +91,7 @@ namespace PickleVerse.LocalMatch
                 return;
             if (BotMatchLaunchSettings.ConsumeLaunch() || !GetComponent<MatchEnvironmentLighting>())
                 if (!opening || !opening.Play())
-                    PreparePoint();
+                    BeginPlay();
         }
         /// <summary>Initialize the rules and actors if Play Mode enables the match before its state exists.</summary>
         void OnEnable()
@@ -521,7 +521,8 @@ namespace PickleVerse.LocalMatch
             Message = FaultText(Rules.LastFault) + " • " + (loser == 0 ? "Bạn" : "Bot") + " phạm lỗi";
             int ownBefore = Rules.Points[0];
             Rules.CommitRally();
-            StadiumAudience.Rally(gameObject.scene, 1 - loser, priorServer == 1 - loser, Rules.Winner >= 0);
+            bool pointAwarded = priorServer == 1 - loser;
+            StadiumAudience.Rally(gameObject.scene, 1 - loser, pointAwarded, Rules.Winner >= 0);
             TotalRallies++;
             if (Rules.GameFinished)
                 replay?.Event("GameEnd", Rules.Points[0] + ":" + Rules.Points[1]);
@@ -533,10 +534,13 @@ namespace PickleVerse.LocalMatch
             human.Reaction(loser != 0, Rules.Winner >= 0);
             bot.Reaction(loser != 1, Rules.Winner >= 0);
             phaseTime = 0;
-            var call = RallyCall.For(loser == 0, priorServer == 1 - loser ? RallyCall.Serve.Point : RallyCall.Serve.SideOut, FaultText(fault), "Bot");
-            Announcements?.Enqueue(call.title, call.detail, call.tone, RallyCall.Seconds);
+            var call = RallyCall.For(loser == 0, pointAwarded ? RallyCall.Serve.Point : RallyCall.Serve.SideOut, FaultText(fault), "Bot");
+            var courtScene = gameObject.scene;
+            Announcements?.Enqueue(call.title, call.detail, call.tone, RallyCall.Seconds,
+                started: pointAwarded ? () => StadiumCrowdAudio.PlayApplause(courtScene) : null);
             if (Rules.Winner >= 0)
             {
+                StadiumCrowdAudio.SetAmbience(courtScene, false);
                 SfxPlayer.Play(GameSfx.GameWhistle);
                 Phase = MatchPhase.MatchOver;
                 Message = Rules.Winner == 0 ? "Bạn thắng trận!" : "Máy thắng trận";
@@ -647,7 +651,7 @@ namespace PickleVerse.LocalMatch
             if (Phase == MatchPhase.Intro)
             {
                 if (!opening || !opening.Play())
-                    PreparePoint();
+                    BeginPlay();
             }
             else if (Phase == MatchPhase.BetweenGames && !Announcements)
             {
@@ -704,6 +708,8 @@ namespace PickleVerse.LocalMatch
                     if (!opening || !opening.Play())
                         PreparePoint();
                 }
+                if (Phase == MatchPhase.PreServe)
+                    StadiumCrowdAudio.SetAmbience(gameObject.scene, true);
             }
             finally
             {
@@ -720,6 +726,7 @@ namespace PickleVerse.LocalMatch
         /// <summary>Pause the normal match presentation while a cinematic is active.</summary>
         public void BeginCinematic()
         {
+            StadiumCrowdAudio.SetAmbience(gameObject.scene, false);
             Announcements?.Clear();
             Phase = MatchPhase.Cinematic;
             Paused = false;
@@ -732,8 +739,14 @@ namespace PickleVerse.LocalMatch
         /// <summary>Resume the local presentation after the cinematic ends.</summary>
         public void EndCinematic()
         {
-            PreparePoint();
+            BeginPlay();
             UpdateVisuals();
+        }
+
+        void BeginPlay()
+        {
+            PreparePoint();
+            StadiumCrowdAudio.SetAmbience(gameObject.scene, true);
         }
         /// <summary>Toggle the pause.</summary>
         public void TogglePause()

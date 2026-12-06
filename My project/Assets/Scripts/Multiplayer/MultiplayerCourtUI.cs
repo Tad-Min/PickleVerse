@@ -36,7 +36,7 @@ namespace PickleVerse.Multiplayer
         Unity.Collections.FixedString512Bytes statusValue;
         bool modalVisible;
         string modalReason;
-        struct Notice { public string text; public float duration; }
+        struct Notice { public string text; public float duration; public Action started; }
         readonly System.Collections.Generic.Queue<Notice> notices = new System.Collections.Generic.Queue<Notice>();
         string announcement;
         float announcementUntil;
@@ -69,7 +69,7 @@ namespace PickleVerse.Multiplayer
             Instance = this;
         }
         /// <summary>Show the announcement.</summary>
-        public void ShowAnnouncement(string title, string detail, float duration, AnnouncementTone tone = AnnouncementTone.Neutral)
+        public void ShowAnnouncement(string title, string detail, float duration, AnnouncementTone tone = AnnouncementTone.Neutral, Action started = null)
         {
             bool ending = title == "KẾT THÚC TRẬN ĐẤU" || title == "GAME, MATCH!";
             if (ending && EndAnnouncementReceived)
@@ -77,8 +77,9 @@ namespace PickleVerse.Multiplayer
             if (ending)
                 EndAnnouncementReceived = true;
             if (announcements)
-                announcements.Enqueue(title, detail, tone, duration, finished: ending ? () => EndAnnouncementFinished = true : (Action)null);
-            else notices.Enqueue(new Notice { text = title + "\n" + detail, duration = duration });
+                announcements.Enqueue(title, detail, tone, duration, started: started,
+                    finished: ending ? () => EndAnnouncementFinished = true : (Action)null);
+            else notices.Enqueue(new Notice { text = title + "\n" + detail, duration = duration, started = started });
         }
         /// <summary>Ensure the end announcement is initialized for use.</summary>
         public void EnsureEndAnnouncement(string detail)
@@ -203,6 +204,7 @@ namespace PickleVerse.Multiplayer
                 var notice = notices.Dequeue();
                 announcement = notice.text;
                 announcementUntil = Time.unscaledTime + notice.duration;
+                notice.started?.Invoke();
             }
             var app = MultiplayerApp.Instance;
             var match = NetworkMatch.Instance;

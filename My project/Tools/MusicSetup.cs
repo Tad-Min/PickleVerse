@@ -25,7 +25,7 @@ public static class MusicSetup
         if(Application.isPlaying)throw new Exception("Stop Play first.");
         const string libraryPath="Assets/Resources/Audio/Front End Music.asset";
         if(AssetDatabase.LoadAssetAtPath<MusicLibrary>(libraryPath))throw new Exception("Music is already installed. Edit existing assets.");
-        Directory.CreateDirectory("../UnityWork/Music");Directory.CreateDirectory("Assets/Audio/MusicUI");AssetDatabase.Refresh();
+        Directory.CreateDirectory("../UnityWork/Music");Directory.CreateDirectory("Assets/Prefabs/UI/MusicUI");AssetDatabase.Refresh();
         var before=audio.Select(file=>ReadClip("Assets/Audio/Sound/"+file)).ToArray();
         File.WriteAllText("../UnityWork/Music/import-before.json",Newtonsoft.Json.JsonConvert.SerializeObject(before,Newtonsoft.Json.Formatting.Indented));
         foreach(string file in audio)
@@ -106,7 +106,7 @@ public static class MusicSetup
         ui.playButton=Button("Play Pause",panel,"TẠM DỪNG",new Vector2(.448f,.028f),new Vector2(.61f,.103f),Mint,Ink,16);ui.playLabel=ui.playButton.GetComponentInChildren<TMP_Text>();
         ui.nextButton=Button("Next",panel,"SAU",new Vector2(.63f,.030f),new Vector2(.71f,.095f),Panel,Muted,13);
         panel.gameObject.SetActive(false);
-        var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/Audio/MusicUI/Music Player.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab;
+        var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/Prefabs/UI/MusicUI/Music Player.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab;
     }
     /// <summary>Track the row.</summary>
     static MusicTrackRow TrackRow()
@@ -118,7 +118,7 @@ public static class MusicSetup
         row.title=Text("Title",root,"Title",new Vector2(.29f,.56f),new Vector2(.96f,.92f),19,Color.white,true);row.title.enableAutoSizing=true;row.title.fontSizeMin=13;row.title.fontSizeMax=19;
         row.artist=Text("Artist",root,"Artist",new Vector2(.29f,.32f),new Vector2(.96f,.60f),13,Muted);
         row.state=Text("State",root,"PHÁT →",new Vector2(.29f,.085f),new Vector2(.96f,.32f),10,Mint,true);
-        var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/Audio/MusicUI/Music Track.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab.GetComponent<MusicTrackRow>();
+        var prefab=PrefabUtility.SaveAsPrefabAsset(root.gameObject,"Assets/Prefabs/UI/MusicUI/Music Track.prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);return prefab.GetComponent<MusicTrackRow>();
     }
     /// <summary>Return the progress for music setup.</summary>
     static Slider Progress(Transform parent)

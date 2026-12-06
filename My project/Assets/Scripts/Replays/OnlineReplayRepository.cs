@@ -34,17 +34,28 @@ namespace PickleVerse.Replays
         readonly Dictionary<string, ReplayMetadata> headers = new Dictionary<string, ReplayMetadata>();
         (string Match, bool Ready)? latestFinalization;
         int session = -1;
-        AccountService Account => AccountRuntime.Ensure().Account;
+        static AccountService Account
+        {
+            get
+            {
+                // A replay upload may resume after Unity has torn down the account runtime.
+                var runtime = AccountRuntime.Instance;
+                if (!runtime)
+                    throw new OperationCanceledException("Phiên tài khoản dùng cho replay đã kết thúc.");
+                return runtime.Account;
+            }
+        }
         /// <summary>Update the latest finalization for online replay repository.</summary>
         void Guard(string player)
         {
-            if (!Account.IsSignedIn || Account.Profile.UserId.ToString("N") != player)
+            var account = Account;
+            if (!account.IsSignedIn || account.Profile.UserId.ToString("N") != player)
                 throw new InvalidOperationException("Replay không thuộc tài khoản đang đăng nhập.");
-            if (session != Account.SessionVersion)
+            if (session != account.SessionVersion)
             {
                 headers.Clear();
                 latestFinalization = null;
-                session = Account.SessionVersion;
+                session = account.SessionVersion;
             }
         }
         /// <summary>Calculate the route from the supplied state.</summary>

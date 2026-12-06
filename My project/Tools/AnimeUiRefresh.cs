@@ -46,7 +46,7 @@ public static class AnimeUiRefresh
         }
         StyleModeSelection();
         EditorSceneManager.OpenScene("Assets/Scenes/UI/Menu.unity");
-        return new{menu="Assets/Scenes/UI/Menu.unity",music="Assets/Audio/MusicUI/Music Player.prefab",walletScenes=3,modeTutorial=true};
+        return new{menu="Assets/Scenes/UI/Menu.unity",music="Assets/Prefabs/UI/MusicUI/Music Player.prefab",walletScenes=3,modeTutorial=true};
     }
     /// <summary>Style the menu.</summary>
     static void StyleMenu()
@@ -122,7 +122,7 @@ public static class AnimeUiRefresh
     /// <summary>Style the music.</summary>
     static void StyleMusic()
     {
-        string rowPath="Assets/Audio/MusicUI/Music Track.prefab";var root=PrefabUtility.LoadPrefabContents(rowPath);
+        string rowPath="Assets/Prefabs/UI/MusicUI/Music Track.prefab";var root=PrefabUtility.LoadPrefabContents(rowPath);
         try
         {
             var row=root.GetComponent<MusicTrackRow>();Glass(root.transform,glass);
@@ -139,7 +139,7 @@ public static class AnimeUiRefresh
             PrefabUtility.SaveAsPrefabAsset(root,rowPath);
         }
         finally{PrefabUtility.UnloadPrefabContents(root);}
-        string path="Assets/Audio/MusicUI/Music Player.prefab";root=PrefabUtility.LoadPrefabContents(path);
+        string path="Assets/Prefabs/UI/MusicUI/Music Player.prefab";root=PrefabUtility.LoadPrefabContents(path);
         try
         {
             var ui=root.GetComponent<MusicUI>();Glass(ui.mini,glass);ui.mini.sizeDelta=new Vector2(310,58);

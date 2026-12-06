@@ -10,6 +10,12 @@ These instructions apply to the entire PickleVerse repository. See [README.md](R
 - Make changes and run tests locally. Commit, push, or deploy only when the user requests the specific action.
 - Edit reports, slides, and submission documents only when requested. If a code change makes any of these documents inaccurate, identify the document and the section that needs updating in your handoff.
 
+## Unity UI
+
+- Author all Unity UI in the Unity Editor with Canvas and uGUI components in the Hierarchy. Do not generate UI GameObjects or components through runtime code or Editor scripts. Use code to bind data, handle events, and control existing UI.
+- When a UI needs its own scene, create it under [Scenes/UI](My%20project/Assets/Scenes/UI/).
+- UI that can be reused in multiple places may be authored as a Canvas/uGUI prefab under [Prefabs/UI](My%20project/Assets/Prefabs/UI/). Place prefab instances in the Hierarchy of each scene that uses them.
+
 ## Explaining commands
 
 - When the user asks about a Linux command or any other command-line command, explain in English what it does and what each part means.

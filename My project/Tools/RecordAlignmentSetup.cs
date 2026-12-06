@@ -18,7 +18,7 @@ public static class RecordAlignmentSetup
         foreach(var track in library.tracks)
         {var row=data.Single(r=>r.id==track.id);track.discBounds=new Rect(row.bounds[0],row.bounds[1],row.bounds[2],row.bounds[3]);}
         EditorUtility.SetDirty(library);AssetDatabase.SaveAssetIfDirty(library);
-        const string path="Assets/Audio/MusicUI/Music Player.prefab";var root=PrefabUtility.LoadPrefabContents(path);
+        const string path="Assets/Prefabs/UI/MusicUI/Music Player.prefab";var root=PrefabUtility.LoadPrefabContents(path);
         try
         {
             var ui=root.GetComponent<MusicUI>();var frame=(RectTransform)ui.discTransform.parent.Find("Vinyl Orbit");
