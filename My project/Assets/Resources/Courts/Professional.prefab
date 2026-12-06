@@ -1479,6 +1479,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3047348548646360282}
   - component: {fileID: 2992514304427605284}
+  - component: {fileID: 6636447763267665030}
   m_Layer: 0
   m_Name: Professional
   m_TagString: Untagged
@@ -1571,6 +1572,22 @@ MonoBehaviour:
   sunMaskGroundY: -0.47
   sunMaskSpan: 224
   nightWeight: 0
+--- !u!114 &6636447763267665030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5434933312812463972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 618cf784bcd14e249d56f20caa7b1e08, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PickleVerse.LocalMatch::PickleVerse.LocalMatch.StadiumCrowdAudio
+  chatter: {fileID: 8300000, guid: 33531c353a348d148a45a7e06fec5224, type: 3}
+  chatterVolume: 0.15
+  applause: {fileID: 8300000, guid: ee81962fd158e7c42bf8d4b27749e59a, type: 3}
+  applauseVolume: 0.5
 --- !u!1 &5763982076884947083
 GameObject:
   m_ObjectHideFlags: 0
@@ -2812,6 +2829,10 @@ PrefabInstance:
     - target: {fileID: 1098489412426988109, guid: 835a94dfb10e21341a289bdd5b3ba3fe, type: 3}
       propertyPath: m_Name
       value: Sunset District
+      objectReference: {fileID: 0}
+    - target: {fileID: 6286971650802277510, guid: 835a94dfb10e21341a289bdd5b3ba3fe, type: 3}
+      propertyPath: m_Name
+      value: Professional
       objectReference: {fileID: 0}
     - target: {fileID: 8123916444657880278, guid: 835a94dfb10e21341a289bdd5b3ba3fe, type: 3}
       propertyPath: m_LocalPosition.x

@@ -159,6 +159,7 @@ namespace PickleVerse.Multiplayer
         /// </summary>
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            StadiumCrowdAudio.SetAmbience(gameObject.scene, false);
             replay?.Finish(false);
             if (hasState)
                 SnapshotPendingProgression();
@@ -371,6 +372,8 @@ namespace PickleVerse.Multiplayer
         {
             if (started)
             {
+                if (!Finished)
+                    StadiumCrowdAudio.SetAmbience(gameObject.scene, true);
                 BeginLocalProgression();
                 MultiplayerApp.Instance.MatchStarted();
             }
@@ -887,6 +890,7 @@ namespace PickleVerse.Multiplayer
         {
             if (!complete)
                 return;
+            StadiumCrowdAudio.SetAmbience(gameObject.scene, false);
             // Replicated final state also covers a client reconnecting after the
             // winning point; it must not rely on having received that rally RPC.
             StadiumAudience.Rally(gameObject.scene, WinningTeam, true, true);
@@ -914,23 +918,26 @@ namespace PickleVerse.Multiplayer
         // "Đội A phạm lỗi" means nothing to a player who does not know their team letter: show a red
         // "MẤT LƯỢT" call to the team that faulted and a green call to the team that benefits.
         /// <summary>Format the rally announcement from the local player's team perspective.</summary>
-        void PersonaliseRallyCall(ref string title, ref string detail, ref int tone, ref float duration)
+        bool PersonaliseRallyCall(ref string title, ref string detail, ref int tone, ref float duration)
         {
             if (detail == null)
-                return;
+                return false;
             var m = FaultCall.Match(detail);
-            var local = NetworkPlayer.All.FirstOrDefault(p => p && p.Runner == Runner && p.IsLocalHuman);
-            if (!m.Success || !local)
-                return;
-            int loser = m.Groups["team"].Value == "A" ? 0 : 1;
+            if (!m.Success)
+                return false;
             string outcome = m.Groups["outcome"].Value;
             var serve = outcome.Contains("ghi điểm") ? RallyCall.Serve.Point
                 : outcome.Contains("người giao thứ hai") ? RallyCall.Serve.SecondServer : RallyCall.Serve.SideOut;
+            var local = NetworkPlayer.All.FirstOrDefault(p => p && p.Runner == Runner && p.IsLocalHuman);
+            if (!local)
+                return serve == RallyCall.Serve.Point;
+            int loser = m.Groups["team"].Value == "A" ? 0 : 1;
             var call = RallyCall.For(local.Team == loser, serve, m.Groups["reason"].Value, "Đối thủ", Roster != null && Roster.mode == PlayMode.Doubles);
             title = call.title;
             detail = call.detail;
             tone = (int)call.tone;
             duration = Mathf.Max(duration, RallyCall.Seconds);
+            return serve == RallyCall.Serve.Point;
         }
 
         /// <summary>Normalize older rally messages and present the announcement from the local team's perspective.</summary>
@@ -941,10 +948,14 @@ namespace PickleVerse.Multiplayer
             if (title == "OUT") title = "NGOÀI SÂN";
             if (title == "FAULT / LỖI") title = "LỖI";
             detail = detail?.Replace("Đổi giao bóng / Side Out", "Đổi quyền giao bóng");
-            PersonaliseRallyCall(ref title, ref detail, ref tone, ref duration);
+            bool pointAwarded = PersonaliseRallyCall(ref title, ref detail, ref tone, ref duration);
             var ui = MultiplayerCourtUI.Instance;
             if (ui)
-                ui.ShowAnnouncement(title, detail, duration, (AnnouncementTone)tone);
+            {
+                var courtScene = gameObject.scene;
+                ui.ShowAnnouncement(title, detail, duration, (AnnouncementTone)tone,
+                    started: pointAwarded ? () => StadiumCrowdAudio.PlayApplause(courtScene) : null);
+            }
         }
     }
 }

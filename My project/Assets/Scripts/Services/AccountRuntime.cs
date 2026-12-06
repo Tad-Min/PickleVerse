@@ -18,7 +18,7 @@ namespace PickleVerse.Services
         double nextSessionCheck;
         /// <summary>Reset the account runtime state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset()
+        static void ResetStatics()
         {
             Instance = null;
         }
