@@ -176,7 +176,7 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 | 15 | Mỗi mã một nghĩa | Đạt | TR-08 và TR-15 đã tách [đã sửa]; EV-36…EV-40 mỗi mã là một lần chạy | |
 | 16 | Bảng thuật ngữ hợp nhất khớp III §1 | Cần sửa | "Definition and Acronyms" chỉ có từ viết tắt; dòng "SM ‖ State machine of Report 4 v1.7" trỏ sai chỗ (state machine nằm ở III §4.4) | Gộp thuật ngữ nghiệp vụ của III §1 và sửa dòng SM. |
 | 17 | Phạm vi và WF khớp UC, FR, VII, demo | Đạt | WF-01…WF-04 khớp nhau ở I, III, VI, VII | |
-| 18 | Deliverables I.7 = II.10 = VII.1 | Cần sửa | Slide: I.7 ghi "FPT University LMS", VII.1 là link Canva "Planned". VII.1 còn ba bản build "Team PC" không có trong I.7 | Thống nhất danh sách và vị trí. |
+| 18 | Deliverables I.7 = II.10 = VII.1 | Đạt (sau khi sửa, 06/12/2026) | Lúc review: Cần sửa. Nay Reports trỏ cùng thư mục Google Drive và slide trỏ cùng link Canva ở I.7, VII.1 và R1 §7; ba dòng bản build trên máy nhóm đã bỏ khỏi VII.1 và R6 Table 1 | |
 | 19 | VIII.1 khớp VI và Abstract | Cần sửa | Abstract khớp VIII.1 ("two are partly met and three are not met") [đã sửa]. Nhưng VI §6 ghi "OBJ-02 is not met yet", còn VIII.1 ghi "Partly met" | Thống nhất trạng thái của OBJ-02. |
 | 20 | NFR III khớp VI | Đạt | Ngưỡng chép nguyên | |
 | 21 | External Interfaces ↔ context ↔ component | Đạt | Photon Cloud, Gmail SMTP, PayOS khớp nhau ở cả ba chỗ | |
@@ -247,10 +247,10 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 | R4 | 78,1 % | 78,1 % | 9 / 7 / 0 | 78,1 % |
 | R5 | 75,0 % | 75,0 % | 9 / 9 / 0 | 66,7 % |
 | R6 | 71,4 % | 85,7 % | 10 / 4 / 0 | 71,4 % |
-| R7 | 76,8 % | 80,4 % | 17 / 11 / 0 | 69,6 % |
-| **Tổng (124 mục)** | **96 / 124 = 77,4 %** | **101 / 124 = 81,5 %** | **78 / 46 / 0** | 72,6 % |
+| R7 | 76,8 % | 82,1 % | 18 / 10 / 0 | 69,6 % |
+| **Tổng (124 mục)** | **96 / 124 = 77,4 %** | **101,5 / 124 = 81,9 %** | **79 / 45 / 0** | 72,6 % |
 
-**Kết luận: lúc review đạt 77,4 %. Sau các sửa đổi ngày 06/12/2026 đạt 81,5 % và không còn mục Không đạt, nên đạt có điều kiện: còn 46 mục Cần sửa.**
+**Kết luận: lúc review đạt 77,4 %. Sau các sửa đổi ngày 06/12/2026 đạt 81,9 % và không còn mục Không đạt, nên đạt có điều kiện: còn 45 mục Cần sửa.**
 - Lúc review còn 2 mục Không đạt ở R6. R6 §1 được chấm Đạt sau khi nhóm sửa link, theo quyết định của nhóm (link Canva sửa sau). R6 §2 được chấm Đạt sau khi ghi lần cài trên máy sạch ngày 03/12/2026.
 - Mọi ngưỡng của syllabus ở R5 Table 4 đã đạt, kể cả "Automated in CI" 67,7 %, vì các job test đã vào main ngày 06/12/2026. Run 150 (lần chạy đầu tiên trên main có các job này) chưa xong lúc review.
 - Năm việc nâng điểm nhiều nhất:
@@ -301,3 +301,21 @@ Những điểm đã sửa so với lần review trước (v3.2, 72,6 %) có ghi
 - **Record of Changes:** ghi thêm vào dòng v3.4 của R1 và R6.
 - **Điểm mới: 101/124 = 81,5 %.** Không còn mục Không đạt.
 - **R7 #18 vẫn Cần sửa:** slide ở I.7 là "FPT University LMS", ở VII.1 là link Canva; VII.1 còn ba bản build trên máy nhóm không có trong I.7.
+
+### Ghi nhận thêm (06/12/2026)
+- **R7 I.7 do nhóm sửa:** Reports trỏ Google Drive, slide trỏ link Canva, khớp VII.1.
+  - Ô Due của dòng Reports bị gõ nhầm thành "(Chapter II VII.1§10)".
+  - R1 §7 (bản gốc của I.7) vẫn ghi "FPT University LMS; Google Drive …" cho Reports và "FPT University LMS" cho slide.
+  - R7 #18 vẫn Cần sửa: VII.1 còn ba bản build trên máy nhóm không có trong I.7.
+- **Tag v1.0:** checklist (R6 #1, R7 #11) chỉ yêu cầu bản dùng khi bảo vệ có tag trùng đúng commit đó; không bắt buộc tên "v1.0". Tên v1.0 là cam kết của chính nhóm trong R2 §9 và R7. R7 #11 giữ Cần sửa (chờ tag lúc chốt bản bảo vệ).
+
+### Tag v0.8.1 và deliverable (06/12/2026)
+- **Tag:** nhóm đổi tag của bản Windows thành `v0.8.1`; bản Android giữ tag `Android`.
+  - Trên GitHub, `v0.8.1` đang trỏ vào 63fb2b7, trong khi Pickleverse.zip được tải lên lúc 13:34 ngày 05/12, tức build từ 03ac51e.
+  - Nhóm chọn dời `v0.8.1` về 03ac51e để tag trùng bản build. Báo cáo đã ghi theo trạng thái này (R1 §1, §7; R2 §9, §10; R5 §3; R6 §1; R7). Cần dời tag trên GitHub thì báo cáo mới khớp.
+- **Deliverable:**
+  - Đã sửa lỗi gõ "(Chapter II VII.1§10)" ở R7 I.7.
+  - R1 §7 khớp R7 I.7: Reports trỏ Google Drive, slide trỏ Canva.
+  - Đã bỏ ba dòng bản build trên máy nhóm khỏi R6 Table 1 và R7 VII.1.
+  - R7 #18 lên **Đạt**.
+- **Điểm mới: 101,5/124 = 81,9 %.** R7 #11 (tag trùng bản bảo vệ) vẫn Cần sửa cho đến khi gắn tag cho bản bảo vệ.
