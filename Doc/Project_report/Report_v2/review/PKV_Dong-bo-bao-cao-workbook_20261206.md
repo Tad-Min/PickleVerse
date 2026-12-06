@@ -45,3 +45,19 @@
 - **#3 – Workbook Test Cases:** Cover B7 nay ghi "retested only with the smoke test TC-N10 of its Android APK (EV-40, 06/12/2026)". Test Statistics C3 lấy giá trị từ Cover!B7 nên tự cập nhật. Đã ghi thêm vào dòng 2.8 của Record of change và tính lại bằng Excel.
 - **Chạy lại script:** các bảng của R5 và R7 vẫn khớp workbook 100 %.
 - **Chưa sửa:** #4, #5 (nhẹ) và #6 (cần nhóm xác nhận người viết unit test).
+
+## Lỗi đánh số lại hai lần (phát hiện và sửa ngày 06/12/2026, nhánh fix/workbook-id-renumber)
+- **Nguyên nhân:** khi gộp workbook với PR #12, bước đánh số lại chạy thêm một lần lên cả các ô đã theo số v3.
+- **Đã sửa 29 ô** (cột Covers, Related, Expected, Note) bằng Excel:
+  - TC-F19-03, TC-F19-04, TC-F19-06 (tin nhắn): FR-33 → FR-34.
+  - TC-F20-01 – TC-F20-05 (membership): FR-34 → FR-35.
+  - TC-F01-10: MSG82 → MSG83.
+  - TC-F17-05: MSG83 → MSG84.
+  - TC-F20-02, TC-F20-05: MSG77 → MSG78.
+  - TC-F20-03: MSG81 → MSG82.
+  - Đã ghi vào dòng 2.8 của Record of change.
+- **R5 Table 2 và bản chép ở R7:** đã sửa mã MSG của TC-F01-10 và TC-F17-05; có ghi chú ở dòng v3.4 của R5.
+- **Kiểm lại:** so mọi ô với workbook gốc (main 2.3, đánh số lại một lần) thì không còn lỗi đánh số. Các bảng của R5 và R7 vẫn khớp workbook 100 %.
+- **Bốn chỗ khác biệt còn lại** là nội dung do PR #12 sửa, không phải lỗi đánh số; cần nhóm (Đạt) xác nhận:
+  - TC-F15-02: Related đổi từ FR-29 thành "BR-04, FR-02".
+  - TC-F15-03, TC-F16-03, TC-F18-02: kết quả mong đợi viết lại, không còn mã MSG58, MSG60, MSG62.
