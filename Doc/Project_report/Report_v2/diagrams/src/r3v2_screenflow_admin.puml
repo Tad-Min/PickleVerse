@@ -1,0 +1,32 @@
+@startuml r3v2_screenflow_admin
+!include _style.iuml
+hide empty description
+state "Admin Login" as Login
+state "Dashboard\n(Tổng quan)" as Dash
+state "Users" as Users
+state "Progress Reset\n[dialog]" as Reset
+state "Content (CMS)" as CMS
+state "Lesson Editor" as Lesson
+state "Technique References" as Refs
+state "Matches\n(live and history)" as Matches
+state "Stop Match\n[dialog]" as Stop
+state "Moderation\n(reports, sanctions, appeals)" as Mod
+state "Replay Launch\n[dialog]" as Launch
+state "Analytics" as Analytics
+state "Membership Statistics\n(Gói thành viên)" as Members
+state "Payment Return\n(public page)" as PayRet
+[*] --> Login
+[*] --> PayRet : after a PayOS payment
+Login --> Dash : Admin role
+Dash --> Users
+Users --> Reset
+Dash --> CMS
+CMS --> Lesson : lesson and drills
+CMS --> Refs
+Dash --> Matches
+Matches --> Stop
+Dash --> Mod
+Mod --> Launch : Xem replay
+Dash --> Analytics
+Dash --> Members
+@enduml

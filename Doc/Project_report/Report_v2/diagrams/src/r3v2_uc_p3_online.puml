@@ -13,8 +13,8 @@ rectangle "P3 Online Match" {
   usecase "UC-25 Play Online Match" as UC25
   usecase "UC-26 Reconnect to Match" as UC26
   usecase "UC-27 Leave Match" as UC27
-  usecase "UC-79 Swap Position in a Room" as UC79
-  usecase "UC-81 Surrender Match" as UC81
+  usecase "UC-77 Swap Position in a Room" as UC77
+  usecase "UC-79 Surrender Match" as UC79
 }
 Player -- UC19
 Player -- UC21
@@ -23,11 +23,11 @@ Player -- UC24
 Player -- UC25
 UC19 ..> UC20 : <<include>>
 UC21 <.. UC23 : <<extend>>
-UC21 <.. UC79 : <<extend>>
-UC22 <.. UC79 : <<extend>>
+UC21 <.. UC77 : <<extend>>
+UC22 <.. UC77 : <<extend>>
 UC25 <.. UC26 : <<extend>>
 UC25 <.. UC27 : <<extend>>
-UC25 <.. UC81 : <<extend>>
+UC25 <.. UC79 : <<extend>>
 UC21 -- PC
 UC25 -- PC
 @enduml

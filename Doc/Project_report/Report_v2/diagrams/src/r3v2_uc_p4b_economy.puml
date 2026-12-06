@@ -12,16 +12,16 @@ rectangle "P4 Progress, Economy and Social (part 2: missions, achievements, shop
   usecase "UC-42 Purchase Cosmetic" as UC42
   usecase "UC-43 View Collection" as UC43
   usecase "UC-44 Equip Cosmetic" as UC44
-  usecase "UC-77 View Membership Offer" as UC77
-  usecase "UC-78 Buy Membership" as UC78
+  usecase "UC-75 View Membership Offer" as UC75
+  usecase "UC-76 Buy Membership" as UC76
 }
 Player -- UC37
 Player -- UC39
 Player -- UC41
 Player -- UC43
-Player -- UC77
-UC77 <.. UC78 : <<extend>>
-UC78 -- PO
+Player -- UC75
+UC75 <.. UC76 : <<extend>>
+UC76 -- PO
 UC37 <.. UC38 : <<extend>>
 UC39 <.. UC40 : <<extend>>
 UC41 <.. UC42 : <<extend>>
