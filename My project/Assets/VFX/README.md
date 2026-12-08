@@ -13,6 +13,12 @@ VFX/
     DragonFire.shader      premultiplied fire sprites (particles, trail): red fire stays red over the blue court; _HotColor sets the core
     PhoenixSpirit.shader   the blue phoenix: rigid body and flapping wings on the flight, tail bent along the path, tips burning to ash
     BlackAsh.shader        premultiplied black ash and black flames whose embers glow in the particle colour
+    RevealDragon.shader    shop reveal: the long dragon follows a baked flight path (path texture) - coil, roar, plunge into the face
+    RevealFlame.shader     shop reveal: wall of flame on a unit cylinder (fire ring, fire column) from a runtime noise
+    RevealGlow.shader      shop reveal: procedural shock rings, impact flash and streak
+    RevealParticle.shader  shop reveal: texture-free embers / sparks (additive) and fire puffs (alpha)
+    RevealPhoenix.shader   shop reveal: the in-game phoenix mesh on a baked path, blue fire with black feather edges
+    RevealEgg.shader       shop reveal: the blue-black egg made in code - heartbeat veins, cracks along its shards, flying shards
   PaddleSkins/<Skin>/      signature ball effect of one paddle skin
     Textures/              made in Blender (source: ArtSource/VFX/<Skin>/)
     Materials/  Prefabs/   built by the editor tool below
@@ -59,3 +65,19 @@ effect in the BotMatch court for review.
    profile in the library.
 3. Keep particle systems in world space, without shadows or light probes, and under ~150 particles per effect.
 4. Add the skin to the table above and a case to `src/Testing/Unity/EditMode/VFX`.
+
+## Skin reveal in the Shop and the Collection
+
+Opening the detail view of a skin that has `Resources/VFX/Reveals/<skin id>.asset` (`SkinRevealData`) plays its reveal once:
+`PaddlePreview.Presented` starts the reveal of its kind on the preview studio (`DragonRubyReveal` or `BluePhoenixReveal`, both on
+`SkinReveal`), which drives the white grid room (`PaddlePreviewRoom`), the camera, the paddle, fire, sparks, lights and sound cues
+from the baked timeline, then hands the camera back. A click, touch, key, drag or preview button skips to the end.
+
+| Skin | Reveal (10 s) | Blender source | Sounds (mono Vorbis) |
+| --- | --- | --- | --- |
+| Dragon Ruby | the dragon coils, roars and plunges into the face; fire spreads over the room | `ArtSource/VFX/DragonRuby/Reveal` | fire (shared), roar 1 s |
+| Blue Phoenix | in the dark room an egg beats, cracks and bursts in blue-black fire; the phoenix screams and dives in; a ring of fire flares | `ArtSource/VFX/BluePhoenix/Reveal` | egg crack, cry, fire (shared) |
+
+Rebuild both with PickleVerse > VFX > Build skin reveals (reads `<skin>_reveal.json`, written by the demo script's bake mode). The
+egg is made in code and the phoenix reuses the in-game spirit mesh and feather atlas, so the Blue Phoenix reveal adds only its two
+sounds and small materials to the build.
