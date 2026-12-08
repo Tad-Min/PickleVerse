@@ -26,6 +26,8 @@ namespace Repositories.Interfaces
         Task UpdateTelemetryReplayAsync(Matchhistoryreplay replay);
         /// <summary>Track a newly filed player report.</summary>
         Task AddReportAsync(Reportplayerinmatch report);
+        Task<List<ReportCategory>> ReportCategoriesAsync();
+        Task<List<ReportCategory>> LockReportCategoriesAsync(int[] ids, string[] codes);
         /// <summary>Read the player reports available for moderation.</summary>
         Task<List<Reportplayerinmatch>> GetReportsAsync(ReportStatus? status);
         /// <summary>Find a report by reporter, target player, and match.</summary>

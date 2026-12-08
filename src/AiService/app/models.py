@@ -78,7 +78,7 @@ class Drill(WireModel):
 
 class AnalyzeRequest(WireModel):
     sessionId: str
-    ruleVersion: Literal["rules-v1"] = "rules-v1"
+    ruleVersion: Literal["rules-v1", "rules-v2"] = "rules-v1"
     mode: str
     gameVersion: str = Field(default="", max_length=80)
     # shots dùng để chấm phiên hiện tại. onboardingShots là dữ liệu để ước lượng trình độ.

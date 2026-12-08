@@ -43,16 +43,16 @@ namespace PickleVerse.Progression
                 return instance;
             }
         }
-        public CoachingSummary Summary { get; private set; }
+        CoachingSummary summary;
         public TierEstimate PracticeTier
         {
             get
             {
                 var account = AccountRuntime.Ensure().Account;
-                return account.IsSignedIn && summaryOwner == account.Profile.UserId.ToString("N") ? Summary?.analysis?.tier : null;
+                return account.IsSignedIn && summarySession == account.SessionVersion ? summary?.practiceTier : null;
             }
         }
-        string summaryOwner;
+        int summarySession = -1;
         readonly Dictionary<string, Task> writes = new Dictionary<string, Task>();
         Task uploading = Task.CompletedTask;
         float nextRetry;
@@ -186,7 +186,6 @@ namespace PickleVerse.Progression
                     // Đã nhận xác nhận cho từng phần nên có thể bỏ tệp chờ gửi. Báo cáo sẽ được lấy qua summary.
                     await Task.Run(() => File.Delete(file));
                     writes.Remove(file);
-                    if (summaryOwner == owner) Summary = null;
                 }
                 catch (Exception) { /* Durable spool retries on reconnect; gameplay never waits for analytics. */ }
             }
@@ -197,14 +196,17 @@ namespace PickleVerse.Progression
                 sessionType = session.sessionType, playerId = session.playerId, gameVersion = session.gameVersion, partial = session.partial },
                 session.shots, shot => Encoding.UTF8.GetByteCount(JsonConvert.SerializeObject(shot)));
         /// <summary>Load the summary.</summary>
-        public async Task<CoachingSummary> LoadSummary(bool refresh = false)
+        public async Task<CoachingSummary> LoadSummary()
         {
             var account = AccountRuntime.Ensure().Account;
             if (!account.IsSignedIn) return null;
-            string owner = account.Profile.UserId.ToString("N");
-            if (!refresh && Summary != null && summaryOwner == owner) return Summary;
+            int session = account.SessionVersion;
             var result = await account.SendAuthorizedAsync<CoachingSummary>("GET", "api/AiCoaching/summary");
-            if (account.IsSignedIn && account.Profile.UserId.ToString("N") == owner) { Summary = result; summaryOwner = owner; }
+            if (account.IsSignedIn && account.SessionVersion == session)
+            {
+                summary = result;
+                summarySession = session;
+            }
             return result;
         }
     }

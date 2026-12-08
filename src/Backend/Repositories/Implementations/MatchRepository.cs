@@ -91,12 +91,24 @@ namespace Repositories.Implementations
             await _context.Reportplayerinmatches.AddAsync(report);
         }
 
+        public Task<List<ReportCategory>> ReportCategoriesAsync() =>
+            _context.Set<ReportCategory>().AsNoTracking().Where(category => !category.IsDelete)
+                .OrderBy(category => category.SortOrder).ToListAsync();
+
+        public Task<List<ReportCategory>> LockReportCategoriesAsync(int[] ids, string[] codes) =>
+            _context.Set<ReportCategory>().FromSqlInterpolated($"""
+                SELECT * FROM reportcategories
+                WHERE NOT isdelete AND (id = ANY ({ids}) OR code = ANY ({codes}))
+                ORDER BY id FOR SHARE
+                """).ToListAsync();
+
         /// <summary>Read the player reports available for moderation.</summary>
         public async Task<List<Reportplayerinmatch>> GetReportsAsync(ReportStatus? status)
         {
             var query = _context.Reportplayerinmatches
                 .Include(r => r.Reporter)
                 .Include(r => r.Reportedplayer)
+                .Include(r => r.Categories)
                 .AsQueryable();
 
             if (status.HasValue)
@@ -114,6 +126,7 @@ namespace Repositories.Implementations
             return await _context.Reportplayerinmatches
                 .Include(r => r.Reporter)
                 .Include(r => r.Reportedplayer)
+                .Include(r => r.Categories)
                 .FirstOrDefaultAsync(r => r.Reporterid == reporterId && r.Reportedplayerid == reportedPlayerId && r.Matchid == matchId);
         }
 

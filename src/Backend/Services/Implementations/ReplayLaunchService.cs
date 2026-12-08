@@ -24,7 +24,7 @@ public sealed class ReplayLaunchService(IUnitOfWork unit, IMatchReplayService re
     /// <summary>Check whether the presented replay credential has the expected format.</summary>
     static bool Valid(string token) => token is { Length: 64 } && token.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
     /// <summary>Create the response for an invalid or expired replay launch credential.</summary>
-    static AppException Expired() => new("Vé xem replay đã hết hạn hoặc đã được sử dụng. Hãy bấm Xem replay lại trên trang Admin.", HttpStatusCode.Unauthorized);
+    static AppException Expired() => new("Vé xem replay đã hết hạn hoặc đã được sử dụng. Hãy mở lại replay từ mục bằng chứng trên trang Admin.", HttpStatusCode.Unauthorized);
     /// <summary>Require an active administrator session before issuing or redeeming replay access.</summary>
     async Task Guard(ReplayLaunchAccess access)
     {
@@ -40,7 +40,7 @@ public sealed class ReplayLaunchService(IUnitOfWork unit, IMatchReplayService re
         await Guard(access);
         await replays.Read(admin, match, admin: true);
         string code = Token();
-        if (!await grants.Issue(code, access, LaunchLifetime)) throw new AppException("Chưa tạo được vé xem replay. Hãy thử lại.", HttpStatusCode.ServiceUnavailable);
+        if (!await grants.Issue(code, access, LaunchLifetime)) throw new AppException("Chưa thể mở replay. Hãy quay lại mục bằng chứng trên trang Admin.", HttpStatusCode.ServiceUnavailable);
         return new(match, $"pickleverse://replay/{match:N}?code={code}", access.ExpiresAt);
     }
     /// <summary>Consume a launch code and issue a short-lived viewing token for the match.</summary>

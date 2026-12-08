@@ -126,6 +126,7 @@ export interface MatchItemDto {
 
 // W04 - Moderation & Tribunal
 export interface AdminReportDto {
+  categories?: { id: number; code: string; name: string; description: string }[];
   reporterId: string;
   reporterName: string;
   reportedPlayerId: string;

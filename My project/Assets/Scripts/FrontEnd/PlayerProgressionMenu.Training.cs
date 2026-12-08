@@ -3,6 +3,7 @@
 using System.Linq;
 using PickleVerse.Progression;
 using PickleVerse.LocalMatch;
+using PickleVerse.Services;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -94,38 +95,56 @@ namespace PickleVerse.FrontEnd
         string coachingOwner, coachingError;
         bool coachingLoading;
         CoachingSummary coaching;
+        int coachingRequest;
+
+        void ResetCoachingSummary()
+        {
+            coachingRequest++;
+            coachingOwner = coachingError = null;
+            coaching = null;
+            coachingLoading = false;
+            listRevision++;
+        }
         /// <summary>Ensure the coaching summary is initialized for use.</summary>
         void EnsureCoachingSummary(string owner)
         {
             if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridCoachingEnabled != true) return;
-            if (coachingOwner == owner)
-            {
-                if (!coachingLoading && coachingError == null && coaching != null && CoachingRuntime.Instance.Summary == null) FetchCoaching(false);
-                return;
-            }
+            if (coachingOwner == owner) return;
+            ResetCoachingSummary();
             coachingOwner = owner;
-            coaching = null;
-            FetchCoaching(false);
+            FetchCoaching();
         }
         /// <summary>Process fetch coaching and refresh the displayed state.</summary>
-        async void FetchCoaching(bool refresh)
+        async void FetchCoaching()
         {
             if (coachingLoading) return;
+            int request = ++coachingRequest;
+            var account = AccountRuntime.Ensure().Account;
+            int session = account.SessionVersion;
             coachingLoading = true;
-            string owner = coachingOwner;
+            coachingError = null;
+            coaching = null;
+            bool Current() => this && request == coachingRequest && session == account.SessionVersion;
             // A cached Task can complete synchronously during Render; defer to avoid re-entry.
             await System.Threading.Tasks.Task.Yield();
             try
             {
-                var result = await CoachingRuntime.Instance.LoadSummary(refresh);
-                if (owner == coachingOwner) { coaching = result; coachingError = null; }
+                if (!Current()) return;
+                listRevision++;
+                Refresh();
+                var result = await CoachingRuntime.Instance.LoadSummary();
+                if (Current()) coaching = result;
             }
-            catch (System.Exception) { if (owner == coachingOwner) coachingError = "Chưa tải được góp ý. Bấm cập nhật để thử lại."; }
+            catch (System.Exception) { if (Current()) coachingError = "Chưa tải được góp ý. Bấm cập nhật để thử lại."; }
             finally
             {
-                coachingLoading = false;
-                if (owner != coachingOwner) FetchCoaching(false);
-                if (this) { listRevision++; Refresh(); }
+                if (this && request == coachingRequest)
+                {
+                    coachingLoading = false;
+                    if (session != account.SessionVersion) ResetCoachingSummary();
+                    listRevision++;
+                    Refresh();
+                }
             }
         }
         /// <summary>Build the coaching rows.</summary>
@@ -134,16 +153,24 @@ namespace PickleVerse.FrontEnd
             if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridCoachingEnabled != true) return;
             var row = Row("Coaching", 152);
             Text("Title", row, "GÓP Ý SAU BUỔI CHƠI", 18, Mint, new Vector2(.025f, .72f), new Vector2(.70f, .96f), Vector2.zero, Vector2.zero);
-            var refresh = MakeButton("RefreshCoaching", row, "CẬP NHẬT", () => FetchCoaching(true),
+            var refresh = MakeButton("RefreshCoaching", row, "CẬP NHẬT", FetchCoaching,
                 new Vector2(.77f, .73f), new Vector2(.97f, .95f), Mint, Ink, 13);
             refresh.interactable = !coachingLoading;
-            string message = coachingError ?? (coachingLoading ? "Đang tải góp ý…" : coaching?.status == "processing" || coaching?.status == "pending"
-                ? "Buổi chơi mới đang được tổng hợp. Bạn vẫn có thể xem góp ý trước đó." : "Luyện tập đều đặn để nhận góp ý phù hợp với bạn.");
-            var analysis = coaching?.analysis;
+            string message = coachingError ?? (coachingLoading ? "Đang tải góp ý…" : coaching?.status switch
+            {
+                "processing" or "pending" => "Đang phân tích trận gần nhất.",
+                "missing" => "Chưa nhận được dữ liệu phân tích của trận gần nhất.",
+                "failed" => "Chưa phân tích được trận gần nhất.",
+                "disabled" => "Phân tích AI đang tạm tắt.",
+                _ => "Hoàn thành một trận để nhận góp ý."
+            });
+            var analysis = coaching?.status == "ready" ? coaching.analysis : null;
             if (analysis != null)
+            {
                 message = CoachingAnalysisText.Describe(analysis);
-            if (analysis?.tier?.status == "ready")
-                message += "\nMức kỹ năng gợi ý: " + (analysis.tier.tier == "beginner" ? "Cơ bản" : analysis.tier.tier == "intermediate" ? "Trung cấp" : "Nâng cao");
+                if (analysis.recommendations == null || analysis.recommendations.Count == 0)
+                    message += "\nChưa có bài tập đề xuất cho trận này.";
+            }
             Text("Body", row, message, 14, White, new Vector2(.025f, .04f), new Vector2(.97f, .70f), Vector2.zero, Vector2.zero);
             if (analysis?.recommendations == null) return;
             foreach (var drill in analysis.recommendations.Take(3))

@@ -177,6 +177,7 @@ namespace PickleVerse.FrontEnd
             bool Current() => this && opened && menuRequest == request && AccountRuntime.Ensure().Account.SessionVersion == accountVersion;
             ResetHistoryReplayRequests(next == View.Career && AccountRuntime.Ensure().Account.IsSignedIn);
             if (next == View.Career) listRevision++;
+            if (next == View.Training) ResetCoachingSummary();
             modal.SetAsLastSibling();
             ApplySafeArea();
             Refresh();

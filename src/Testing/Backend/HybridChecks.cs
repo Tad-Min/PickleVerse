@@ -49,10 +49,14 @@ static class HybridChecks
         accepted = await service.Ingest(player, batch);
         check(accepted.status == "queued" && accepted.acceptedParts == 2, "complete batch creates one durable job");
         check(await sql.One("SELECT count(*) FROM aianalysisjobs", r => r.GetInt64(0)) == 1, "one job per complete session");
-        var request = System.Text.Json.JsonDocument.Parse(await service.BuildRequest(Guid.Parse(batch.batchId)));
+        using var request = System.Text.Json.JsonDocument.Parse(await service.BuildRequest(Guid.Parse(batch.batchId)));
         check(request.RootElement.GetProperty("shots").GetArrayLength() == 2 && request.RootElement.GetProperty("shots")[0].GetProperty("shotId").GetString() == "first", "worker request reassembles parts in shot order");
         var summary = await service.Summary(player);
-        check(summary.status == "pending" && summary.analysis!.recommendations.Count > 0, "pending analytics returns curriculum fallback");
+        check(request.RootElement.GetProperty("ruleVersion").GetString() == "rules-v2"
+            && request.RootElement.GetProperty("history").GetArrayLength() == 0
+            && request.RootElement.GetProperty("onboardingShots").GetArrayLength() == 0,
+            "match request excludes prior sessions and uses the match rules");
+        check(summary.status == "pending" && summary.analysis == null, "pending latest match supplies no drill fallback");
         var forged = Batch(); forged.sessionId = Guid.NewGuid().ToString("N");
         check(await Rejected(() => service.Ingest(player, forged), HttpStatusCode.Conflict), "unknown session rejected");
         var invalid = Batch(); invalid.shots = [new() { shotId = "bad", sequence = 0, kind = "Drive", technique = "Drive", source = "integration", contact = [float.NaN, 0, 0] }];
@@ -136,9 +140,10 @@ static class HybridChecks
         services.AddHttpClient("hybrid-ai", c=>c.Timeout=TimeSpan.FromSeconds(15)).ConfigurePrimaryHttpMessageHandler(()=>handler);
         await using var provider = services.BuildServiceProvider();
         using var worker = new Services.Workers.HybridAiWorker(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<IHttpClientFactory>(), settings, NullLogger<Services.Workers.HybridAiWorker>.Instance);
-        await worker.StartAsync(CancellationToken.None);
         await using var db = new PickleVerseContext(options);
         var sql = new PostgresCommands(db);var sqlData = new UnitOfWork(db);
+        await sql.Run("""UPDATE aianalysisjobs SET request='{"ruleVersion":"rules-v1","history":[[]]}'::jsonb WHERE batchid=@batch""", P("batch",batch));
+        await worker.StartAsync(CancellationToken.None);
         async Task WaitFor(string target)
         {
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -150,6 +155,8 @@ static class HybridChecks
             await WaitFor("completed");
             check(handler.Calls >= 2, "AI outage retries asynchronously until service recovers");
             var payloads = handler.Payloads.Select(p=>System.Text.Json.Nodes.JsonNode.Parse(p)).ToArray();
+            check(payloads[0]!["ruleVersion"]!.GetValue<string>() == "rules-v2"
+                && payloads[0]!["history"]!.AsArray().Count == 0, "worker rebuilds a saved request under current match rules");
             check(payloads.All(p=>System.Text.Json.Nodes.JsonNode.DeepEquals(p,payloads[0])), "retry retains the frozen analysis request");
             check(await sql.One("SELECT count(*) FROM aicoachingsessions WHERE batchid=@batch",r=>r.GetInt64(0),P("batch",batch))==1, "worker commits one analysis session");
             var session = await db.AiTelemetrySessions.AsNoTracking().SingleAsync(s => s.BatchId == batch);
@@ -164,10 +171,21 @@ static class HybridChecks
             await sql.Run("INSERT INTO gamematches(matchid,kind,status,endedat,sequence) VALUES(@match,'BotPractice','FINISHED',CURRENT_TIMESTAMP,nextval('gamematches_history_seq'))", P("match", pending));
             await sql.Run("INSERT INTO gamematchplayers(matchid,playerid,team,outcome,finalizedat) VALUES(@match,@player,0,'WIN',CURRENT_TIMESTAMP)", P("match", pending), P("player", player));
             var waiting = await coaching.Summary(player, pending, "match");
-            check(waiting.status == "pending" && waiting.analysis == null, "a new session never falls back to an older player analysis");
+            check(waiting.status == "missing" && waiting.analysis == null, "a new session without telemetry has no drill fallback");
+            check((await coaching.Summary(player)).status == "missing"
+                && (await coaching.LegacyRecommendation(player)).RecommendedDrills.Count == 0,
+                "progress and the legacy recommendation both use the latest finished match before telemetry arrives");
             long findings = await sql.One("SELECT count(*) FROM playertechniqueserrors WHERE playerid=@player",r=>r.GetInt64(0),P("player",player));
             await sql.Run("UPDATE aianalysisjobs SET state='processing',attempts=1,leaseuntil=now()-interval '1 second',leasetoken=@token WHERE batchid=@batch",P("token",Guid.NewGuid()),P("batch",batch));
             await WaitFor("completed");
+            check((await coaching.Summary(player)).status == "missing", "a late completion for an older match cannot replace the latest match");
+            await sql.Run("""
+                UPDATE aicoachingsessions SET result=jsonb_set(jsonb_set(result,'{ruleVersion}','"rules-v1"'),
+                    '{recommendations}','[{"id":"serve","title":"Serve","reason":"history"}]') WHERE batchid=@batch
+                """, P("batch",batch));
+            var old = await coaching.Summary(player, session.SessionId, "match");
+            check(old.status == "ready" && old.analysis?.sessionId == session.SessionId.ToString("N")
+                && old.analysis.recommendations.Count == 0, "a saved old match retains its statistics and hides historical recommendations");
             check(await sql.One("SELECT count(*) FROM playertechniqueserrors WHERE playerid=@player",r=>r.GetInt64(0),P("player",player))==findings, "expired lease recovery cannot duplicate coaching findings");
             check(await sql.One("SELECT count(*) FROM playertechniquemastery WHERE playerid=@player",r=>r.GetInt64(0),P("player",player))==0, "match analytics never overwrites training mastery");
             handler.FailAll=true;
@@ -196,8 +214,9 @@ static class HybridChecks
                 copy.Content=new StringContent(payload,System.Text.Encoding.UTF8,"application/json");
                 return await client.SendAsync(copy,token);
             }
-            var input=System.Text.Json.JsonDocument.Parse(payload);
-            var result=new CoachingAnalysis{sessionId=input.RootElement.GetProperty("sessionId").GetString()!};
+            using var input=System.Text.Json.JsonDocument.Parse(payload);
+            var result=new CoachingAnalysis{sessionId=input.RootElement.GetProperty("sessionId").GetString()!,
+                ruleVersion=input.RootElement.GetProperty("ruleVersion").GetString()!};
             return new(HttpStatusCode.OK){Content=new StringContent(GameJson.Write(result))};
         }
         protected override void Dispose(bool disposing) { if(disposing)client.Dispose(); base.Dispose(disposing); }

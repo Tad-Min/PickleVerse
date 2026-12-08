@@ -98,12 +98,14 @@ def analyze(request: AnalyzeRequest, tier_predictor=None, drill_ranker=None):
                 findings.append(dict(shotId=s.shotId, technique=s.technique, code=code,
                                      severity=severity, tip=tip, evidence=evidence, ruleVersion=request.ruleVersion))
     metrics = list(rows.values())
-    ranked = rank_errors(metrics, request.history)
+    match_only = request.ruleVersion == "rules-v2"
+    ranked = rank_errors(metrics, [] if match_only else request.history)
     # Lọc bài theo điều kiện tiên quyết trước khi xếp gợi ý.
     completed = set(request.completedLessons)
     available = [drill for drill in request.drills if set(drill.prerequisites) <= completed]
     tier = tier_predictor(request) if tier_predictor else dict(status="model_disabled", opportunities=0)
-    recommendations = recommend_drills(available, ranked, tier, request.fallbackLesson, request.resumeActive, drill_ranker)
+    recommendations = recommend_drills(available, ranked, tier, request.fallbackLesson, request.resumeActive, drill_ranker,
+                                       match_only=match_only)
     return dict(sessionId=request.sessionId, ruleVersion=request.ruleVersion,
                 summary=session_summary(request.shots, metrics, findings), findings=findings,
                 metrics=metrics, recommendations=recommendations, tier=tier,
@@ -141,8 +143,10 @@ def rank_errors(current_metrics, history):
     return sorted(eligible, key=priority)
 
 
-def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_active, drill_ranker=None):
-    target_tier = {"beginner": 0, "intermediate": 1, "advanced": 2}.get(tier.get("tier")) if tier.get("status") == "ready" else None
+def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_active, drill_ranker=None, *, match_only=False):
+    target_tier = None
+    if not match_only and tier.get("status") == "ready":
+        target_tier = {"beginner": 0, "intermediate": 1, "advanced": 2}.get(tier.get("tier"))
     if target_tier is not None:
         available.sort(key=lambda d: abs(d.tier - target_tier))
     recommendations, selected = [], set()
@@ -161,16 +165,16 @@ def recommend_drills(available, ranked_errors, tier, fallback_lesson, resume_act
             if drill.id in selected:
                 continue
             selected.add(drill.id)
+            period = "trận này" if match_only else "các phiên gần đây"
             recommendations.append(dict(id=drill.id, title=drill.title,
-                                        # Per technique over the recent sessions, unlike the session-wide summary.
                                         reason=f"{NAMES[code]} khi {TECHNIQUES.get(technique, technique)}: "
-                                               f"{counts.errors}/{counts.opportunities} lần quan sát trong các phiên gần đây"))
+                                               f"{counts.errors}/{counts.opportunities} lần quan sát trong {period}"))
             if len(recommendations) == 3:
                 break
         if len(recommendations) == 3:
             break
     # Khi chưa tìm được bài theo lỗi, dùng trình độ hoặc lộ trình có sẵn. Ưu tiên để người chơi tiếp tục lượt đang dở.
-    if not recommendations:
+    if not match_only and not recommendations:
         fallback = next((d for d in available if d.id == fallback_lesson), None)
         tier_fallback = next((d for d in available if d.tier == target_tier), None) if target_tier is not None and not resume_active else None
         fallback = tier_fallback or fallback

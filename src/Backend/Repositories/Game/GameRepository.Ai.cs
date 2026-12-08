@@ -17,6 +17,14 @@ public sealed partial class GameRepository
         : db.TrainingSessionRecords.Where(s => s.AttemptId == session && s.PlayerId == player && s.Completed
             && db.Playerprofiles.Any(p => p.Userid == player && p.LearningEpoch == s.ProgressEpoch))
             .Select(s => new CompletedSession("training", s.UpdatedAt)).SingleOrDefaultAsync();
+
+    public Task<Guid?> LatestCompletedCoachingMatch(Guid player) => db.Gamematches.AsNoTracking()
+        .Where(match => match.Status == MatchStatus.Finished && match.Endedat != null
+            && match.Gamematchplayers.Any(seat => seat.Playerid == player && seat.Finalizedat != null)
+            && db.Playerprofiles.Any(profile => profile.Userid == player
+                && (profile.LearningResetAt == null || match.Endedat > profile.LearningResetAt)))
+        .OrderByDescending(match => match.Endedat).ThenByDescending(match => match.Sequence)
+        .Select(match => (Guid?)match.Matchid).FirstOrDefaultAsync();
     /// <summary>Find the telemetry session with the requested identity.</summary>
     public Task<AiTelemetrySession?> TelemetrySession(Guid player, Guid session, string type) => db.AiTelemetrySessions.AsNoTracking()
         .SingleOrDefaultAsync(s => s.PlayerId == player && s.SessionId == session && s.SessionType == type);
@@ -60,12 +68,10 @@ public sealed partial class GameRepository
     public Task<List<string>> TelemetryShots(Guid batch) => db.AiTelemetryParts.Where(p => p.BatchId == batch).OrderBy(p => p.PartIndex).Select(p => p.Shots).ToListAsync();
     /// <summary>Create a pending analysis job for eligible telemetry.</summary>
     public Task QueueAnalysis(Guid batch) => db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO aianalysisjobs(batchid) VALUES({batch}) ON CONFLICT DO NOTHING");
-    /// <summary>Read the stored coaching profile for a player.</summary>
-    public Task<AiCoachingProfile?> CoachingProfile(Guid player, DateTime cutoff) => db.AiCoachingProfiles.AsNoTracking()
-        .SingleOrDefaultAsync(p => p.PlayerId == player && p.UpdatedAt >= cutoff);
-    /// <summary>Read the progress of the player's latest analysis job.</summary>
-    public Task<string?> LatestAnalysisState(Guid player) => (from job in db.AiAnalysisJobs join session in db.AiTelemetrySessions on job.BatchId equals session.BatchId
-        where session.PlayerId == player orderby session.CreatedAt descending select job.State).FirstOrDefaultAsync();
+
+    public Task<string?> PracticeTierProfile(Guid player, DateTime cutoff) => db.AiCoachingProfiles.AsNoTracking()
+        .Where(profile => profile.PlayerId == player && profile.UpdatedAt >= cutoff)
+        .Select(profile => profile.Result).SingleOrDefaultAsync();
     /// <summary>Read shot evidence captured during introductory practice.</summary>
     public Task<List<string>> OnboardingShots(Guid player, string mode, DateTime cutoff)
     {
@@ -106,7 +112,7 @@ public sealed partial class GameRepository
         await db.SaveChangesAsync();
     }
     /// <summary>Contains a claimed analysis job ID, its saved HTTP payload, and its attempt count.</summary>
-    public sealed record AnalysisLease(Guid id, string? request, int attempts);
+    public sealed record AnalysisLease(Guid id, string? request, int attempts, string sessionType);
     /// <summary>Claim an eligible analysis job for a worker to process.</summary>
     public async Task<AnalysisLease?> ClaimAnalysis(Guid token)
     {
@@ -121,12 +127,14 @@ public sealed partial class GameRepository
             WHERE batchid=(SELECT batchid FROM aianalysisjobs
                 WHERE attempts<10 AND ((state='pending' AND availableat<=now()) OR (state='processing' AND leaseuntil<now()))
                 ORDER BY availableat FOR UPDATE SKIP LOCKED LIMIT 1)
-            RETURNING batchid,request::text,attempts
-            """, r => new AnalysisLease(r.GetGuid(0), r.IsDBNull(1) ? null : r.GetString(1), r.GetInt32(2)), PostgresCommands.P("token", token));
+            RETURNING batchid,request::text,attempts,
+                (SELECT sessiontype FROM aitelemetrysessions WHERE batchid=aianalysisjobs.batchid)
+            """, r => new AnalysisLease(r.GetGuid(0), r.IsDBNull(1) ? null : r.GetString(1), r.GetInt32(2), r.GetString(3)), PostgresCommands.P("token", token));
     }
     /// <summary>Persist the AI request so retries can reuse the same payload.</summary>
-    public Task SaveAnalysisRequest(Guid batch, Guid token, string request) => db.AiAnalysisJobs.Where(j => j.BatchId == batch && j.LeaseToken == token)
-        .ExecuteUpdateAsync(s => s.SetProperty(j => j.Request, request));
+    public Task SaveAnalysisRequest(Guid batch, Guid token, string request, string ruleVersion) =>
+        db.AiAnalysisJobs.Where(j => j.BatchId == batch && j.LeaseToken == token)
+            .ExecuteUpdateAsync(s => s.SetProperty(j => j.Request, request).SetProperty(j => j.RuleVersion, ruleVersion));
     /// <summary>Reschedule or terminate an analysis job after a failed attempt.</summary>
     public Task RetryAnalysis(Guid batch, Guid token, int attempts, string diagnostic)
     {
@@ -173,7 +181,7 @@ public sealed partial class GameRepository
             if (accepted is { status: "ready", confidence: >= .65, opportunities: >= 20 } && accepted.modelVersion == tier.modelVersion)
                 tier = accepted;
         }
-        // Lưu báo cáo đầy đủ theo phiên, rồi cập nhật bản rút gọn mà màn Tiến trình dùng.
+        // Keep the compact profile for practice difficulty calibration.
         var compact = new CoachingAnalysis { sessionId = result.sessionId, ruleVersion = result.ruleVersion, metrics = result.metrics,
             recommendations = result.recommendations, tier = tier, findings = result.findings.DistinctBy(f => (f.technique, f.code)).Take(20).ToList() };
         await db.Database.ExecuteSqlInterpolatedAsync($"""

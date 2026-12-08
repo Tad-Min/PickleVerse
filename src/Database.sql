@@ -206,6 +206,83 @@ CREATE TABLE ReportPlayerInMatch (
     CONSTRAINT FK_Report_GameMatches FOREIGN KEY (MatchId) REFERENCES GameMatches(MatchId) ON DELETE CASCADE
 );
 
+-- BEGIN REPORT CATEGORY SCHEMA
+CREATE TABLE IF NOT EXISTS ReportCategories (
+    Id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    Code VARCHAR(32) NOT NULL,
+    Name VARCHAR(80) NOT NULL,
+    Description VARCHAR(255) NOT NULL,
+    SortOrder SMALLINT NOT NULL,
+    IsDelete BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ReportCategories_ActiveCode_Idx ON ReportCategories(Code) WHERE NOT IsDelete;
+CREATE UNIQUE INDEX IF NOT EXISTS ReportCategories_ActiveSortOrder_Idx ON ReportCategories(SortOrder) WHERE NOT IsDelete;
+
+CREATE TABLE IF NOT EXISTS ReportPlayerInMatchCategories (
+    ReporterId UUID NOT NULL,
+    ReportedPlayerId UUID NOT NULL,
+    MatchId UUID NOT NULL,
+    CategoryId INTEGER NOT NULL REFERENCES ReportCategories(Id) ON DELETE RESTRICT,
+    PRIMARY KEY (ReporterId, ReportedPlayerId, MatchId, CategoryId),
+    FOREIGN KEY (ReporterId, ReportedPlayerId, MatchId)
+        REFERENCES ReportPlayerInMatch(ReporterId, ReportedPlayerId, MatchId) ON DELETE CASCADE
+);
+
+CREATE OR REPLACE FUNCTION protect_report_category_history() RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Archive report categories by setting IsDelete to true';
+    END IF;
+    IF (NEW.Id, NEW.Code, NEW.Name, NEW.Description, NEW.SortOrder)
+        IS DISTINCT FROM (OLD.Id, OLD.Code, OLD.Name, OLD.Description, OLD.SortOrder)
+        OR (OLD.IsDelete AND NOT NEW.IsDelete) THEN
+        RAISE EXCEPTION 'Insert a new report category version instead of editing an existing one';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS ReportCategories_ProtectHistory ON ReportCategories;
+CREATE TRIGGER ReportCategories_ProtectHistory
+    BEFORE UPDATE OR DELETE ON ReportCategories
+    FOR EACH ROW EXECUTE FUNCTION protect_report_category_history();
+
+CREATE OR REPLACE FUNCTION revise_report_category(category_id INTEGER, new_name TEXT, new_description TEXT, new_sort_order INTEGER)
+RETURNS INTEGER LANGUAGE plpgsql AS $$
+DECLARE
+    previous_code ReportCategories.Code%TYPE;
+    new_id INTEGER;
+BEGIN
+    UPDATE ReportCategories SET IsDelete = TRUE WHERE Id = category_id AND NOT IsDelete
+        RETURNING Code INTO previous_code;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Active report category % was not found', category_id;
+    END IF;
+
+    INSERT INTO ReportCategories (Code, Name, Description, SortOrder)
+    VALUES (previous_code, new_name, new_description, new_sort_order)
+    RETURNING Id INTO new_id;
+    RETURN new_id;
+END;
+$$;
+
+INSERT INTO ReportCategories (Code, Name, Description, SortOrder)
+SELECT seed.Code, seed.Name, seed.Description, seed.SortOrder
+FROM (VALUES
+    ('afk', 'Rời trận/AFK', 'Mất kết nối hoặc không tích cực tham gia.', 1),
+    ('team-sabotage', 'Phá đội', 'Cố tình không đánh bóng hoặc phá rối đồng đội.', 2),
+    ('cheating', 'Gian lận', 'Sử dụng mã lệnh hoặc phần mềm bên thứ ba không được phép.', 3),
+    ('rank-manipulation', 'Thao túng xếp hạng', 'Cày thuê, dàn xếp kết quả hoặc cố ý tụt Elo.', 4),
+    ('inappropriate-name', 'Tên không phù hợp', 'Tên tài khoản không phù hợp hoặc mang tính xúc phạm.', 5),
+    ('other', 'Khác', 'Hành vi ngoài các nhóm trên.', 6)
+) AS seed(Code, Name, Description, SortOrder)
+WHERE NOT EXISTS (SELECT 1 FROM ReportCategories AS category WHERE category.Code = seed.Code)
+ORDER BY seed.SortOrder
+ON CONFLICT (Code) WHERE NOT IsDelete DO NOTHING;
+-- END REPORT CATEGORY SCHEMA
+
 CREATE TABLE UserSanctions (
     SanctionId UUID PRIMARY KEY,
     UserId UUID NOT NULL REFERENCES Users(UserId),

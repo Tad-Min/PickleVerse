@@ -79,6 +79,20 @@ public partial class PickleVerseContext
                 .HasConstraintName("fk_friendships_user2");
         });
 
+        modelBuilder.Entity<ReportCategory>(entity =>
+        {
+            entity.ToTable("reportcategories");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id").UseIdentityAlwaysColumn();
+            entity.Property(e => e.Code).HasColumnName("code").HasMaxLength(32);
+            entity.Property(e => e.Name).HasColumnName("name").HasMaxLength(80);
+            entity.Property(e => e.Description).HasColumnName("description").HasMaxLength(255);
+            entity.Property(e => e.SortOrder).HasColumnName("sortorder");
+            entity.Property(e => e.IsDelete).HasColumnName("isdelete").HasDefaultValue(false);
+            entity.HasIndex(e => e.Code, "reportcategories_activecode_idx").IsUnique().HasFilter("NOT isdelete");
+            entity.HasIndex(e => e.SortOrder, "reportcategories_activesortorder_idx").IsUnique().HasFilter("NOT isdelete");
+        });
+
         modelBuilder.Entity<Reportplayerinmatch>(entity =>
         {
             entity.HasKey(e => new { e.Reporterid, e.Reportedplayerid, e.Matchid }).HasName("reportplayerinmatch_pkey");
@@ -113,6 +127,16 @@ public partial class PickleVerseContext
             entity.HasOne(d => d.Reporter).WithMany(p => p.ReportplayerinmatchReporters)
                 .HasForeignKey(d => d.Reporterid)
                 .HasConstraintName("fk_report_reporter");
+
+            entity.HasMany(d => d.Categories).WithMany().UsingEntity(
+                "reportplayerinmatchcategories",
+                join => join.HasOne(typeof(ReportCategory)).WithMany().HasForeignKey("categoryid").OnDelete(DeleteBehavior.Restrict),
+                join => join.HasOne(typeof(Reportplayerinmatch)).WithMany().HasForeignKey("reporterid", "reportedplayerid", "matchid"),
+                join =>
+                {
+                    join.ToTable("reportplayerinmatchcategories");
+                    join.HasKey("reporterid", "reportedplayerid", "matchid", "categoryid");
+                });
         });
     }
 }

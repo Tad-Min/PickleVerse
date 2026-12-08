@@ -25,4 +25,15 @@ public partial class Reportplayerinmatch
     public virtual Playerprofile Reportedplayer { get; set; } = null!;
 
     public virtual Playerprofile Reporter { get; set; } = null!;
+    public ICollection<ReportCategory> Categories { get; set; } = new List<ReportCategory>();
+}
+
+public sealed class ReportCategory
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public short SortOrder { get; set; }
+    public bool IsDelete { get; set; }
 }

@@ -88,7 +88,7 @@ static class HybridHttpChecks
         check(unauthorized.StatusCode==HttpStatusCode.Unauthorized,"coaching HTTP requires a valid JWT");
         client.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("Bearer",token);
         using (var initial=await client.GetAsync("api/AiCoaching/summary"))
-            check(initial.IsSuccessStatusCode,"authenticated coaching HTTP supplies curriculum fallback");
+            check(initial.IsSuccessStatusCode,"authenticated coaching HTTP supplies the latest match state");
         using (var legacy=await client.GetAsync("api/AiCoaching/recommendation"))
             check(legacy.IsSuccessStatusCode,"legacy recommendation reads the shared Hybrid policy");
         var payloads=new List<TelemetryBatch>();

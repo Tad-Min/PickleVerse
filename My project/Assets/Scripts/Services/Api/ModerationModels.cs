@@ -47,4 +47,7 @@ namespace PickleVerse.Services.Api
     }
     [Serializable] public sealed class ReportTarget
     { public Guid PlayerId; public string PlayerName; public int Team; }
+
+    [Serializable] public sealed class ReportCategoryOption
+    { public int Id; public string Name; public string Description; }
 }

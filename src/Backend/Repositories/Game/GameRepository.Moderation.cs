@@ -7,7 +7,7 @@ public sealed partial class GameRepository
 {
     /// <summary>Read account sanctions newest first, optionally filtered by player.</summary>
     public Task<List<UserSanction>> Sanctions(Guid? user = null) => db.UserSanctions.AsNoTracking()
-        .Where(x => user == null || x.UserId == user).OrderByDescending(x => x.CreatedAt).ToListAsync();
+        .Where(x => user == null || x.UserId == user).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.SanctionId).ToListAsync();
     /// <summary>Find an individual account sanction by its identifier.</summary>
     public Task<UserSanction?> Sanction(Guid id) => db.UserSanctions.SingleOrDefaultAsync(x => x.SanctionId == id);
     /// <summary>Track a newly issued account sanction.</summary>
