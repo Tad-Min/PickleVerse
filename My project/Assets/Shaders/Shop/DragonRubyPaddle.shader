@@ -16,6 +16,7 @@ Shader "PickleVerse/Paddle/Dragon Ruby"
         [HDR] _Ember("Ember colour", Color) = (2.6, .62, .10, 1)
         [HDR] _Vein("Smoulder in the cavities", Color) = (.55, .04, .01, 1)
         [HDR] _Sheen("Warm rim", Color) = (.9, .16, .05, 1)
+        [HideInInspector] _Reveal("Shop reveal: sweep radius (m), band, glow, face centre (m)", Vector) = (0, 0, 0, .285)
     }
     SubShader
     {
@@ -44,6 +45,7 @@ Shader "PickleVerse/Paddle/Dragon Ruby"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _Ember, _Vein, _Sheen;
+                float4 _Reveal;
                 half _BumpScale, _Cavity, _Lift, _RubyDepth, _Coat;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -99,6 +101,10 @@ Shader "PickleVerse/Paddle/Dragon Ruby"
                 emission += _Vein.rgb * smoothstep(.45, .85, heat) * pow(saturate(1 - mask.g), 1.5) * ruby;
                 emission += _Sheen.rgb * pow(1 - facing, 4) * ruby * .35;
                 emission += albedo * _Lift * lerp(1, mask.g, .6);   // no dark reflections on gold and ruby away from the sun
+                // shop reveal: a hot band runs out from the face centre, then the gold lines of the painted dragon keep glowing
+                float revealR = length(float2(i.positionOS.x, i.positionOS.y - _Reveal.w));
+                half reveal = exp(-pow((revealR - _Reveal.x) / .03, 2)) * _Reveal.y + smoothstep(_Reveal.x, _Reveal.x - .04, revealR) * _Reveal.z;
+                emission += color * half3(1, .30, .07) * reveal * lerp(.18, 1, smoothstep(.04, .35, color.g));
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = albedo;

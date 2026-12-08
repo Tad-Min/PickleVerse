@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PickleVerse.Shop
 {
-    /// <summary>Use the main camera for a full-viewport studio while keeping the HUD on that camera.</summary>
+    /// <summary>Use the main camera for a full-viewport studio (the white grid room) while keeping the HUD on that camera.</summary>
     public sealed class ShopDetailPresentation : MonoBehaviour
     {
         public ShopScreen screen;
@@ -38,9 +38,13 @@ namespace PickleVerse.Shop
             Initialize();
             fullScreenInput.SetActive(true);
             studioCamera.enabled = false;
-            uiCamera.transform.SetParent(studioCamera.transform.parent, false);
-            uiCamera.transform.localPosition = studioCamera.transform.localPosition;
-            uiCamera.transform.localRotation = studioCamera.transform.localRotation;
+            var studio = studioCamera.transform.parent;
+            PaddlePreviewRoom.Ensure(studio).ResetLighting();
+            // 3/4 view into the white grid room, at the studio camera's distance
+            PaddlePreviewRoom.CameraPose(studioCamera.transform.localPosition.magnitude, out var position, out var rotation);
+            uiCamera.transform.SetParent(studio, false);
+            uiCamera.transform.localPosition = position;
+            uiCamera.transform.localRotation = rotation;
             uiCamera.fieldOfView = detailFov;
             uiCamera.cullingMask = (1 << 30) | (1 << 5);
             uiCamera.backgroundColor = new Color(.018f, .032f, .055f);
@@ -48,11 +52,13 @@ namespace PickleVerse.Shop
             screen.preview.UseCamera(uiCamera);
             screen.preview.ResetView();
             showing = true;
+            screen.preview.Present();
         }
         /// <summary>Hide the shop detail presentation and update object visibility.</summary>
         public void Hide()
         {
             Initialize();
+            screen.preview.Withdraw();
             fullScreenInput.SetActive(false);
             screen.preview.ResetView();
             screen.preview.UseCamera(studioCamera);

@@ -16,6 +16,8 @@ Shader "PickleVerse/Paddle/Blue Phoenix"
         [HDR] _Spark("Crackle colour", Color) = (.9, 2.4, 6, 1)
         _Crackle("Crackle amount", Range(0, 1)) = .55
         [HDR] _Sheen("Blue rim", Color) = (.10, .45, 1.6, 1)
+        [HideInInspector] _Reveal("Shop reveal: sweep radius (m), band, glow, face centre (m)", Vector) = (0, 0, 0, .278)
+        [HideInInspector] _Form("Shop reveal: formed radius (m), edge fire", Vector) = (10, 0, 0, 0)
     }
     SubShader
     {
@@ -45,6 +47,7 @@ Shader "PickleVerse/Paddle/Blue Phoenix"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _Spark, _Sheen;
+                float4 _Reveal, _Form;
                 half _BumpScale, _Cavity, _Lift, _Coat, _Glow, _Crackle;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -80,6 +83,10 @@ Shader "PickleVerse/Paddle/Blue Phoenix"
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                // shop reveal: the paddle forms out of blue fire inside a ragged radius growing from the face centre
+                float revealR = length(float2(i.positionOS.x, i.positionOS.y - _Reveal.w));
+                float formR = revealR + (Noise(i.positionOS.xy * 34) - .5) * .09;
+                clip(_Form.x - formR);
                 half3 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
@@ -101,6 +108,9 @@ Shader "PickleVerse/Paddle/Blue Phoenix"
                 emission += _Spark.rgb * thread * fire * _Crackle;
                 emission += _Sheen.rgb * pow(1 - facing, 4) * (.25 + fire) * .35;
                 emission += albedo * _Lift * lerp(1, mask.g, .6);   // no dead black on the lacquer away from the sun
+                half reveal = exp(-pow((revealR - _Reveal.x) / .03, 2)) * _Reveal.y + smoothstep(_Reveal.x, _Reveal.x - .04, revealR) * _Reveal.z;
+                emission += color * half3(.35, .65, 1) * reveal * lerp(.15, 1, smoothstep(.04, .35, color.b));
+                emission += half3(.35, .70, 1) * exp(-pow((formR - _Form.x) / .016, 2)) * _Form.y;
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = albedo;
