@@ -98,6 +98,7 @@ namespace PickleVerse.Multiplayer
         BallFrame confirmedContact;
         TrailRenderer ballTrail;
         Transform landingMarker, aimMarker;
+        AimMarkerView aimView;
         float accumulator;
         bool releasedServe;
         ushort ballMotionEpoch;
@@ -390,9 +391,15 @@ namespace PickleVerse.Multiplayer
                 return false;
             if (serve)
                 intent.kind = ShotKind.Serve;
+            float delay = -1;
+            Vector3 predicted = ballPosition;
+            // A mouse shot is planned here from the authoritative ball and body: the client only asks for a target and a charge.
+            if (intent.aimed && !PlanAimed(player, ref intent, serve, out delay, out predicted))
+                return false;
             var local = BotMatchGameplayService.ToLocal(intent);
             Vector3 beforeAssist = player.Actor.transform.position;
-            float delay = PaddleContact.Anticipation(player.Actor, local, ballPosition, ballVelocity, out var predicted);
+            if (!intent.aimed)
+                delay = PaddleContact.Anticipation(player.Actor, local, ballPosition, ballVelocity, out predicted);
             if (!player.BeginSwing(intent, predicted, delay, requestId)) return false;
             if (player.Actor.Swinging)
             {
@@ -403,10 +410,45 @@ namespace PickleVerse.Multiplayer
                     evidence.rawTechnique = local.kind.ToString();
                     evidence.rawCrossCourt = local.cross;
                     evidence.rawPower = local.power;
+                    evidence.engineAimed = !local.aimed;
                 }
             }
             if (serve)
                 releasedServe = false;
+            return true;
+        }
+        /// <summary>
+        /// Plan a mouse shot on the authority: keep the requested target inside the aim area, then choose the kind,
+        /// contact time and contact point from the authoritative ball and body, as the bot match does locally.
+        /// </summary>
+        bool PlanAimed(NetworkPlayer player, ref ShotIntent intent, bool serve, out float delay, out Vector3 predicted)
+        {
+            var actor = player.Actor;
+            delay = -1;
+            predicted = ballPosition;
+            if (intent.family != ShotFamily.Hard && intent.family != ShotFamily.Soft)
+                return false;
+            float x = actor.transform.position.x, lane = x < 0 ? -1 : 1;
+            var target = AimReticle.Contain(intent.target, actor.end, serve, lane);
+            float charge = Mathf.Clamp01(intent.charge), overhold = Mathf.Clamp01(intent.overhold);
+            PickleVerse.LocalMatch.ShotIntent local;
+            if (serve)
+            {
+                local = ShotClassifier.Intent(new ShotContext { family = intent.family, charge = charge, serving = true }, target, overhold);
+                delay = local.ContactDelay;
+            }
+            else
+            {
+                if (!MouseShotPlanner.Plan(PlannerBody.Of(actor), intent.family, charge, overhold, target, ballPosition, ballVelocity,
+                        Rules.bounceCount > 0, Rules.strokeCount <= 2, out var plan))
+                    return false;
+                local = plan.intent;
+                delay = Mathf.Clamp(plan.contactTime, MouseShotPlanner.MinimumContact, local.ContactDelay + MouseShotPlanner.LateAllowance);
+                predicted = plan.contactPoint;
+            }
+            intent = BotMatchGameplayService.FromLocal(local);
+            if (serve)
+                intent.kind = ShotKind.Serve;
             return true;
         }
         /// <summary>Begin the authoritative rally and initialize the ball and participant state for the serve.</summary>
@@ -770,8 +812,15 @@ namespace PickleVerse.Multiplayer
                     landingMarker.position = new Vector3(p.x, .018f, p.z);
                 }
             }
-            if (aimMarker)
+            if (aimMarker && local && local.MouseAim)
             {
+                // Mouse shots: the disc is the reticle, sized to the landing error of the held or pending shot.
+                aimView ??= new AimMarkerView(aimMarker);
+                local.ShowReticle(aimView);
+            }
+            else if (aimMarker)
+            {
+                aimView?.Restore();
                 bool visible = local && local.Actor && local.Actor.Swinging && !Finished;
                 aimMarker.gameObject.SetActive(visible);
                 if (visible)

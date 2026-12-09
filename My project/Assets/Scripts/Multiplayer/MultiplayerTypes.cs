@@ -41,6 +41,13 @@ namespace PickleVerse.Multiplayer
     {
         public ShotKind kind;
         public bool attack, crossCourt;
+        // A mouse shot: the requested landing point, button and charge. The authority plans its kind and contact,
+        // keeping the local kind in aimedKind because the shared ShotKind has no lob.
+        public bool aimed;
+        public UnityEngine.Vector3 target;
+        public float charge, overhold;
+        public PickleVerse.LocalMatch.ShotFamily family;
+        public PickleVerse.LocalMatch.ShotKind aimedKind;
     }
 
 }

@@ -26,6 +26,10 @@ namespace PickleVerse.Multiplayer
             {
                 if (kind == "shot" && a.Count == 8)
                     ShotFrom(a[0].Value<int>(), a[1].Value<bool>(), a[2].Value<bool>(), new Vector2(a[3].Value<float>(), a[4].Value<float>()), a[5].Value<bool>(), a[6].Value<string>(), a[7].Value<int>());
+                // A mouse shot adds the button, charge, overhold and target x and z to the eight values of a key shot.
+                else if (kind == "shot" && a.Count == 13)
+                    AimedShotFrom(a[0].Value<int>(), a[1].Value<bool>(), new Vector2(a[3].Value<float>(), a[4].Value<float>()), a[5].Value<bool>(), a[6].Value<string>(), a[7].Value<int>(),
+                        a[8].Value<int>(), a[9].Value<float>(), a[10].Value<float>(), new Vector2(a[11].Value<float>(), a[12].Value<float>()));
             }
             if (HasStateAuthority || source != Object.StateAuthority)
                 return;
