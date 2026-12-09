@@ -75,6 +75,19 @@ MonoBehaviour:
     effectTitle: "LAM PH\u01AF\u1EE2NG TUNG C\xC1NH"
     effectDetails: "\u0110\xE1nh tr\xFAng b\xF3ng, ph\u01B0\u1EE3ng ho\xE0ng l\u1EEDa xanh dang r\u1ED9ng \u0111\xF4i c\xE1nh lao ra t\u1EEB m\u1EB7t v\u1EE3t v\xE0 v\u1ED7 c\xE1nh bay theo sau b\xF3ng.\n\u0110u\xF4i l\xF4ng v\u0169 d\xE0i k\xE9o v\u1EC7t l\u1EEDa xanh, song song l\xE0 d\u1EA3i kh\xF3i l\u1EEDa \u0111en; tro \u0111en \u0111i\u1EC3m than xanh r\u01A1i t\u1EEB \u0111\xF4i c\xE1nh.\nB\xF3ng r\u1EF1c s\xE1ng xanh \u0111i\u1EC7n; v\xF2ng l\u1EEDa xanh c\xF9ng h\xECnh ph\u01B0\u1EE3ng ho\xE0ng b\xF9ng l\xEAn t\u1EA1i \u0111i\u1EC3m ch\u1EA1m.\nCh\u1EC9 xu\u1EA5t hi\u1EC7n sau c\xFA \u0111\xE1nh c\u1EE7a ng\u01B0\u1EDDi c\u1EA7m v\u1EE3t n\xE0y, khi thi \u0111\u1EA5u v\xE0 luy\u1EC7n t\u1EADp. \u0110\u1ED1i th\u1EE7 \u0111\xE1nh tr\u1EA3, ph\u01B0\u1EE3ng ho\xE0ng tan th\xE0nh tro \u0111en."
     releaseOrder: 4
+  - id: paddle.sakura
+    title: SAKURA
+    description: "C\xE2y anh \u0111\xE0o n\u1EDF r\u1ED9 ch\u1EA1m n\u1ED5i tr\xEAn m\u1EB7t v\u1EE3t, tr\u0103ng tr\xF2n v\xE0 n\xFAi tuy\u1EBFt gi\u1EEFa s\xF3ng m\xE2y xanh h\u1ED3ng. Khung h\u1ED3ng b\xF3ng, c\xE1n qu\u1EA5n l\u1EE5a h\u1ED3ng tr\u1EAFng \u0111i\u1EC3m hoa nh\u1ECF, chu\xF4i k\u1EBFt ch\xF9m hoa anh \u0111\xE0o."
+    collection: ELITE COLLECTION
+    tokenpadPrice: 0
+    elitePrice: 850
+    previewPrefab: {fileID: 3102738945801417074, guid: 66e2d67341f5bd044a521e8301aea868, type: 3}
+    gameplayPrefab: {fileID: 224041952205686262, guid: bc238d9384c78a1439f463b9af5d44df, type: 3}
+    thumbnail: {fileID: -7541759722041312375, guid: de13d10da72cd76479b17a40afa63826, type: 3}
+    gemstone: 1
+    effectTitle: "ANH \u0110\xC0O THEO GI\xD3"
+    effectDetails: "\u0110\xE1nh tr\xFAng b\xF3ng, m\u1ED9t l\xE0n hoa anh \u0111\xE0o bung ra c\xF9ng \xE1nh s\xE1ng h\u1ED3ng t\u1EA1i \u0111i\u1EC3m ch\u1EA1m.\nB\xF3ng ph\xE1t s\xE1ng h\u1ED3ng, k\xE9o theo d\u1EA3i s\xE1ng h\u1ED3ng; c\xE1nh hoa r\u01A1i sau \u0111u\xF4i b\xF3ng, xoay v\xE0 chao nh\u1EB9 r\u1ED3i r\u01A1i xu\u1ED1ng s\xE2n.\nKhi m\u1EDF xem v\u1EE3t trong C\u1EEDa h\xE0ng ho\u1EB7c B\u1ED9 s\u01B0u t\u1EADp: c\xE2y anh \u0111\xE0o tr\xEAn m\u1ECFm \u0111\xE1 r\u1EE5ng hoa th\xE0nh l\u1ED1c xo\xE1y, v\u1EE3t hi\u1EC7n ra trong l\u1ED1c.\nCh\u1EC9 xu\u1EA5t hi\u1EC7n sau c\xFA \u0111\xE1nh c\u1EE7a ng\u01B0\u1EDDi c\u1EA7m v\u1EE3t n\xE0y, khi thi \u0111\u1EA5u v\xE0 luy\u1EC7n t\u1EADp. \u0110\u1ED1i th\u1EE7 \u0111\xE1nh tr\u1EA3, b\xF3ng tr\u1EDF v\u1EC1 v\u1EC7t th\u01B0\u1EDDng."
+    releaseOrder: 5
   defaultPaddle:
     id: paddle.default
     title: PICKLEVERSE

@@ -11,9 +11,9 @@ using Services.Implementations;
 /// <summary>Trang quản trị đăng bán, sửa giá và ngừng bán vật phẩm; game phải hiện và bán đúng như vậy.</summary>
 static class ShopItemChecks
 {
-    const string Dragon = "paddle.dragonruby", Phoenix = "paddle.bluephoenix";
+    const string Dragon = "paddle.dragonruby", Phoenix = "paddle.bluephoenix", Sakura = "paddle.sakura";
     /// <summary>Skins that have a model in the game but are not in Database.sql: an administrator publishes them.</summary>
-    static readonly string[] Unpublished = [Phoenix];
+    static readonly string[] Unpublished = [Phoenix, Sakura];
     static SaveShopItemRequest Request(string code = Dragon, int tokenpad = 0, int elite = 800, string title = "DRAGON RUBY", string description = "Rồng phương Đông.",
         string collection = "BỘ SƯU TẬP TINH ANH") => new()
         { Code = code, Title = title, Description = description, Collection = collection, TokenpadPrice = tokenpad, ElitePrice = elite, Premium = true };
@@ -113,16 +113,19 @@ static class ShopItemChecks
             "every seeded skin is on sale and its shown price equals its purchase price");
         check(seeded.Items.Single(i => i.Code == PaddleSkins.Default) is { State: ShopItemState.Default, CanEdit: false, CanDelete: false }, "default paddle is listed read-only");
         check(seeded.AvailableSkins.Select(s => s.Code).SequenceEqual(Unpublished) && seeded.Items.All(i => !Unpublished.Contains(i.Code)),
-            "on a fresh database only the Blue Phoenix waits for an administrator to publish it");
+            "on a fresh database only the Blue Phoenix and the Sakura wait for an administrator to publish them");
         check(seeded.AvailableSkins.Single(s => s.Code == Phoenix) is { Title: "BLUE PHOENIX", Premium: true } phoenixSkin && phoenixSkin.Description.Contains("Phượng hoàng"),
             "the publishing form is filled in with the Blue Phoenix text");
         check(await InGame(Phoenix) == null, "the game does not sell the Blue Phoenix before it is published");
+        check(seeded.AvailableSkins.Single(s => s.Code == Sakura) is { Title: "SAKURA", Premium: true } sakuraSkin && sakuraSkin.Description.Contains("anh đào"),
+            "the publishing form is filled in with the Sakura text");
+        check(await InGame(Sakura) == null, "the game does not sell the Sakura before it is published");
         await Reject(() => Shop(s => s.Create(Request())), HttpStatusCode.Conflict, "an item cannot be published twice");
 
         // A database that existed before the skin (staging): the administrator publishes it on the web page.
         using (var db = new PickleVerseContext(options))
             await db.Cosmetics.Where(c => c.Itemcode == Dragon).ExecuteDeleteAsync();
-        check((await Shop(s => s.List())).AvailableSkins.Select(s => s.Code).Order().SequenceEqual(new[] { Dragon, Phoenix }.Order()) && await InGame(Dragon) == null,
+        check((await Shop(s => s.List())).AvailableSkins.Select(s => s.Code).Order().SequenceEqual(new[] { Dragon, Phoenix, Sakura }.Order()) && await InGame(Dragon) == null,
             "a skin missing from the shop is offered for publishing");
         foreach (var bad in new[] { Request("paddle.unknown"), Request("PADDLE_CYBER_2026"), Request(PaddleSkins.Default), Request(elite: -5), Request(elite: 0), Request(title: "") })
             await Reject(() => Shop(s => s.Create(bad)), HttpStatusCode.BadRequest, "invalid item is not published: " + bad.Code + " " + bad.Title + " " + bad.ElitePrice);
