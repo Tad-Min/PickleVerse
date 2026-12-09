@@ -15,6 +15,9 @@ namespace PickleVerse.Settings
         public RectTransform safeArea, touchBoard;
         public GameObject[] pages;
         public UnityEngine.UI.Button[] tabs, presets, fpsChoices, aaChoices, bindingButtons;
+        // Keyboard / Mouse hitting choice in the controls page, authored in the Settings scene (index = ControlScheme).
+        public UnityEngine.UI.Button[] schemeChoices;
+        public GameObject schemeRow;
         public UnityEngine.UI.Slider[] sliders;
         public TMP_Text[] sliderValues, bindingLabels;
         public UnityEngine.UI.Toggle shadowToggle, vsyncToggle, leftToggle;
@@ -97,6 +100,14 @@ namespace PickleVerse.Settings
                 int index = i;
                 bindingButtons[i].onClick.AddListener(() => BeginBinding(index));
             }
+            for (int i = 0; schemeChoices != null && i < schemeChoices.Length; i++)
+            {
+                int scheme = i;
+                schemeChoices[i].onClick.AddListener(() => SetControlScheme(scheme));
+            }
+            // Phones and tablets play with touch; the hitting choice only applies with a mouse.
+            if (schemeRow)
+                schemeRow.SetActive(!Application.isMobilePlatform);
             shadowToggle.onValueChanged.AddListener(v =>
             {
                 if (!refreshing)
@@ -248,6 +259,12 @@ namespace PickleVerse.Settings
             Draft.msaa = aa;
             Changed(true);
         }
+        /// <summary>Choose how the player hits: the shot keys or the mouse.</summary>
+        public void SetControlScheme(int scheme)
+        {
+            Draft.controlScheme = scheme == (int)ControlScheme.Mouse ? (int)ControlScheme.Mouse : (int)ControlScheme.Keyboard;
+            Changed(false);
+        }
         /// <summary>Set the disPlay Mode.</summary>
         public void SetDisplayMode(int mode)
         {
@@ -361,6 +378,7 @@ namespace PickleVerse.Settings
             Draft.deadzone = d.deadzone;
             Draft.sprintThreshold = d.sprintThreshold;
             Draft.leftHanded = false;
+            Draft.controlScheme = d.controlScheme;
             Changed(false);
         }
         /// <summary>Refresh the displayed state for settings screen.</summary>
@@ -483,7 +501,11 @@ namespace PickleVerse.Settings
             }
             for (int i = 0; i < bindingLabels.Length; i++)
                 bindingLabels[i].text = GameSettings.KeyName((Key)Draft.keys[i]);
-            comboHint.text = "Drop: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Dink)) + "   |   Smash: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Volley));
+            for (int i = 0; schemeChoices != null && i < schemeChoices.Length; i++)
+                Tint(schemeChoices[i], i == Draft.controlScheme);
+            if (GameControls.MouseAimFor(Draft, Application.isMobilePlatform))
+                comboHint.text = "Chuột trái: đánh mạnh   |   Chuột phải: đánh mềm   |   Giữ để nạp lực";
+            else comboHint.text = "Drop: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Dink)) + "   |   Smash: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Volley));
             foreach (var handle in touchHandles)
                 handle.Refresh();
             applyButton.interactable = Dirty;
