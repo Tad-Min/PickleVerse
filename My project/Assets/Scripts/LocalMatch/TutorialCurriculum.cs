@@ -55,6 +55,36 @@ namespace PickleVerse.LocalMatch
             var correct = Intent(expected);
             return expected == committed && shot.kind == correct.kind && shot.power == correct.power && shot.cross == correct.cross;
         }
+        /// <summary>
+        /// Null when a mouse release plays the shot lesson of <paramref name="mask"/>: the technique's button, the power
+        /// charge for a power lesson and a cross-court target for a cross lesson. Otherwise what to change.
+        /// </summary>
+        public static string MouseProblem(int mask, MouseShotRelease release, Vector3 target, float playerX)
+        {
+            string problem = MouseDrill.Check(Intent(mask), mask, release);
+            if (problem == null && MouseDrill.NeedsCross(mask) && !MouseDrill.CrossCourt(target, playerX))
+                problem = "Đưa vòng đích sang nửa sân chéo trước khi thả";
+            return problem;
+        }
+        /// <summary>The lesson text for mouse shots; the shot lessons describe the buttons instead of the keys.</summary>
+        public static string Body(TutorialLesson lesson, bool mouse)
+        {
+            if (!mouse || lesson.kind != TutorialKind.Shot)
+                return lesson.body;
+            switch (lesson.mask)
+            {
+                case 1: return "Đối phương sẽ đưa bóng tới. Giữ chuột trái rồi thả để đánh bạt sau khi bóng nảy. Di chuột để đặt vòng đích sâu bên sân đối phương; bài tập sẽ giúp bạn canh lúc bóng đến.";
+                case 2: return "Chờ bóng nảy, giữ chuột phải rồi thả để đánh nhẹ. Kéo vòng đích vào vùng cấm vô lê bên kia. Bạn có thể bước vào vùng cấm vô lê để đánh bóng đã nảy.";
+                case 4: return "Giữ chuột trái và thả để đánh bóng trước khi nó nảy. Đứng ngoài vùng cấm vô lê. Pha luyện này bắt đầu sau hai lần nảy bắt buộc ở đầu pha bóng.";
+                case 9: return "Giữ chuột trái lâu hơn, tới ít nhất 60% thanh lực, rồi thả. Bóng đi nhanh hơn nhưng vòng sai số cũng rộng hơn.";
+                case 10: return "Cú tăng tốc sau nảy: giữ chuột trái tới ít nhất 60% thanh lực rồi thả khi bóng đã nảy.";
+                case 12: return "Giữ chuột trái tới ít nhất 60% thanh lực và thả trước khi bóng nảy. Đây là cú đẩy vô lê mạnh; chân vẫn phải ngoài vùng cấm vô lê.";
+                case 17: return "Di chuột đưa vòng đích sang nửa sân chéo bên kia, rồi giữ và thả chuột trái để đánh bạt chéo.";
+                case 18: return "Đưa vòng đích vào vùng cấm vô lê phía chéo, giữ chuột phải rồi thả. Bóng nảy trước khi đánh.";
+                case 20: return "Đưa vòng đích sang nửa sân chéo, giữ chuột trái và thả trước khi bóng nảy, từ vị trí ngoài vùng cấm vô lê.";
+                default: return lesson.body;
+            }
+        }
         /// <summary>Return the rally ready for tutorial curriculum.</summary>
         public static SinglesRules RallyReady()
         {

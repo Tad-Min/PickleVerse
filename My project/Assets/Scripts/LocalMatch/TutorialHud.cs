@@ -59,9 +59,10 @@ namespace PickleVerse.LocalMatch
             var lesson = tutorial.Lesson;
             chapter.text = lesson.kind == TutorialKind.Complete ? "ĐÃ HOÀN THÀNH" : "CƠ BẢN  /  " + (tutorial.LessonIndex + 1).ToString("00") + " - 17";
             title.text = lesson.title;
-            body.text = lesson.body;
             bool shot = lesson.kind == TutorialKind.Shot, move = lesson.kind == TutorialKind.Movement;
             touchRoot.SetActive((shot || move) && touchWanted);
+            bool mouse = tutorial.MouseAim && !touchRoot.activeSelf;
+            body.text = TutorialCurriculum.Body(lesson, mouse);
             if (shot && touchRoot.activeSelf && (lesson.mask & 24) != 0)
             {
                 string technique = (lesson.mask & 7) == 2 ? "Dink" : (lesson.mask & 7) == 4 ? "Volley" : "Drive";
@@ -72,8 +73,10 @@ namespace PickleVerse.LocalMatch
             cue.anchorMax = touchRoot.activeSelf ? new Vector2(.695f, .875f) : new Vector2(.40f, .205f);
             cue.offsetMin = cue.offsetMax = Vector2.zero;
             keyPanel.SetActive(shot || move);
-            keys.text = shot ? (touchRoot.activeSelf ? TouchKeys(lesson.mask) : GameControls.ShotKeys(lesson.mask)) : touchRoot.activeSelf ? "CẦN DI CHUYỂN" : "" + MovementKeys();
-            if (shot)
+            keys.text = shot ? (touchRoot.activeSelf ? TouchKeys(lesson.mask) : mouse ? MouseDrill.Hint(TutorialCurriculum.Intent(lesson.mask), lesson.mask, MouseDrill.NeedsCross(lesson.mask)) : GameControls.ShotKeys(lesson.mask)) : touchRoot.activeSelf ? "CẦN DI CHUYỂN" : "" + MovementKeys();
+            if (shot && mouse)
+                instruction.text = "Di chuột để ngắm • giữ nút rồi thả khi bóng đang tới • nút kia để hủy.";
+            else if (shot)
             {
                 string modifier = (lesson.mask & 8) != 0 ? GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Power)) : (lesson.mask & 16) != 0 ? GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Cross)) : "";
                 int baseMask = lesson.mask & 7;
@@ -101,7 +104,9 @@ namespace PickleVerse.LocalMatch
             if (!tutorial)
                 return;
             next.interactable = tutorial.CanContinue;
-            feedback.text = tutorial.Feedback;
+            // While a mouse button is held the feedback line shows the button, the charge bar and the technique.
+            var mouse = tutorial.Mouse;
+            feedback.text = tutorial.MouseAim && mouse.Keys.Length > 0 && mouse.Input.Charging != ShotFamily.None ? mouse.Keys + "   " + mouse.Selection : tutorial.Feedback;
             if (lastProgressKind != tutorial.Lesson.kind || lastProgressShot != tutorial.ShotsCompleted)
             {
                 lastProgressKind = tutorial.Lesson.kind;
