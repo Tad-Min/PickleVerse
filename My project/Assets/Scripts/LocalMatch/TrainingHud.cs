@@ -217,8 +217,11 @@ namespace PickleVerse.LocalMatch
                 return;
             var s = training.Session;
             trial.text = training.Lesson.title + "  •  " + s.successes + " đạt / " + s.trials + " đã thử  •  " + training.Lesson.trials + " lượt";
-            keys.text = training.PartnerTurn ? "BÓNG CỦA ĐỒNG ĐỘI" : training.touchRoot && training.touchRoot.activeSelf ? TouchShotGesture.Hint(training.ExpectedMask) : GameControls.ShotKeys(training.ExpectedMask);
-            timing.text = training.Phase == TrainingPhase.Recovery ? "HỒI VỊ / THEO VÙNG SÁNG" : training.PartnerTurn ? "GIỮ CÙNG HÀNG VỚI AI" : training.Returning ? "THEO DÕI VÙNG ĐÍCH" : training.Lesson.skill == TrainingSkill.Serve ? "GIỮ RỒI THẢ ĐỂ GIAO BÓNG" : !training.Receiving ? "CHỜ HLV CẤP BÓNG" : training.ReleaseIn > .20f ? "Thả sau " + training.ReleaseIn.ToString("0.00") + " s" : "THẢ NÚT ĐÁNH";
+            bool touch = training.touchRoot && training.touchRoot.activeSelf, mouse = training.MouseAim && !touch;
+            // With mouse shots the cue shows the drill's button and, while it is held, the charge bar.
+            keys.text = training.PartnerTurn ? "BÓNG CỦA ĐỒNG ĐỘI" : touch ? TouchShotGesture.Hint(training.ExpectedMask) :
+                mouse ? (training.Mouse.Keys.Length > 0 ? training.Mouse.Keys : MouseDrill.Hint(training.ExpectedShot, training.ExpectedMask)) : GameControls.ShotKeys(training.ExpectedMask);
+            timing.text = training.Phase == TrainingPhase.Recovery ? "HỒI VỊ / THEO VÙNG SÁNG" : training.PartnerTurn ? "GIỮ CÙNG HÀNG VỚI AI" : training.Returning ? "THEO DÕI VÙNG ĐÍCH" : training.Lesson.skill == TrainingSkill.Serve ? (mouse ? "NGẮM Ô CHÉO, GIỮ RỒI THẢ CHUỘT" : "GIỮ RỒI THẢ ĐỂ GIAO BÓNG") : !training.Receiving ? "CHỜ HLV CẤP BÓNG" : training.ReleaseIn > .20f ? "Thả sau " + training.ReleaseIn.ToString("0.00") + " s" : mouse ? "THẢ CHUỘT" : "THẢ NÚT ĐÁNH";
             coachText.text = Controls(training.Lesson.coaching) + "\n\n" + training.Feedback;
             status.text = training.Phase == TrainingPhase.Recovery ? training.Feedback : "";
         }

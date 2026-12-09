@@ -38,6 +38,8 @@ namespace PickleVerse.LocalMatch
         public bool Swinging { get; private set; }
         public bool ContactActive => Swinging && !contactConsumed && swingTime >= ContactDelay - PaddleContact.TimingWindow && previousSwingTime <= ContactDelay + PaddleContact.TimingWindow;
         public HitGrade LastContactGrade { get; private set; }
+        /// <summary>The grade of the contact <see cref="CanContact"/> found, before <see cref="ConsumeContact"/> records it.</summary>
+        public HitGrade PendingContactGrade => pendingHit.grade != HitGrade.None ? pendingHit.grade : HitGrade.Good;
         bool localHitFeedback;
         public bool LocalHitFeedback
         {

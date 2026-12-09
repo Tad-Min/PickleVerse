@@ -46,6 +46,12 @@ namespace PickleVerse.Multiplayer
                 }
                 return ShotTrajectory.Launch(shot, ballPosition, target);
             }
+            if (shot.aimed)
+            {
+                // The paddle contact is graded before the launch here, so read the grade CanContact found.
+                int seed = unchecked(ballMotionEpoch * 7919 + Rules.strokeCount * 131 + CoachingSlot(player) * 17 + 1);
+                return ShotTrajectory.LaunchAimed(shot, ballPosition, player.Actor.PendingContactGrade, seed, out _);
+            }
             return shots.Launch(player.Actor, shot, ballPosition, Rules.serverWorldX);
         }
         /// <summary>Check the bot missed contact condition for the player.</summary>

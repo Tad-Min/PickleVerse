@@ -10,7 +10,7 @@ using PickleVerse.Audio;
 
 namespace PickleVerse.LocalMatch
 {
-    public sealed class TutorialDirector : MonoBehaviour, ISettingsHost, IMatchTouchShotReceiver
+    public sealed partial class TutorialDirector : MonoBehaviour, ISettingsHost, IMatchTouchShotReceiver
     {
         public MatchActor player, coach;
         public Transform ball;
@@ -20,6 +20,8 @@ namespace PickleVerse.LocalMatch
         public LineRenderer courtLine, kitchenNear, kitchenFar;
         public GameObject dimensions, depthLabel;
         public Transform landingRing;
+        // ShotAim disc shown as the mouse reticle when the settings select mouse shots.
+        public Transform aimMarker;
         public TouchControl[] touchControls;
         public int LessonIndex { get; private set; }
         public TutorialLesson Lesson => TutorialCurriculum.Lessons[LessonIndex];
@@ -46,7 +48,7 @@ namespace PickleVerse.LocalMatch
         public Vector2 TouchMovement { get; set; }
         public bool TouchRun { get; set; }
         public string Feedback { get; private set; } = "";
-        string LessonKeys => hud && hud.touchRoot && hud.touchRoot.activeSelf ? TouchShotGesture.Hint(Lesson.mask) : GameControls.ShotKeys(Lesson.mask);
+        string LessonKeys => hud && hud.touchRoot && hud.touchRoot.activeSelf ? TouchShotGesture.Hint(Lesson.mask) : MouseAim ? MouseDrill.Hint(TutorialCurriculum.Intent(Lesson.mask), Lesson.mask, false) : GameControls.ShotKeys(Lesson.mask);
         public Fault DemonstratedFault { get; private set; }
         public bool CanContinue => Lesson.kind == TutorialKind.Complete || Lesson.kind == TutorialKind.Court || Lesson.kind == TutorialKind.Kitchen ? Elapsed >= Lesson.minimum :
             Lesson.kind == TutorialKind.Movement ? moved && ran : Lesson.kind == TutorialKind.Shot ? false : demoDone && Elapsed >= Lesson.minimum;
@@ -91,6 +93,7 @@ namespace PickleVerse.LocalMatch
         /// <summary>Update the tutorial director once per rendered frame.</summary>
         void Update()
         {
+            UpdateCursorLock();
             if (SettingsOverlay.IsOpen || SettingsOverlay.Loading || Paused || SceneLoading.IsBlocking || resumeFrame == Time.frameCount)
                 return;
             if (GameControls.Pressed(GameAction.Settings))
@@ -112,7 +115,10 @@ namespace PickleVerse.LocalMatch
                 if (GameControls.Held(GameAction.Left))
                     movement.x--;
             }
+            if (MouseAim)
+                TickMouse();
             Advance(Mathf.Min(Time.deltaTime, .05f), GameControls.ShotMask | TouchShotMask, Vector2.ClampMagnitude(movement, 1), GameControls.Held(GameAction.Run) || TouchRun, GameControls.TapMask);
+            UpdateAimReticle();
         }
         /// <summary>Advance the tutorial director state.</summary>
         public void Advance(float dt, int mask = 0, Vector2 movement = default, bool run = false, int tap = 0)
@@ -265,7 +271,7 @@ namespace PickleVerse.LocalMatch
                 }
                 ballPosition = arc.At(flightTime);
                 bool automatic = Lesson.kind != TutorialKind.Shot && Lesson.kind != TutorialKind.DoubleBounce;
-                ShotIntent intent = receiver == 1 ? new ShotIntent(ShotKind.Drive) : expected;
+                ShotIntent intent = receiver == 1 ? new ShotIntent(ShotKind.Drive) : mouseBuffered ? mouseShot : expected;
                 if ((automatic || buffered) && !actor.Swinging && !hit && arc.duration - flightTime <= intent.ContactDelay + .012f)
                     actor.Swing(intent, arc.At(arc.duration));
                 if (!hit && Mathf.Abs(flightTime - arc.duration) < .13f && actor.CanContact(previousBall, ballPosition, PaddleContact.MaxAssist, out _))
@@ -305,7 +311,7 @@ namespace PickleVerse.LocalMatch
                             Feedback = "ĐÚNG RỒI • " + LessonKeys;
                             successTimer = 1.8f;
                             returning = true;
-                            ballVelocity = ShotTrajectory.Launch(intent, ballPosition, ShotTrajectory.Target(actor, intent, ballPosition, actor.transform.position.x));
+                            ballVelocity = intent.aimed ? LaunchAimed(actor, intent) : ShotTrajectory.Launch(intent, ballPosition, ShotTrajectory.Target(actor, intent, ballPosition, actor.transform.position.x));
                         }
                         else
                         {
@@ -368,9 +374,10 @@ namespace PickleVerse.LocalMatch
         /// <summary>Reset the feed.</summary>
         void ResetFeed()
         {
-            flight = returning = launched = hit = bounced = buffered = false;
+            flight = returning = launched = hit = bounced = buffered = mouseBuffered = false;
             wait = .75f;
             input.Cancel();
+            mouse.Cancel();
             player.ResetAt(player.transform.position, -1);
             coach.ResetAt(coach.transform.position, 1);
         }
@@ -400,12 +407,13 @@ namespace PickleVerse.LocalMatch
             successTimer = runTime = 0;
             Feedback = "";
             DemonstratedFault = Fault.None;
-            flight = returning = buffered = hit = launched = bounced = demoDone = moved = ran = netBlocked = false;
+            flight = returning = buffered = hit = launched = bounced = demoDone = moved = ran = netBlocked = mouseBuffered = false;
             TouchShotMask = 0;
             TouchMovement = Vector2.zero;
             TouchRun = false;
             input.Cancel();
             expected = Lesson.kind == TutorialKind.Shot ? TutorialCurriculum.Intent(Lesson.mask) : Lesson.kind == TutorialKind.KitchenVolley ? new ShotIntent(ShotKind.Volley) : new ShotIntent(ShotKind.Drive);
+            ResetMouseAim();
             float depth = Lesson.kind == TutorialKind.Shot ? (expected.kind == ShotKind.Drive ? -4.9f : -3.1f) : Lesson.kind == TutorialKind.KitchenVolley ? -2.8f : Lesson.kind == TutorialKind.DoubleBounce ? -3.4f : -5.0f;
             player.ResetAt(new Vector3(1.1f, 0, depth), -1);
             coach.ResetAt(new Vector3(-1.25f, 0, Lesson.kind == TutorialKind.Serve ? 7.3f : 4.2f), 1);
@@ -574,6 +582,7 @@ namespace PickleVerse.LocalMatch
             TouchMovement = Vector2.zero;
             TouchRun = false;
             input.Cancel();
+            mouse.Cancel();
             if (paused)
                 SfxPlayer.StopAll();
         }
