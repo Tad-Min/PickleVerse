@@ -1,5 +1,6 @@
 // PickleVerse VFX - procedural glows on a quad (vertices -1..1): the roar shock rings and the impact flash / streak of the Dragon
-// Ruby reveal. No texture; _Glow.x is the strength, _Glow.y = 1 draws a ring instead of a soft disc.
+// Ruby reveal. No texture; _Glow.x is the strength, _Glow.y = 1 draws a ring instead of a soft disc; _Glow.z = 1 draws a wide soft glow
+// (the Sakura halo and flash: (1 - r)^2 to the edge of the quad) whose emission is _Glow.w times its colour.
 Shader "PickleVerse/VFX/Reveal Glow"
 {
     Properties
@@ -42,8 +43,9 @@ Shader "PickleVerse/VFX/Reveal Glow"
                 float r = length(i.p);
                 float ring = exp(-pow((r - .86) / .07, 2));
                 float disc = exp(-pow(r / .30, 2)) + 2 * exp(-pow(r / .07, 2));
-                float f = lerp(disc, ring, _Glow.y) * _Glow.x;
-                return half4(_Color.rgb * f * 6, min(f, 1));
+                float soft = pow(saturate(1 - r), 2);
+                float f = lerp(lerp(disc, ring, _Glow.y), soft, _Glow.z) * _Glow.x;
+                return half4(_Color.rgb * f * lerp(6, _Glow.w, _Glow.z), min(f, 1));
             }
             ENDHLSL
         }

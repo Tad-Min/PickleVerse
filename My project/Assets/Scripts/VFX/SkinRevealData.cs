@@ -11,6 +11,47 @@ namespace PickleVerse.VFX
     {
         DragonRuby,
         BluePhoenix,
+        Sakura,
+    }
+
+    /// <summary>
+    /// What only the Sakura reveal needs: its shots (eye and target move from - to, lens per shot), the land it plays in (meshes and
+    /// materials baked from the Blender scene), where the petals come from and the moments of its story. Stage space as in
+    /// <see cref="SkinRevealData"/>.
+    /// </summary>
+    [Serializable]
+    public sealed class SakuraStage
+    {
+        [Serializable]
+        public struct Shot
+        {
+            public float start, end;
+            public Vector3 eyeFrom, eyeTo, targetFrom, targetTo;
+            [Tooltip("Focal length (mm, 36 mm sensor width).")]
+            public float lens;
+        }
+
+        [Header("Story (s)")]
+        public float gatherTime = 3.2f;
+        public float stormTime = 4.6f, eyeTime = 6.9f, burstTime = 8.0f, calmTime = 9.3f;
+        [Tooltip("The petals sweep across the lens and the land gives way to the white grid room.")]
+        public float swapTime = 11f;
+        [Tooltip("Paddle turn toward the camera (rad, Blender sense).")]
+        public float yaw = .2618f;
+        public Shot[] shots = Array.Empty<Shot>();
+        public float endLens = 40;
+
+        [Header("Land (stage m)")]
+        public Vector3 hero, rootsAt, rock, sun;
+        public float sunRadius = 9;
+        [Tooltip("Blossoms the petals leave from.")]
+        public Vector3[] petalSources = Array.Empty<Vector3>();
+        public Mesh rockMesh, woodMesh, flowerMesh, heroMesh, massMesh;
+        public Mesh[] mountainMeshes = Array.Empty<Mesh>();
+        public Material rockMaterial, woodMaterial, flowerMaterial, blossomMaterial, mountainMaterial, meadowMaterial, grassMaterial, skyMaterial,
+            petalMaterial, ribbonMaterial;
+        [Tooltip("Grass blades round the rock and in the meadow in front.")]
+        public int grassAroundRock = 9000, grassInFront = 15000;
     }
 
     /// <summary>
@@ -90,6 +131,9 @@ namespace PickleVerse.VFX
         [FormerlySerializedAs("dragon")] public Material spirit;
         public Material flame, blackFlame, ember, spark, puff, smoke, glow, ring, egg;
         public SoundCue[] sounds = Array.Empty<SoundCue>();
+
+        [Header("Sakura")]
+        public SakuraStage sakura = new SakuraStage();
 
         /// <summary>The curve of a channel, or null.</summary>
         public AnimationCurve Curve(string name)
