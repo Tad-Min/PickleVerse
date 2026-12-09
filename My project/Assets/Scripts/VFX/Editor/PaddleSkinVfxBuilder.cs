@@ -23,12 +23,16 @@ namespace PickleVerse.VFX.Editor
         public static string BuildAll()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LibraryPath));
-            return Register(BuildGemstone(), BuildDragonRuby(), BuildBluePhoenix());
+            return Register(BuildGemstone(), BuildDragonRuby(), BuildBluePhoenix(), BuildSakura());
         }
 
         /// <summary>Builds only the Blue Phoenix effect and registers it, leaving the other effects' assets as they are.</summary>
         [MenuItem("PickleVerse/VFX/Rebuild Blue Phoenix effect")]
         public static string BuildBluePhoenixEffect() => Register(BuildBluePhoenix());
+
+        /// <summary>Builds only the Sakura effect and registers it, leaving the other effects' assets as they are.</summary>
+        [MenuItem("PickleVerse/VFX/Rebuild Sakura effect")]
+        public static string BuildSakuraEffect() => Register(BuildSakura());
 
         /// <summary>Register the built.</summary>
         static string Register(params PaddleSkinVfxProfile[] built)
@@ -516,6 +520,182 @@ namespace PickleVerse.VFX.Editor
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(.5f, .5f, .5f), 1) },
                 new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .08f), new GradientAlphaKey(.85f, .6f), new GradientAlphaKey(0, 1) });
             color.color = g;
+        }
+
+        /// <summary>
+        /// Sakura "Anh Đào Theo Gió" (ArtSource/VFX/Sakura/ball_demo.py): the ball glows pink and casts a pink light on the court, trails a
+        /// pink ribbon and sheds cherry petals that tumble, flutter and drift down behind it; a puff of petals and a pink flash at the contact.
+        /// </summary>
+        static PaddleSkinVfxProfile BuildSakura()
+        {
+            string dir = Root + "/PaddleSkins/Sakura";
+            Directory.CreateDirectory(dir + "/Materials");
+            Directory.CreateDirectory(dir + "/Prefabs");
+            var petalSheet = SakuraRevealBuilder.Texture(dir + "/Textures/T_Sakura_Petals.png", false, true, 512, TextureWrapMode.Clamp, true);
+            var glowTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_Sakura_Glow.png", false, true, 128, TextureWrapMode.Clamp, false);
+            var sparkleTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_Sakura_Sparkle.png", false, true, 128, TextureWrapMode.Clamp, false);
+            var ribbonTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_Sakura_Ribbon.png", false, true, 256, TextureWrapMode.Repeat, false);
+            Color blush = new Color(1, .62f, .80f), deep = new Color(1, .42f, .68f), pearl = new Color(1, .93f, .97f);
+
+            var trail = Material(dir + "/Materials/M_Sakura_Trail.mat", "PickleVerse/VFX/Skin Trail");
+            trail.SetTexture("_BaseMap", ribbonTex);
+            trail.SetTextureScale("_BaseMap", new Vector2(2, 1));
+            trail.SetFloat("_Intensity", 2.0f);
+            trail.SetFloat("_Scroll", .8f);
+            trail.SetFloat("_Twinkle", .35f);
+            trail.SetFloat("_TwinkleDensity", 24);
+            var petalMat = Material(dir + "/Materials/M_Sakura_Petal.mat", "PickleVerse/VFX/Sakura Petal Particle");
+            petalMat.SetTexture("_BaseMap", petalSheet);
+            petalMat.SetFloat("_Cutoff", .45f);
+            petalMat.SetFloat("_Glow", 1.2f);
+            petalMat.SetFloat("_Translucency", .7f);
+            var glowMat = Material(dir + "/Materials/M_Sakura_Glow.mat", "PickleVerse/VFX/Additive Flipbook");
+            glowMat.SetTexture("_BaseMap", glowTex);
+            glowMat.SetFloat("_Intensity", 2f);
+            var sparkleMat = Material(dir + "/Materials/M_Sakura_Sparkle.mat", "PickleVerse/VFX/Additive Flipbook");
+            sparkleMat.SetTexture("_BaseMap", sparkleTex);
+            sparkleMat.SetFloat("_Intensity", 3f);
+            var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+
+            // Ball: petals shed along the flight, small sparkles, a soft pink glow round the ball that carries a pink light.
+            var ballRoot = new GameObject("Sakura_BallFx");
+            var petals = Particles(ballRoot.transform, "Petals", petalMat, 180, ParticleSystemSimulationSpace.World);
+            SakuraPetals(petals, quad, new Vector2(2f, 3f), new Vector2(0, .25f), new Vector2(.045f, .065f));
+            var e = petals.emission; e.rateOverTime = 0; e.rateOverDistance = 12;
+            Sphere(petals, .035f);
+            var inherit = petals.inheritVelocity; inherit.enabled = true; inherit.mode = ParticleSystemInheritVelocityMode.Initial;
+            inherit.curve = new ParticleSystem.MinMaxCurve(.10f);
+            var sparkles = Particles(ballRoot.transform, "Sparkles", sparkleMat, 90, ParticleSystemSimulationSpace.World);
+            Main(sparkles, new Vector2(.25f, .6f), new Vector2(0, .25f), new Vector2(.014f, .032f));
+            SetColors(sparkles, pearl, blush, deep);
+            e = sparkles.emission; e.rateOverTime = 0; e.rateOverDistance = 10;
+            Sphere(sparkles, .05f);
+            Noise(sparkles, .1f);
+            Pulse(sparkles);
+            var glow = Particles(ballRoot.transform, "Pink Glow", glowMat, 8, ParticleSystemSimulationSpace.Local);
+            Main(glow, new Vector2(.12f, .12f), Vector2.zero, new Vector2(.24f, .28f));
+            var gm = glow.main; gm.startColor = new Color(1, .55f, .78f, .55f);
+            e = glow.emission; e.rateOverTime = 30;
+            var gs = glow.shape; gs.enabled = false;
+            var lightGo = new GameObject("Pink Light");
+            lightGo.transform.SetParent(ballRoot.transform, false);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1, .45f, .70f);
+            light.range = 1.6f;
+            light.intensity = 2.2f;
+            light.shadows = LightShadows.None;
+            light.enabled = false;                       // a template: the glow's light module lights the court while the ball glows
+            var lights = glow.lights;
+            lights.enabled = true;
+            lights.light = light;
+            lights.ratio = 1;
+            lights.maxLights = 1;
+            lights.useParticleColor = false;
+            lights.sizeAffectsRange = false;
+            lights.alphaAffectsIntensity = false;
+            lights.intensityMultiplier = 1;
+            lights.rangeMultiplier = 1;
+            var ballFx = PrefabUtility.SaveAsPrefabAsset(ballRoot, dir + "/Prefabs/Sakura_BallFx.prefab");
+            Object.DestroyImmediate(ballRoot);
+
+            // Contact: a puff of petals, a pink flash and a burst of sparkles.
+            var impactRoot = new GameObject("Sakura_Impact");
+            var puff = Particles(impactRoot.transform, "Petal Puff", petalMat, 40, ParticleSystemSimulationSpace.World);
+            SakuraPetals(puff, quad, new Vector2(1.4f, 2.4f), new Vector2(.9f, 2.6f), new Vector2(.045f, .07f));
+            Once(puff, 26, .5f);
+            Sphere(puff, .05f);
+            var flash = Particles(impactRoot.transform, "Pink Flash", glowMat, 2, ParticleSystemSimulationSpace.World);
+            Main(flash, new Vector2(.22f, .22f), Vector2.zero, new Vector2(.55f, .65f));
+            var fm = flash.main; fm.startColor = new Color(1, .70f, .86f, 1);
+            Once(flash, 1, .3f);
+            Grow(flash, .5f, 1.2f);
+            var burst = Particles(impactRoot.transform, "Sparkle Burst", sparkleMat, 24, ParticleSystemSimulationSpace.World);
+            Main(burst, new Vector2(.3f, .55f), new Vector2(1.2f, 2.8f), new Vector2(.03f, .06f));
+            SetColors(burst, pearl, blush, deep);
+            Once(burst, 16, .5f);
+            Sphere(burst, .05f);
+            var limit = burst.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = .25f; limit.limit = .4f;
+            var impact = PrefabUtility.SaveAsPrefabAsset(impactRoot, dir + "/Prefabs/Sakura_Impact.prefab");
+            Object.DestroyImmediate(impactRoot);
+
+            string profilePath = dir + "/Sakura.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<PaddleSkinVfxProfile>(profilePath);
+            if (!profile)
+            {
+                profile = ScriptableObject.CreateInstance<PaddleSkinVfxProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+            profile.skinId = "paddle.sakura";
+            profile.displayName = "Anh Đào Theo Gió";
+            profile.trailMaterial = trail;
+            profile.trailTime = .32f;
+            profile.trailWidth = .07f;
+            profile.trailWidthCurve = new AnimationCurve(new Keyframe(0, 1), new Keyframe(.3f, .65f), new Keyframe(1, 0));
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(pearl, 0), new GradientColorKey(blush, .15f), new GradientColorKey(deep, .6f), new GradientColorKey(deep, 1) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.9f, .3f), new GradientAlphaKey(.45f, .7f), new GradientAlphaKey(0, 1) });
+            profile.trailColor = gradient;
+            profile.ballEffect = ballFx;
+            profile.impactEffect = impact;
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        /// <summary>
+        /// Cherry petals as quads tumbling in 3D: one of the four petals of the sheet each, a soft fall with drag (the demo's floaty
+        /// -1.8 m/s2), fluttering on a noise field, spinning on every axis; their glow (colour alpha) cools as they fall.
+        /// </summary>
+        static void SakuraPetals(ParticleSystem ps, Mesh quad, Vector2 life, Vector2 speed, Vector2 size)
+        {
+            Main(ps, life, speed, size);
+            var main = ps.main;
+            main.gravityModifier = .18f;
+            main.startRotation3D = true;
+            main.startRotationX = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startRotationY = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startRotationZ = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            var tint = new Gradient();
+            tint.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(.95f, .58f, .76f), 1) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
+            main.startColor = new ParticleSystem.MinMaxGradient(tint) { mode = ParticleSystemGradientMode.RandomColor };
+            var drag = ps.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = 1e4f;
+            drag.drag = 1.6f;
+            drag.multiplyDragByParticleSize = false;
+            drag.multiplyDragByParticleVelocity = false;
+            Noise(ps, .35f);
+            var noise = ps.noise; noise.frequency = .6f;
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = true;
+            spin.separateAxes = true;
+            spin.x = new ParticleSystem.MinMaxCurve(-6, 6);
+            spin.y = new ParticleSystem.MinMaxCurve(-6, 6);
+            spin.z = new ParticleSystem.MinMaxCurve(-4, 4);
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var glow = new Gradient();
+            glow.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(.67f, 0), new GradientAlphaKey(.12f, .45f), new GradientAlphaKey(.12f, 1) });
+            color.color = glow;
+            var grow = ps.sizeOverLifetime;
+            grow.enabled = true;
+            grow.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0), new Keyframe(.06f, 1), new Keyframe(.75f, 1), new Keyframe(1, 0)));
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = 2;
+            sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0, 3.99f);
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = quad;
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.enableGPUInstancing = false;
+            renderer.maxParticleSize = .5f;
         }
 
         /// <summary>Return the fire for paddle skin VFX builder.</summary>
