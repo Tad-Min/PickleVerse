@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PickleVerse.Multiplayer;
 using Repositories.Context;
+using Repositories.Data;
 using Services;
 using StackExchange.Redis;
 
@@ -218,6 +219,80 @@ static class FeatureHttpChecks
                 post, "api/Matches/report", new { ReportedPlayerId = other, MatchId = match, Reason = "ab" }, playerToken);
             await Expect(HttpStatusCode.Forbidden, "API-F17b a player cannot read the report queue of the admin web",
                 get, "api/Admin/reports", null, playerToken);
+            Dictionary<string, int> categoryIds;
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", playerToken);
+            using (var catalog = JsonDocument.Parse(await http.GetStringAsync("api/Matches/report-categories")))
+            {
+                check(catalog.RootElement.GetProperty("data").EnumerateArray().Select(category => category.GetProperty("code").GetString())
+                    .SequenceEqual(["afk", "team-sabotage", "cheating", "rank-manipulation", "inappropriate-name", "other"]),
+                    "report catalog returns every category in display order");
+                categoryIds = catalog.RootElement.GetProperty("data").EnumerateArray()
+                    .ToDictionary(category => category.GetProperty("code").GetString()!, category => category.GetProperty("id").GetInt32());
+                check(categoryIds.Values.All(id => id > 0) && categoryIds.Values.Distinct().Count() == 6,
+                    "report catalog contains distinct numeric IDs");
+            }
+            http.DefaultRequestHeaders.Authorization = null;
+            int afk = categoryIds["afk"], cheating = categoryIds["cheating"];
+            object Report(params int[] ids) => new { ReportedPlayerId = other, MatchId = match, Reason = "Bằng chứng fixture", CategoryIds = ids };
+            await Expect(HttpStatusCode.BadRequest, "report rejects an empty category list", post, "api/Matches/report", Report(), playerToken);
+            await Expect(HttpStatusCode.BadRequest, "report rejects an unknown category", post, "api/Matches/report", Report(int.MaxValue), playerToken);
+            await Expect(HttpStatusCode.OK, "report accepts multiple category IDs", post, "api/Matches/report", Report(cheating, afk), playerToken);
+            await Expect(HttpStatusCode.OK, "report retry ignores category order", post, "api/Matches/report", Report(afk, cheating), playerToken);
+            await Expect(HttpStatusCode.Conflict, "report retry cannot replace the selected categories", post, "api/Matches/report", Report(categoryIds["other"]), playerToken);
+
+            int revisedAfk;
+            const string updatedName = "Không tham gia trận";
+            using (var db = new PickleVerseContext(options))
+            {
+                var sql = new PostgresCommands(db);
+                revisedAfk = await sql.One("SELECT revise_report_category(@id, @name, 'Mô tả mới', 1)",
+                    reader => reader.GetInt32(0), PostgresCommands.P("id", afk), PostgresCommands.P("name", updatedName));
+                var versions = await db.Set<ReportCategory>().Where(category => category.Code == "afk").OrderBy(category => category.Id).ToListAsync();
+                check(revisedAfk > afk && versions.Count == 2 && versions[0].IsDelete && versions[0].Name == "Rời trận/AFK"
+                    && !versions[1].IsDelete && versions[1].Name == updatedName, "editing a category archives the old version and creates a new ID");
+                async Task<bool> RejectCategoryMutation(string command)
+                {
+                    try { await sql.Run(command, PostgresCommands.P("id", afk)); return false; }
+                    catch (Npgsql.PostgresException error) when (error.SqlState == "P0001") { return true; }
+                }
+                check(await RejectCategoryMutation("UPDATE reportcategories SET name = 'Overwrite' WHERE id = @id")
+                    && await RejectCategoryMutation("DELETE FROM reportcategories WHERE id = @id"),
+                    "the database prevents overwriting or deleting a historical category version");
+                await sql.Run("UPDATE reportcategories SET isdelete = TRUE WHERE id = @id",
+                    PostgresCommands.P("id", categoryIds["other"]));
+            }
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", playerToken);
+            using (var updated = JsonDocument.Parse(await http.GetStringAsync("api/Matches/report-categories")))
+            {
+                var activeAfk = updated.RootElement.GetProperty("data").EnumerateArray()
+                    .Single(category => category.GetProperty("code").GetString() == "afk");
+                check(activeAfk.GetProperty("id").GetInt32() == revisedAfk && activeAfk.GetProperty("name").GetString() == updatedName,
+                    "the player catalog only returns the active category version");
+                check(!updated.RootElement.GetProperty("data").EnumerateArray().Any(category => category.GetProperty("code").GetString() == "other"),
+                    "soft-deleting a category removes it from the player catalog");
+            }
+            http.DefaultRequestHeaders.Authorization = null;
+            await Expect(HttpStatusCode.OK, "an exact retry still resolves to the archived category ID", post, "api/Matches/report", Report(afk, cheating), playerToken);
+            await Expect(HttpStatusCode.Conflict, "an existing report cannot switch to the revised category ID", post, "api/Matches/report", Report(revisedAfk, cheating), playerToken);
+            string otherToken = await Login(other);
+            await Expect(HttpStatusCode.BadRequest, "a new report cannot select an archived category ID", post, "api/Matches/report",
+                new { ReportedPlayerId = player, MatchId = match, Reason = "Đơn thử với loại đã lưu trữ", CategoryIds = new[] { afk } }, otherToken);
+            await Expect(HttpStatusCode.OK, "legacy report accepts a missing category list", post, "api/Matches/report",
+                new { ReportedPlayerId = player, MatchId = match, Reason = "Đơn từ client cũ" }, otherToken);
+            await Expect(HttpStatusCode.OK, "legacy code retries still match the archived original category", post, "api/Matches/report",
+                new { ReportedPlayerId = other, MatchId = match, Reason = "Bằng chứng fixture", CategoryCodes = new[] { "afk", "cheating" } }, playerToken);
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+            using (var reports = JsonDocument.Parse(await http.GetStringAsync("api/Admin/reports")))
+            {
+                var rows = reports.RootElement.GetProperty("data").EnumerateArray()
+                    .Where(row => row.GetProperty("matchId").GetGuid() == match).ToDictionary(row => row.GetProperty("reporterId").GetGuid());
+                var reportCategories = rows[player].GetProperty("categories").EnumerateArray().ToArray();
+                check(rows.Count == 2 && reportCategories.Select(category => category.GetProperty("name").GetString()).SequenceEqual(["Rời trận/AFK", "Gian lận"])
+                    && reportCategories.Select(category => category.GetProperty("id").GetInt32()).SequenceEqual([afk, cheating])
+                    && rows[other].GetProperty("categories").GetArrayLength() == 0,
+                    "admin queue retains the original category version and includes legacy reports");
+            }
+            http.DefaultRequestHeaders.Authorization = null;
             // F18 Admin charts
             await Expect(HttpStatusCode.Forbidden, "API-F18a a player cannot read the analytics summary",
                 get, "api/Admin/analytics/summary", null, playerToken);

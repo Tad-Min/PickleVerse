@@ -7,7 +7,11 @@ public class ReportPlayerRequest
     public Guid ReportedPlayerId { get; set; }
     public Guid MatchId { get; set; }
     public string Reason { get; set; } = string.Empty;
+    public int[]? CategoryIds { get; set; }
+    public string[]? CategoryCodes { get; set; }
 }
+
+public sealed record ReportCategoryDto(int Id, string Code, string Name, string Description);
 
 public class BanUserRequest
 {
@@ -19,6 +23,7 @@ public class BanUserRequest
 
 public class AdminReportDto
 {
+    public IReadOnlyList<ReportCategoryDto> Categories { get; set; } = [];
     public Guid? ReviewerId { get; set; }
     public string? DecisionReason { get; set; }
     public Guid ReporterId { get; set; }

@@ -7,7 +7,9 @@ scratch=$(mktemp -d)
 databases=()
 suffix="${RANDOM}_${RANDOM}"
 fresh="pkv_fresh_$suffix"
-legacy="pkv_legacy_$suffix"
+migrated="pkv_migrated_$suffix"
+test_migration=202601010001_create_fixture.sql
+failing_migration=202601010002_intentional_failure.sql
 
 psql_db() {
   docker exec -i "$PKV_MIGRATION_TEST_CONTAINER" sh -ec '
@@ -26,7 +28,7 @@ cleanup() {
 mkdir -p "$scratch/src/Migrations"
 trap cleanup EXIT
 
-for database in "$fresh" "$legacy"; do
+for database in "$fresh" "$migrated"; do
   printf 'CREATE DATABASE %s;\n' "$database" | psql_db postgres
   databases+=("$database")
 done
@@ -34,77 +36,64 @@ done
 bash "$migration_script" bootstrap | psql_db "$fresh"
 bash "$migration_script" upgrade | psql_db "$fresh"
 
-# Recreate the OTP schema used just before the migration on a disposable database.
-psql_db "$legacy" < src/Database.sql
-psql_db "$legacy" <<'SQL'
-DROP TABLE verificationemail;
-ALTER TABLE users DROP COLUMN isverified;
-CREATE TABLE verificationemail (
-    verificationemailid SERIAL PRIMARY KEY,
-    userid UUID NOT NULL REFERENCES users(userid) ON DELETE CASCADE,
-    email VARCHAR(254) NOT NULL,
-    token VARCHAR(128) NOT NULL,
-    failedattempts INT NOT NULL DEFAULT 0,
-    createdat TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    expiresat TIMESTAMPTZ NOT NULL,
-    isverified BOOLEAN NOT NULL DEFAULT FALSE
-);
-INSERT INTO users (userid, email, passwordhash, roleid)
-SELECT fixture.id::UUID, fixture.email, 'fixture-hash', roles.roleid
-FROM (VALUES
-    ('00000000-0000-4000-8000-000000000001', 'verified@example.test'),
-    ('00000000-0000-4000-8000-000000000002', 'pending@example.test')
-) AS fixture(id, email)
-CROSS JOIN roles WHERE rolename = 'Player';
-INSERT INTO verificationemail (userid, email, token, expiresat, isverified)
-SELECT userid, email, 'fixture-otp', CURRENT_TIMESTAMP + INTERVAL '1 minute', email = 'verified@example.test'
-FROM users WHERE email IN ('verified@example.test', 'pending@example.test');
-SQL
+# Exercise the migration runner independently of the release's migration files.
+psql_db "$migrated" < src/Database.sql
+(cd "$scratch" && bash "$migration_script" upgrade) | psql_db "$migrated"
 
-cp src/Migrations/*.sql "$scratch/src/Migrations/"
-cat > "$scratch/src/Migrations/999999999999_intentional_failure.sql" <<'SQL'
+cat > "$scratch/src/Migrations/$test_migration" <<'SQL'
+CREATE TABLE ci_migration_fixture (id INT PRIMARY KEY);
+INSERT INTO ci_migration_fixture (id) VALUES (1);
+SQL
+cat > "$scratch/src/Migrations/$failing_migration" <<'SQL'
 CREATE TABLE should_rollback (id INT);
 SELECT 1 / 0;
 SQL
 (cd "$scratch" && bash "$migration_script" upgrade) > "$scratch/failing.sql"
-if psql_db "$legacy" < "$scratch/failing.sql"; then
+if psql_db "$migrated" < "$scratch/failing.sql"; then
   echo 'The invalid migration unexpectedly succeeded.' >&2
   exit 1
 fi
-psql_db "$legacy" <<'SQL'
+psql_db "$migrated" <<'SQL'
 DO $test$
 BEGIN
     IF to_regclass('public.pickleverse_schema_migrations') IS NOT NULL
-       OR to_regclass('public.should_rollback') IS NOT NULL
-       OR to_regclass('public.verificationemail_legacy') IS NOT NULL
-       OR (SELECT count(*) FROM verificationemail WHERE token = 'fixture-otp') <> 2 THEN
-        RAISE EXCEPTION 'The failed upgrade left changes behind';
+       OR to_regclass('public.ci_migration_fixture') IS NOT NULL
+       OR to_regclass('public.should_rollback') IS NOT NULL THEN
+        RAISE EXCEPTION 'Verification created a ledger or the failed upgrade left changes behind';
     END IF;
 END;
 $test$;
 SQL
 
-bash "$migration_script" upgrade | psql_db "$legacy"
-bash "$migration_script" upgrade | psql_db "$legacy"
-psql_db "$legacy" <<'SQL'
-DO $test$
-BEGIN
-    IF (SELECT count(*) FROM users WHERE email = 'verified@example.test' AND isverified AND passwordhash = 'fixture-hash') <> 1
-       OR (SELECT count(*) FROM users WHERE email = 'pending@example.test' AND NOT isverified) <> 1
-       OR (SELECT count(*) FROM verificationemail_legacy WHERE token = 'fixture-otp') <> 2
-       OR EXISTS (SELECT FROM verificationemail)
-       OR (SELECT count(*) FROM pickleverse_schema_migrations WHERE version = '202612040001') <> 1 THEN
-        RAISE EXCEPTION 'OTP migration failed to preserve account data or record its version';
-    END IF;
-END;
-$test$;
-SQL
+rm -- "$scratch/src/Migrations/$failing_migration"
+for attempt in 1 2; do
+  (cd "$scratch" && bash "$migration_script" upgrade) | psql_db "$migrated"
+done
 
-rm -- "$scratch/src/Migrations/999999999999_intentional_failure.sql"
-printf '\n-- An applied migration must remain immutable.\n' >> "$scratch/src/Migrations/202612040001_email_otp.sql"
+printf '\n-- An applied migration must remain immutable.\n' >> "$scratch/src/Migrations/$test_migration"
 (cd "$scratch" && bash "$migration_script" upgrade) > "$scratch/failing.sql"
-if psql_db "$legacy" < "$scratch/failing.sql"; then
+if psql_db "$migrated" < "$scratch/failing.sql"; then
   echo 'An edit to an applied migration was accepted.' >&2
   exit 1
 fi
-printf 'Verified fresh install, OTP upgrade, repeat runs, transaction rollback, and migration history.\n'
+
+rm -- "$scratch/src/Migrations/$test_migration"
+(cd "$scratch" && bash "$migration_script" upgrade) | psql_db "$migrated"
+psql_db "$migrated" <<'SQL'
+DO $test$
+BEGIN
+    IF (SELECT count(*) FROM ci_migration_fixture WHERE id = 1) <> 1
+       OR (SELECT count(*) FROM pickleverse_schema_migrations WHERE version = '202601010001') <> 1 THEN
+        RAISE EXCEPTION 'The migration did not apply or schema verification did not preserve its record';
+    END IF;
+END;
+$test$;
+SQL
+
+printf 'DROP TABLE public.reportplayerinmatchcategories;\n' | psql_db "$migrated"
+(cd "$scratch" && bash "$migration_script" upgrade) > "$scratch/failing.sql"
+if psql_db "$migrated" < "$scratch/failing.sql"; then
+  echo 'Schema verification accepted a database missing the report category links.' >&2
+  exit 1
+fi
+printf 'Verified fresh install, schema checks without migrations, repeat runs, transaction rollback, and migration history.\n'

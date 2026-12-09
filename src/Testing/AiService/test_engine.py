@@ -66,6 +66,25 @@ def test_recommendations_need_five_opportunities_and_prerequisites():
     assert analyze(r)["recommendations"][0]["id"] == "dink"
 
 
+def test_match_recommendations_ignore_history_tier_and_curriculum_fallback():
+    shots = [dict(shotId=str(i), sequence=i, kind="Dink", technique="Dink", assisted=False, timingError=.1)
+             for i in range(5)]
+    r = request(shots)
+    r.ruleVersion = "rules-v2"
+    r.mode = "BotPractice"
+    r.history = [[dict(technique="Serve", code="LateServe", opportunities=100, errors=100, severity=10)]]
+    r.resumeActive = True
+    ready_tier = lambda _: dict(status="ready", tier="advanced", opportunities=100)
+    assert analyze(r, ready_tier)["recommendations"] == []
+
+    r.completedLessons = ["serve"]
+    recommendations = analyze(r, ready_tier)["recommendations"]
+    assert [recommendation["id"] for recommendation in recommendations] == ["dink"]
+    assert "5/5 lần quan sát trong trận này" in recommendations[0]["reason"]
+    r.shots = r.shots[:4]
+    assert analyze(r, ready_tier)["recommendations"] == []
+
+
 def test_duplicate_shots_rejected():
     with pytest.raises(ValueError, match="duplicate"):
         analyze(request([dict(shotId="x", sequence=i, kind="Drive", technique="Drive") for i in range(2)]))

@@ -1,9 +1,11 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using PickleVerse.Progression;
 using Repositories.Context;
 using Entities.Exceptions;
+using Services.Configuration;
 using Services.Implementations;
 using static Repositories.Data.PostgresCommands;
 
@@ -12,7 +14,10 @@ static class RelationalProgressChecks
     public static async Task Run(DbContextOptions<PickleVerseContext> options, TestClock clock, Action<bool,string> check)
     {
         clock.Now=new DateTimeOffset(2026,11,1,12,0,0,TimeSpan.Zero); // Sunday: next day crosses both period boundaries.
-        var player=Guid.NewGuid();var other=Guid.NewGuid();var settings=TestSettings.Load();
+        var player=Guid.NewGuid();var other=Guid.NewGuid();
+        var config = new ConfigurationBuilder().AddConfiguration(TestSettings.Configuration())
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["HybridAi:CoachingEnabled"] = "true" }).Build();
+        var settings = new ServerSettings(config);
         async Task<T> Game<T>(Func<OnlineGameService,Task<T>> call)
         {
             await using var db=new PickleVerseContext(options);var sql=new PostgresCommands(db);var sqlData = new UnitOfWork(db);
@@ -62,11 +67,10 @@ static class RelationalProgressChecks
         restored=await Game(g=>g.Read(player));
         check(restored.player.training.lessons.Single().bestStars==1 && restored.player.training.lessons.Single().bestAccuracy==.75,
             "lesson API reads normalized rows rather than a hidden progress snapshot");
-        await using(var coachingDb=new PickleVerseContext(options))
-        {
-            var sql=new PostgresCommands(coachingDb);var sqlData = new UnitOfWork(coachingDb);var coaching=new HybridCoachingService(sqlData,new GameCatalogService(sqlData,settings),settings.HybridAi,clock);
-            check((await coaching.Summary(player)).analysis!.recommendations[0].id=="drive","coaching recommendations use relational lesson completion");
-        }
+        var coaching = new HybridCoachingService(queryData, new GameCatalogService(queryData, settings), settings.HybridAi, clock);
+        var coachingSummary = await coaching.Summary(player);
+        check(coachingSummary.status == "empty" && coachingSummary.analysis == null,
+            "training progress alone does not generate match recommendations");
         var ledgerBefore=await query.One("SELECT count(*) FROM currencytransactions WHERE playerid=@player",r=>r.GetInt64(0),P("player",player));
         await Game(g=>g.Read(player));await Game(g=>g.Read(player));
         check(await query.One("SELECT count(*) FROM currencytransactions WHERE playerid=@player",r=>r.GetInt64(0),P("player",player))==ledgerBefore,
@@ -91,6 +95,21 @@ static class RelationalProgressChecks
             "completed history and lifetime counters survive independent match transactions");
         check(restored.player.weekly.counters.streak==0 && restored.player.weekly.counters.bestStreak==3 && restored.player.dailyStreak.days.Contains(ProgressionEngine.DayKey(clock.Now.UtcDateTime)),
             "period win streak and active-day streak survive reload after a loss");
+
+        var matchAnalysis = new CoachingAnalysis
+        {
+            sessionId = lastMatch,
+            ruleVersion = "rules-v2",
+            recommendations = [new() { id = "serve-alternating" }, new() { id = "drop" }]
+        };
+        await query.Run("""
+            INSERT INTO aicoachingsessions(batchid, playerid, sessionid, sessiontype, result)
+            VALUES (@batch, @player, @match, 'match', CAST(@result AS jsonb))
+            """, P("batch", Guid.NewGuid()), P("player", player), P("match", Guid.Parse(lastMatch)), P("result", GameJson.Write(matchAnalysis)));
+        coachingSummary = await coaching.Summary(player);
+        check(coachingSummary.status == "ready" && coachingSummary.analysis?.sessionId == lastMatch
+            && coachingSummary.analysis.recommendations.Select(drill => drill.id).SequenceEqual(new[] { "serve-alternating" }),
+            "coaching returns recommendations from the latest match that relational lesson progress has unlocked");
 
         await query.Run("UPDATE playermissions p SET progress=m.target FROM missions m WHERE p.missionid=m.missionid AND p.playerid=@player",P("player",player));
         var bonus=new GameCommand {RequestId=Guid.NewGuid().ToString("N"),Code="DailyBonus"};

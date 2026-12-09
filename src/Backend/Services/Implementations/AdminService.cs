@@ -201,6 +201,8 @@ namespace Services.Implementations
                         ReportedPlayerName = r.Reportedplayer?.Playername ?? string.Empty,
                         MatchId = r.Matchid,
                         Reason = r.Reason,
+                        Categories = r.Categories.OrderBy(category => category.SortOrder)
+                            .Select(category => new ReportCategoryDto(category.Id, category.Code, category.Name, category.Description)).ToList(),
                         Status = r.Status,
                         ReviewerId = r.ReviewerId,
                         DecisionReason = r.DecisionReason,

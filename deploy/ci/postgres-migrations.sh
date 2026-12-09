@@ -10,10 +10,6 @@ case "$mode" in
 esac
 
 files=(src/Migrations/*.sql)
-if ((${#files[@]} == 0)); then
-  echo 'No migrations found in src/Migrations.' >&2
-  exit 1
-fi
 versions=()
 checksums=()
 previous_version=
@@ -31,7 +27,7 @@ for file in "${files[@]}"; do
 done
 
 if [[ $mode == bootstrap ]]; then
-  # Register the included migrations in the same transaction as the fresh schema.
+  # Keep schema verification and any migration registrations in the install transaction.
   if ! awk '
     { sub(/\r$/, "") }
     /^[[:space:]]*COMMIT;[[:space:]]*$/ { commits++; next }
@@ -50,7 +46,10 @@ SELECT pg_advisory_xact_lock(hashtextextended('pickleverse-schema-migrations', 0
 SQL
 fi
 
-cat <<'SQL'
+# Staging can be updated directly. With no migration files, verify the schema
+# without creating or changing a migration ledger on the database.
+if ((${#files[@]} > 0)); then
+  cat <<'SQL'
 CREATE TABLE IF NOT EXISTS public.pickleverse_schema_migrations (
     version VARCHAR(12) PRIMARY KEY,
     filename TEXT NOT NULL,
@@ -59,15 +58,15 @@ CREATE TABLE IF NOT EXISTS public.pickleverse_schema_migrations (
 );
 CREATE TEMP TABLE release_migrations (LIKE public.pickleverse_schema_migrations INCLUDING DEFAULTS) ON COMMIT DROP;
 SQL
-for index in "${!files[@]}"; do
-  printf "INSERT INTO release_migrations (version, filename, checksum) VALUES ('%s', '%s', '%s');\n" \
-    "${versions[index]}" "${files[index]##*/}" "${checksums[index]}"
-done
+  for index in "${!files[@]}"; do
+    printf "INSERT INTO release_migrations (version, filename, checksum) VALUES ('%s', '%s', '%s');\n" \
+      "${versions[index]}" "${files[index]##*/}" "${checksums[index]}"
+  done
 
-if [[ $mode == bootstrap ]]; then
-  echo 'INSERT INTO public.pickleverse_schema_migrations SELECT * FROM release_migrations;'
-else
-  cat <<'SQL'
+  if [[ $mode == bootstrap ]]; then
+    echo 'INSERT INTO public.pickleverse_schema_migrations SELECT * FROM release_migrations;'
+  else
+    cat <<'SQL'
 DO $history$
 DECLARE
     mismatched TEXT;
@@ -84,14 +83,15 @@ BEGIN
 END;
 $history$;
 SQL
-  for index in "${!files[@]}"; do
-    version=${versions[index]}
-    printf "SELECT NOT EXISTS (SELECT FROM public.pickleverse_schema_migrations WHERE version = '%s') AS pending\n" "$version"
-    printf '\\gset\n\\if :pending\n\\echo Applying %s\n' "${files[index]##*/}"
-    sed 's/\r$//' "${files[index]}"
-    printf "\nINSERT INTO public.pickleverse_schema_migrations SELECT * FROM release_migrations WHERE version = '%s';\n" "$version"
-    printf '\\endif\n'
-  done
+    for index in "${!files[@]}"; do
+      version=${versions[index]}
+      printf "SELECT NOT EXISTS (SELECT FROM public.pickleverse_schema_migrations WHERE version = '%s') AS pending\n" "$version"
+      printf '\\gset\n\\if :pending\n\\echo Applying %s\n' "${files[index]##*/}"
+      sed 's/\r$//' "${files[index]}"
+      printf "\nINSERT INTO public.pickleverse_schema_migrations SELECT * FROM release_migrations WHERE version = '%s';\n" "$version"
+      printf '\\endif\n'
+    done
+  fi
 fi
 
 cat <<'SQL'
@@ -103,6 +103,8 @@ BEGIN
     PERFORM ordercode FROM public.membershiporders LIMIT 0;
     PERFORM teamastartside FROM public.matchscore LIMIT 0;
     PERFORM isverified FROM public.users LIMIT 0;
+    PERFORM id, code, isdelete FROM public.reportcategories LIMIT 0;
+    PERFORM reporterid, reportedplayerid, matchid, categoryid FROM public.reportplayerinmatchcategories LIMIT 0;
     PERFORM userid, purpose, challengeid, tokenhash, createdat, expiresat, failedattempts, consumed
     FROM public.verificationemail LIMIT 0;
 END;

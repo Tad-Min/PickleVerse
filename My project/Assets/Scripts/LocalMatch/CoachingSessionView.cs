@@ -127,6 +127,7 @@ namespace PickleVerse.LocalMatch
                 {
                     polling = false;
                     caption.text = summary?.status == "ready" ? "Xem phân tích AI" : summary?.status == "disabled" ? "HLV • AI đang tạm tắt"
+                        : summary?.status == "missing" ? "HLV • Chưa có dữ liệu"
                         : summary?.status == "failed" ? "HLV • Chưa phân tích được" : "HLV • Xem lại trong Tiến trình";
                     Refresh();
                 }
@@ -187,6 +188,7 @@ namespace PickleVerse.LocalMatch
             }
             else if (summary?.status == "disabled") { title = "Phân tích AI đang tạm tắt"; body = "Máy chủ chưa bật phân tích AI. Kết quả trận vẫn được lưu trong Lịch sử."; }
             else if (summary?.status == "failed") { title = "Chưa phân tích được trận này"; body = "Dịch vụ AI gặp lỗi khi chấm dữ liệu. Bạn có thể thử lại hoặc xem trong Tiến trình luyện tập."; retry = true; }
+            else if (summary?.status == "missing") { title = "Chưa có dữ liệu phân tích"; body = "Máy chủ chưa nhận được dữ liệu của trận này."; retry = true; }
             else { title = "Phân tích chưa xong"; body = "Dữ liệu trận đang được gửi hoặc xếp hàng chấm. Bạn có thể chờ thêm hoặc xem lại trong Tiến trình luyện tập."; retry = timedOut; }
             Text(detailCard, "StateTitle", title, new Vector2(.08f, .54f), new Vector2(.92f, .64f), 26, ScreenUiTheme.Gold, true);
             Text(detailCard, "StateBody", body, new Vector2(.1f, .36f), new Vector2(.9f, .54f), 17, ScreenUiTheme.Text);

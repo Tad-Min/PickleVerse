@@ -15,6 +15,7 @@ namespace Services.Interfaces
         Task<List<MatchItemDto>> GetMyMatchHistoryAsync(Guid playerId, int take = 20);
         /// <summary>Record a report about another eligible participant in a completed match.</summary>
         Task<bool> ReportPlayerAsync(Guid reporterId, ReportPlayerRequest request);
+        Task<List<ReportCategoryDto>> ReportCategories();
         /// <summary>List the real players eligible to be reported from the caller's completed match.</summary>
         Task<List<ReportTargetDto>> ReportTargets(Guid player, Guid match);
         /// <summary>Read a completed match from the participant's perspective, including its roster and scores.</summary>

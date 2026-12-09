@@ -87,6 +87,49 @@ try {
     }
     console.log('PASS: TC-F18-03 the dashboard displays all five live summary metrics');
 
+    const matchId = randomUUID();
+    const report = {
+      matchId, reporterId: randomUUID(), reportedPlayerId: randomUUID(),
+      reporterName: 'Người gửi fixture', reportedPlayerName: 'Người bị tố cáo fixture',
+      reason: 'Bằng chứng fixture', status: 'PENDING', createdAt: new Date().toISOString(),
+      replayUrl: '/api/Replays/' + matchId,
+      categories: [
+        { id: 1, code: 'afk', name: 'Rời trận/AFK', description: 'Mất kết nối hoặc không tích cực tham gia.' },
+        { id: 3, code: 'cheating', name: 'Gian lận', description: 'Sử dụng phần mềm không được phép.' },
+      ],
+    };
+    await admin.route(/\/api\/Admin\/reports(?:\?|$)/, route => route.fulfill({ json: [
+      report, { ...report, reporterId: randomUUID(), reason: 'Đơn cũ fixture', replayUrl: null, categories: [] },
+    ] }));
+    let issueCount = 0;
+    await admin.route('**/api/replay-launch/' + matchId, route => {
+      issueCount++;
+      if (issueCount > 1) return route.fulfill({ status: 503, json: { message: 'Replay chưa sẵn sàng.' } });
+      return route.fulfill({ json: {
+        matchId, expiresAt: new Date(Date.now() + 120000).toISOString(),
+        url: 'pickleverse://replay/' + matchId.replaceAll('-', '') + '?code=' + 'a'.repeat(64),
+      } });
+    });
+    await admin.goto('/moderation');
+    const reportRow = admin.getByRole('row').filter({ hasText: report.reason });
+    await expect(reportRow.getByRole('list', { name: 'Loại tố cáo' }).getByRole('listitem')).toHaveText(['Rời trận/AFK', 'Gian lận']);
+    await expect(admin.getByRole('row').filter({ hasText: 'Đơn cũ fixture' })).toContainText('Chưa phân loại');
+    await reportRow.getByRole('button', { name: 'Xem xét' }).click();
+    await expect(admin.getByRole('heading', { name: 'Xử lý tố cáo' }).locator('..').getByText('Gian lận', { exact: true })).toBeVisible();
+    await admin.goto('/moderation');
+    await reportRow.getByRole('button', { name: 'Xem replay' }).click();
+    const replayDialog = admin.getByRole('dialog', { name: 'Xem replay trong PickleVerse' });
+    await expect(replayDialog.getByRole('link', { name: 'Mở PickleVerse' })).toBeVisible();
+    await expect(replayDialog.getByRole('button', { name: /tạo vé mới|thử lại/i })).toHaveCount(0);
+    assert.equal(issueCount, 1);
+    await replayDialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
+    await reportRow.getByRole('button', { name: 'Xem replay' }).click();
+    await expect(replayDialog.getByRole('alert')).toHaveText('Replay chưa sẵn sàng.');
+    await expect(replayDialog.getByRole('button', { name: /tạo vé mới|thử lại/i })).toHaveCount(0);
+    assert.equal(issueCount, 2);
+    await replayDialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
+    console.log('PASS: admin sees report categories and each replay opening requests exactly one ticket');
+
     await admin.getByRole('link', { name: 'Quản lý người dùng', exact: true }).click();
     await admin.getByPlaceholder('Tìm theo tên người chơi, email...').fill(playerEmail);
     const row = admin.getByRole('row').filter({ hasText: playerEmail });

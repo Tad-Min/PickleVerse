@@ -69,6 +69,10 @@ static class ModerationChecks
                 "sanctions, revocation and appeal retain durable audit history");
 
         var ban = await Call(s => s.Apply(actor, new() { UserId = player, Restriction = UserStatus.Banned, Reason = "Quyết định cần xem xét lại" }));
+        var ordered = await Call(s => s.Sanctions(player));
+        check(ordered[0].SanctionId == ban.SanctionId && ordered.Select(x => x.SanctionId).SequenceEqual(
+            ordered.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.SanctionId).Select(x => x.SanctionId)),
+            "player decisions are newest first with deterministic ordering for equal timestamps");
         var bannedSession = await Login();
         var banAppeal = await Call(s => s.SubmitAppeal(player, new() { SanctionId = ban.SanctionId, Statement = "Tôi đề nghị xem lại quyết định cấm." }));
         const string revocationReason = "Đã chấp nhận khiếu nại";

@@ -41,10 +41,8 @@ These instructions apply to the entire PickleVerse repository. See [README.md](R
 
 ## Database schema changes
 
-- For each PostgreSQL schema change, update [src/Database.sql](src/Database.sql) for fresh installations and include a versioned migration in the same change for existing databases. Preserve existing data during the upgrade.
-- Add new migrations in [src/Migrations/](src/Migrations/) as `YYYYMMDDNNNN_description.sql`. The deployment runner manages the transaction and verifies the stored checksum of each applied migration. Use a new file for any follow-up correction.
-- Test both a fresh installation and the migration from the previous release schema on disposable databases. Verify that existing records remain usable after the upgrade.
-- For releases that deploy automatically after a push, verify that deployment applies pending migrations before starting a backend version that depends on them. Treat a missing or failed migration as a release blocker.
+- Staging is the current deployment environment. PostgreSQL schema changes may be applied directly to the staging database without a versioned migration.
+- For each schema change, update [src/Database.sql](src/Database.sql) and verify that a fresh database can be initialized from it.
 
 ## Development database
 

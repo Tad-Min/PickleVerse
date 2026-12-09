@@ -51,10 +51,20 @@ public sealed class HybridAiWorker(IServiceScopeFactory scopes, IHttpClientFacto
         var timer=System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            // Lưu payload lần đầu để lần thử lại dùng cùng cú đánh, lịch sử và danh mục.
-            string request = job.request ?? await services.GetRequiredService<Services.Interfaces.IHybridCoachingService>().BuildRequest(job.id);
-            if (job.request == null)
-                await data.SaveAnalysisRequest(job.id, token, request);
+            string ruleVersion = job.sessionType == "match"
+                ? Implementations.HybridCoachingService.MatchRuleVersion : Implementations.HybridCoachingService.TrainingRuleVersion;
+            string? request = job.request;
+            if (request != null)
+            {
+                using var saved = System.Text.Json.JsonDocument.Parse(request);
+                if (!saved.RootElement.TryGetProperty("ruleVersion", out var version) || version.GetString() != ruleVersion)
+                    request = null;
+            }
+            if (request == null)
+            {
+                request = await services.GetRequiredService<Services.Interfaces.IHybridCoachingService>().BuildRequest(job.id);
+                await data.SaveAnalysisRequest(job.id, token, request, ruleVersion);
+            }
             using var client = clients.CreateClient("hybrid-ai");
             using var message = new HttpRequestMessage(HttpMethod.Post, settings.ServiceUrl.TrimEnd('/') + "/v1/analyze-session");
             message.Headers.Add("X-AI-Key", settings.ServiceKey);
@@ -64,7 +74,7 @@ public sealed class HybridAiWorker(IServiceScopeFactory scopes, IHttpClientFacto
             var result = GameJson.Read<CoachingAnalysis>(await response.Content.ReadAsStringAsync(stop));
             using var input = System.Text.Json.JsonDocument.Parse(request);
             // Đối chiếu phiên và phiên bản luật trước khi ghi phản hồi Python vào hồ sơ người chơi.
-            if (result.sessionId != input.RootElement.GetProperty("sessionId").GetString() || result.ruleVersion != "rules-v1"
+            if (result.sessionId != input.RootElement.GetProperty("sessionId").GetString() || result.ruleVersion != ruleVersion
                 || result.findings == null || result.metrics == null || result.recommendations == null || result.recommendations.Count > 3)
                 throw new InvalidDataException("AI response contract mismatch.");
             if (!await data.CompleteAnalysis(job.id, token, result, stop)) return true;

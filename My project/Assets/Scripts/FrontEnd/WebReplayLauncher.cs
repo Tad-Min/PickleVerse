@@ -50,7 +50,7 @@ namespace PickleVerse.FrontEnd
                     bool delivered = launcher.bridge.Forward(uri);
                     if (delivered || !launcher.bridge.IsPrimary)
                     {
-                        if (!delivered) Debug.LogWarning("[ReplayLaunch] Chưa chuyển được yêu cầu tới game đang mở. Hãy tạo vé mới và thử lại.");
+                        if (!delivered) Debug.LogWarning("[ReplayLaunch] Chưa chuyển được yêu cầu tới game đang mở. Hãy mở lại replay từ mục bằng chứng trên trang Admin.");
                         launcher.stopped = true;
                         Application.Quit();
                         return;

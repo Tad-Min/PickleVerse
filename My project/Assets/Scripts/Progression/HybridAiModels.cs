@@ -147,5 +147,6 @@ namespace PickleVerse.Progression
     {
         public string status = "empty", updatedAt;
         public CoachingAnalysis analysis;
+        public TierEstimate practiceTier;
     }
 }

@@ -50,6 +50,20 @@ const untilWithCurrentTime = (date: string) => {
 
 
 // Trang xử lý vi phạm: tố cáo, quyết định xử lý và khiếu nại.
+function ReportCategories({ report }: { report: AdminReportDto }) {
+  if (!report.categories?.length) return <span className="text-muted-foreground">Chưa phân loại</span>;
+
+  return (
+    <ul aria-label="Loại tố cáo" className="flex flex-wrap gap-1">
+      {report.categories.map(category => (
+        <li key={category.id ?? category.code} title={category.description} className={`${badge} border-border bg-muted text-foreground`}>
+          {category.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Moderation() {
   const client = useQueryClient();
   const [filter, setFilter] = useState<ReportStatus | ''>(ReportStatus.Pending);
@@ -205,7 +219,10 @@ export function Moderation() {
                       </button>
                     )}
                   </td>
-                  <td className="py-3 px-4 max-w-sm whitespace-pre-wrap text-foreground">{r.reason}</td>
+                  <td className="py-3 px-4 max-w-sm">
+                    <ReportCategories report={r} />
+                    <p className="mt-1.5 whitespace-pre-wrap text-foreground">{r.reason}</p>
+                  </td>
                   <td className="py-3 px-4">
                     <span className={`${badge} ${statusTone[r.status] ?? ''}`}>
                       {reportStatusLabel[r.status as ReportStatus] ?? r.status}
@@ -360,6 +377,7 @@ export function Moderation() {
             }}
           >
             <h2 className="text-lg font-bold font-display text-foreground">Xử lý tố cáo</h2>
+            <ReportCategories report={selected} />
             <p className="text-xs text-muted-foreground whitespace-pre-wrap">{selected.reason}</p>
 
             <label className="block space-y-1 text-xs font-medium text-foreground">

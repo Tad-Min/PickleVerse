@@ -53,6 +53,10 @@ namespace API.Controllers
         [HttpGet("{id:guid}/report-targets")]
         public Task<System.Collections.Generic.List<ReportTargetDto>> ReportTargets(Guid id) => _matchService.ReportTargets(User.GetPlayerIdOrEmpty(), id);
 
+        [Authorize]
+        [HttpGet("report-categories")]
+        public Task<System.Collections.Generic.List<ReportCategoryDto>> ReportCategories() => _matchService.ReportCategories();
+
         /// <summary>Record a report about another eligible participant in a completed match.</summary>
         [Authorize]
         [HttpPost("report")]

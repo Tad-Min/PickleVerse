@@ -47,16 +47,11 @@ namespace API.Controllers
             return Ok(list);
         }
 
-        /// <summary>Choose the hybrid or legacy recommendation service according to the coaching setting.</summary>
+        /// <summary>Return the latest match recommendations in the legacy response format.</summary>
         [Authorize]
         [HttpGet("recommendation")]
-        public async Task<IActionResult> GetRecommendation()
-        {
-            var userId = User.GetPlayerIdOrEmpty();
-            if (_settings.CoachingEnabled) return Ok(await _hybrid.LegacyRecommendation(userId));
-            var rec = await _aiCoachingService.GetRecommendedDrillsAsync(userId);
-            return Ok(rec);
-        }
+        public async Task<IActionResult> GetRecommendation() =>
+            Ok(await _hybrid.LegacyRecommendation(User.GetPlayerIdOrEmpty()));
 
         /// <summary>Record a legacy technique error when hybrid telemetry is disabled and return HTTP 410 otherwise.</summary>
         [Authorize]

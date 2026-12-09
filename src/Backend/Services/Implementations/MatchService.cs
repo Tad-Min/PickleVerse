@@ -105,6 +105,10 @@ namespace Services.Implementations
                 wins.teamA, wins.teamB, own.Endreason, games, players);
         }
 
+        public async Task<List<ReportCategoryDto>> ReportCategories() =>
+            (await _unitOfWork.Matches.ReportCategoriesAsync())
+                .Select(category => new ReportCategoryDto(category.Id, category.Code, category.Name, category.Description)).ToList();
+
         /// <summary>Record a report about another eligible participant in a completed match.</summary>
         public async Task<bool> ReportPlayerAsync(Guid reporterId, ReportPlayerRequest request)
         {
@@ -112,6 +116,15 @@ namespace Services.Implementations
             // phần duyệt report do luồng moderation đảm nhiệm.
             if (request.Reason == null || request.Reason.Trim().Length < 3 || request.Reason.Trim().Length > 254)
                 throw new Entities.Exceptions.BadRequestException("Lý do tố cáo cần từ 3 đến 254 ký tự.");
+            var ids = request.CategoryIds?.ToHashSet();
+            var codes = request.CategoryCodes?.ToHashSet(StringComparer.Ordinal);
+            if (ids != null && codes != null)
+                throw new Entities.Exceptions.BadRequestException("Chỉ gửi một danh sách loại tố cáo.");
+            int categoryCount = ids?.Count ?? codes?.Count ?? 0;
+            int inputCount = request.CategoryIds?.Length ?? request.CategoryCodes?.Length ?? 0;
+            if ((ids != null || codes != null) && (categoryCount == 0 || categoryCount != inputCount))
+                throw new Entities.Exceptions.BadRequestException("Hãy chọn ít nhất một loại tố cáo và không chọn trùng.");
+
             if (PickleVerse.Multiplayer.RankedBotAccounts.Contains(request.ReportedPlayerId.ToString("N"))) return false;
             await using var tx = await _unitOfWork.Game.BeginTransactionAsync();
             await _unitOfWork.Game.Lock($"report:{reporterId}:{request.ReportedPlayerId}:{request.MatchId}");
@@ -123,12 +136,22 @@ namespace Services.Implementations
             string reason = request.Reason.Trim();
             if (existing != null)
             {
-                if (existing.Reason != reason) throw new Entities.Exceptions.AppException("Bạn đã gửi tố cáo cho người chơi này trong trận.", System.Net.HttpStatusCode.Conflict);
+                bool sameCategories = ids != null
+                    ? ids.SetEquals(existing.Categories.Select(category => category.Id))
+                    : codes?.SetEquals(existing.Categories.Select(category => category.Code)) ?? existing.Categories.Count == 0;
+                if (existing.Reason != reason || !sameCategories)
+                    throw new Entities.Exceptions.AppException("Bạn đã gửi tố cáo cho người chơi này trong trận.", System.Net.HttpStatusCode.Conflict);
                 return true;
             }
+            List<ReportCategory> categories = categoryCount == 0 ? []
+                : await _unitOfWork.Matches.LockReportCategoriesAsync(request.CategoryIds ?? [], request.CategoryCodes ?? []);
+            if (categories.Count != categoryCount)
+                throw new Entities.Exceptions.BadRequestException("Loại tố cáo không còn hợp lệ. Hãy làm mới danh mục.");
+
             await _unitOfWork.Matches.AddReportAsync(new Reportplayerinmatch
             {
                 Reporterid = reporterId, Reportedplayerid = request.ReportedPlayerId, Matchid = request.MatchId, Reason = reason,
+                Categories = categories,
                 Status = ReportStatus.Pending, Createdat = DateTime.UtcNow, Updatedat = DateTime.UtcNow
             });
             await _unitOfWork.SaveChangesAsync(); await tx.CommitAsync(); return true;

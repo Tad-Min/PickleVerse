@@ -11,6 +11,8 @@ namespace Services.Implementations;
 
 public sealed class HybridCoachingService : IHybridCoachingService
 {
+    internal const string MatchRuleVersion = "rules-v2";
+    internal const string TrainingRuleVersion = "rules-v1";
     private readonly IUnitOfWork _unitOfWork;
     private readonly IGameCatalogService catalogs;
     private readonly HybridAiSettings settings;
@@ -130,50 +132,59 @@ public sealed class HybridCoachingService : IHybridCoachingService
     /// <summary>Return the analysis and recommendation state for the player or a specified session.</summary>
     public async Task<CoachingSummary> Summary(Guid player, Guid? sessionId = null, string sessionType = "match")
     {
-        // Có sessionId thì tìm báo cáo của đúng phiên. Thiếu sessionId thì đọc bản tóm tắt theo người chơi.
-        if (sessionId.HasValue)
+        if (sessionType is not ("match" or "training") || sessionId == Guid.Empty)
+            throw Invalid("Phiên phân tích không hợp lệ.");
+        if (!settings.CoachingEnabled) return new() { status = "disabled" };
+        TierEstimate? practiceTier = null;
+        if (!sessionId.HasValue)
         {
-            if (sessionType is not ("match" or "training") || sessionId.Value == Guid.Empty) throw Invalid("Phiên phân tích không hợp lệ.");
-            if (!settings.CoachingEnabled) return new() { status = "disabled" };
-            var result = await _unitOfWork.Game.SessionCoaching(player, sessionId.Value, sessionType);
-            if (result != null) return new() { status = "ready", analysis = GameJson.Read<CoachingAnalysis>(result.Result), updatedAt = result.CreatedAt.ToString("O") };
-            if (!await _unitOfWork.Game.OwnsCoachingSession(player, sessionId.Value, sessionType))
-                throw new AppException("Không tìm thấy phiên phân tích của bạn.", HttpStatusCode.NotFound);
-            return new() { status = await _unitOfWork.Game.SessionAnalysisState(player, sessionId.Value, sessionType) ?? "pending" };
+            if (sessionType != "match") throw Invalid("Cần mã phiên để xem phân tích buổi tập.");
+            var profile = await _unitOfWork.Game.PracticeTierProfile(player, clock.GetUtcNow().UtcDateTime.AddDays(-30));
+            if (profile != null) practiceTier = GameJson.Read<CoachingAnalysis>(profile).tier;
+            sessionId = await _unitOfWork.Game.LatestCompletedCoachingMatch(player);
+            if (!sessionId.HasValue) return new() { status = "empty", practiceTier = practiceTier };
         }
-        var catalog = await catalogs.Load();
-        var training = await _unitOfWork.Game.Training(player);
-        var available = catalog.lessons.Where(d => TrainingEngine.Unlocked(training, d)).ToDictionary(d => d.id);
-        string fallback = TrainingEngine.Recommended(training, catalog.lessons);
-        var profile = settings.CoachingEnabled ? await _unitOfWork.Game.CoachingProfile(player, clock.GetUtcNow().UtcDateTime.AddDays(-30)) : null;
-        CoachingSummary? summary = profile == null ? null : new() { status = "ready", analysis = GameJson.Read<CoachingAnalysis>(profile.Result), updatedAt = profile.UpdatedAt.ToString("O") };
-        summary ??= new() { status = settings.CoachingEnabled ? "empty" : "disabled", analysis = new() };
-        summary.analysis!.recommendations = summary.analysis.recommendations.Where(d => available.ContainsKey(d.id)).DistinctBy(d => d.id).Take(3).ToList();
-        if (summary.analysis.recommendations.Count == 0 && available.TryGetValue(fallback, out var lesson))
-            summary.analysis.recommendations.Add(new() { id = lesson.id, title = lesson.title, reason = "Tiếp tục lộ trình luyện tập hiện tại." });
-        if (settings.CoachingEnabled)
+
+        bool isMatch = sessionType == "match";
+        bool ownsSession = isMatch
+            ? await _unitOfWork.Game.CompletedSessionOwner(player, sessionId.Value, sessionType) != null
+            : await _unitOfWork.Game.OwnsCoachingSession(player, sessionId.Value, sessionType);
+        if (!ownsSession) throw new AppException("Không tìm thấy phiên phân tích của bạn.", HttpStatusCode.NotFound);
+
+        var result = await _unitOfWork.Game.SessionCoaching(player, sessionId.Value, sessionType);
+        if (result == null)
+            return new() { status = await _unitOfWork.Game.SessionAnalysisState(player, sessionId.Value, sessionType)
+                ?? (isMatch ? "missing" : "pending"), practiceTier = practiceTier };
+
+        var analysis = GameJson.Read<CoachingAnalysis>(result.Result);
+        if (isMatch && analysis.ruleVersion != MatchRuleVersion)
+            analysis.recommendations = [];
+        if (isMatch && analysis.recommendations.Count > 0)
         {
-            var state = await _unitOfWork.Game.LatestAnalysisState(player);
-            if (state != null && state != "completed") summary.status = state;
+            var catalog = await catalogs.Load();
+            var training = await _unitOfWork.Game.Training(player);
+            var available = catalog.lessons.Where(drill => TrainingEngine.Unlocked(training, drill)).Select(drill => drill.id).ToHashSet();
+            analysis.recommendations = analysis.recommendations.Where(drill => available.Contains(drill.id))
+                .DistinctBy(drill => drill.id).Take(3).ToList();
         }
-        return summary;
+        return new() { status = "ready", analysis = analysis, updatedAt = result.CreatedAt.ToString("O"), practiceTier = practiceTier };
     }
     /// <summary>Map the current coaching recommendations into the legacy drill response.</summary>
     public async Task<Entities.DTOs.RecommendationResponse> LegacyRecommendation(Guid player)
     {
         var summary = await Summary(player);
-        var result = new Entities.DTOs.RecommendationResponse { CoachMessage = "Bài tập dựa trên buổi chơi gần đây và lộ trình đã mở khóa." };
-        foreach (var recommendation in summary.analysis!.recommendations)
+        var result = new Entities.DTOs.RecommendationResponse { CoachMessage = "Chưa có bài tập đề xuất cho trận gần nhất." };
+        foreach (var recommendation in summary.analysis?.recommendations ?? [])
         {
             var drill = await _unitOfWork.Game.RecommendedDrill(recommendation.id);
-            if (drill != null) result.RecommendedDrills.Add(drill);
-        }
-        var first=result.RecommendedDrills.FirstOrDefault();
-        if(first!=null)
-        {
-            result.WeakestTechniqueName=first.TechniqueName;
-            result.CurrentMasteryScore=await _unitOfWork.Game.Mastery(player, first.TechniqueId);
-            result.CoachMessage=summary.analysis.recommendations.First().reason;
+            if (drill == null) continue;
+            if (result.RecommendedDrills.Count == 0)
+            {
+                result.WeakestTechniqueName = drill.TechniqueName;
+                result.CurrentMasteryScore = await _unitOfWork.Game.Mastery(player, drill.TechniqueId);
+                result.CoachMessage = recommendation.reason;
+            }
+            result.RecommendedDrills.Add(drill);
         }
         return result;
     }
@@ -191,17 +202,19 @@ public sealed class HybridCoachingService : IHybridCoachingService
         }
         var rows = await _unitOfWork.Game.TelemetryShots(batch);
         var cutoff = clock.GetUtcNow().UtcDateTime.AddDays(-30);
-        // Dữ liệu đầu kỳ phục vụ ước lượng trình độ. Các thống kê gần đây giúp chọn lỗi cần luyện tiếp.
-        var onboarding = settings.ModelEnabled ? await _unitOfWork.Game.OnboardingShots(session.PlayerId, mode, cutoff) : new List<string>();
-        var history = await _unitOfWork.Game.CoachingHistory(session.PlayerId, cutoff);
+        bool isMatch = session.SessionType == "match";
+        var onboarding = !isMatch && settings.ModelEnabled ? await _unitOfWork.Game.OnboardingShots(session.PlayerId, mode, cutoff) : [];
+        var history = isMatch ? [] : await _unitOfWork.Game.CoachingHistory(session.PlayerId, cutoff);
         var training = await _unitOfWork.Game.Training(session.PlayerId);
         var catalog = await catalogs.Load();
-        return HybridJson.Write(new { sessionId = session.SessionId.ToString("N"), ruleVersion = "rules-v1", mode, gameVersion,
+        return HybridJson.Write(new { sessionId = session.SessionId.ToString("N"), ruleVersion = isMatch ? MatchRuleVersion : TrainingRuleVersion, mode, gameVersion,
             shots = rows.SelectMany(row => GameJson.Read<List<ShotTelemetry>>(row)).OrderBy(s => s.sequence), history,
             useInitialTrainingEvidence = settings.ModelEnabled && mode == "training",
             onboardingShots = onboarding.SelectMany(row => GameJson.Read<List<ShotTelemetry>>(row)).Take(3000),
-            drills = catalog.lessons.Select(d => new { d.id, d.title, d.tier, skill = d.skill.ToString(), prerequisites = d.prerequisites ?? [] }),
-            completedLessons = training.lessons.Where(l => l.bestStars > 0).Select(l => l.id), fallbackLesson = TrainingEngine.Recommended(training, catalog.lessons),
-            resumeActive = training.active is {completed:false} });
+            drills = catalog.lessons.Where(d => !isMatch || TrainingEngine.Unlocked(training, d))
+                .Select(d => new { d.id, d.title, d.tier, skill = d.skill.ToString(), prerequisites = d.prerequisites ?? [] }),
+            completedLessons = training.lessons.Where(l => l.bestStars > 0).Select(l => l.id),
+            fallbackLesson = isMatch ? "" : TrainingEngine.Recommended(training, catalog.lessons),
+            resumeActive = !isMatch && training.active is {completed:false} });
     }
 }
