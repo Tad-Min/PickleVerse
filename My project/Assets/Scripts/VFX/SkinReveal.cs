@@ -40,6 +40,9 @@ namespace PickleVerse.VFX
         /// <summary>Set by the actor each step: the face reveal (sweep radius, band, glow), how far the paddle has formed and whether it shows.</summary>
         protected float revealSweep = -1, revealBand, revealGlow, formRadius = 10, formEdge;
         protected bool paddleVisible = true;
+        /// <summary>Set by the actor each step: the paddle's size (1 = as shown) and how far it floats above its place (stage m).</summary>
+        protected float paddleScale = 1, paddleLift;
+        Vector3 pivotPosition, pivotScale = Vector3.one;
         readonly Material[] shockMaterials = new Material[3];
         Material flashMaterial, streakMaterial;
         readonly List<Material> owned = new List<Material>();
@@ -99,7 +102,8 @@ namespace PickleVerse.VFX
         }
 
         /// <summary>The component that plays reveals of this kind.</summary>
-        public static System.Type PlayerFor(RevealKind kind) => kind == RevealKind.BluePhoenix ? typeof(BluePhoenixReveal) : typeof(DragonRubyReveal);
+        public static System.Type PlayerFor(RevealKind kind) =>
+            kind == RevealKind.BluePhoenix ? typeof(BluePhoenixReveal) : kind == RevealKind.Sakura ? typeof(SakuraReveal) : typeof(DragonRubyReveal);
 
         static void OnPresented(PaddlePreview preview)
         {
@@ -148,6 +152,10 @@ namespace PickleVerse.VFX
             defaultRotation = cam.transform.localRotation;
             defaultFov = cam.fieldOfView;
             paddleRenderers = preview.CurrentModel.GetComponentsInChildren<Renderer>(true);
+            pivotPosition = preview.pivot.localPosition;
+            pivotScale = preview.pivot.localScale;
+            paddleScale = 1;
+            paddleLift = 0;
             preview.Directed = true;
             preview.SkipRequested -= Skip;
             preview.SkipRequested += Skip;
@@ -188,18 +196,26 @@ namespace PickleVerse.VFX
                     SetHud(Mathf.MoveTowards(uiAlpha, 1, UnityEngine.Time.unscaledDeltaTime / .4f));
                 return;
             }
-            if (!preview || !preview.previewCamera || !preview.CurrentModel)
-            {
-                End(true);
-                return;
-            }
             if (t > .3f && SkipPressed())
             {
                 End(true);
                 return;
             }
+            Advance(UnityEngine.Time.unscaledDeltaTime);
+        }
+
+        /// <summary>One frame of the running reveal after frameDelta seconds (unscaled); Update calls it, tests drive it directly.</summary>
+        internal void Advance(float frameDelta)
+        {
+            if (!running)
+                return;
+            if (!preview || !preview.previewCamera || !preview.CurrentModel)
+            {
+                End(true);
+                return;
+            }
             // the first frame may carry the load of opening the view: start the clock after it
-            float dt = firstFrame ? 0 : Mathf.Min(UnityEngine.Time.unscaledDeltaTime, .1f);
+            float dt = firstFrame ? 0 : Mathf.Min(frameDelta, .1f);
             firstFrame = false;
             t += dt;
             if (t >= data.length)
@@ -242,6 +258,8 @@ namespace PickleVerse.VFX
             // paddle: turned toward the camera, swaying, then spinning like the preview; the face lights up
             float hand = HandBack(t);
             preview.pivot.localRotation = Quaternion.Euler(Mathf.Lerp(0, DefaultPitch, hand), -BlenderYaw(t) * Mathf.Rad2Deg, 0);
+            preview.pivot.localScale = pivotScale * Mathf.Max(paddleScale, 1e-3f);
+            preview.pivot.localPosition = pivotPosition + Vector3.up * (paddleLift * scale);
             if (block == null)
                 block = new MaterialPropertyBlock();
             block.SetVector(RevealId, new Vector4(revealSweep, revealBand, revealGlow, data.faceCentre));
@@ -256,12 +274,13 @@ namespace PickleVerse.VFX
             // camera along the demo's path, with shake, blended back to the default view at the end
             var cam = preview.previewCamera.transform;
             var shake = ShakeAmount() * new Vector3(Mathf.Sin(t * 61), Mathf.Sin(t * 67 + 2), Mathf.Sin(t * 73 + 1));
-            var eye = new Vector3(data.camera[0].Evaluate(t), data.camera[1].Evaluate(t), data.camera[2].Evaluate(t)) + shake;
-            var look = new Vector3(data.camera[3].Evaluate(t), data.camera[4].Evaluate(t), data.camera[5].Evaluate(t)) + shake * .6f;
+            CameraAt(t, out var eye, out var look, out float lens);
+            eye += shake;
+            look += shake * .6f;
             var rotation = Quaternion.LookRotation((look - eye).normalized, Vector3.up);
             cam.localPosition = Vector3.Lerp(root.localPosition + eye * scale, defaultPosition, hand);
             cam.localRotation = Quaternion.Slerp(rotation, defaultRotation, hand);
-            revealFovValue = RevealFov(preview.previewCamera.aspect);
+            revealFovValue = RevealFov(preview.previewCamera.aspect, lens);
             preview.previewCamera.fieldOfView = Mathf.Lerp(revealFovValue, defaultFov, hand);
 
             // sound cues, at the effects volume
@@ -289,6 +308,11 @@ namespace PickleVerse.VFX
             running = false;
             if (preview)
             {
+                if (preview.pivot)
+                {
+                    preview.pivot.localPosition = pivotPosition;
+                    preview.pivot.localScale = pivotScale;
+                }
                 preview.SkipRequested -= Skip;
                 if (preview.previewCamera)
                     preview.previewCamera.fieldOfView = defaultFov;
@@ -324,7 +348,7 @@ namespace PickleVerse.VFX
 
         // ---- shared pieces the actors drive ----------------------------------------------------------------------------------------
         /// <summary>Paddle turn of the demo (Blender sense, rad): toward the camera, a slow sway, then a spin as in the preview.</summary>
-        protected float BlenderYaw(float time)
+        protected virtual float BlenderYaw(float time)
         {
             float t6 = data.spinFrom, rate = 16 * Mathf.Deg2Rad;
             float spin = time < t6 + 1 ? rate * Mathf.Pow(Mathf.Max(0, time - t6), 2) / 2 : rate * (.5f + (time - t6 - 1));
@@ -343,12 +367,21 @@ namespace PickleVerse.VFX
 
         float HandBack(float time) => Ease(data.length - data.handBack, data.length, time);
 
-        /// <summary>Vertical field of view of the demo's 40 mm lens on a 36 mm sensor; narrow screens keep its width.</summary>
-        static float RevealFov(float aspect)
+        /// <summary>Camera eye and target (stage m) and the focal length (mm) at a time: the baked camera curves and the 40 mm lens.</summary>
+        protected virtual void CameraAt(float time, out Vector3 eye, out Vector3 look, out float lens)
         {
-            float halfWidth = Mathf.Atan(18f / 40f);
+            eye = new Vector3(data.camera[0].Evaluate(time), data.camera[1].Evaluate(time), data.camera[2].Evaluate(time));
+            look = new Vector3(data.camera[3].Evaluate(time), data.camera[4].Evaluate(time), data.camera[5].Evaluate(time));
+            lens = 40;
+        }
+
+        /// <summary>Vertical field of view of the demo's lens on a 36 mm sensor (16:9 frame); narrow screens keep its width.</summary>
+        public static float RevealFov(float aspect, float lens = 40)
+        {
+            float halfWidth = Mathf.Atan(18f / lens);
             float fov = 2 * Mathf.Atan(Mathf.Tan(halfWidth) / Mathf.Max(aspect, .1f)) * Mathf.Rad2Deg;
-            return Mathf.Max(28.4f, fov);
+            float wide = 2 * Mathf.Atan(Mathf.Tan(halfWidth) / (16f / 9f)) * Mathf.Rad2Deg;
+            return Mathf.Max(wide, fov);
         }
 
         /// <summary>Roar / scream rings: k (0..1) of each ring, from the mouth along dir.</summary>
@@ -610,6 +643,8 @@ namespace PickleVerse.VFX
 
         // ---- rig ---------------------------------------------------------------------------------------------------------------------
         static Mesh quadMesh, cylinderMesh, coneMesh;
+        /// <summary>A quad of vertices -1..1 facing -z (glows).</summary>
+        protected static Mesh QuadMesh => quadMesh;
 
         void Build()
         {
@@ -821,6 +856,7 @@ namespace PickleVerse.VFX
         }
 
         /// <summary>Timeline channels the runtime of a kind reads from <see cref="SkinRevealData.channels"/>.</summary>
-        public static string[] ChannelsOf(RevealKind kind) => kind == RevealKind.BluePhoenix ? BluePhoenixReveal.Channels : DragonRubyReveal.Channels;
+        public static string[] ChannelsOf(RevealKind kind) =>
+            kind == RevealKind.BluePhoenix ? BluePhoenixReveal.Channels : kind == RevealKind.Sakura ? SakuraReveal.Channels : DragonRubyReveal.Channels;
     }
 }
