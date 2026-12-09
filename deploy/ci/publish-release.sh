@@ -56,19 +56,30 @@ done > "$runtime"
 # These values apply only to the disposable Compose project on the GitHub runner.
 # The deployment host uses its own .env for PostgreSQL and pgAdmin passwords.
 printf '%s\n' 'POSTGRES_PASSWORD=ci-only-postgres' 'PGADMIN_PASSWORD=ci-only-pgadmin' >> "$runtime"
-for key in S3_ACCESS_KEY S3_SECRET_KEY JWT_KEY AI_SERVICE_KEY PKV_GAME_SERVER_KEY; do
+s3_access=$(openssl rand -hex 32)
+s3_secret=$(openssl rand -hex 32)
+printf 'S3_ACCESS_KEY=%s\nS3_SECRET_KEY=%s\n' "$s3_access" "$s3_secret" >> "$runtime"
+for key in JWT_KEY AI_SERVICE_KEY PKV_GAME_SERVER_KEY; do
   printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$runtime"
 done
 printf 'PKV_DATA_ROOT=%s\nPKV_GAME_REPLICAS=2\n' "$scratch" >> "$runtime"
 compose=(docker compose --project-name pkv-ci --env-file "$runtime" -f docker-compose.linux.yml)
 cleanup() {
   local status=$?
-  if ((status != 0)); then "${compose[@]}" ps >&2 || true; fi
+  if ((status != 0)); then
+    "${compose[@]}" ps >&2 || true
+    "${compose[@]}" logs --no-color --tail 30 s3-storage 2>&1 \
+      | sed -e "s/$s3_access/[redacted]/g" -e "s/$s3_secret/[redacted]/g" >&2 || true
+  fi
   "${compose[@]}" down --timeout 20 --volumes || true
 }
 trap cleanup EXIT
 "${compose[@]}" pull --quiet
 "${compose[@]}" up --detach --no-build --pull never --wait --wait-timeout 180
+smoke_bucket="pkv-ci-smoke-$(openssl rand -hex 4)"
+curl --fail --silent --show-error --retry 5 --retry-connrefused --max-time 10 \
+  --aws-sigv4 'aws:amz:us-east-1:s3' --user "$s3_access:$s3_secret" \
+  --request PUT "http://127.0.0.1:19000/$smoke_bucket" >/dev/null
 curl --fail --silent --show-error --retry 15 --retry-all-errors http://127.0.0.1:8080/health/ready >/dev/null
 curl --fail --silent --show-error http://127.0.0.1:3000/healthz >/dev/null
 status=$(curl --silent --show-error --max-time 10 --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/Profiles/me)

@@ -62,7 +62,8 @@ services:
     networks: [pickleverse_network]
 
   s3-storage:
-    image: ghcr.io/shyim/local-s3:latest
+    # This release supports the existing host-mounted S3Data permissions.
+    image: ghcr.io/shyim/local-s3:0.1.4@sha256:b0d44437061628f66c05292cc44a052651c1cf28233437a8db9f43ae1a7e762e
     container_name: pickleverse_s3
     restart: unless-stopped
     environment:
