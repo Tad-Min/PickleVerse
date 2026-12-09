@@ -46,8 +46,7 @@ SELECT pg_advisory_xact_lock(hashtextextended('pickleverse-schema-migrations', 0
 SQL
 fi
 
-# Staging can be updated directly. With no migration files, verify the schema
-# without creating or changing a migration ledger on the database.
+# Direct staging updates do not require a migration ledger.
 if ((${#files[@]} > 0)); then
   cat <<'SQL'
 CREATE TABLE IF NOT EXISTS public.pickleverse_schema_migrations (
@@ -92,6 +91,24 @@ SQL
       printf '\\endif\n'
     done
   fi
+fi
+
+if [[ $mode == upgrade ]]; then
+  runner_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+  cat <<'SQL'
+SELECT (to_regclass('public.reportcategories') IS NULL
+    OR to_regclass('public.reportplayerinmatchcategories') IS NULL
+    OR EXISTS (
+        SELECT FROM pg_attribute
+        WHERE attrelid = to_regclass('public.reportplayerinmatchcategories')
+            AND attname = 'categorycode' AND NOT attisdropped
+    )) AS needs_report_category_schema
+\gset
+\if :needs_report_category_schema
+\echo Applying report category schema
+SQL
+  bash "$runner_dir/report-category-schema.sh"
+  printf '\\endif\n'
 fi
 
 cat <<'SQL'
