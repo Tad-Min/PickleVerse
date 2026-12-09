@@ -52,6 +52,22 @@ namespace PickleVerse.LocalMatch
             pending.rawCrossCourt = intent?.cross;
             pending.rawPower = intent?.power;
         }
+        /// <summary>
+        /// Record a mouse release like <see cref="RawInput"/>. The mask keeps the key-bit meaning of the contract: the
+        /// hard button maps to the drive bit, the soft button to the dink bit, and a power charge adds the power bit.
+        /// </summary>
+        public void RawMouse(MouseShotRelease release, double releasedAt, ShotIntent? intent, float? timingError)
+        {
+            if (pending == null) return;
+            pending.rawPressedAt = releasedAt - release.held;
+            pending.rawReleasedAt = releasedAt;
+            pending.rawInputMask = (release.family == ShotFamily.Soft ? 2 : 1) | (release.family == ShotFamily.Hard && release.charge >= ShotClassifier.PowerCharge ? 8 : 0);
+            pending.rawPosition = Vector(actor.transform.position);
+            pending.rawTimingError = timingError;
+            pending.rawTechnique = intent?.kind.ToString();
+            pending.rawCrossCourt = intent?.cross;
+            pending.rawPower = intent?.power;
+        }
         /// <summary>Update the last contact for actor telemetry.</summary>
         public void Contact(Vector3 point, bool volley, bool success)
         {
@@ -62,7 +78,8 @@ namespace PickleVerse.LocalMatch
             shot.contact = Vector(point); shot.leftFoot = Point(actor.Feet(true)); shot.rightFoot = Point(actor.Feet(false));
             shot.timingError = actor.SwingTime - actor.ContactDelay;
             // Đánh dấu phần game đã hỗ trợ để bộ luật biết dữ liệu nào phản ánh thao tác của người chơi.
-            shot.assisted = true; shot.engineAimed = true;
+            // A mouse shot lands where the player aimed, so its target is the player's choice, not the engine's.
+            shot.assisted = true; shot.engineAimed = !actor.Intent.aimed;
             shot.volley = volley; shot.kitchen = actor.InKitchen; shot.outcome = success ? "Contact" : "Fault";
             shot.bounces = shot.kind == "Serve" || volley ? 0 : 1;
         }
