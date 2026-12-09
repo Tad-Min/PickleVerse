@@ -326,6 +326,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
@@ -335,12 +336,16 @@ jobs:
           run = ET.parse(report).getroot()
           for case in run.iter('test-case'):
               print(f"PKV-TEST {case.get('result')} {case.get('fullname')}")
-          print(f"EditMode passed={run.get('passed')} failed={run.get('failed')} skipped={run.get('skipped')}")
+          counts = f"passed={run.get('passed')} failed={run.get('failed')} skipped={run.get('skipped')}"
+          print(f"EditMode {counts}")
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(f"### Unity EditMode\n\n{counts}\n", encoding='utf-8')
           if run.get('result') != 'Passed' or int(run.get('passed', '0')) == 0:
               raise SystemExit('The Unity EditMode suite did not pass.')
           PY
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload EditMode report (optional)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: unity-editmode-test-results
           path: artifacts/ci/editmode/editmode-results.xml
@@ -363,6 +368,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
@@ -373,11 +379,18 @@ jobs:
           cases = list(run.iter('test-case'))
           for case in cases:
               print(f"PKV-TEST {case.get('result')} {case.get('fullname')}")
-          if run.get('result') != 'Passed' or not cases or any(case.get('result') != 'Passed' for case in cases):
+          passed = sum(case.get('result') == 'Passed' for case in cases)
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(
+              f"### Unity PlayMode\n\n{passed}/{len(cases)} tests passed. NUnit result: {run.get('result')}.\n",
+              encoding='utf-8',
+          )
+          if run.get('result') != 'Passed' or not cases or passed != len(cases):
               raise SystemExit('The PlayMode suite must execute and pass every discovered test.')
           PY
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload PlayMode report (optional)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: unity-playmode-test-results
           path: artifacts/ci/playmode-results.xml
