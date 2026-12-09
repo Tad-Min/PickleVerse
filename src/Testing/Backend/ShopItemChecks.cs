@@ -175,6 +175,18 @@ static class ShopItemChecks
         var owned = await Game(s => s.Purchase(fan, Buy("EliteToken", Phoenix)));
         check(owned.inventory.owned.Contains(Phoenix) && owned.player.gems == 100, "a player buys the Blue Phoenix for 900 ELITE TOKEN");
         check((await Game(s => s.Equip(fan, Buy("EliteToken", Phoenix)))).inventory.equippedPaddle == Phoenix, "and plays with it");
+
+        // Then the Sakura, the newest skin, the same way.
+        var blossomSkin = PaddleSkins.Find(Sakura)!;
+        var sakura = await Shop(s => s.Create(Request(Sakura, 0, 850, blossomSkin.Title, blossomSkin.Description, blossomSkin.Collection)));
+        check(sakura is { Code: Sakura, State: ShopItemState.OnSale, Issue: null, ElitePrice: 850, TokenpadPrice: 0, Premium: true }
+            && sakura.ReleaseOrder > phoenix.ReleaseOrder, "the Sakura is published and leads the shop");
+        check(await InGame(Sakura) is { title: "SAKURA", elitePrice: 850, tokenpadPrice: 0, gemstone: true } && (await Prices(Sakura))["ELITE TOKEN"] == 850,
+            "the game receives the Sakura with the price that is charged");
+        var admirer = await Player(0, 1000);
+        var blossom = await Game(s => s.Purchase(admirer, Buy("EliteToken", Sakura)));
+        check(blossom.inventory.owned.Contains(Sakura) && blossom.player.gems == 150, "a player buys the Sakura for 850 ELITE TOKEN");
+        check((await Game(s => s.Equip(admirer, Buy("EliteToken", Sakura)))).inventory.equippedPaddle == Sakura, "and plays with it");
         check(!(await Shop(s => s.List())).AvailableSkins.Any(), "nothing is left to publish");
 
         // Rows of the old form: neither game configuration nor purchase prices.
