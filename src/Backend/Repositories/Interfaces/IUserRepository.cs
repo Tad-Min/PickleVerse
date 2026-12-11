@@ -10,12 +10,14 @@ namespace Repositories.Interfaces
     {
         /// <summary>Find an account by its email address.</summary>
         Task<User?> GetByEmailAsync(string email);
-        /// <summary>Find an account and load its role and player profile.</summary>
-        Task<User?> GetByIdWithRoleAndProfileAsync(Guid userId);
+        /// <summary>Find an account and load its role.</summary>
+        Task<User?> GetByIdWithRoleAsync(Guid userId);
         /// <summary>Read a page of user accounts and their associated role and profile data.</summary>
         Task<List<User>> GetPagedUsersAsync(string? search, UserStatus? status, int page, int pageSize);
         /// <summary>Count accounts that match the supplied search and status filters.</summary>
         Task<int> GetTotalUsersCountAsync(string? search, UserStatus? status);
+        Task<AdminProfile?> GetAdminProfileAsync(Guid userId);
+        void AddAdminProfile(AdminProfile profile);
         /// <summary>Find a stored refresh token record by its lookup value.</summary>
         Task<Refreshtoken?> GetRefreshTokenAsync(string tokenHash);
         /// <summary>Track a new refresh token record for persistence.</summary>

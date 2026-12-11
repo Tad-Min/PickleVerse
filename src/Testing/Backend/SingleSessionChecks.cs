@@ -36,7 +36,7 @@ static class SingleSessionChecks
         check(Version(b) == Version(a) + 1 && !await Valid(a) && await Valid(b), "second login replaces the first access token");
         check(!(await Refresh(a)).Success, "replaced device cannot recover with its old refresh token");
         check(await Valid(unaffected, other), "login takeover leaves other accounts signed in");
-        check(!(await Login(password: "wrong-password")).Success && await Valid(b), "failed login does not revoke the active device");
+        check(!(await Login(password: "WrongPassword23")).Success && await Valid(b), "failed login does not revoke the active device");
 
         await Auth(s => s.LogoutAsync(player, a.RefreshToken!));
         check(await Valid(b), "delayed logout from the replaced device cannot end the new session");

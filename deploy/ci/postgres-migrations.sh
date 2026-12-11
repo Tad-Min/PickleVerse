@@ -109,6 +109,13 @@ SELECT (to_regclass('public.reportcategories') IS NULL
 SQL
   bash "$runner_dir/report-category-schema.sh"
   printf '\\endif\n'
+  awk '
+    { sub(/\r$/, "") }
+    /^-- BEGIN ADMIN PROFILE SCHEMA$/ { starts++; inside=1; next }
+    /^-- END ADMIN PROFILE SCHEMA$/ { if (inside) ends++; inside=0; next }
+    inside { print }
+    END { if (starts != 1 || ends != 1 || inside) exit 1 }
+  ' "$runner_dir/../../src/Database.sql"
 fi
 
 cat <<'SQL'
@@ -120,6 +127,7 @@ BEGIN
     PERFORM ordercode FROM public.membershiporders LIMIT 0;
     PERFORM teamastartside FROM public.matchscore LIMIT 0;
     PERFORM isverified FROM public.users LIMIT 0;
+    PERFORM userid, fullname, dateofbirth, gender, address, phonenumber FROM public.adminprofiles LIMIT 0;
     PERFORM id, code, isdelete FROM public.reportcategories LIMIT 0;
     PERFORM reporterid, reportedplayerid, matchid, categoryid FROM public.reportplayerinmatchcategories LIMIT 0;
     PERFORM userid, purpose, challengeid, tokenhash, createdat, expiresat, failedattempts, consumed

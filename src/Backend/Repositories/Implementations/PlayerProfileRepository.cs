@@ -22,7 +22,7 @@ namespace Repositories.Implementations
         {
             return await _context.Playerprofiles
                 .Include(p => p.User)
-                .FirstOrDefaultAsync(p => p.Userid == userId);
+                .FirstOrDefaultAsync(p => p.Userid == userId && p.User.Role.Rolename == "Player");
         }
 
         /// <summary>Read the highest-ranked players from the leaderboard.</summary>
@@ -30,6 +30,7 @@ namespace Repositories.Implementations
         {
             return await _context.Playerprofiles
                 .Include(p => p.User)
+                .Where(p => p.User.Role.Rolename == "Player")
                 .OrderByDescending(p => p.Elo)
                 .ThenByDescending(p => p.Wincount)
                 .Take(top)

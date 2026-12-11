@@ -96,7 +96,7 @@ async Task<T> Call<T>(Func<AuthService, Task<T>> action)
 var generatedNames = new HashSet<string>(StringComparer.Ordinal);
 async Task<string> Register(string email, string label, bool isMale = true)
 {
-    var result = await Call(s => s.RegisterAsync(new RegisterRequest { Email = email, Password = "IntegrationPass!23", ConfirmPassword = "IntegrationPass!23", IsMale = isMale }));
+    var result = await Call(s => s.RegisterAsync(new RegisterRequest { Email = email, Password = "IntegrationPass23.,/?-!", ConfirmPassword = "IntegrationPass23.,/?-!", IsMale = isMale }));
     Check(result.Success && result.AccessToken == null, "register requires verification: " + label);
     using var context = new PickleVerseContext(options);
     var profile = await context.Playerprofiles.Include(p => p.User).SingleAsync(p => p.User.Email == email);
@@ -105,7 +105,7 @@ async Task<string> Register(string email, string label, bool isMale = true)
     return profile.Playername;
 }
 Task<bool> Verify(string email, string code) => Call(s => s.VerifyEmailAsync(new VerifyEmailRequest { Email = email, Token = code }));
-Task<AuthResponse> Login(string email) => Call(s => s.LoginAsync(new LoginRequest { Email = email, Password = "IntegrationPass!23" }));
+Task<AuthResponse> Login(string email) => Call(s => s.LoginAsync(new LoginRequest { Email = email, Password = "IntegrationPass23.,/?-!" }));
 Task<AuthResponse> Refresh(string token) => Call(s => s.RefreshTokenAsync(new RefreshTokenRequest { RefreshToken = token }));
 Task<ResendOtpResponse> Resend(string email) => Call(s => s.ResendOtpAsync(new ResendOtpRequest { Email = email }));
 try
@@ -338,10 +338,15 @@ try
     }
     bool ValidRegistration(RegisterRequest request) => System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
         request, new System.ComponentModel.DataAnnotations.ValidationContext(request), new List<System.ComponentModel.DataAnnotations.ValidationResult>(), validateAllProperties: true);
-    Check(ValidRegistration(new RegisterRequest { Email = "validation@example.invalid", Password = "IntegrationPass!23", ConfirmPassword = "IntegrationPass!23", IsMale = false }), "registration accepts the four-field contract without a player name");
-    Check(!ValidRegistration(new RegisterRequest { Email = "validation@example.invalid", Password = "IntegrationPass!23", ConfirmPassword = "DifferentPass!23" }), "registration validation rejects mismatched confirmation");
-    Check(!ValidRegistration(new RegisterRequest { Email = "validation@example.invalid", Password = "IntegrationPass!23" }), "registration validation requires confirmation");
-    var invalidRegistration = await Call(s => s.RegisterAsync(new RegisterRequest { Email = "invalid@example.invalid", Password = "IntegrationPass!23", ConfirmPassword = "DifferentPass!23" }));
+    Check(new[] { "a12345", "12345A", "./A-1?", "Abc123.,/?-!", new string('~', 70) + "a1" }.All(PasswordPolicy.IsValid),
+        "password policy accepts optional ASCII punctuation and the length boundaries");
+    Check(new[] { "a1234", "Abcdef!", "123456!", "Abc 123", "Ábc123", "Abc１２３", "Abc123日本語", "Abc123\n", new string('~', 71) + "a1" }
+            .All(password => !PasswordPolicy.IsValid(password)),
+        "password policy rejects invalid lengths, missing character classes and non-ASCII characters");
+    Check(ValidRegistration(new RegisterRequest { Email = "validation@example.invalid", Password = "IntegrationPass23.,/?-!", ConfirmPassword = "IntegrationPass23.,/?-!", IsMale = false }), "registration accepts the four-field contract without a player name");
+    Check(!ValidRegistration(new RegisterRequest { Email = "validation@example.invalid", Password = "IntegrationPass23.,/?-!", ConfirmPassword = "DifferentPass!23" }), "registration validation rejects mismatched confirmation");
+    Check(!ValidRegistration(new RegisterRequest { Email = "validation@example.invalid", Password = "IntegrationPass23.,/?-!" }), "registration validation requires confirmation");
+    var invalidRegistration = await Call(s => s.RegisterAsync(new RegisterRequest { Email = "invalid@example.invalid", Password = "IntegrationPass23.,/?-!", ConfirmPassword = "DifferentPass!23" }));
     Check(!invalidRegistration.Success && invalidRegistration.Code == "password_confirmation_mismatch", "service rejects mismatched confirmation");
     using (var context = new PickleVerseContext(options))
         Check(await context.Users.CountAsync() == 10 && mail.Codes.Count == 0, "invalid confirmation creates no account or OTP beyond the ten virtual accounts");
@@ -557,7 +562,7 @@ static class UnityFixture
         if (await context.Users.AnyAsync(u => u.Email == email))
             throw new InvalidOperationException("The SMTP recipient already has an account; refusing to modify it.");
         var createdAfter = DateTime.UtcNow.AddSeconds(-2);
-        var password = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+        var password = "Aa1" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         try
         {
             using var http = new HttpClient { BaseAddress = new Uri("http://localhost:8080"), Timeout = TimeSpan.FromSeconds(35) };
@@ -691,7 +696,7 @@ static class UnityFixture
         var config = TestSettings.Configuration();
         var mail = new CapturedMail();
         var auth = new AuthService(uow, new ProfileService(uow, NullLogger<ProfileService>.Instance, new(config), TimeProvider.System), config, mail, TimeProvider.System, new Services.Configuration.ServerSettings(config));
-        var password = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+        var password = "Aa1" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         var result = await auth.RegisterAsync(new RegisterRequest { Email = email, Password = password, ConfirmPassword = password, IsMale = false });
         if (!result.Success || !await auth.VerifyEmailAsync(new VerifyEmailRequest { Email = email, Token = mail.Codes[email] }))
             throw new Exception("Fixture registration failed.");

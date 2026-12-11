@@ -1,6 +1,7 @@
 // Mục đích tệp: thành phần tài khoản dịch vụ.
 // Nhóm chức năng: giao tiếp API, tài khoản và các dịch vụ hỗ trợ game. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using PickleVerse.Services.Api;
@@ -10,6 +11,11 @@ namespace PickleVerse.Services
     /// <summary>Owns online credentials in memory. Never persists passwords or tokens.</summary>
     public sealed class AccountService
     {
+        public const string PasswordRequirements = "Dùng 6–72 ký tự trên bàn phím tiếng Anh, trừ khoảng trắng. Cần ít nhất 1 chữ và 1 số.";
+        const string PasswordPattern = @"\A(?=[\x21-\x7E]{0,71}[A-Za-z])(?=[\x21-\x7E]{0,71}[0-9])[\x21-\x7E]{6,72}\z";
+
+        public static bool IsValidPassword(string password) => password != null && Regex.IsMatch(password, PasswordPattern);
+
         readonly ApiClient api;
         string accessToken, refreshToken;
         int generation;
@@ -33,6 +39,7 @@ namespace PickleVerse.Services
         /// <summary>Register the request.</summary>
         public async Task RegisterAsync(RegisterRequest request, CancellationToken cancellation = default)
         {
+            RequireValidPassword(request.Password);
             var result = await api.SendAsync<AuthResponse>("POST", "api/Auth/register", request, cancellation: cancellation);
             if (!result.Success)
                 throw new ApiException(400, result.Message, result.Code);
@@ -65,12 +72,22 @@ namespace PickleVerse.Services
             return result;
         }
         /// <summary>Reset the password.</summary>
-        public Task<ApiMessage> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellation = default) =>
-            api.SendAsync<ApiMessage>("POST", "api/Auth/reset-password", request, cancellation: cancellation);
+        public async Task<ApiMessage> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellation = default)
+        {
+            RequireValidPassword(request.Password);
+            return await api.SendAsync<ApiMessage>("POST", "api/Auth/reset-password", request, cancellation: cancellation);
+        }
+
+        static void RequireValidPassword(string password)
+        {
+            if (!IsValidPassword(password))
+                throw new ArgumentException(PasswordRequirements, nameof(password));
+        }
 
         /// <summary>Sign in to the email.</summary>
         public async Task LoginAsync(string email, string password, CancellationToken cancellation = default)
         {
+            RequireValidPassword(password);
             if (IsSignedIn && BeforeSessionEnd != null)
                 await BeforeSessionEnd();
             Clear();

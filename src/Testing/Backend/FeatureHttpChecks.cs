@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using API.Configuration;
+using Entities.DTOs;
 using Entities.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -111,10 +112,63 @@ static class FeatureHttpChecks
             }
             var post = HttpMethod.Post; var get = HttpMethod.Get;
             string playerToken = await Login(player), outsiderToken = await Login(outsider), adminToken = await Login(admin);
+            const string adminProfileUrl = "api/Admin/profile/me";
+            var put = HttpMethod.Put;
+            var secondAdmin = await fixture.Player("Admin");
+            using (var db = new PickleVerseContext(options))
+                await db.Playerprofiles.Where(profile => profile.Userid == secondAdmin).ExecuteDeleteAsync();
+            string secondAdminToken = await Login(secondAdmin);
+
+            async Task<AdminProfileResponse> ReadAdminProfile(string token)
+            {
+                using var request = new HttpRequestMessage(get, adminProfileUrl);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using var response = await http.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                return json.RootElement.GetProperty("data").Deserialize<AdminProfileResponse>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            }
+
+            var details = new { FullName = "  Nguyễn Văn An  ", DateOfBirth = "1995-09-18", Gender = "OTHER",
+                Address = "  Hà Nội  ", PhoneNumber = "  0912345678  ", UserId = secondAdmin };
+            await Expect(HttpStatusCode.Unauthorized, "admin profile requires authentication", get, adminProfileUrl);
+            await Expect(HttpStatusCode.Forbidden, "players cannot view an admin profile", get, adminProfileUrl, token: playerToken);
+            await Expect(HttpStatusCode.Forbidden, "players cannot save an admin profile", put, adminProfileUrl, details, playerToken);
+            check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("", null, null, null, null),
+                "an existing admin starts with an empty admin profile even with historical player data");
+            await Expect(HttpStatusCode.OK, "admin can save their profile", put, adminProfileUrl, details, adminToken);
+            check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("Nguyễn Văn An", new DateOnly(1995, 9, 18), "OTHER", "Hà Nội", "0912345678"),
+                "admin profile round-trips the five fields, including a phone number starting with zero");
+            check(await ReadAdminProfile(secondAdminToken) == new AdminProfileResponse("", null, null, null, null),
+                "a supplied user ID cannot change another admin's profile and admin login works without a player profile");
+            await Expect(HttpStatusCode.BadRequest, "invalid gender is rejected", put, adminProfileUrl, new { details.FullName, Gender = "INVALID" }, adminToken);
+            await Expect(HttpStatusCode.BadRequest, "a future date of birth is rejected", put, adminProfileUrl, new { details.FullName, DateOfBirth = "9999-12-31" }, adminToken);
+            await Expect(HttpStatusCode.BadRequest, "a blank full name is rejected", put, adminProfileUrl, new { FullName = " " }, adminToken);
+            await Expect(HttpStatusCode.OK, "admin can clear optional fields", put, adminProfileUrl, new { FullName = "Nguyễn An" }, adminToken);
+            check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("Nguyễn An", null, null, null, null),
+                "updating a profile keeps the full name and clears optional fields");
+            await Expect(HttpStatusCode.NotFound, "historical player data is not returned as an admin's own player profile", get, "api/Profiles/me", token: adminToken);
+            using (var db = new PickleVerseContext(options))
+                check(await db.Playerprofiles.AnyAsync(profile => profile.Userid == admin), "saving an admin profile preserves historical player data");
+
             string shortId = "short";
             var fifty = Enumerable.Range(0, 51).Select(_ => new { id = Guid.NewGuid().ToString("N") }).ToArray();
 
             // F01 Account and onboarding
+            await Expect(HttpStatusCode.BadRequest, "login rejects a password containing trailing whitespace",
+                post, "api/Auth/login", new { Email = admin.ToString("N") + "@example.invalid", Password = "TestPass!234 " });
+            await Expect(HttpStatusCode.BadRequest, "registration rejects an all-digit password",
+                post, "api/Auth/register", new { Email = "feature-http@example.invalid", Password = "123456", ConfirmPassword = "123456" });
+            using (var reset = await http.PostAsJsonAsync("api/Auth/reset-password", new
+            {
+                Email = "feature-http@example.invalid", Token = "123456",
+                Password = "Game123日本語", ConfirmPassword = "Game123日本語",
+            }))
+            using (var error = JsonDocument.Parse(await reset.Content.ReadAsStringAsync()))
+                check(reset.StatusCode == HttpStatusCode.BadRequest
+                    && error.RootElement.GetProperty("code").GetString() == "validation_failed"
+                    && error.RootElement.GetProperty("message").GetString() == PasswordPolicy.Message,
+                    "password reset rejects Japanese characters and returns the password requirements");
             await Expect(HttpStatusCode.BadRequest, "API-F01a registration with a confirmation that differs from the password is rejected",
                 post, "api/Auth/register", new { Email = "feature-http@example.invalid", Password = "FeaturePass!23", ConfirmPassword = "FeaturePass!24", IsMale = true });
             await Expect(HttpStatusCode.BadRequest, "API-F01b an e-mail code that is not six digits is rejected",

@@ -21,6 +21,35 @@ namespace PickleVerse.Tests.Services
         /// <summary>Create the auth response for account service test fixture.</summary>
         static AuthResponse Tokens(string token = "access-one") => new AuthResponse { Success = true, AccessToken = token, RefreshToken = "refresh-" + token, Profile = Profile(), OtpLifetimeMinutes=10, OtpResendCooldownSeconds=60 };
 
+        [TestCase("a12345", true)]
+        [TestCase("12345A", true)]
+        [TestCase("a1234", false)]
+        [TestCase("letters", false)]
+        [TestCase("123456", false)]
+        [TestCase("Abc123.,/?-!", true)]
+        [TestCase("./A-1?", true)]
+        [TestCase("abcdef!", false)]
+        [TestCase("123456!", false)]
+        [TestCase("Abc 123", false)]
+        [TestCase("Ábc123", false)]
+        [TestCase("Abc１２３", false)]
+        [TestCase("Abc123日本語", false)]
+        [TestCase("Abc123\n", false)]
+        public void PasswordPolicyEnforcesAsciiAndBothCharacterClasses(string password, bool valid)
+        {
+            Assert.That(AccountService.IsValidPassword(password), Is.EqualTo(valid));
+        }
+
+        [Test]
+        public void InvalidPasswordsNeverReachAccountEndpoints()
+        {
+            var transport = new FakeTransport { Handler = (_, _, _, _, _) => throw new AssertionException("Invalid passwords must not be sent.") };
+            var account = new AccountService(new ApiClient(transport));
+            Assert.ThrowsAsync<ArgumentException>(() => account.LoginAsync("test@example.invalid", "Abc123! "));
+            Assert.ThrowsAsync<ArgumentException>(() => account.RegisterAsync(new RegisterRequest { Password = "123456" }));
+            Assert.ThrowsAsync<ArgumentException>(() => account.ResetPasswordAsync(new ResetPasswordRequest { Password = new string('a', 72) + "1" }));
+        }
+
         /// <summary>Verify that restricted login uses its profile without calling blocked profile endpoint.</summary>
         [Test]
         public async Task RestrictedLoginUsesItsProfileWithoutCallingBlockedProfileEndpoint()
@@ -28,7 +57,7 @@ namespace PickleVerse.Tests.Services
             var tokens=Tokens();tokens.AccessScope=SessionAccessScope.Appeals;
             var paths=new System.Collections.Generic.List<string>();
             var fake=new FakeTransport { Handler=(m,p,j,t,c)=> { paths.Add(p);return Task.FromResult(Ok(tokens)); } };
-            var account=new AccountService(new ApiClient(fake));await account.LoginAsync("restricted@example.invalid","example-only");
+            var account=new AccountService(new ApiClient(fake));await account.LoginAsync("restricted@example.invalid","Example1.,/?-!");
             Assert.That(account.IsSignedIn,Is.True);Assert.That(account.IsRestricted,Is.True);
             Assert.That(paths,Has.Count.EqualTo(1));Assert.That(paths[0],Does.EndWith("/login"));
             account.Clear();Assert.That(account.IsRestricted,Is.False);
@@ -58,7 +87,7 @@ namespace PickleVerse.Tests.Services
             var fake=new FakeTransport { Handler=(m,p,j,t,c)=>Task.FromResult(p.EndsWith("/register")?Ok(registration):
                 Ok(new ResendOtpResponse{Code="verification_requested",OtpLifetimeMinutes=4,OtpResendCooldownSeconds=7})) };
             var account=new AccountService(new ApiClient(fake));
-            await account.RegisterAsync(new RegisterRequest{Email="otp@example.invalid",Password="example-only",ConfirmPassword="example-only"});
+            await account.RegisterAsync(new RegisterRequest{Email="otp@example.invalid",Password="Example1.,/?-!",ConfirmPassword="Example1.,/?-!"});
             Assert.That(account.OtpLifetimeMinutes,Is.EqualTo(2));Assert.That(account.OtpResendCooldownSeconds,Is.EqualTo(3));
             await account.ResendOtpAsync("otp@example.invalid");
             Assert.That(account.OtpLifetimeMinutes,Is.EqualTo(4));Assert.That(account.OtpResendCooldownSeconds,Is.EqualTo(7));
@@ -103,12 +132,12 @@ namespace PickleVerse.Tests.Services
             string body = null;
             var fake = new FakeTransport { Handler = (m, p, j, t, c) => { body = j; return Task.FromResult(Ok(Tokens())); } };
             var account = new AccountService(new ApiClient(fake));
-            await account.RegisterAsync(new RegisterRequest { Email = "test@example.invalid", Password = "example-only", ConfirmPassword = "example-only", IsMale = false });
+            await account.RegisterAsync(new RegisterRequest { Email = "test@example.invalid", Password = "Example1.,/?-!", ConfirmPassword = "Example1.,/?-!", IsMale = false });
             Assert.That(account.IsSignedIn, Is.False);
             var payload = JObject.Parse(body);
             Assert.That(payload["email"].Value<string>(), Is.EqualTo("test@example.invalid"));
-            Assert.That(payload["password"].Value<string>(), Is.EqualTo("example-only"));
-            Assert.That(payload["confirmPassword"].Value<string>(), Is.EqualTo("example-only"));
+            Assert.That(payload["password"].Value<string>(), Is.EqualTo("Example1.,/?-!"));
+            Assert.That(payload["confirmPassword"].Value<string>(), Is.EqualTo("Example1.,/?-!"));
             Assert.That(payload["isMale"].Value<bool>(), Is.False);
             Assert.That(payload.Properties().Select(p => p.Name), Is.EquivalentTo(new[] { "email", "password", "confirmPassword", "isMale" }));
         }
@@ -125,9 +154,9 @@ namespace PickleVerse.Tests.Services
                 return Task.FromResult(p == "api/Profiles/me" ? Ok(Profile()) : Ok(Tokens()));
             }};
             var account = new AccountService(new ApiClient(fake));
-            await account.LoginAsync("first@example.invalid", "example-only");
+            await account.LoginAsync("first@example.invalid", "Example1.,/?-!");
             account.BeforeSessionEnd = () => { Assert.That(account.IsSignedIn, Is.True); closed = true; return Task.CompletedTask; };
-            if (switchAccount) await account.LoginAsync("second@example.invalid", "example-only");
+            if (switchAccount) await account.LoginAsync("second@example.invalid", "Example1.,/?-!");
             else await account.LogoutAsync();
             Assert.That(closed, Is.True);
             Assert.That(account.IsSignedIn, Is.EqualTo(switchAccount));
@@ -152,7 +181,7 @@ namespace PickleVerse.Tests.Services
                 return firstClose.Task;
             }});
             var account = new AccountService(api);
-            await account.LoginAsync("first@example.invalid", "example-only");
+            await account.LoginAsync("first@example.invalid", "Example1.,/?-!");
             using var activity = new AppActivitySession(account, api, () => 30);
             var update = activity.FlushAsync();
             var first = activity.FlushAsync(true);
@@ -192,12 +221,12 @@ namespace PickleVerse.Tests.Services
                 return payloads.Count == 1 ? oldCheckpoint.Task : Task.FromResult(Ok(new { totalSeconds = 7, elapsedSeconds = 0 }));
             }});
             var account = new AccountService(api);
-            await account.LoginAsync("first@example.invalid", "example-only");
+            await account.LoginAsync("first@example.invalid", "Example1.,/?-!");
             using var activity = new AppActivitySession(account, api, () => 30);
             var update = activity.FlushAsync();
             var close = activity.FlushAsync(true);
             account.Clear();
-            await account.LoginAsync("second@example.invalid", "example-only");
+            await account.LoginAsync("second@example.invalid", "Example1.,/?-!");
             oldCheckpoint.SetResult(Ok(new { totalSeconds = 30, elapsedSeconds = 30 }));
             await Task.WhenAll(update, close);
             Assert.That(payloads, Has.Count.EqualTo(1));
@@ -216,7 +245,7 @@ namespace PickleVerse.Tests.Services
             string bearer = null;
             var fake = new FakeTransport { Handler = (m, p, j, t, c) =>
             { if (p.EndsWith("/login")) return Task.FromResult(Ok(Tokens())); bearer = t; return Task.FromResult(Ok(Profile("Server Name"))); } };
-            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "example-only");
+            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "Example1.,/?-!");
             Assert.That(account.Profile.PlayerName, Is.EqualTo("Server Name")); Assert.That(bearer, Is.EqualTo("access-one"));
         }
 
@@ -252,7 +281,7 @@ namespace PickleVerse.Tests.Services
                 if (p.EndsWith("/refresh-token")) { refreshes++; return gate.Task; }
                 return Task.FromResult(expired && t == "access-one" ? new ApiHttpResponse(401, "{}") : Ok(Profile()));
             } };
-            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "example-only"); expired = true;
+            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "Example1.,/?-!"); expired = true;
             var first = account.ReloadProfileAsync(); var second = account.ReloadProfileAsync();
             Assert.That(refreshes, Is.EqualTo(1)); gate.SetResult(Ok(Tokens("access-two")));
             await Task.WhenAll(first, second); Assert.That(account.IsSignedIn, Is.True);
@@ -264,7 +293,7 @@ namespace PickleVerse.Tests.Services
         {
             var gate = new TaskCompletionSource<ApiHttpResponse>();
             var fake = new FakeTransport { Handler = (m, p, j, t, c) => p.EndsWith("/login") ? gate.Task : Task.FromResult(Ok(Profile())) };
-            var account = new AccountService(new ApiClient(fake)); var login = account.LoginAsync("a@example.invalid", "example-only");
+            var account = new AccountService(new ApiClient(fake)); var login = account.LoginAsync("a@example.invalid", "Example1.,/?-!");
             account.Clear(); gate.SetResult(Ok(Tokens()));
             try { await login; Assert.Fail("The old login must be cancelled."); } catch (OperationCanceledException) { }
             Assert.That(account.IsSignedIn, Is.False); Assert.That(account.Profile, Is.Null);
@@ -277,7 +306,7 @@ namespace PickleVerse.Tests.Services
             bool expired = false;
             var fake = new FakeTransport { Handler = (m, p, j, t, c) => Task.FromResult(
                 p.EndsWith("/login") ? Ok(Tokens()) : expired ? new ApiHttpResponse(401, "{}") : Ok(Profile())) };
-            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "example-only"); expired = true;
+            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "Example1.,/?-!"); expired = true;
             try { await account.ReloadProfileAsync(); Assert.Fail(); } catch (ApiException) { }
             Assert.That(account.IsSignedIn, Is.False);
         }
@@ -293,7 +322,7 @@ namespace PickleVerse.Tests.Services
                 return Task.FromResult(p == "api/Auth/login" ? Ok(Tokens()) : p == "api/Profiles/me" ? Ok(Profile()) : new ApiHttpResponse(401, "{}"));
             }};
             var account = new AccountService(new ApiClient(fake));
-            await account.LoginAsync("a@example.invalid", "example-only");
+            await account.LoginAsync("a@example.invalid", "Example1.,/?-!");
             bool closed = false;
             account.BeforeSessionEnd = () => { closed = true; return Task.CompletedTask; };
             try { await account.CheckSessionAsync(); Assert.Fail(); } catch (ApiException) { }
@@ -311,7 +340,7 @@ namespace PickleVerse.Tests.Services
             var fake = new FakeTransport { Handler = (m, p, j, t, c) => Task.FromResult(
                 p == "api/Auth/login" ? Ok(Tokens()) : p == "api/Profiles/me" ? Ok(Profile()) : new ApiHttpResponse(503, "{}")) };
             var account = new AccountService(new ApiClient(fake));
-            await account.LoginAsync("a@example.invalid", "example-only");
+            await account.LoginAsync("a@example.invalid", "Example1.,/?-!");
             try { await account.CheckSessionAsync(); Assert.Fail(); } catch (ApiException) { }
             Assert.That(account.IsSignedIn, Is.True);
             Assert.That(account.SessionNotice, Is.Null);
@@ -325,9 +354,9 @@ namespace PickleVerse.Tests.Services
             var fake = new FakeTransport { Handler = (m, p, j, t, c) => p == "api/Auth/session" ? oldResponse.Task :
                 Task.FromResult(p == "api/Auth/login" ? Ok(Tokens()) : Ok(Profile())) };
             var account = new AccountService(new ApiClient(fake));
-            await account.LoginAsync("a@example.invalid", "example-only");
+            await account.LoginAsync("a@example.invalid", "Example1.,/?-!");
             var heartbeat = account.CheckSessionAsync();
-            await account.LoginAsync("b@example.invalid", "example-only");
+            await account.LoginAsync("b@example.invalid", "Example1.,/?-!");
             oldResponse.SetResult(new ApiHttpResponse(401, "{}"));
             try { await heartbeat; Assert.Fail(); } catch (OperationCanceledException) { }
             Assert.That(account.IsSignedIn, Is.True);
@@ -347,7 +376,7 @@ namespace PickleVerse.Tests.Services
                 { logouts++; revoked = JObject.Parse(j)["refreshToken"].Value<string>(); return Task.FromResult(logouts == 1 ? new ApiHttpResponse(401, "{}") : Ok(new ApiMessage())); }
                 return Task.FromResult(Ok(Profile()));
             } };
-            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "example-only"); await account.LogoutAsync();
+            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("a@example.invalid", "Example1.,/?-!"); await account.LogoutAsync();
             Assert.That(revoked, Is.EqualTo("refresh-access-two")); Assert.That(account.IsSignedIn, Is.False);
         }
 
@@ -358,9 +387,9 @@ namespace PickleVerse.Tests.Services
             var logoutGate = new TaskCompletionSource<ApiHttpResponse>();
             var fake = new FakeTransport { Handler = (m, p, j, t, c) =>
                 p.EndsWith("/logout") ? logoutGate.Task : Task.FromResult(p.EndsWith("/login") ? Ok(Tokens()) : Ok(Profile())) };
-            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("first@example.invalid", "example-only");
+            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("first@example.invalid", "Example1.,/?-!");
             var oldLogout = account.LogoutAsync();
-            await account.LoginAsync("second@example.invalid", "example-only");
+            await account.LoginAsync("second@example.invalid", "Example1.,/?-!");
             logoutGate.SetResult(Ok(new ApiMessage())); await oldLogout;
             Assert.That(account.IsSignedIn, Is.True);
         }
@@ -378,9 +407,9 @@ namespace PickleVerse.Tests.Services
                 if (t == "access-two") return retryGate.Task;
                 return Task.FromResult(expired && t == "access-one" ? new ApiHttpResponse(401, "{}") : Ok(Profile()));
             } };
-            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("first@example.invalid", "example-only");
+            var account = new AccountService(new ApiClient(fake)); await account.LoginAsync("first@example.invalid", "Example1.,/?-!");
             expired = true; var staleRequest = account.ReloadProfileAsync();
-            await account.LoginAsync("second@example.invalid", "example-only"); retryGate.SetResult(new ApiHttpResponse(401, "{}"));
+            await account.LoginAsync("second@example.invalid", "Example1.,/?-!"); retryGate.SetResult(new ApiHttpResponse(401, "{}"));
             try { await staleRequest; Assert.Fail(); } catch (OperationCanceledException) { }
             Assert.That(account.IsSignedIn, Is.True);
         }

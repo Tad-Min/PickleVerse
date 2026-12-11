@@ -26,6 +26,15 @@ namespace API.Controllers
             _shop = shop;
         }
 
+        [HttpGet("profile/me")]
+        [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> GetOwnProfile() => Ok(await _adminService.GetOwnProfileAsync(Actor));
+
+        [HttpPut("profile/me")]
+        [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> SaveOwnProfile(UpdateAdminProfileRequest request) =>
+            Ok(await _adminService.SaveOwnProfileAsync(Actor, request));
+
         // W01 - User Management & RBAC
         /// <summary>Return a page of accounts filtered by search text and account status.</summary>
         [HttpGet("users")]

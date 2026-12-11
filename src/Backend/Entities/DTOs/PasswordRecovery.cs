@@ -24,8 +24,7 @@ public sealed class ResetPasswordRequest
     [Required(ErrorMessage = "Vui lòng nhập mã xác thực.")]
     public string Token { get; set; } = "";
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới.")]
-    [MinLength(6, ErrorMessage = "Mật khẩu cần ít nhất 6 ký tự.")]
-    [MaxLength(128, ErrorMessage = "Mật khẩu quá dài.")]
+    [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.Message)]
     public string Password { get; set; } = "";
     [Required(ErrorMessage = "Vui lòng xác nhận mật khẩu.")]
     [Compare(nameof(Password), ErrorMessage = "Mật khẩu xác nhận chưa khớp.")]

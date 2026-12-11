@@ -3,6 +3,7 @@ import { isMockMode } from './mockMode';
 import { mockAdminApi } from './mockAdminApi';
 import {
   AdminAnalyticsResponse,
+  AdminProfile,
   AdminReportDto,
   AdminUserDto,
   AiTechniqueErrorHeatmapDto,
@@ -25,12 +26,25 @@ export const adminApi = {
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     if (isMockMode) return mockAdminApi.login(credentials);
     const { data } = await apiClient.post<PlayerAuthResponse>('/api/Auth/login', credentials);
-    if (!data.success || !data.accessToken || !data.profile) throw new Error(data.message || 'Đăng nhập thất bại.');
+    if (!data.success || !data.accessToken) throw new Error(data.message || 'Đăng nhập thất bại.');
     const encoded = data.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)))) as Record<string, string>;
     // UI visibility only; the backend validates signature, session version and role on every request.
-    return { token: data.accessToken, userId: data.profile.userId, username: data.profile.playerName,
-      email: credentials.email, role: claims.role || claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || 'Player' };
+    const userId = claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || claims.nameid || claims.sub;
+    if (!userId) throw new Error('Phiên đăng nhập thiếu định danh tài khoản.');
+    const email = claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] || claims.email || credentials.email;
+    return { token: data.accessToken, userId, username: email, email,
+      role: claims.role || claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || 'Player' };
+  },
+
+  getOwnProfile: async (signal?: AbortSignal): Promise<AdminProfile> => {
+    if (isMockMode) return mockAdminApi.getOwnProfile();
+    return (await apiClient.get<AdminProfile>('/api/Admin/profile/me', { signal })).data;
+  },
+
+  saveOwnProfile: async (profile: AdminProfile): Promise<AdminProfile> => {
+    if (isMockMode) return mockAdminApi.saveOwnProfile(profile);
+    return (await apiClient.put<AdminProfile>('/api/Admin/profile/me', profile)).data;
   },
 
   // W01 - User Management & RBAC

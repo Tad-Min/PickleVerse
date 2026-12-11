@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   BarChart3,
   Crown,
+  UserRound,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { name: 'Xử lý vi phạm', path: '/moderation', icon: ShieldAlert, title: 'Xử lý vi phạm' },
   { name: 'Thống kê & Telemetry AI', path: '/analytics', icon: BarChart3, title: 'Thống kê' },
   { name: 'Gói thành viên', path: '/membership', icon: Crown, title: 'Thống kê gói thành viên' },
+  { name: 'Hồ sơ quản trị', path: '/profile', icon: UserRound, title: 'Hồ sơ quản trị' },
 ];
 
 // Tìm mục điều hướng tương ứng với đường dẫn hiện tại.

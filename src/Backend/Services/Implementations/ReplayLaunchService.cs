@@ -29,7 +29,7 @@ public sealed class ReplayLaunchService(IUnitOfWork unit, IMatchReplayService re
     async Task Guard(ReplayLaunchAccess access)
     {
         if (access.ExpiresAt <= Now) throw Expired();
-        var user = await unit.Users.GetByIdWithRoleAndProfileAsync(access.AdminId);
+        var user = await unit.Users.GetByIdWithRoleAsync(access.AdminId);
         if (user == null || user.Authversion != access.AuthVersion || user.Status != UserStatus.Active || user.Role?.Rolename != "Admin")
             throw new AppException("Quyền xem replay của phiên Admin này đã bị thu hồi.", HttpStatusCode.Forbidden);
     }

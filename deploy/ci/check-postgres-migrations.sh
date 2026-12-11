@@ -90,9 +90,9 @@ END;
 $test$;
 SQL
 
-# Simulate staging before report categories existed, with a report already on file.
+# Simulate staging before report categories and admin profiles existed.
 psql_db "$migrated" <<'SQL'
-DROP TABLE public.reportplayerinmatchcategories, public.reportcategories;
+DROP TABLE public.reportplayerinmatchcategories, public.reportcategories, public.adminprofiles;
 INSERT INTO gamematches (matchid, kind, status, endedat, sequence)
 VALUES ('00000000-0000-4000-8000-000000000001', 'BotPractice', 'FINISHED', now(), nextval('gamematches_history_seq'));
 WITH players AS (SELECT userid FROM playerprofiles ORDER BY userid LIMIT 2)
@@ -110,8 +110,9 @@ psql_db "$migrated" <<'SQL'
 DO $test$
 BEGIN
     IF to_regclass('public.reportcategories') IS NOT NULL
-       OR to_regclass('public.reportplayerinmatchcategories') IS NOT NULL THEN
-        RAISE EXCEPTION 'Report category schema was committed despite failed verification';
+       OR to_regclass('public.reportplayerinmatchcategories') IS NOT NULL
+       OR to_regclass('public.adminprofiles') IS NOT NULL THEN
+        RAISE EXCEPTION 'A staging schema update was committed despite failed verification';
     END IF;
 END;
 $test$;
@@ -133,4 +134,4 @@ BEGIN
 END;
 $test$;
 SQL
-printf 'Verified fresh install, staging report category upgrade, repeat runs, transaction rollback, and migration history.\n'
+printf 'Verified fresh install, staging schema upgrades, repeat runs, transaction rollback, and migration history.\n'

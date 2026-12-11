@@ -26,6 +26,52 @@ namespace Services.Implementations
             _content = content;
         }
 
+        public async Task<AdminProfileResponse> GetOwnProfileAsync(Guid actor)
+        {
+            if (!await _unitOfWork.Game.IsAdmin(actor))
+                throw new ForbiddenException("Bạn không có quyền xem hồ sơ quản trị.");
+
+            return ToAdminProfileResponse(await _unitOfWork.Users.GetAdminProfileAsync(actor));
+        }
+
+        public async Task<AdminProfileResponse> SaveOwnProfileAsync(Guid actor, UpdateAdminProfileRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.FullName))
+                throw new BadRequestException("Vui lòng nhập họ tên.");
+            if (request.DateOfBirth > DateOnly.FromDateTime(DateTime.UtcNow))
+                throw new BadRequestException("Ngày sinh không được lớn hơn ngày hiện tại.");
+
+            var gender = OptionalText(request.Gender)?.ToUpperInvariant();
+            if (gender is not (null or "MALE" or "FEMALE" or "OTHER"))
+                throw new BadRequestException("Giới tính không hợp lệ.");
+
+            await using var tx = await _unitOfWork.Game.BeginTransactionAsync();
+            await _unitOfWork.Users.LockUserAsync(actor);
+            if (!await _unitOfWork.Game.IsAdmin(actor))
+                throw new ForbiddenException("Bạn không có quyền sửa hồ sơ quản trị.");
+
+            var profile = await _unitOfWork.Users.GetAdminProfileAsync(actor);
+            if (profile == null)
+            {
+                profile = new AdminProfile { UserId = actor };
+                _unitOfWork.Users.AddAdminProfile(profile);
+            }
+
+            profile.FullName = request.FullName.Trim();
+            profile.DateOfBirth = request.DateOfBirth;
+            profile.Gender = gender;
+            profile.Address = OptionalText(request.Address);
+            profile.PhoneNumber = OptionalText(request.PhoneNumber);
+            await _unitOfWork.SaveChangesAsync();
+            await tx.CommitAsync();
+            return ToAdminProfileResponse(profile);
+        }
+
+        static string? OptionalText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        static AdminProfileResponse ToAdminProfileResponse(AdminProfile? profile) => new(
+            profile?.FullName ?? string.Empty, profile?.DateOfBirth, profile?.Gender, profile?.Address, profile?.PhoneNumber);
+
         /// <summary>Read a page of user accounts with the role and profile details needed by administrators.</summary>
         public async Task<List<AdminUserDto>> GetUsersAsync(string? search, UserStatus? status, int page = 1, int pageSize = 20)
         {
@@ -33,18 +79,22 @@ namespace Services.Implementations
             {
                 var users = await _unitOfWork.Users.GetPagedUsersAsync(search, status, page, pageSize);
 
-                return users.Select(u => new AdminUserDto
+                return users.Select(u =>
                 {
-                    UserId = u.Userid,
-                    EmailVerified = u.IsVerified,
-                    Email = u.Email,
-                    PlayerName = u.Playerprofile?.Playername ?? string.Empty,
-                    RoleId = u.Roleid,
-                    RoleName = u.Role?.Rolename ?? "User",
-                    Status = u.Status,
-                    Elo = u.Playerprofile?.Elo ?? 0,
-                    TimePlayedSeconds = u.Playerprofile?.Timeplayedseconds ?? 0,
-                    CreatedAt = u.Createdat
+                    var player = u.Role?.Rolename == "Player" ? u.Playerprofile : null;
+                    return new AdminUserDto
+                    {
+                        UserId = u.Userid,
+                        EmailVerified = u.IsVerified,
+                        Email = u.Email,
+                        PlayerName = player?.Playername ?? string.Empty,
+                        RoleId = u.Roleid,
+                        RoleName = u.Role?.Rolename ?? "User",
+                        Status = u.Status,
+                        Elo = player?.Elo ?? 0,
+                        TimePlayedSeconds = player?.Timeplayedseconds ?? 0,
+                        CreatedAt = u.Createdat
+                    };
                 }).ToList();
             }
             catch (Exception ex)

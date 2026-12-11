@@ -3,6 +3,7 @@ import { adminApi } from '../api/adminApi';
 import { apiClient } from '../api/client';
 import { isMockMode } from '../api/mockMode';
 import { UserSession } from '../types/api';
+import { isValidPassword, passwordRequirements } from '../shared/passwordPolicy';
 
 interface AuthContextType {
   user: UserSession | null;
@@ -76,6 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Đăng nhập bằng email hoặc tên người dùng và mật khẩu.
   const login = async (emailOrUsername: string, password: string): Promise<{ success: boolean; message?: string }> => {
+    if (!isValidPassword(password)) return { success: false, message: passwordRequirements };
     try {
       const res = await adminApi.login({
         email: emailOrUsername,

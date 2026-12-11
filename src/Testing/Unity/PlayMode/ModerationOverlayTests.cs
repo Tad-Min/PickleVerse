@@ -37,7 +37,7 @@ namespace PickleVerse.Tests.PlayMode
             property.SetValue(runtime, account);
             try
             {
-                var login = account.LoginAsync("moderation@example.invalid", "fixture");
+                var login = account.LoginAsync("moderation@example.invalid", "Fixture1!");
                 yield return new WaitUntil(() => login.IsCompleted);
                 Assert.That(login.IsCompletedSuccessfully, Is.True, login.Exception?.ToString());
                 var type = overlay.transform.Find("Scrim/Window/Decision/Type").GetComponent<TMP_Text>();

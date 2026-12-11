@@ -17,7 +17,7 @@ static class PasswordRecoveryChecks
             using var db = new PickleVerseContext(options); using var unit = new UnitOfWork(db);
             return await action(new AuthService(unit, new ProfileService(unit, NullLogger<ProfileService>.Instance, new(config), clock), config, mail, clock, new(config)));
         }
-        const string email = "recovery@pickleverse.invalid", original = "Original!23", replacement = "Replacement!23";
+        const string email = "recovery@pickleverse.invalid", original = "Original!23", replacement = "Replacement23.,/?-!";
         await Call(a => a.RegisterAsync(new() { Email = email, Password = original, ConfirmPassword = original }));
         check(await Call(a => a.VerifyEmailAsync(new() { Email = email, Token = mail.Verification })), "verify fixture account");
         await using (var history = new PickleVerseContext(options))
@@ -37,9 +37,9 @@ static class PasswordRecoveryChecks
         check(mail.ResetCount == 1 && mail.Reset.Length == 6, "recovery sends six-digit code");
         await Call(a => a.ForgotPasswordAsync(new() { Email = email }));
         check(mail.ResetCount == 1, "per-account resend cooldown");
-        async Task<bool> Reset(string code, string accountEmail = email)
+        async Task<bool> Reset(string code, string accountEmail = email, string password = replacement)
         {
-            try { return await Call(async a => { await a.ResetPasswordAsync(new() { Email = accountEmail, Token = code, Password = replacement, ConfirmPassword = replacement }); return true; }); }
+            try { return await Call(async a => { await a.ResetPasswordAsync(new() { Email = accountEmail, Token = code, Password = password, ConfirmPassword = password }); return true; }); }
             catch (AppException) { return false; }
         }
         string wrong = mail.Reset == "000000" ? "999999" : "000000";
@@ -51,6 +51,7 @@ static class PasswordRecoveryChecks
         check(!await Reset(mail.Reset), "expired recovery code rejected");
         await Call(a => a.ForgotPasswordAsync(new() { Email = email }));
         string current = mail.Reset;
+        check(!await Reset(current, password: "Replacement!23 "), "a noncompliant new password is rejected before consuming the recovery code");
         var race = await Task.WhenAll(Reset(current), Reset(current));
         check(race.Count(ok => ok) == 1, "concurrent resets consume the challenge once");
         check(!await Reset(current), "consumed recovery code cannot be replayed");
@@ -90,6 +91,17 @@ static class PasswordRecoveryChecks
         var recovered = await Call(a => a.LoginAsync(new() { Email = pendingEmail, Password = replacement }));
         check(recovered.Success, "recovered account signs in without extra email verification");
         check(await final.Users.AnyAsync(u => u.Email == pendingEmail && u.IsVerified), "recovery stores verification on the account");
+
+        var legacyAdmin = await new FunctionalFixture(options).Player("Admin");
+        string legacyEmail = legacyAdmin.ToString("N") + "@example.invalid";
+        const string legacyPassword = "Old Admin!123";
+        string legacyHash = BCrypt.Net.BCrypt.HashPassword(legacyPassword, 4);
+        await final.Users.Where(u => u.Userid == legacyAdmin).ExecuteUpdateAsync(set => set.SetProperty(u => u.Passwordhash, legacyHash));
+        check((await Call(a => a.LoginAsync(new() { Email = legacyEmail, Password = legacyPassword }))).Code == "invalid_password_format",
+            "a matching legacy password that contains whitespace cannot sign in");
+        await Call(a => a.ForgotPasswordAsync(new() { Email = legacyEmail }));
+        check(await Reset(mail.Reset, legacyEmail) && (await Call(a => a.LoginAsync(new() { Email = legacyEmail, Password = replacement }))).Success,
+            "an existing admin can reset a legacy password and sign in with the new policy");
     }
     sealed class RecoveryMail : IEmailSender
     {
