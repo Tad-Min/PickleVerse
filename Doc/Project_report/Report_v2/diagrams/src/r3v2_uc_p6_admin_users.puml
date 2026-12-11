@@ -2,7 +2,7 @@
 !include _style.iuml
 left to right direction
 actor Administrator as Admin
-rectangle "P6 Admin: Users and Moderation" {
+rectangle "PickleVerse System" {
   usecase "UC-47 Sign In to Admin Portal" as UC47
   usecase "UC-48 Search User Accounts" as UC48
   usecase "UC-49 Assign Role" as UC49
@@ -23,6 +23,6 @@ Admin -- UC54
 Admin -- UC55
 UC48 <.. UC49 : <<extend>>
 UC48 <.. UC50 : <<extend>>
-UC54 <.. UC51 : <<extend>>
+UC54 <.right. UC51 : <<extend>>
 UC54 <.. UC78 : <<extend>>
 @enduml

@@ -2,8 +2,8 @@
 !include _style.iuml
 left to right direction
 actor Player
-rectangle "PayOS" as PO <<actor>>
-rectangle "P4 Progress, Economy and Social (part 2: missions, achievements, shop and membership)" {
+actor "PayOS" as PO
+rectangle "PickleVerse System" {
   usecase "UC-37 View Missions and Streak" as UC37
   usecase "UC-38 Claim Mission Reward" as UC38
   usecase "UC-39 View Achievements" as UC39
