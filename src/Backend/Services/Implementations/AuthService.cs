@@ -20,6 +20,8 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
     IConfiguration configuration, IEmailSender emailSender, TimeProvider clock, ServerSettings settings,
     Services.Workers.PasswordRecoveryMailQueue? recoveryMail = null) : IAuthService
 {
+    const string GameRefreshTokenPrefix = "game.";
+
     string SigningKey => configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is required.");
     DateTime UtcNow => clock.GetUtcNow().UtcDateTime;
     /// <summary>Trim and lowercase the email before account lookup.</summary>
@@ -32,6 +34,17 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
     static AuthResponse Failure(string message, string code) => new() { Message = message, Code = code };
     /// <summary>Generate the fallback display name for a newly registered player.</summary>
     static string DefaultPlayerName() => "player" + RandomNumberGenerator.GetHexString(12, lowercase: true);
+
+    static Playerprofile NewPlayerProfile(Guid userId, bool isMale = true) => new()
+    {
+        Userid = userId,
+        Playername = DefaultPlayerName(),
+        Avatar = "initial",
+        Elo = 100,
+        Ismale = isMale,
+        Level = 1,
+        Daystreak = 1
+    };
 
     /// <summary>Luồng đăng ký: kiểm tra email/mật khẩu, tạo user và profile, lưu OTP rồi gửi email; chưa cấp token ở bước này.</summary>
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
@@ -56,16 +69,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
             Status = UserStatus.Active,
             Createdat = UtcNow
         };
-        var profile = new Playerprofile
-        {
-            Userid = user.Userid,
-            Playername = DefaultPlayerName(),
-            Avatar = "initial",
-            Elo = 100,
-            Ismale = request.IsMale,
-            Level = 1,
-            Daystreak = 1
-        };
+        var profile = NewPlayerProfile(user.Userid, request.IsMale);
         var code = EmailOtpPolicy.Generate();
         unitOfWork.Users.PrepareCreate(user);
         await unitOfWork.Profiles.AddProfileAsync(profile);
@@ -213,15 +217,30 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
             await unitOfWork.Users.LockUserAsync(user.Userid);
             if (PickleVerse.Multiplayer.RankedBotAccounts.Contains(user.Userid.ToString("N")) || !BCrypt.Net.BCrypt.Verify(request.Password, user.Passwordhash))
             { await unitOfWork.RollbackTransactionAsync(); return Failure("Email hoặc mật khẩu không chính xác.", "invalid_credentials"); }
+            if (user.Role?.Roleid != user.Roleid)
+                user.Role = await unitOfWork.Users.GetRoleByIdAsync(user.Roleid) ?? throw new InvalidOperationException("Account role is missing.");
+            bool gameClient = request.Client == LoginRequest.GameClient;
+            if (gameClient && user.Role.Rolename is not ("Player" or "Admin"))
+                throw new ForbiddenException("Tài khoản này không được đăng nhập vào game.");
+            bool adminWeb = request.Client == LoginRequest.AdminWebClient;
+            if (adminWeb && user.Role.Rolename != "Admin")
+                throw new ForbiddenException("Tài khoản của bạn không có vai trò Quản trị viên. Truy cập bị từ chối.");
             var rejected = await RejectIneligibleUserAsync(user);
             if (rejected != null) { await unitOfWork.RollbackTransactionAsync(); return rejected; }
+            if (adminWeb && user.Status != UserStatus.Active)
+                throw new ForbiddenException("Tài khoản quản trị đang bị hạn chế.");
+
+            var adminProfile = adminWeb ? AdminProfileResponse.FromProfile(await unitOfWork.Users.GetAdminProfileAsync(user.Userid)) : null;
+            if (gameClient && user.Role.Rolename == "Admin" && await unitOfWork.Profiles.GetByUserIdAsync(user.Userid) == null)
+                await unitOfWork.Profiles.AddProfileAsync(NewPlayerProfile(user.Userid));
+
             user.Authversion = checked(user.Authversion + 1);
             await unitOfWork.Users.RevokeAllRefreshTokensAsync(user.Userid);
-            if (user.Role?.Rolename == "Player") await unitOfWork.Game.RecordLogin(user.Userid, UtcNow);
-            var refresh = NewRefreshToken(user.Userid);
+            if (gameClient || user.Role.Rolename == "Player") await unitOfWork.Game.RecordLogin(user.Userid, UtcNow);
+            var refresh = NewRefreshToken(user.Userid, gameClient);
             await unitOfWork.Users.AddRefreshTokenAsync(refresh.Entity);
             await unitOfWork.CommitTransactionAsync();
-            return await SignedInAsync(user, refresh.Raw);
+            return await SignedInAsync(user, refresh.Raw, gameClient, adminProfile);
         }
         catch { await unitOfWork.RollbackTransactionAsync(); throw; }
     }
@@ -260,11 +279,13 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
                 await unitOfWork.RollbackTransactionAsync();
                 return rejected;
             }
-            var next = NewRefreshToken(token.Userid);
+            // The prefix is part of the hashed credential, so a request cannot change the scope on refresh.
+            bool gameClient = request.RefreshToken.StartsWith(GameRefreshTokenPrefix, StringComparison.Ordinal);
+            var next = NewRefreshToken(token.Userid, gameClient);
             await unitOfWork.Users.RevokeRefreshTokenAsync(token);
             await unitOfWork.Users.AddRefreshTokenAsync(next.Entity);
             await unitOfWork.CommitTransactionAsync();
-            return await SignedInAsync(user!, next.Raw);
+            return await SignedInAsync(user!, next.Raw, gameClient);
         }
         catch
         {
@@ -296,31 +317,34 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
     }
 
     /// <summary>Tạo refresh token ngẫu nhiên; chỉ hash được lưu trong database, token thô chỉ trả cho client.</summary>
-    (string Raw, Refreshtoken Entity) NewRefreshToken(Guid userId)
+    (string Raw, Refreshtoken Entity) NewRefreshToken(Guid userId, bool gameClient)
     {
         string raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        if (gameClient) raw = GameRefreshTokenPrefix + raw;
         return (raw, new Refreshtoken
         { Userid = userId, Tokenhash = HashRefreshToken(raw), Createdat = UtcNow, Expiresat = UtcNow.AddDays(settings.Authentication.RefreshTokenDays) });
     }
 
     /// <summary>Ghép phản hồi đăng nhập/gia hạn gồm access JWT, refresh token, profile và phạm vi truy cập.</summary>
-    async Task<AuthResponse> SignedInAsync(User user, string refreshToken) => new()
+    async Task<AuthResponse> SignedInAsync(User user, string refreshToken, bool gameClient, AdminProfileResponse? adminProfile = null) => new()
     {
         Success = true,
         Message = user.Status == UserStatus.Active ? "Đăng nhập thành công." : "Tài khoản đang bị hạn chế. Bạn có thể xem quyết định và gửi khiếu nại.",
         AccessScope = user.Status == UserStatus.Active ? SessionScope.Game : SessionScope.Appeals,
-        AccessToken = GenerateJwtToken(user),
+        AccessToken = GenerateJwtToken(user, gameClient),
         RefreshToken = refreshToken,
-        Profile = user.Role?.Rolename == "Player" ? await profiles.GetMyProfileAsync(user.Userid) : null
+        Profile = gameClient || user.Role?.Rolename == "Player" ? await profiles.GetMyProfileAsync(user.Userid) : null,
+        AdminProfile = adminProfile
     };
 
     /// <summary>Tạo JWT ngắn hạn chứa định danh, role, auth_version và scope; middleware dùng các claim này để kiểm tra request sau.</summary>
-    string GenerateJwtToken(User user)
+    string GenerateJwtToken(User user, bool gameClient)
     {
+        string role = gameClient ? "Player" : user.Role?.Rolename ?? "Player";
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, user.Userid.ToString()), new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Status == UserStatus.Active ? user.Role?.Rolename ?? "Player" : "Restricted"),
+            new Claim(ClaimTypes.Role, user.Status == UserStatus.Active ? role : "Restricted"),
             new Claim("access_scope", StatusWire.Format(user.Status == UserStatus.Active ? SessionScope.Game : SessionScope.Appeals)),
             new Claim("auth_version", user.Authversion.ToString(System.Globalization.CultureInfo.InvariantCulture))
         };

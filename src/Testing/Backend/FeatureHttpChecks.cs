@@ -86,17 +86,27 @@ static class FeatureHttpChecks
             }
 
             using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-            async Task<string> Login(Guid id)
+            var authJson = new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new Entities.Enums.GameplayEnumConverter() } };
+            async Task<AuthResponse> LoginSession(Guid id, string? client = null)
             {
-                using var response = await http.PostAsJsonAsync("api/Auth/login", new { Email = id.ToString("N") + "@example.invalid", Password = "TestPass!234" });
+                using var response = await http.PostAsJsonAsync("api/Auth/login", new { Email = id.ToString("N") + "@example.invalid", Password = "TestPass!234", Client = client });
                 string body = await response.Content.ReadAsStringAsync();
                 using var json = JsonDocument.Parse(body);
                 if (json.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
-                    && data.TryGetProperty("accessToken", out var token) && token.GetString() is { Length: > 0 } value)
-                    return value;
+                    && data.TryGetProperty("accessToken", out var token) && token.GetString() is { Length: > 0 })
+                {
+                    if (client == LoginRequest.GameClient)
+                        check(data.GetProperty("profile").GetProperty("userId").GetGuid() == id && !data.TryGetProperty("adminProfile", out _),
+                            "game login returns only the player's profile");
+                    if (client == LoginRequest.AdminWebClient)
+                        check(data.GetProperty("profile").ValueKind == JsonValueKind.Null && data.GetProperty("adminProfile").ValueKind == JsonValueKind.Object,
+                            "web login returns only the admin profile, including for an admin who has not saved one");
+                    return data.Deserialize<AuthResponse>(authJson)!;
+                }
                 // No token was issued, so the body holds only the error envelope.
                 throw new InvalidOperationException($"Test sign-in failed: HTTP {(int)response.StatusCode} {body[..Math.Min(400, body.Length)]}");
             }
+            async Task<string> Login(Guid id, string? client = null) => (await LoginSession(id, client)).AccessToken!;
             async Task<HttpStatusCode> Send(HttpMethod method, string url, object? body = null, string? token = null)
             {
                 using var request = new HttpRequestMessage(method, url);
@@ -111,13 +121,21 @@ static class FeatureHttpChecks
                 check(actual == expected, $"{name} → HTTP {(int)expected}" + (actual == expected ? "" : $" (got {(int)actual})"));
             }
             var post = HttpMethod.Post; var get = HttpMethod.Get;
-            string playerToken = await Login(player), outsiderToken = await Login(outsider), adminToken = await Login(admin);
+            string playerToken = await Login(player, LoginRequest.GameClient), outsiderToken = await Login(outsider), adminToken = await Login(admin, LoginRequest.AdminWebClient);
             const string adminProfileUrl = "api/Admin/profile/me";
             var put = HttpMethod.Put;
             var secondAdmin = await fixture.Player("Admin");
             using (var db = new PickleVerseContext(options))
                 await db.Playerprofiles.Where(profile => profile.Userid == secondAdmin).ExecuteDeleteAsync();
-            string secondAdminToken = await Login(secondAdmin);
+            string secondAdminToken = await Login(secondAdmin, LoginRequest.AdminWebClient);
+
+            var adminGameLogin = new { Email = secondAdmin.ToString("N") + "@example.invalid", Password = "TestPass!234", Client = LoginRequest.GameClient };
+            await Expect(HttpStatusCode.Unauthorized, "incorrect credentials do not disclose that the account belongs to an admin",
+                post, "api/Auth/login", adminGameLogin with { Password = "WrongPassword23" });
+            await Expect(HttpStatusCode.Forbidden, "Admin Web login rejects a player before issuing a session",
+                post, "api/Auth/login", adminGameLogin with { Email = player.ToString("N") + "@example.invalid", Client = LoginRequest.AdminWebClient });
+            await Expect(HttpStatusCode.OK, "a rejected Admin Web login does not invalidate the active game session",
+                get, "api/Auth/session", token: playerToken);
 
             async Task<AdminProfileResponse> ReadAdminProfile(string token)
             {
@@ -140,16 +158,46 @@ static class FeatureHttpChecks
             check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("Nguyễn Văn An", new DateOnly(1995, 9, 18), "OTHER", "Hà Nội", "0912345678"),
                 "admin profile round-trips the five fields, including a phone number starting with zero");
             check(await ReadAdminProfile(secondAdminToken) == new AdminProfileResponse("", null, null, null, null),
-                "a supplied user ID cannot change another admin's profile and admin login works without a player profile");
+                "admin access works without a player profile and is unaffected by another admin editing their own profile");
+            await Expect(HttpStatusCode.NotFound, "Admin Web login does not create a gameplay profile",
+                get, "api/Profiles/me", token: secondAdminToken);
+            var adminPlaying = await LoginSession(secondAdmin, LoginRequest.GameClient);
+            check(adminPlaying.Profile is { Elo: 100, Level: 1 }, "the admin's first game login creates a standard player profile");
+            await Expect(HttpStatusCode.OK, "the admin can load their player profile while playing",
+                get, "api/Profiles/me", token: adminPlaying.AccessToken);
+            await Expect(HttpStatusCode.OK, "the admin can load the game state needed to enter the lobby",
+                get, "api/Game/state", token: adminPlaying.AccessToken);
+            await Expect(HttpStatusCode.OK, "the admin can update their in-game display name",
+                put, "api/Profiles/me", new { PlayerName = "Court Player" }, adminPlaying.AccessToken);
+            await Expect(HttpStatusCode.Forbidden, "the game session cannot access the admin profile",
+                get, adminProfileUrl, token: adminPlaying.AccessToken);
+            using (var refreshed = await http.PostAsJsonAsync("api/Auth/refresh-token", new { adminPlaying.RefreshToken }))
+            using (var response = JsonDocument.Parse(await refreshed.Content.ReadAsStringAsync()))
+            {
+                check(refreshed.IsSuccessStatusCode, "an admin's game token can be refreshed");
+                var session = response.RootElement.GetProperty("data").Deserialize<AuthResponse>(authJson)!;
+                check(session.Profile?.PlayerName == "Court Player" && session.AdminProfile == null, "refresh reloads the gameplay profile");
+                await Expect(HttpStatusCode.Forbidden, "refresh preserves the game's player permissions",
+                    get, adminProfileUrl, token: session.AccessToken);
+            }
+            var returningAdmin = await LoginSession(secondAdmin, LoginRequest.GameClient);
+            check(returningAdmin.Profile?.PlayerName == "Court Player", "a returning admin reuses their existing gameplay profile");
+            check(await ReadAdminProfile(await Login(secondAdmin, LoginRequest.AdminWebClient)) == new AdminProfileResponse("", null, null, null, null),
+                "the gameplay name does not overwrite the admin profile");
             await Expect(HttpStatusCode.BadRequest, "invalid gender is rejected", put, adminProfileUrl, new { details.FullName, Gender = "INVALID" }, adminToken);
             await Expect(HttpStatusCode.BadRequest, "a future date of birth is rejected", put, adminProfileUrl, new { details.FullName, DateOfBirth = "9999-12-31" }, adminToken);
             await Expect(HttpStatusCode.BadRequest, "a blank full name is rejected", put, adminProfileUrl, new { FullName = " " }, adminToken);
             await Expect(HttpStatusCode.OK, "admin can clear optional fields", put, adminProfileUrl, new { FullName = "Nguyễn An" }, adminToken);
             check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("Nguyễn An", null, null, null, null),
                 "updating a profile keeps the full name and clears optional fields");
-            await Expect(HttpStatusCode.NotFound, "historical player data is not returned as an admin's own player profile", get, "api/Profiles/me", token: adminToken);
             using (var db = new PickleVerseContext(options))
+            {
                 check(await db.Playerprofiles.AnyAsync(profile => profile.Userid == admin), "saving an admin profile preserves historical player data");
+                check(await db.Playerprofiles.CountAsync(profile => profile.Userid == secondAdmin) == 1
+                    && await new Repositories.Game.GameRepository(db).ActiveVerified(secondAdmin)
+                    && await db.Users.AnyAsync(user => user.Userid == secondAdmin && user.Role.Rolename == "Admin"),
+                    "an admin can participate in game social features with one player profile and retains the Admin account role");
+            }
 
             string shortId = "short";
             var fifty = Enumerable.Range(0, 51).Select(_ => new { id = Guid.NewGuid().ToString("N") }).ToArray();
@@ -353,7 +401,7 @@ static class FeatureHttpChecks
             await Expect(HttpStatusCode.Unauthorized, "API-F18b the error heatmap needs a signed-in administrator",
                 get, "api/Admin/analytics/error-heatmap");
 
-            await new LifecycleHttpChecks(options, http, clock, ServiceKey, Login, check).Run(player, playerToken, outsider, outsiderToken);
+            await new LifecycleHttpChecks(options, http, clock, ServiceKey, id => Login(id), check).Run(player, playerToken, outsider, outsiderToken);
         }
         finally
         {

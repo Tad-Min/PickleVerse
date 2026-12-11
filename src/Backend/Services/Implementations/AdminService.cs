@@ -31,7 +31,7 @@ namespace Services.Implementations
             if (!await _unitOfWork.Game.IsAdmin(actor))
                 throw new ForbiddenException("Bạn không có quyền xem hồ sơ quản trị.");
 
-            return ToAdminProfileResponse(await _unitOfWork.Users.GetAdminProfileAsync(actor));
+            return AdminProfileResponse.FromProfile(await _unitOfWork.Users.GetAdminProfileAsync(actor));
         }
 
         public async Task<AdminProfileResponse> SaveOwnProfileAsync(Guid actor, UpdateAdminProfileRequest request)
@@ -64,13 +64,10 @@ namespace Services.Implementations
             profile.PhoneNumber = OptionalText(request.PhoneNumber);
             await _unitOfWork.SaveChangesAsync();
             await tx.CommitAsync();
-            return ToAdminProfileResponse(profile);
+            return AdminProfileResponse.FromProfile(profile);
         }
 
         static string? OptionalText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-        static AdminProfileResponse ToAdminProfileResponse(AdminProfile? profile) => new(
-            profile?.FullName ?? string.Empty, profile?.DateOfBirth, profile?.Gender, profile?.Address, profile?.PhoneNumber);
 
         /// <summary>Read a page of user accounts with the role and profile details needed by administrators.</summary>
         public async Task<List<AdminUserDto>> GetUsersAsync(string? search, UserStatus? status, int page = 1, int pageSize = 20)

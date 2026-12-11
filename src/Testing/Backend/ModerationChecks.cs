@@ -27,7 +27,7 @@ static class ModerationChecks
         async Task Reject(Func<Task> action, HttpStatusCode expected, string name)
         { bool rejected = false; try { await action(); } catch (AppException e) { rejected = e.StatusCode == expected; } check(rejected, name); }
         string email = player.ToString("N") + "@example.invalid";
-        Task<AuthResponse> Login() => Auth(s => s.LoginAsync(new LoginRequest { Email = email, Password = "TestPass!234" }));
+        Task<AuthResponse> Login() => Auth(s => s.LoginAsync(new LoginRequest { Email = email, Password = "TestPass!234", Client = LoginRequest.GameClient }));
         var original = await Login();
         check(original.Success && original.AccessScope == SessionScope.Game, "active account receives a game session");
         await Reject(() => Call(s => s.Apply(other, new() { UserId = player, Reason = "Vi phạm fixture" })), HttpStatusCode.Forbidden, "player cannot issue sanctions");

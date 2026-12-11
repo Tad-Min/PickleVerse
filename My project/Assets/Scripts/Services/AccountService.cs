@@ -92,7 +92,8 @@ namespace PickleVerse.Services
                 await BeforeSessionEnd();
             Clear();
             int attempt = generation;
-            var result = await api.SendAsync<AuthResponse>("POST", "api/Auth/login", new LoginRequest { Email = email, Password = password }, cancellation: cancellation);
+            var request = new LoginRequest { Email = email, Password = password, Client = "game" };
+            var result = await api.SendAsync<AuthResponse>("POST", "api/Auth/login", request, cancellation: cancellation);
             ValidateTokens(result);
             var profile = result.AccessScope == SessionAccessScope.Appeals ? result.Profile :
                 await api.SendAsync<BackendPlayerProfile>("GET", "api/Profiles/me", token: result.AccessToken, cancellation: cancellation);
