@@ -22,6 +22,17 @@ CREATE TABLE Users (
     CONSTRAINT FK_Users_Roles FOREIGN KEY (RoleId) REFERENCES Roles(RoleId)
 );
 
+-- BEGIN ADMIN PROFILE SCHEMA
+CREATE TABLE IF NOT EXISTS public.AdminProfiles (
+    UserId UUID PRIMARY KEY CONSTRAINT FK_AdminProfiles_Users REFERENCES public.Users(UserId) ON DELETE CASCADE,
+    FullName VARCHAR(160) NOT NULL CHECK (length(btrim(FullName)) > 0),
+    DateOfBirth DATE,
+    Gender VARCHAR(16) CHECK (Gender IN ('MALE', 'FEMALE', 'OTHER')),
+    Address VARCHAR(500),
+    PhoneNumber VARCHAR(32)
+);
+-- END ADMIN PROFILE SCHEMA
+
 CREATE TABLE RefreshTokens (
     TokenId SERIAL PRIMARY KEY,
     UserId UUID NOT NULL,

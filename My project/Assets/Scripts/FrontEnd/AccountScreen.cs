@@ -257,14 +257,14 @@ namespace PickleVerse.FrontEnd
             if (page == Page.Login)
             {
                 bool resume = account.IsSignedIn && string.Equals(mail, sessionEmail, StringComparison.OrdinalIgnoreCase) && view.password.text.Length == 0;
-                Validate(resume || view.password.text.Length > 0, "Vui lòng nhập mật khẩu.", view.password);
+                Validate(resume || AccountService.IsValidPassword(view.password.text), AccountService.PasswordRequirements, view.password);
                 if (!BeginMenuLoading(mail, view.password.text, resume))
                     throw new InvalidOperationException("Loading is unavailable.");
                 view.password.text = "";
             }
             else if (page == Page.Register)
             {
-                Validate(view.password.text.Length >= 6, "Mật khẩu cần ít nhất 6 ký tự.", view.password);
+                Validate(AccountService.IsValidPassword(view.password.text), AccountService.PasswordRequirements, view.password);
                 Validate(view.password.text == view.confirmPassword.text, "Mật khẩu xác nhận chưa khớp.", view.confirmPassword);
                 await account.RegisterAsync(new RegisterRequest { Email = mail, Password = view.password.text, ConfirmPassword = view.confirmPassword.text }, cancellation);
                 view.password.text = view.confirmPassword.text = "";
@@ -281,7 +281,7 @@ namespace PickleVerse.FrontEnd
             else if (page == Page.ResetPassword)
             {
                 Validate(view.otp.text.Length == 6, "Mã xác thực gồm 6 chữ số.", view.otp);
-                Validate(view.password.text.Length >= 6, "Mật khẩu cần ít nhất 6 ký tự.", view.password);
+                Validate(AccountService.IsValidPassword(view.password.text), AccountService.PasswordRequirements, view.password);
                 Validate(view.password.text == view.confirmPassword.text, "Mật khẩu xác nhận chưa khớp.", view.confirmPassword);
                 var result = await account.ResetPasswordAsync(new ResetPasswordRequest { Email = mail, Token = view.otp.text,
                     Password = view.password.text, ConfirmPassword = view.confirmPassword.text }, cancellation);

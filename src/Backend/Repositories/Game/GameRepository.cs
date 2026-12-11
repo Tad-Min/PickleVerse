@@ -67,5 +67,5 @@ public sealed partial class GameRepository(PickleVerseContext db) : IAppActivity
         .ExecuteUpdateAsync(s => s.SetProperty(p => p.Timeplayedseconds, total));
     /// <summary>Read the requested player profiles with their associated user records.</summary>
     public Task<List<Playerprofile>> Profiles(Guid[] ids) => db.Playerprofiles.AsNoTracking().Include(p => p.User)
-        .Where(p => ids.Contains(p.Userid)).ToListAsync();
+        .Where(p => ids.Contains(p.Userid) && p.User.Role.Rolename == "Player").ToListAsync();
 }

@@ -12,7 +12,7 @@ export interface PlayerAuthResponse {
   code: string;
   accessToken?: string;
   refreshToken?: string;
-  profile?: { userId: string; playerName: string };
+  profile?: { userId: string; playerName: string } | null;
 }
 
 export interface PasswordRecoveryReceipt {
@@ -43,6 +43,14 @@ export interface UserSession {
   email: string;
   role: string;
   token: string;
+}
+
+export interface AdminProfile {
+  fullName: string;
+  dateOfBirth: string | null;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  address: string | null;
+  phoneNumber: string | null;
 }
 
 // W01 - User Management & RBAC

@@ -1,6 +1,28 @@
+using System.ComponentModel.DataAnnotations;
 using Entities.Enums;
 
 namespace Entities.DTOs;
+
+public sealed record AdminProfileResponse(string FullName, DateOnly? DateOfBirth, string? Gender,
+    string? Address, string? PhoneNumber);
+
+public sealed class UpdateAdminProfileRequest
+{
+    [Required(ErrorMessage = "Vui lòng nhập họ tên.")]
+    [StringLength(160, ErrorMessage = "Họ tên tối đa 160 ký tự.")]
+    public string FullName { get; set; } = string.Empty;
+
+    public DateOnly? DateOfBirth { get; set; }
+
+    [StringLength(16)]
+    public string? Gender { get; set; }
+
+    [StringLength(500, ErrorMessage = "Địa chỉ tối đa 500 ký tự.")]
+    public string? Address { get; set; }
+
+    [StringLength(32, ErrorMessage = "Số điện thoại tối đa 32 ký tự.")]
+    public string? PhoneNumber { get; set; }
+}
 
 public class AdminUserDto
 {

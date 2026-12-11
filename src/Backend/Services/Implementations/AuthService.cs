@@ -36,6 +36,8 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
     /// <summary>Luồng đăng ký: kiểm tra email/mật khẩu, tạo user và profile, lưu OTP rồi gửi email; chưa cấp token ở bước này.</summary>
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
     {
+        if (!PasswordPolicy.IsValid(request.Password))
+            return Failure(PasswordPolicy.Message, "invalid_password_format");
         if (string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
             !string.Equals(request.Password, request.ConfirmPassword, StringComparison.Ordinal))
             return Failure("Mật khẩu xác nhận chưa khớp.", "password_confirmation_mismatch");
@@ -200,6 +202,8 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
     /// <summary>Luồng login: xác minh mật khẩu và điều kiện tài khoản, thu hồi token cũ, lưu refresh token mới rồi tạo phản hồi phiên.</summary>
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
     {
+        if (!PasswordPolicy.IsValid(request.Password))
+            return Failure(PasswordPolicy.Message, "invalid_password_format");
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
         if (user == null)
             return Failure("Email hoặc mật khẩu không chính xác.", "invalid_credentials");
@@ -249,7 +253,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
                 await unitOfWork.RollbackTransactionAsync();
                 return Failure("Phiên đăng nhập không hợp lệ hoặc đã hết hạn.", "invalid_session");
             }
-            var user = await unitOfWork.Users.GetByIdWithRoleAndProfileAsync(token.Userid);
+            var user = await unitOfWork.Users.GetByIdWithRoleAsync(token.Userid);
             var rejected = user == null ? Failure("Không tìm thấy tài khoản.", "invalid_session") : await RejectIneligibleUserAsync(user);
             if (rejected != null)
             {
@@ -307,7 +311,7 @@ public sealed partial class AuthService(IUnitOfWork unitOfWork, IProfileService 
         AccessScope = user.Status == UserStatus.Active ? SessionScope.Game : SessionScope.Appeals,
         AccessToken = GenerateJwtToken(user),
         RefreshToken = refreshToken,
-        Profile = await profiles.GetMyProfileAsync(user.Userid)
+        Profile = user.Role?.Rolename == "Player" ? await profiles.GetMyProfileAsync(user.Userid) : null
     };
 
     /// <summary>Tạo JWT ngắn hạn chứa định danh, role, auth_version và scope; middleware dùng các claim này để kiểm tra request sau.</summary>

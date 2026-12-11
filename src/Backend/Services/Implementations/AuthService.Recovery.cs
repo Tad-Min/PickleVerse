@@ -76,8 +76,10 @@ public sealed partial class AuthService
     /// <summary>Luồng reset: xác minh OTP rồi đổi mật khẩu, xác thực email, tiêu thụ mã và thu hồi phiên cũ trong cùng giao dịch.</summary>
     public async Task ResetPasswordAsync(ResetPasswordRequest request)
     {
-        if (request.Password.Length is < 6 or > 128 || request.Password != request.ConfirmPassword)
-            throw new AppException("Mật khẩu cần từ 6 đến 128 ký tự và xác nhận phải khớp.", HttpStatusCode.BadRequest);
+        if (!PasswordPolicy.IsValid(request.Password))
+            throw new BadRequestException(PasswordPolicy.Message);
+        if (request.Password != request.ConfirmPassword)
+            throw new BadRequestException("Mật khẩu xác nhận chưa khớp.");
         var user = await unitOfWork.Users.GetByEmailAsync(NormalizeEmail(request.Email));
         // Dùng chung lỗi cho challenge sai/hết hạn để không tiết lộ trạng thái tài khoản.
         static AppException Invalid() => new("Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.", HttpStatusCode.BadRequest);

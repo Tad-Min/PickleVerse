@@ -8,6 +8,20 @@ public partial class PickleVerseContext
     /// <summary>Map accounts, profiles, roles, email verification, and refresh tokens to PostgreSQL.</summary>
     static void ConfigureAccounts(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AdminProfile>(entity =>
+        {
+            entity.ToTable("adminprofiles");
+            entity.HasKey(e => e.UserId);
+            entity.Property(e => e.UserId).HasColumnName("userid").ValueGeneratedNever();
+            entity.Property(e => e.FullName).HasColumnName("fullname").HasMaxLength(160);
+            entity.Property(e => e.DateOfBirth).HasColumnName("dateofbirth");
+            entity.Property(e => e.Gender).HasColumnName("gender").HasMaxLength(16);
+            entity.Property(e => e.Address).HasColumnName("address").HasMaxLength(500);
+            entity.Property(e => e.PhoneNumber).HasColumnName("phonenumber").HasMaxLength(32);
+            entity.HasOne<User>().WithOne().HasForeignKey<AdminProfile>(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_adminprofiles_users");
+        });
+
         modelBuilder.Entity<Playerprofile>(entity =>
         {
             entity.HasKey(e => e.Userid).HasName("playerprofiles_pkey");

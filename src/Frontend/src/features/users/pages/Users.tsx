@@ -225,7 +225,7 @@ export const Users: React.FC = () => {
                   return (
                     <tr key={u.userId} className="hover:bg-primary-soft/50 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-foreground">{u.playerName || 'Chưa đặt tên'}</div>
+                        <div className="font-semibold text-foreground">{isAdminRole ? 'Quản trị viên' : u.playerName || 'Chưa đặt tên'}</div>
                         <div className="text-[11px] text-muted-foreground font-mono">{u.email}</div>
                       </td>
 
@@ -255,10 +255,10 @@ export const Users: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 font-mono font-bold text-accent">{u.elo ?? 100}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-accent">{isAdminRole ? '—' : u.elo ?? 100}</td>
 
                       <td className="py-3 px-4 text-muted-foreground font-mono">
-                        {(u.timePlayedSeconds / 60).toFixed(0)} phút
+                        {isAdminRole ? '—' : `${(u.timePlayedSeconds / 60).toFixed(0)} phút`}
                       </td>
 
                       <td className="py-3 px-4 text-muted-foreground text-[11px]">

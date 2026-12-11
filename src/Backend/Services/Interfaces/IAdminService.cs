@@ -7,6 +7,9 @@ namespace Services.Interfaces
 {
     public interface IAdminService
     {
+        Task<AdminProfileResponse> GetOwnProfileAsync(Guid actor);
+        Task<AdminProfileResponse> SaveOwnProfileAsync(Guid actor, UpdateAdminProfileRequest request);
+
         // W01 - User Management & RBAC
         /// <summary>Read a page of user accounts with the role and profile details needed by administrators.</summary>
         Task<List<AdminUserDto>> GetUsersAsync(string? search, UserStatus? status, int page = 1, int pageSize = 20);

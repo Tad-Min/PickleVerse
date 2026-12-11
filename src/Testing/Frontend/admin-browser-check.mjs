@@ -26,10 +26,10 @@ const web = await createServer({
   server: { host: '127.0.0.1', port: 0, watch: null, proxy: { '/api': api.origin } },
 });
 
-async function signIn(page, email) {
+async function signIn(page, email, password = 'TestPass!234') {
   await page.goto('/login');
   await page.getByPlaceholder('admin@pickleverse.vn').fill(email);
-  await page.locator('input[type="password"]').fill('TestPass!234');
+  await page.locator('input[type="password"]').fill(password);
   await page.getByRole('button', { name: 'Xác thực & Truy cập' }).click();
 }
 
@@ -66,11 +66,23 @@ try {
     await player.context().close();
 
     const admin = await pageFor(browser, origin);
+    let loginRequests = 0;
+    admin.on('request', request => {
+      if (new URL(request.url()).pathname === '/api/Auth/login') loginRequests++;
+    });
+    for (const password of ['TestPass!234 ', 'TestPass!234日本語']) {
+      await signIn(admin, adminEmail, password);
+      await expect(admin.getByRole('alert')).toHaveText('Dùng 6–72 ký tự trên bàn phím tiếng Anh, trừ khoảng trắng. Cần ít nhất 1 chữ và 1 số.');
+      assert.equal(loginRequests, 0);
+    }
+    console.log('PASS: admin login rejects whitespace and Japanese characters before sending the request');
     const [response] = await Promise.all([
       admin.waitForResponse(response => new URL(response.url()).pathname === '/api/Admin/analytics/summary'),
       signIn(admin, adminEmail),
     ]);
     await expect(admin).toHaveURL(new URL('/', origin).href);
+    assert.equal(loginRequests, 1);
+    console.log('PASS: admin signs in with a password containing punctuation');
     await expect(admin.getByRole('heading', { name: /^Xin chào,/ })).toBeVisible();
     assert.equal(response.status(), 200);
     const { data: summary } = await response.json();
@@ -86,6 +98,23 @@ try {
       await expect(card.getByText(expected, { exact: true })).toBeVisible();
     }
     console.log('PASS: TC-F18-03 the dashboard displays all five live summary metrics');
+
+    await admin.getByRole('link', { name: 'Hồ sơ quản trị', exact: true }).click();
+    const adminProfile = admin.getByRole('form', { name: 'Hồ sơ quản trị' });
+    await adminProfile.getByLabel(/Họ tên/).fill('Nguyễn Văn An');
+    await adminProfile.getByLabel('Ngày sinh').fill('1995-09-18');
+    await adminProfile.getByLabel('Giới tính').selectOption('OTHER');
+    await adminProfile.getByLabel('Địa chỉ').fill('Hà Nội');
+    await adminProfile.getByLabel('Số điện thoại').fill('0912345678');
+    await adminProfile.getByRole('button', { name: 'Lưu thay đổi' }).click();
+    await expect(adminProfile.getByRole('status')).toHaveText('Đã lưu hồ sơ quản trị.');
+    await admin.reload();
+    await expect(adminProfile.getByLabel(/Họ tên/)).toHaveValue('Nguyễn Văn An');
+    await expect(adminProfile.getByLabel('Ngày sinh')).toHaveValue('1995-09-18');
+    await expect(adminProfile.getByLabel('Giới tính')).toHaveValue('OTHER');
+    await expect(adminProfile.getByLabel('Địa chỉ')).toHaveValue('Hà Nội');
+    await expect(adminProfile.getByLabel('Số điện thoại')).toHaveValue('0912345678');
+    console.log('PASS: admin edits and reloads the five profile fields through the real API');
 
     const matchId = randomUUID();
     const report = {

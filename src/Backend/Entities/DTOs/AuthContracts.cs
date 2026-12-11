@@ -10,7 +10,7 @@ public class RegisterRequest
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập thông tin bắt buộc.")]
-    [MinLength(6, ErrorMessage = "Mật khẩu cần ít nhất 6 ký tự.")]
+    [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.Message)]
     public string Password { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng xác nhận mật khẩu.")]
@@ -27,6 +27,7 @@ public class LoginRequest
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập thông tin bắt buộc.")]
+    [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.Message)]
     public string Password { get; set; } = string.Empty;
 }
 

@@ -7,7 +7,7 @@ namespace Repositories.Game;
 public sealed partial class GameRepository
 {
     IQueryable<Playerprofile> VerifiedPlayers => db.Playerprofiles.AsNoTracking().Where(p => p.User.Status == UserStatus.Active
-        && p.User.IsVerified);
+        && p.User.IsVerified && p.User.Role.Rolename == "Player");
     /// <summary>Read Elo for active players with a verified email, ordered by descending rating and player ID.</summary>
     public async Task<List<(Guid id, int elo)>> LeaderboardScores() => (await VerifiedPlayers.OrderByDescending(p => p.Elo).ThenBy(p => p.Userid)
         .Select(p => new { p.Userid, p.Elo }).ToListAsync()).Select(p => (p.Userid, p.Elo)).ToList();

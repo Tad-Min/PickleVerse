@@ -1,5 +1,6 @@
 import {
   AdminAnalyticsResponse,
+  AdminProfile,
   AdminReportDto,
   AdminUserDto,
   AiTechniqueErrorHeatmapDto,
@@ -69,7 +70,16 @@ let nextMissionId = 16;
 const waitForDemo = <T,>(value: T): Promise<T> =>
   new Promise((resolve) => window.setTimeout(() => resolve(value), 180));
 
+let adminProfile: AdminProfile = { fullName: 'Quản trị viên demo', dateOfBirth: null, gender: null, address: null, phoneNumber: null };
+
 export const mockAdminApi = {
+  getOwnProfile: () => waitForDemo(adminProfile),
+
+  saveOwnProfile: (profile: AdminProfile) => {
+    adminProfile = { ...profile, fullName: profile.fullName.trim() };
+    return waitForDemo(adminProfile);
+  },
+
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     const identity = credentials.email.trim().toLowerCase();
     const admin = users.find((user) => user.roleId === 2 && user.status === 'ACTIVE');

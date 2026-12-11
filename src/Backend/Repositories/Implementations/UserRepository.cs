@@ -22,16 +22,14 @@ namespace Repositories.Implementations
         {
             return await _context.Users
                 .Include(u => u.Role)
-                .Include(u => u.Playerprofile)
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
         }
 
-        /// <summary>Find an account and load its role and player profile.</summary>
-        public async Task<User?> GetByIdWithRoleAndProfileAsync(Guid userId)
+        /// <summary>Find an account and load its role.</summary>
+        public async Task<User?> GetByIdWithRoleAsync(Guid userId)
         {
             return await _context.Users
                 .Include(u => u.Role)
-                .Include(u => u.Playerprofile)
                 .FirstOrDefaultAsync(u => u.Userid == userId);
         }
 
@@ -47,7 +45,7 @@ namespace Repositories.Implementations
             {
                 var term = search.ToLower();
                 query = query.Where(u => u.Email.ToLower().Contains(term) ||
-                                         (u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
+                                         (u.Role.Rolename == "Player" && u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
             }
 
             if (status.HasValue)
@@ -72,7 +70,7 @@ namespace Repositories.Implementations
             {
                 var term = search.ToLower();
                 query = query.Where(u => u.Email.ToLower().Contains(term) ||
-                                         (u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
+                                         (u.Role.Rolename == "Player" && u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
             }
 
             if (status.HasValue)
@@ -83,6 +81,11 @@ namespace Repositories.Implementations
 
             return await query.CountAsync();
         }
+
+        public Task<AdminProfile?> GetAdminProfileAsync(Guid userId) =>
+            _context.Set<AdminProfile>().SingleOrDefaultAsync(profile => profile.UserId == userId);
+
+        public void AddAdminProfile(AdminProfile profile) => _context.Set<AdminProfile>().Add(profile);
 
         /// <summary>Find a stored refresh token record by its lookup value.</summary>
         public async Task<Refreshtoken?> GetRefreshTokenAsync(string tokenHash)
