@@ -34,8 +34,8 @@ namespace PickleVerse.LocalMatch
         public float ServeElapsed { get; private set; }
         public string Message { get; private set; } = "Đấu đơn • Thắng 2/3 ván • 11 điểm, cách 2";
         public string ShotFeedback { get; private set; } = "";
-        public string Selection => input.Selection;
-        public string SelectionKeys => GameControls.ShotKeys(input.SelectionMask);
+        public string Selection => MouseAim && mouse.Keys.Length > 0 ? mouse.Selection : input.Selection;
+        public string SelectionKeys => MouseAim && mouse.Keys.Length > 0 ? mouse.Keys : GameControls.ShotKeys(input.SelectionMask);
         public string ActiveShotKeys { get; private set; } = "";
         public bool Paused { get; private set; }
         public int TotalHits { get; private set; }
@@ -137,6 +137,7 @@ namespace PickleVerse.LocalMatch
         {
             if (Application.isPlaying && (startingProgression || progressionResult == null))
                 return;
+            UpdateCursorLock();
             if (SettingsOverlay.IsOpen || SettingsOverlay.Loading || SceneLoading.IsBlocking)
                 return;
             var keyboard = Keyboard.current;
@@ -183,6 +184,8 @@ namespace PickleVerse.LocalMatch
             if (tapMask != 0)
                 TickInput(mask | tapMask, cancel);
             TickInput(mask, cancel);
+            if (MouseAim)
+                TickMouse(cancel);
             accumulator += Mathf.Min(Time.deltaTime, .20f);
             const float tick = 1f / 120f;
             while (accumulator >= tick)
@@ -210,15 +213,19 @@ namespace PickleVerse.LocalMatch
                 hud?.announcements?.Enqueue("TỔ HỢP KHÔNG HỢP LỆ", input.Feedback, AnnouncementTone.Fault);
             }
         }
-        /// <summary>Accept an actor's requested shot when the local match can execute it.</summary>
-        public bool RequestShot(int id, ShotIntent intent)
+        /// <summary>
+        /// Accept an actor's requested shot when the local match can execute it. A mouse shot passes the contact the
+        /// planner found (which knows the bounce); other callers let <see cref="PaddleContact.Anticipation"/> predict it.
+        /// </summary>
+        public bool RequestShot(int id, ShotIntent intent, float plannedDelay = -1, Vector3 plannedContact = default)
         {
             bool serving = Phase == MatchPhase.PreServe && id == Rules.Server;
             if ((Phase != MatchPhase.Rally && !serving) || Paused || Actor(id).Swinging)
                 return false;
             if (serving != (intent.kind == ShotKind.Serve))
                 return false;
-            float contactDelay = PaddleContact.Anticipation(Actor(id), intent, BallPosition, BallVelocity, out var predicted);
+            Vector3 predicted = plannedContact;
+            float contactDelay = plannedDelay > 0 ? plannedDelay : PaddleContact.Anticipation(Actor(id), intent, BallPosition, BallVelocity, out predicted);
             Actor(id).GetComponent<ActorTelemetry>()?.Context(Rules.Stroke,TotalRallies,Rules.Bounces,Rules.GameNumber);
             bool began = Actor(id).Swing(intent, predicted, contactDelay);
             if (began && serving)
@@ -230,7 +237,7 @@ namespace PickleVerse.LocalMatch
             {
                 ShotFeedback = intent + " • thả sớm để vợt đến bóng";
                 int keys = intent.kind == ShotKind.Drop ? 3 : intent.kind == ShotKind.Smash ? 5 : intent.kind == ShotKind.Reset ? 6 : intent.kind == ShotKind.Dink ? 2 : intent.kind == ShotKind.Volley ? 4 : 1;
-                ActiveShotKeys = GameControls.ShotKeys(keys | (intent.power ? 8 : 0) | (intent.cross ? 16 : 0));
+                ActiveShotKeys = intent.aimed ? MouseAimControl.ButtonName(intent.family) : GameControls.ShotKeys(keys | (intent.power ? 8 : 0) | (intent.cross ? 16 : 0));
             }
             return began;
         }
@@ -240,6 +247,7 @@ namespace PickleVerse.LocalMatch
             if (Paused || Phase == MatchPhase.Intro || Phase == MatchPhase.Cinematic || Phase == MatchPhase.MatchOver)
                 return;
             phaseTime += dt;
+            StepMouseShot(dt);
             opponent.difficulty = botDifficulty;
             testPlayer.difficulty = 2;
             Vector2 botMove;
@@ -346,7 +354,7 @@ namespace PickleVerse.LocalMatch
                         BallFlight.Rebound(ref p, ref v);
                         BallPosition = p;
                         BallVelocity = v;
-                        Message = Rules.Stroke == 1 ? "Trả bóng sau nảy • " + GameControls.ShotKeys(1) + " / " + GameControls.ShotKeys(2) + " / " + GameControls.ShotKeys(3) : Rules.Stroke == 2 ? "Cú thứ ba: bên giao phải để bóng nảy" : "Bóng đã nảy • được đánh trong vùng cấm vô lê";
+                        Message = Rules.Stroke == 1 ? "Trả bóng sau nảy • " + (MouseAim ? "chuột trái đánh mạnh / chuột phải đánh mềm" : GameControls.ShotKeys(1) + " / " + GameControls.ShotKeys(2) + " / " + GameControls.ShotKeys(3)) : Rules.Stroke == 2 ? "Cú thứ ba: bên giao phải để bóng nảy" : "Bóng đã nảy • được đánh trong vùng cấm vô lê";
                     }
                 }
                 if (Rules.Live)
@@ -417,7 +425,9 @@ namespace PickleVerse.LocalMatch
         /// <summary>Choose a shot target for the actor's side of the court and current shot intent.</summary>
         public Vector3 ShotTarget(MatchActor actor, ShotIntent shot)
         {
-            float serverX = (Rules.Points[Rules.Server] % 2 == 0 ? 1 : -1) * -Actor(Rules.Server).end;
+            if (shot.aimed)
+                return shot.target;
+            float serverX = ServerLane;
             var target = ShotTrajectory.Target(actor, shot, BallPosition, serverX);
             float x = target.x, depth = Mathf.Abs(target.z);
             if (actor.playerId == 1 && shot.kind != ShotKind.Serve)
@@ -435,6 +445,11 @@ namespace PickleVerse.LocalMatch
             replay?.Event(shot.kind == ShotKind.Serve ? "Serve" : "Hit", actor.playerId + ":" + shot.kind);
             var target = ShotTarget(actor, shot);
             progressStrokes.Launch(actor.playerId, shot.kind == ShotKind.Serve, Rules.Stroke);
+            if (shot.aimed)
+            {
+                BallVelocity = LaunchAimed(actor, shot);
+                return;
+            }
             BallVelocity = ShotTrajectory.Launch(shot, BallPosition, target);
         }
         /// <summary>Project the ball's future path to find a reachable contact point on the selected side.</summary>
@@ -505,6 +520,7 @@ namespace PickleVerse.LocalMatch
             Phase = MatchPhase.Settling;
             phaseTime = 0;
             input.Cancel();
+            CancelMouseShot();
             TouchShotMask = 0;
             countdown.Reset();
             SfxPlayer.Play(GameSfx.FaultWhistle);
@@ -621,7 +637,8 @@ namespace PickleVerse.LocalMatch
             replay?.Event("NewRally");
             releasedServe = false;
             input.Cancel();
-            Message = (Rules.Server == 0 ? "Bạn giao • giữ rồi thả " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Drive)) : "Máy giao • chờ bóng nảy rồi trả") + " • Điểm gọi " + Rules.Points[Rules.Server] + "–" + Rules.Points[1 - Rules.Server];
+            ResetMouseAim();
+            Message = (Rules.Server == 0 ? (MouseAim ? "Bạn giao • ngắm ô chéo, giữ rồi thả chuột" : "Bạn giao • giữ rồi thả " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Drive))) : "Máy giao • chờ bóng nảy rồi trả") + " • Điểm gọi " + Rules.Points[Rules.Server] + "–" + Rules.Points[1 - Rules.Server];
             ActiveShotKeys = ShotFeedback = "";
             human.RefreshPose();
             bot.RefreshPose();
@@ -732,6 +749,7 @@ namespace PickleVerse.LocalMatch
             Paused = false;
             accumulator = 0;
             input.Cancel();
+            CancelMouseShot();
             TouchShotMask = 0;
             TouchMovement = Vector2.zero;
             TouchRun = false;
@@ -753,6 +771,7 @@ namespace PickleVerse.LocalMatch
         {
             Paused = !Paused;
             input.Cancel();
+            CancelMouseShot();
             TouchShotMask = 0;
             TouchMovement = Vector2.zero;
             if (Paused)
@@ -808,6 +827,7 @@ namespace PickleVerse.LocalMatch
         {
             focused = focus;
             input.Cancel();
+            CancelMouseShot();
             TouchShotMask = 0;
             TouchMovement = Vector2.zero;
         }
@@ -838,7 +858,9 @@ namespace PickleVerse.LocalMatch
                 landingMarker.position = new Vector3(p.x, .018f, p.z);
                 landingMarker.gameObject.SetActive(Phase == MatchPhase.Rally && Rules.ExpectedHitter == 0);
             }
-            if (aimMarker)
+            if (aimMarker && MouseAim)
+                UpdateAimReticle();
+            else if (aimMarker)
             {
                 aimMarker.gameObject.SetActive(human.Swinging);
                 if (human.Swinging)

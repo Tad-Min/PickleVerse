@@ -2,9 +2,9 @@
 !include _style.iuml
 |Player|
 start
-:Report a player from match history;
+:Report a player from match history\nwith a category and a reason;
 |Web API|
-:Validate reporter and target (BR-41);
+:Validate reporter, target\nand categories (BR-41);
 :Store report as PENDING;
 |Administrator|
 :Review evidence and replay;

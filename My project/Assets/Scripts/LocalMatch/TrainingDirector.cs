@@ -46,6 +46,8 @@ namespace PickleVerse.LocalMatch
         public LineRenderer targetRing, receiveRing, recoveryRing, kitchenNear, kitchenFar, teamLink;
         public TouchControl[] touchControls;
         public GameObject touchRoot;
+        // ShotAim disc shown as the mouse reticle when the settings select mouse shots.
+        public Transform aimMarker;
         public TrainingPhase Phase { get; private set; }
         public TrainingDrill Lesson { get; private set; }
         public TrainingAttempt Session { get; private set; }
@@ -124,6 +126,7 @@ namespace PickleVerse.LocalMatch
         /// <summary>Read training controls and advance practice using the current movement and shot input.</summary>
         void Update()
         {
+            UpdateCursorLock();
             if (SettingsOverlay.IsOpen || SettingsOverlay.Loading || Paused || SceneLoading.IsBlocking)
                 return;
             if (GameControls.Pressed(GameAction.Settings))
@@ -140,7 +143,10 @@ namespace PickleVerse.LocalMatch
                 movement.y++;
             if (GameControls.Held(GameAction.Backward))
                 movement.y--;
+            if (MouseAim)
+                TickMouse();
             Advance(Mathf.Min(Time.deltaTime, .05f), GameControls.ShotMask | TouchShotMask, Vector2.ClampMagnitude(movement, 1), GameControls.Held(GameAction.Run) || TouchRun, GameControls.TapMask);
+            UpdateAimReticle();
         }
         /// <summary>Return the training view to the list of available lessons.</summary>
         public void Catalogue()
@@ -374,7 +380,8 @@ namespace PickleVerse.LocalMatch
             ballPosition = Lesson.skill == TrainingSkill.Serve ? player.HeldBallPosition : feeder.HeldBallPosition;
             ball.position = ballPosition;
             ball.gameObject.SetActive(true);
-            Feedback = PartnerTurn ? "Bóng của đồng đội AI • giữ cùng hàng, không tranh bóng." : "Bóng " + (Session.trials + 1) + " / " + Lesson.trials + " • " + (Application.isMobilePlatform || touchRoot && touchRoot.activeSelf ? TouchShotGesture.Hint(ExpectedMask) : GameControls.ShotKeys(ExpectedMask));
+            Feedback = PartnerTurn ? "Bóng của đồng đội AI • giữ cùng hàng, không tranh bóng." : "Bóng " + (Session.trials + 1) + " / " + Lesson.trials + " • " + (Application.isMobilePlatform || touchRoot && touchRoot.activeSelf ? TouchShotGesture.Hint(ExpectedMask) : MouseAim ? MouseDrill.Hint(expected, ExpectedMask) : GameControls.ShotKeys(ExpectedMask));
+            ResetMouseAim();
             if (!PartnerTurn) telemetry?.Trial(expected.kind.ToString(), Lesson.skill.ToString(), Lesson.referenceId);
         }
         /// <summary>Prepare a singles rules state suitable for practicing the third-shot drop.</summary>
@@ -409,6 +416,11 @@ namespace PickleVerse.LocalMatch
                 Fail(TrainingError.WrongInput);
                 return;
             }
+            Commit(shot);
+        }
+        /// <summary>Start the swing of a correct technique, or fail the trial when it is released too early or too late.</summary>
+        void Commit(ShotIntent shot)
+        {
             if (Lesson.skill == TrainingSkill.Serve)
             {
                 if (!player.Swinging)
@@ -590,8 +602,13 @@ namespace PickleVerse.LocalMatch
             hit = true;
             incoming = false;
             outgoing = true;
-            Vector3 target = DrillTarget(actor, shot, ballPosition);
-            ballVelocity = ShotTrajectory.Launch(shot, ballPosition, target);
+            if (shot.aimed)
+                ballVelocity = LaunchAimed(actor, shot);
+            else
+            {
+                Vector3 target = DrillTarget(actor, shot, ballPosition);
+                ballVelocity = ShotTrajectory.Launch(shot, ballPosition, target);
+            }
             Trail(true);
         }
         /// <summary>Enter the post-shot phase to evaluate the candidate result and any required recovery.</summary>
@@ -715,6 +732,7 @@ namespace PickleVerse.LocalMatch
         {
             incoming = outgoing = coachLaunched = hit = bounced = releasedServe = false;
             input.Cancel();
+            mouse.Cancel();
             Trail(false);
             ball.gameObject.SetActive(false);
             targetRing.gameObject.SetActive(false);
@@ -791,6 +809,7 @@ namespace PickleVerse.LocalMatch
             TouchMovement = Vector2.zero;
             TouchRun = false;
             input.Cancel();
+            mouse.Cancel();
             hud.announcements.Suspended = value;
             if (value)
             {
@@ -856,6 +875,7 @@ namespace PickleVerse.LocalMatch
             TouchMovement = Vector2.zero;
             TouchRun = false;
             input.Cancel();
+            mouse.Cancel();
             SaveActive();
         }
         /// <summary>Request a checkpoint for the active attempt before the training component is destroyed.</summary>

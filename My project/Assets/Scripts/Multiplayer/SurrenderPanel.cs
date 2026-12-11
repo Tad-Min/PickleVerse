@@ -45,6 +45,8 @@ namespace PickleVerse.Multiplayer
         public View Current { get; private set; }
         /// <summary>Opened by this player and not answered yet: Esc closes it instead of opening the settings.</summary>
         public bool CanCancel => Current == View.Ask || Current == View.Leave;
+        /// <summary>A box with buttons to answer is open, so mouse controls give the cursor back for it.</summary>
+        public bool NeedsPointer => Current == View.Ask || Current == View.Partner || Current == View.Leave;
 
         RectTransform card, anchor;
         TMP_Text title, body, countdown, acceptLabel, refuseLabel;

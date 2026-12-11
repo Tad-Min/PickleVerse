@@ -2,6 +2,8 @@
   "name": "PickleVerse.Multiplayer.Tests",
   "references": [
     "PickleVerse.Multiplayer",
+    "PickleVerse.LocalMatch",
+    "PickleVerse.Rules",
     "Fusion.Unity",
     "Photon.Realtime",
     "UnityEngine.TestRunner",

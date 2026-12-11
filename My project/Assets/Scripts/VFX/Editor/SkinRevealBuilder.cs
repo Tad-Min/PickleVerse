@@ -20,6 +20,8 @@ namespace PickleVerse.VFX.Editor
         const string DragonMesh = Dragon + "/Models/DragonRubyRevealSpirit.fbx", Roar = Dragon + "/Audio/SFX_DragonRuby_Roar.ogg";
         const string PhoenixMesh = Skins + "BluePhoenix/Models/BluePhoenixSpirit.fbx", Feathers = Skins + "BluePhoenix/Textures/T_BluePhoenix_Feathers.png";
         const string Crack = Phoenix + "/Audio/SFX_BluePhoenix_EggCrack.ogg", Cry = Phoenix + "/Audio/SFX_BluePhoenix_Cry.ogg";
+        const string Sakura = Skins + "Sakura/Reveal", SakuraTex = Sakura + "/Textures/", SakuraModels = Sakura + "/Models/";
+        const string Intro = Sakura + "/Audio/SFX_Sakura_Intro.ogg", Petals = Skins + "Sakura/Textures/T_Sakura_Petals.png";
         /// <summary>Largest camera error (stage m) allowed when thinning the baked camera samples.</summary>
         const float CameraTolerance = .0005f;
 
@@ -40,16 +42,23 @@ namespace PickleVerse.VFX.Editor
         }
 
         public static string Source(RevealKind kind) => Path.GetFullPath(Path.Combine(Application.dataPath, kind == RevealKind.BluePhoenix
-            ? "../../ArtSource/VFX/BluePhoenix/Reveal/bluephoenix_reveal.json" : "../../ArtSource/VFX/DragonRuby/Reveal/dragonruby_reveal.json"));
+            ? "../../ArtSource/VFX/BluePhoenix/Reveal/bluephoenix_reveal.json" : kind == RevealKind.Sakura ? "../../ArtSource/VFX/Sakura/Reveal/sakura_reveal.json"
+            : "../../ArtSource/VFX/DragonRuby/Reveal/dragonruby_reveal.json"));
 
         [MenuItem("PickleVerse/VFX/Build skin reveals")]
-        public static string BuildAll() => Build(RevealKind.DragonRuby) + "\n" + Build(RevealKind.BluePhoenix);
+        public static string BuildAll() => Build(RevealKind.DragonRuby) + "\n" + Build(RevealKind.BluePhoenix) + "\n" + Build(RevealKind.Sakura);
+
+        /// <summary>Builds only the Sakura reveal (batch: -executeMethod PickleVerse.VFX.Editor.SkinRevealBuilder.BuildSakuraReveal).</summary>
+        [MenuItem("PickleVerse/VFX/Build Sakura reveal")]
+        public static void BuildSakuraReveal() => Debug.Log("[SakuraReveal] " + Build(RevealKind.Sakura));
 
         public static string Build(RevealKind kind)
         {
             var source = Source(kind);
             if (!File.Exists(source))
                 throw new FileNotFoundException("Blender export missing", source);
+            if (kind == RevealKind.Sakura)
+                return SakuraRevealBuilder.Build(source, Reveals + "paddle.sakura.asset", Shared, Sakura, Intro, Petals);
             var bake = JsonUtility.FromJson<Bake>(File.ReadAllText(source));
             ImportSettings();
             var path = Reveals + bake.skinId + ".asset";
@@ -172,7 +181,7 @@ namespace PickleVerse.VFX.Editor
                 data.channels.Length, cameraKeys, data.spiritMesh ? data.spiritMesh.GetIndexCount(0) / 3 + " tris" : "missing", data.sounds.Length);
         }
 
-        static SkinRevealData.SoundCue Cue(string clip, float time, float volume) => Cue(AssetDatabase.LoadAssetAtPath<AudioClip>(clip), time, volume, 0, 0);
+        internal static SkinRevealData.SoundCue Cue(string clip, float time, float volume) => Cue(AssetDatabase.LoadAssetAtPath<AudioClip>(clip), time, volume, 0, 0);
 
         static SkinRevealData.SoundCue Cue(AudioClip clip, float time, float volume, float fadeFrom = 0, float fadeTo = 0) =>
             new SkinRevealData.SoundCue { clip = clip, time = time, volume = volume, fadeFrom = fadeFrom, fadeTo = fadeTo };
@@ -206,15 +215,15 @@ namespace PickleVerse.VFX.Editor
             Sound(Cry, AudioClipLoadType.DecompressOnLoad, .6f);
         }
 
-        static void Sound(string path, AudioClipLoadType load, float quality)
+        internal static void Sound(string path, AudioClipLoadType load, float quality, bool mono = true)
         {
             if (!(AssetImporter.GetAtPath(path) is AudioImporter audio))
                 return;
             var s = audio.defaultSampleSettings;
-            if (audio.forceToMono && !audio.loadInBackground && s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis &&
+            if (audio.forceToMono == mono && !audio.loadInBackground && s.loadType == load && s.compressionFormat == AudioCompressionFormat.Vorbis &&
                 Mathf.Approximately(s.quality, quality) && s.sampleRateSetting == AudioSampleRateSetting.OptimizeSampleRate && s.preloadAudioData)
                 return;
-            audio.forceToMono = true;
+            audio.forceToMono = mono;
             audio.loadInBackground = false;
             s.loadType = load;
             s.compressionFormat = AudioCompressionFormat.Vorbis;
@@ -225,7 +234,7 @@ namespace PickleVerse.VFX.Editor
             audio.SaveAndReimport();
         }
 
-        static Material Material(string folder, string name, string shaderName, Action<Material> setup)
+        internal static Material Material(string folder, string name, string shaderName, Action<Material> setup)
         {
             var path = folder + "/Materials/" + name + ".mat";
             var shader = Shader.Find(shaderName);

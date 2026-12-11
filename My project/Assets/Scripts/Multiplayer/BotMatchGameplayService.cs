@@ -23,6 +23,15 @@ namespace PickleVerse.Multiplayer
         /// <summary>Convert the supplied shot to local.</summary>
         public static LocalIntent ToLocal(ShotIntent shot)
         {
+            if (shot.aimed)
+                return new LocalIntent(shot.kind == ShotKind.Serve ? LocalKind.Serve : shot.aimedKind, shot.attack, false)
+                {
+                    aimed = true,
+                    target = shot.target,
+                    charge = shot.charge,
+                    overhold = shot.overhold,
+                    family = shot.family
+                };
             var kind = shot.kind == ShotKind.Serve ? LocalKind.Serve : shot.kind == ShotKind.Smash ? LocalKind.Smash :
                 shot.kind == ShotKind.Drop ? LocalKind.Drop : shot.kind == ShotKind.Dink ? LocalKind.Dink :
                 shot.kind == ShotKind.ResetVolley ? LocalKind.Reset : shot.kind == ShotKind.Volley || shot.kind == ShotKind.Punch ? LocalKind.Volley : LocalKind.Drive;
@@ -31,11 +40,17 @@ namespace PickleVerse.Multiplayer
         /// <summary>Create the shot intent from local.</summary>
         public static ShotIntent FromLocal(LocalIntent shot) => new ShotIntent
         {
-            kind = shot.kind == LocalKind.Serve || shot.kind == LocalKind.Drive ? ShotKind.Groundstroke :
+            kind = shot.kind == LocalKind.Serve || shot.kind == LocalKind.Drive || shot.kind == LocalKind.Lob ? ShotKind.Groundstroke :
                 shot.kind == LocalKind.Dink ? ShotKind.Dink : shot.kind == LocalKind.Volley ? ShotKind.Volley :
                 shot.kind == LocalKind.Drop ? ShotKind.Drop : shot.kind == LocalKind.Smash ? ShotKind.Smash : ShotKind.ResetVolley,
             attack = shot.power,
-            crossCourt = shot.cross
+            crossCourt = shot.cross,
+            aimed = shot.aimed,
+            target = shot.target,
+            charge = shot.charge,
+            overhold = shot.overhold,
+            family = shot.family,
+            aimedKind = shot.kind
         };
         /// <summary>Check whether the actor allows contact.</summary>
         public bool CanContact(MatchActor actor, Vector3 previous, Vector3 ball, int bounces, float radius)

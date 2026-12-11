@@ -192,6 +192,37 @@ namespace PickleVerse.Tests.VFX
                 Assert.IsFalse(r.sharedMaterial.shader.name.StartsWith("Hidden/"), r.name + " uses a shader that did not compile or was not found");
         }
 
+        /// <summary>The Sakura's ball sheds tumbling cherry petals, sparkles and a pink glow that carries a pink light; a petal puff at contact.</summary>
+        [Test]
+        public void ShippedLibraryGivesTheSakuraPaddleItsPetals()
+        {
+            var shipped = Resources.Load<PaddleSkinVfxLibrary>(PaddleSkinVfxLibrary.ResourcePath);
+            var sakura = shipped.Find("paddle.sakura");
+            Assert.IsNotNull(sakura);
+            Assert.That(sakura.trailMaterial.shader.name, Is.EqualTo("PickleVerse/VFX/Skin Trail"));
+            Assert.IsNotNull(sakura.ballEffect);
+            Assert.IsNotNull(sakura.impactEffect);
+            var systems = sakura.ballEffect.GetComponentsInChildren<ParticleSystem>(true);
+            var petals = systems.Single(p => p.name == "Petals");
+            Assert.That(petals.main.simulationSpace, Is.EqualTo(ParticleSystemSimulationSpace.World), "petals stay where the ball shed them");
+            Assert.That(petals.emission.rateOverDistance.constant, Is.GreaterThan(5), "shed along the flight");
+            Assert.IsTrue(petals.main.startRotation3D && petals.rotationOverLifetime.enabled, "they tumble in 3D");
+            Assert.That(petals.main.gravityModifier.constant, Is.InRange(.1f, .3f), "a soft fall");
+            var petalRenderer = petals.GetComponent<ParticleSystemRenderer>();
+            Assert.That(petalRenderer.renderMode, Is.EqualTo(ParticleSystemRenderMode.Mesh));
+            Assert.That(petalRenderer.sharedMaterial.shader.name, Is.EqualTo("PickleVerse/VFX/Sakura Petal Particle"));
+            Assert.IsNotNull(petalRenderer.sharedMaterial.GetTexture("_BaseMap"), "the petal sheet");
+            var glow = systems.Single(p => p.name == "Pink Glow");
+            Assert.IsTrue(glow.lights.enabled && glow.lights.light, "the glow carries a pink light");
+            Assert.That(glow.lights.maxLights, Is.EqualTo(1));
+            Assert.IsFalse(glow.lights.light.enabled, "the light is only a template for the light module");
+            Assert.That(sakura.impactEffect.GetComponentsInChildren<ParticleSystem>(true).Length, Is.EqualTo(3), "petal puff, flash, sparkles");
+            foreach (var ps in systems.Concat(sakura.impactEffect.GetComponentsInChildren<ParticleSystem>(true)))
+                Assert.That(ps.main.maxParticles, Is.LessThanOrEqualTo(180), ps.name);
+            foreach (var r in sakura.ballEffect.GetComponentsInChildren<Renderer>(true).Concat(sakura.impactEffect.GetComponentsInChildren<Renderer>(true)))
+                Assert.IsFalse(r.sharedMaterial.shader.name.StartsWith("Hidden/"), r.name + " uses a shader that did not compile or was not found");
+        }
+
         /// <summary>Verify that the phoenix mesh keeps its spine layout.</summary>
         [Test]
         public void ThePhoenixMeshKeepsItsSpineLayout()

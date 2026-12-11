@@ -3,9 +3,9 @@
 left to right direction
 actor Visitor
 actor Player
-rectangle "Email Service\n(Gmail SMTP)" as ES <<actor>>
-Player -up-|> Visitor
-rectangle "P1 Account and Onboarding" {
+actor "Email Service\n(Gmail SMTP)" as ES
+Player -right-|> Visitor
+rectangle "PickleVerse System" {
   usecase "UC-01 Register Account" as UC01
   usecase "UC-02 Verify Email" as UC02
   usecase "UC-03 Sign In" as UC03
@@ -25,7 +25,7 @@ Player -- UC06
 Player -- UC07
 Player -- UC08
 Player -- UC09
-UC01 ..> UC02 : <<include>>
+UC01 .right.> UC02 : <<include>>
 UC02 -- ES
 UC04 -- ES
 @enduml

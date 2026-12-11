@@ -104,24 +104,29 @@ def lerd_economy():
 
 
 def lerd_moderation():
-    e = LogicalErd(T, ["ReportPlayerInMatch", "UserSanctions", "SanctionAppeals", "AdminAudits"], ["Users", "PlayerProfiles", "GameMatches"])
+    e = LogicalErd(T, ["ReportPlayerInMatch", "ReportPlayerInMatchCategories", "ReportCategories", "UserSanctions", "SanctionAppeals", "AdminAudits"],
+                   ["Users", "PlayerProfiles", "GameMatches"])
     pp = e.place("PlayerProfiles", 8, 10, w=100)
-    gm = e.place("GameMatches", 178, 10, w=100)
-    e.place("AdminAudits", 360, 10)
+    gm = e.place("GameMatches", 188, 10, w=100)
+    e.place("AdminAudits", 365, 10)
     rp = e.place("ReportPlayerInMatch", 8, 104)
-    us = e.place("UserSanctions", 166, 104)
-    sa = e.place("SanctionAppeals", 330, 104)
-    u = e.place("Users", 8, 262, w=452)
+    rpc = e.place("ReportPlayerInMatchCategories", 8, 232)
+    rc = e.place("ReportCategories", 8, 320)
+    us = e.place("UserSanctions", 178, 104)
+    sa = e.place("SanctionAppeals", 336, 104)
+    u = e.place("Users", 178, 262, w=282)
     e.routes[("ReportPlayerInMatch", "PlayerProfiles", ("ReporterId",))] = dict(sa="top", fa=_bottom_fx(rp, 30), sb="bottom", fb=_bottom_fx(pp, 30))
     e.routes[("ReportPlayerInMatch", "PlayerProfiles", ("ReportedPlayerId",))] = dict(sa="top", fa=_bottom_fx(rp, 80), sb="bottom", fb=_bottom_fx(pp, 80))
     e.routes[("ReportPlayerInMatch", "GameMatches")] = dict(sa="top", fa=_bottom_fx(rp, 124), sb="left", fb=0.7)
-    e.routes[("UserSanctions", "GameMatches")] = dict(sa="top", fa=_bottom_fx(us, 228), sb="bottom", fb=_bottom_fx(gm, 228))
-    e.routes[("ReportPlayerInMatch", "Users")] = dict(sa="bottom", fa=0.5, sb="top", fb=_bottom_fx(u, rp.x + rp.w * 0.5))
-    for k, (col, x) in enumerate((("UserId", 180), ("ActorId", 205), ("RevokedBy", 230), ("ReporterId", 255))):
+    e.routes[("ReportPlayerInMatchCategories", "ReportPlayerInMatch")] = dict(sa="top", fa=_bottom_fx(rpc, 70), sb="bottom", fb=_bottom_fx(rp, 70))
+    e.routes[("ReportPlayerInMatchCategories", "ReportCategories")] = dict(sa="bottom", fa=_bottom_fx(rpc, 70), sb="top", fb=_bottom_fx(rc, 70))
+    e.routes[("UserSanctions", "GameMatches")] = dict(sa="top", fa=_bottom_fx(us, 238), sb="bottom", fb=_bottom_fx(gm, 238))
+    e.routes[("ReportPlayerInMatch", "Users")] = dict(sa="right", fa=0.80, sb="left", fb=0.5)
+    for k, (col, x) in enumerate((("UserId", 198), ("ActorId", 223), ("RevokedBy", 248), ("ReporterId", 273))):
         e.routes[("UserSanctions", "Users", (col,))] = dict(sa="bottom", fa=_bottom_fx(us, x), sb="top", fb=_bottom_fx(u, x))
-    e.routes[("SanctionAppeals", "Users", ("UserId",))] = dict(sa="bottom", fa=_bottom_fx(sa, 365), sb="top", fb=_bottom_fx(u, 365))
-    e.routes[("SanctionAppeals", "Users", ("ReviewerId",))] = dict(sa="bottom", fa=_bottom_fx(sa, 420), sb="top", fb=_bottom_fx(u, 420))
-    return e.draw(out("r4v2_lerd_moderation"), 468, 305)
+    e.routes[("SanctionAppeals", "Users", ("UserId",))] = dict(sa="bottom", fa=_bottom_fx(sa, 370), sb="top", fb=_bottom_fx(u, 370))
+    e.routes[("SanctionAppeals", "Users", ("ReviewerId",))] = dict(sa="bottom", fa=_bottom_fx(sa, 425), sb="top", fb=_bottom_fx(u, 425))
+    return e.draw(out("r4v2_lerd_moderation"), 468, 396)
 
 
 def lerd_feed():
@@ -287,6 +292,7 @@ def cerd_moderation():
     pp = e.place("PlayerProfiles", 8, 215, w=105)
     gm = e.place("GameMatches", 130, 215)
     e.place("SanctionAppeals", 315, 215)
+    rc = e.place("ReportCategories", 212, 215)
 
     def v(box, x):
         return (x - box.x) / box.w
@@ -294,6 +300,7 @@ def cerd_moderation():
     e.rel("PlayerProfiles", ONE, "ReportPlayerInMatch", MANY, "files", sa="top", fa=v(pp, 30), sb="bottom", fb=v(rp, 30))
     e.rel("PlayerProfiles", ONE, "ReportPlayerInMatch", MANY, "is reported in", sa="top", fa=v(pp, 75), sb="bottom", fb=v(rp, 75))
     e.rel("ReportPlayerInMatch", MANY, "GameMatches", ONE, "concerns", sa="bottom", fa=v(rp, 155), sb="top", fb=v(gm, 155))
+    e.rel("ReportPlayerInMatch", MANY, "ReportCategories", MANY, "classified as\n(ReportPlayerInMatchCategories)", sa="right", fa=0.5, sb="top", fb=v(rc, 238), at=(238, 168), dir="right")
     e.rel("Users", ONE, "UserSanctions", MANY, "issues", sa="bottom", fa=v(u, 325), sb="top", fb=v(s, 325))
     e.rel("Users", ONE, "UserSanctions", MANY, "restricts", sa="bottom", fa=v(u, 395), sb="top", fb=v(s, 395))
     e.rel("UserSanctions", ONE, "SanctionAppeals", ZO, "contested by")

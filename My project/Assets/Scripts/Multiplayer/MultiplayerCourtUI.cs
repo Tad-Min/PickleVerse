@@ -29,6 +29,8 @@ namespace PickleVerse.Multiplayer
         TMP_Text leaveLabel, returnLabel;
         SurrenderPanel surrender;
         public SurrenderPanel Surrender => surrender;
+        /// <summary>An answer box is open, so mouse controls give the cursor back for its buttons.</summary>
+        public bool PointerWanted => surrender && surrender.NeedsPointer;
         NetworkPlayer localOwner;
         NetworkMatch displayedMatch;
         int displayedTeam = -1, serviceTeam = -1, serviceIndex = -1, serviceNumber = -1, resultA = -1, resultB = -1;
@@ -460,9 +462,7 @@ namespace PickleVerse.Multiplayer
             if (text)
                 text.text = "<size=28><color=#83E6CD>ĐIỀU KHIỂN VÀ LUẬT</color></size>\n\n" +
                                 K(GameAction.Forward) + " / " + K(GameAction.Backward) + " / " + K(GameAction.Left) + " / " + K(GameAction.Right) + " di chuyển • " + K(GameAction.Run) + " chạy\n" +
-                                K(GameAction.Drive) + " Đánh bạt/giao bóng | " + K(GameAction.Dink) + " Dink | " + K(GameAction.Volley) + " Volley\n" +
-                                K(GameAction.Drive) + "+" + K(GameAction.Dink) + " Drop | " + K(GameAction.Drive) + "+" + K(GameAction.Volley) + " Smash | " + K(GameAction.Dink) + "+" + K(GameAction.Volley) + " Reset\n" +
-                                K(GameAction.Power) + " tăng lực • " + K(GameAction.Cross) + " đánh chéo • Giữ chọn, thả để đánh\n\nHai cú đầu phải nảy. Vô lê và đà vô lê vào vùng cấm vô lê là lỗi.\n11 điểm, cách biệt 2 • Chỉ đội giao ghi điểm • Thắng 2/3 ván\n" +
+                                GameControls.ShotHelp() + "\n\nHai cú đầu phải nảy. Vô lê và đà vô lê vào vùng cấm vô lê là lỗi.\n11 điểm, cách biệt 2 • Chỉ đội giao ghi điểm • Thắng 2/3 ván\n" +
 "Esc cài đặt • " + K(GameAction.Help) + " hướng dẫn\nMở cài đặt/hướng dẫn chỉ khóa thao tác của bạn; trận trực tuyến tiếp tục.";
             if (text && Application.isMobilePlatform)
                 text.text = TouchShotGesture.HelpText + "\nMở cài đặt/hướng dẫn chỉ khóa thao tác của bạn; trận trực tuyến tiếp tục.";

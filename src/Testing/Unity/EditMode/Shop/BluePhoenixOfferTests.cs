@@ -12,15 +12,15 @@ namespace PickleVerse.Tests
         static ShopCatalog Catalog => AssetDatabase.LoadAssetAtPath<ShopCatalog>("Assets/Resources/Shop/Shop Catalog.asset");
         static PaddleOffer Offer => Catalog.Find(Id);
 
-        /// <summary>Verify behavior for is the premium newest skin in the blue phoenix offer.</summary>
+        /// <summary>A premium skin, sold for Elite Token only, released just before the Sakura.</summary>
         [Test]
-        public void IsThePremiumNewestSkin()
+        public void IsAPremiumSkinReleasedBeforeTheSakura()
         {
             Assert.IsNotNull(Offer);
             Assert.IsTrue(Offer.gemstone);
             Assert.That(Offer.Price(ShopCurrency.Tokenpad), Is.EqualTo(0));
             Assert.That(Offer.Price(ShopCurrency.Elite), Is.GreaterThan(0));
-            Assert.That(Catalog.paddles[Catalog.NewestFirst()[0]].id, Is.EqualTo(Id), "the newest skin leads the shop");
+            Assert.That(Catalog.paddles[Catalog.NewestFirst()[1]].id, Is.EqualTo(Id), "second in the shop, after the Sakura");
         }
 
         /// <summary>Verify has every model the game needs for the blue phoenix offer.</summary>

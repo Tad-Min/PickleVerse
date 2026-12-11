@@ -77,9 +77,9 @@ namespace PickleVerse.Multiplayer
         int activeShotMask;
         int pendingShotMask;
         PickleVerse.LocalMatch.ShotIntent pendingShot;
-        public string Selection => shotInput.Selection;
-        public string SelectionKeys => shotInput.SelectionMask == 0 ? "" : GameControls.ShotKeys(shotInput.SelectionMask);
-        public string ActiveShotKeys => Actor && Actor.Swinging ? GameControls.ShotKeys(activeShotMask) : "";
+        public string Selection => MouseAim && mouse.Keys.Length > 0 ? mouse.Selection : shotInput.Selection;
+        public string SelectionKeys => MouseAim && mouse.Keys.Length > 0 ? mouse.Keys : shotInput.SelectionMask == 0 ? "" : GameControls.ShotKeys(shotInput.SelectionMask);
+        public string ActiveShotKeys => Actor && Actor.Swinging ? Actor.Intent.aimed ? MouseAimControl.ButtonName(Actor.Intent.family) : GameControls.ShotKeys(activeShotMask) : "";
         Vector3 predictedVelocity;
         Vector2 serverAxes;
         bool serverRun;
@@ -128,6 +128,7 @@ namespace PickleVerse.Multiplayer
         {
             All.Remove(this);
             poseEvents.Clear();
+            mouse.SetCursorLock(false);
         }
         /// <summary>
         /// Reconcile rendered network state and update the player's court end, paddle, input ownership, and
@@ -225,10 +226,13 @@ namespace PickleVerse.Multiplayer
             }
             if (!IsLocalHuman)
                 return;
+            UpdateMouseLock(match);
             var keyboard = Keyboard.current;
             if (!CanMove() || InputBlocked())
             {
                 shotInput = new LocalShotInput();
+                if (MouseAim)
+                    TickMouse(match, false);
                 return;
             }
             bool readKeys = keyboard != null && CanReadKeyboard();
@@ -238,6 +242,8 @@ namespace PickleVerse.Multiplayer
             if (tap != 0)
                 TickShot(mask | tap, cancel, serve);
             TickShot(mask, cancel, serve);
+            if (MouseAim)
+                TickMouse(match, true);
         }
         public bool TouchShotsEnabled => IsSpawned && IsLocalHuman && Actor && !Actor.Swinging && CanMove() && !InputBlocked();
         public bool TouchServing => IsSpawned && NetworkMatch.Instance && NetworkMatch.Instance.IsSpawned && NetworkMatch.Instance.WaitingServe &&
@@ -423,9 +429,13 @@ namespace PickleVerse.Multiplayer
             serverRun = run;
         }
         /// <summary>Process shot from and update the server axes.</summary>
-        void ShotFrom(int kind, bool attack, bool crossCourt, Vector2 axes, bool run, string requestId, int epoch)
+        void ShotFrom(int kind, bool attack, bool crossCourt, Vector2 axes, bool run, string requestId, int epoch) =>
+            ShotFrom(new ShotIntent { kind = (ShotKind)kind, attack = attack, crossCourt = crossCourt }, axes, run, requestId, epoch);
+        /// <summary>Validate a shot request from the controlling peer and ask the match to swing.</summary>
+        void ShotFrom(ShotIntent intent, Vector2 axes, bool run, string requestId, int epoch)
         {
             if (epoch != Frame.motionEpoch || !receivedShots.Add(requestId)) return;
+            int kind = (int)intent.kind;
             if (kind < 1 || kind > (int)ShotKind.Punch || !CanMove() || !Actor || float.IsNaN(axes.x) || float.IsNaN(axes.y) || float.IsInfinity(axes.x) || float.IsInfinity(axes.y))
             {
                 RejectShotClientRpc(requestId, epoch);
@@ -436,7 +446,7 @@ namespace PickleVerse.Multiplayer
             serverAxes = Vector2.ClampMagnitude(axes, 1);
             serverRun = run;
             Actor.ObserveMovement(serverAxes * -CourtEnd, run);
-            if (NetworkMatch.Instance?.TrySwing(this, new ShotIntent { kind = (ShotKind)kind, attack = attack, crossCourt = crossCourt }, requestId) != true)
+            if (NetworkMatch.Instance?.TrySwing(this, intent, requestId) != true)
                 RejectShotClientRpc(requestId, epoch);
         }
         /// <summary>Adjust local prediction to the authoritative network state.</summary>
@@ -558,13 +568,17 @@ namespace PickleVerse.Multiplayer
         void OnApplicationFocus(bool focused)
         {
             if (!focused)
+            {
                 shotInput = new LocalShotInput();
+                mouse.Cancel();
+            }
         }
         /// <summary>Clear pending input when ownership, focus, or gameplay state changes.</summary>
         public void ResetInput()
         {
             visualCorrection = Vector3.zero;
             shotInput = new LocalShotInput();
+            mouse.Cancel();
             serverAxes = Vector2.zero;
             serverRun = false;
             activeShotMask = pendingShotMask = 0;
