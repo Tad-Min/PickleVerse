@@ -20,7 +20,7 @@ namespace PickleVerse.Tests
             Assert.IsTrue(Offer.gemstone);
             Assert.That(Offer.Price(ShopCurrency.Tokenpad), Is.EqualTo(0));
             Assert.That(Offer.Price(ShopCurrency.Elite), Is.GreaterThan(0));
-            Assert.That(Catalog.paddles[Catalog.NewestFirst()[1]].id, Is.EqualTo(Id), "second in the shop, after the Sakura");
+            Assert.That(Catalog.paddles[Catalog.NewestFirst()[2]].id, Is.EqualTo(Id), "third in the shop, after the K18 and the Sakura");
         }
 
         /// <summary>Verify has every model the game needs for the blue phoenix offer.</summary>

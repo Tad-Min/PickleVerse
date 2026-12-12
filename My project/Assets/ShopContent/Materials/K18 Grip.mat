@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: K18 Grip
+  m_Shader: {fileID: 4800000, guid: f6d72df129fe2c14d8a4043807f3eddb, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 7929e6f122811f345a542eebb485d70f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 670f25cdc4cc71149bdb67bc793ec532, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 33f18d2cccc6ce04db645112541694b4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RevealMap:
+        m_Texture: {fileID: 2800000, guid: eb60176cdba89594db19301fd2dde875, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpScale: 1
+    - _Cavity: 0.55
+    - _Coat: 0.6
+    - _FaceY: 0.0064
+    - _Flatten: 0
+    - _Flow: 0.8
+    - _Glow: 1.2
+    - _Lift: 0.06
+    m_Colors:
+    - _Form: {r: 10, g: 0, b: 0, a: 0}
+    - _K18Flash: {r: 0, g: 0, b: 0, a: 0}
+    - _K18RevA: {r: 1.5, g: 1.5, b: 1.5, a: 1.5}
+    - _K18RevB: {r: 1.5, g: 1.5, b: 1.5, a: 1.5}
+    - _K18RevC: {r: 1.5, g: 0, b: 0, a: 1}
+    - _Reveal: {r: 0, g: 0, b: 0, a: 0.278}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

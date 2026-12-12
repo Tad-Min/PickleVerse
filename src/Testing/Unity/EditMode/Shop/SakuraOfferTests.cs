@@ -14,7 +14,7 @@ namespace PickleVerse.Tests
         static ShopCatalog Catalog => AssetDatabase.LoadAssetAtPath<ShopCatalog>("Assets/Resources/Shop/Shop Catalog.asset");
         static PaddleOffer Offer => Catalog.Find(Id);
 
-        /// <summary>The Sakura is a premium skin sold for Elite Token only, and the newest one: it leads the shop.</summary>
+        /// <summary>The Sakura is a premium skin sold for Elite Token only, second in the shop after the K18.</summary>
         [Test]
         public void IsThePremiumNewestSkin()
         {
@@ -22,7 +22,7 @@ namespace PickleVerse.Tests
             Assert.IsTrue(Offer.gemstone);
             Assert.That(Offer.Price(ShopCurrency.Tokenpad), Is.EqualTo(0));
             Assert.That(Offer.Price(ShopCurrency.Elite), Is.GreaterThan(0));
-            Assert.That(Catalog.paddles[Catalog.NewestFirst()[0]].id, Is.EqualTo(Id), "the newest skin leads the shop");
+            Assert.That(Catalog.paddles[Catalog.NewestFirst()[1]].id, Is.EqualTo(Id), "second in the shop, after the K18");
         }
 
         /// <summary>Shop, match and replay models: head and grip on the Sakura shader, every map, cosmetic only, in budget.</summary>

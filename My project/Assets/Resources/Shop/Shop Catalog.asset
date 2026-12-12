@@ -88,6 +88,19 @@ MonoBehaviour:
     effectTitle: "ANH \u0110\xC0O THEO GI\xD3"
     effectDetails: "\u0110\xE1nh tr\xFAng b\xF3ng, m\u1ED9t l\xE0n hoa anh \u0111\xE0o bung ra c\xF9ng \xE1nh s\xE1ng h\u1ED3ng t\u1EA1i \u0111i\u1EC3m ch\u1EA1m.\nB\xF3ng ph\xE1t s\xE1ng h\u1ED3ng, k\xE9o theo d\u1EA3i s\xE1ng h\u1ED3ng; c\xE1nh hoa r\u01A1i sau \u0111u\xF4i b\xF3ng, xoay v\xE0 chao nh\u1EB9 r\u1ED3i r\u01A1i xu\u1ED1ng s\xE2n.\nKhi m\u1EDF xem v\u1EE3t trong C\u1EEDa h\xE0ng ho\u1EB7c B\u1ED9 s\u01B0u t\u1EADp: c\xE2y anh \u0111\xE0o tr\xEAn m\u1ECFm \u0111\xE1 r\u1EE5ng hoa th\xE0nh l\u1ED1c xo\xE1y, v\u1EE3t hi\u1EC7n ra trong l\u1ED1c.\nCh\u1EC9 xu\u1EA5t hi\u1EC7n sau c\xFA \u0111\xE1nh c\u1EE7a ng\u01B0\u1EDDi c\u1EA7m v\u1EE3t n\xE0y, khi thi \u0111\u1EA5u v\xE0 luy\u1EC7n t\u1EADp. \u0110\u1ED1i th\u1EE7 \u0111\xE1nh tr\u1EA3, b\xF3ng tr\u1EDF v\u1EC1 v\u1EC7t th\u01B0\u1EDDng."
     releaseOrder: 5
+  - id: paddle.k18
+    title: K18
+    description: "Tri \xE2n b\u1ED1n n\u0103m \u0111\u1EA1i h\u1ECDc c\u1EE7a kh\xF3a K18 t\u1EA1i Tr\u01B0\u1EDDng \u0110\u1EA1i h\u1ECDc FPT. M\u1EB7t carbon \u0111en ch\u1EA1m n\u1ED5i linh v\u1EADt c\xF3c FPT, ch\u1EEF K18 v\xE0 \u0111\u01B0\u1EDDng bo m\u1EA1ch ph\xE1t s\xE1ng cam, xanh l\xE1, xanh d\u01B0\u01A1ng; vi\u1EC1n neon ba m\xE0u, c\xE1n qu\u1EA5n d\xE2y ba m\xE0u, \u0111u\xF4i v\u1EE3t g\u1EAFn logo FPT."
+    collection: ELITE COLLECTION
+    tokenpadPrice: 0
+    elitePrice: 900
+    previewPrefab: {fileID: 781983215710551092, guid: a528f93ee11019d4f8c15b45b70c7044, type: 3}
+    gameplayPrefab: {fileID: 3893322465455656414, guid: ab4d413d4093d1a44b31d80b8ede4d6a, type: 3}
+    thumbnail: {fileID: -7541759722041312375, guid: 1348208f3e364034d968f33dd48a8194, type: 3}
+    gemstone: 1
+    effectTitle: "BA NGU\u1ED2N N\u0102NG L\u01AF\u1EE2NG FPT"
+    effectDetails: "\u0110\xE1nh tr\xFAng b\xF3ng, m\u1ED9t ch\u1EDBp s\xE1ng tr\u1EAFng v\xE0 tia l\u1EEDa ba m\xE0u bung ra t\u1EA1i \u0111i\u1EC3m ch\u1EA1m.\nBa d\u1EA3i s\xE1ng cam, xanh l\xE1, xanh d\u01B0\u01A1ng b\u1EC7n quanh \u0111\u01B0\u1EDDng bay, u\u1ED1n l\u01B0\u1EE3n r\u1ED9ng d\u1EA7n sau b\xF3ng; cu\u1ED1i d\u1EA3i v\u1EE1 th\xE0nh tia s\xE1ng r\u1ED3i t\u1EAFt d\u1EA7n.\nKhi m\u1EDF xem v\u1EE3t trong C\u1EEDa h\xE0ng ho\u1EB7c B\u1ED9 s\u01B0u t\u1EADp: l\u0103ng \u0111\xE1 th\u1EAFp 18 ng\u1ECDn \u0111u\u1ED1c, t\u01B0\u1EE3ng c\xF3c FPT th\u1EE9c gi\u1EA5c, v\u1EE1 \u0111\xE1 v\xE0 \u0111\xFAc n\xEAn chi\u1EBFc v\u1EE3t.\nCh\u1EC9 xu\u1EA5t hi\u1EC7n sau c\xFA \u0111\xE1nh c\u1EE7a ng\u01B0\u1EDDi c\u1EA7m v\u1EE3t n\xE0y, khi thi \u0111\u1EA5u v\xE0 luy\u1EC7n t\u1EADp. \u0110\u1ED1i th\u1EE7 \u0111\xE1nh tr\u1EA3, b\xF3ng tr\u1EDF v\u1EC1 v\u1EC7t th\u01B0\u1EDDng."
+    releaseOrder: 6
   defaultPaddle:
     id: paddle.default
     title: PICKLEVERSE

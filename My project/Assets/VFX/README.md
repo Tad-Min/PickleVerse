@@ -26,6 +26,13 @@ VFX/
     SakuraPetal.shader     Sakura reveal: the simulated falling and swirling petals (one dynamic mesh)
     SakuraSky.shader       Sakura reveal: sky dome with the low sun, its glow and the mist
     SakuraRibbon.shader    Sakura reveal: faint wind ribbons round the whirlwind
+    K18Ribbon.shader       K18 ball: the three FPT ribbons and their hairlines, premultiplied, white-hot edge and filaments
+    K18Tomb.shader         K18 reveal: the tomb's stone, moss and iron (triplanar, lit by the hall's light arrays); the statue variant
+                           flies its 64 shards on the GPU, glows in the eyes and along the cracks. K18Reveal.hlsl holds the lights,
+                           the haze and the triplanar helpers shared by the K18 reveal shaders
+    K18Toad.shader         K18 reveal: the living toad (skinned), its eyes, headband and shirt decals, aura and dissolve into light
+    K18Light.shader        K18 reveal: additive light rebuilt every frame (glows, stars, rings, torch flames, energy ribbons) and the circuits
+    K18Cover.shader        K18 reveal: the three energy blades that cover the lens before the room comes back
   PaddleSkins/<Skin>/      signature ball effect of one paddle skin
     Textures/              made in Blender (source: ArtSource/VFX/<Skin>/)
     Materials/  Prefabs/   built by the editor tool below
@@ -48,12 +55,14 @@ Resources/VFX/PaddleSkinVfxLibrary.asset   every profile the game loads at runti
 | `paddle.dragonruby` | Xích Long Truy Châu | a red dragon leaves the paddle and chases the glowing ball on a sine wave, with a fire ribbon, a mirrored golden ribbon and a dragon-head roar on contact |
 | `paddle.gemstone` | Royal Court Sparkle | gold-to-emerald ribbon with diamond star glints, golden gem dust, glints orbiting a glittering ball, star burst on contact |
 | `paddle.sakura` | Anh Đào Theo Gió | the ball glows pink and lights the court pink, trails a pink ribbon and sheds cherry petals that tumble, flutter and drift down behind it; a puff of petals, a pink flash and sparkles on contact |
+| `paddle.k18` | Ba nguồn năng lượng FPT | a white flash and three-colour sparks on contact; three ribbons in the FPT colours (#FF7518, #43D62C, #168BFF) and three white hairlines weave round the ball's path, open into wide waves behind it and break into sparks that fade at their ends; a warm thin trail |
 | `paddle.bluephoenix` | Lam Phượng Tung Cánh | a glowing blue phoenix bursts out of the paddle, spreads and beats its wings after the ball; its tail trails a blue fire ribbon and a black smoke ribbon, feather tips burn to black ash with blue embers, ash and black flames fall behind; a blue fire ring and the phoenix emblem flash on contact |
 
 An effect that moves by itself derives from `BallSkinMotion` on its ball prefab: `BallSkinVfx` calls `Restart` on every
 contact by that skin and `SetShown` every frame. `SpineBallMotion` (base of `DragonBallMotion` and `PhoenixBallMotion`)
 records the ball's rendered path and hands 32 points and the wave to the shaders (y = A sin(2π x / wavelength), x = distance
-flown since the contact).
+flown since the contact). `K18BallRibbons` keeps the last 0.72 s of the ball's path and rebuilds its ribbons in one mesh every
+frame, fixed in the air where the ball passed (no allocation).
 
 Dragon Ruby sources: `ArtSource/VFX/DragonRuby` (`sculpt_dragon.py`, `make_vfx_textures.py`, `build_dragon_vfx.py`); the paddle
 itself is `ArtSource/Paddles/DragonRuby`, assembled by **PickleVerse > Shop > Rebuild Dragon Ruby paddle**.
@@ -69,6 +78,12 @@ Sakura sources: `ArtSource/Paddles/Sakura` (`make_sakura_maps.py`, `build_sakura
 ribbon, bark and noise textures, `Reveal/sakura_reveal.py` the reveal demo and its `export` mode). **PickleVerse > Shop > Rebuild
 Sakura paddle, effect and reveal** assembles all three in Unity.
 
+K18 sources: `ArtSource/Paddles/K18` (`make_k18_maps.py` with system Python and OpenCV: colour, relief, mask and the reveal maps of
+the parts; `build_k18.py` in Blender: model, renders, thumbnail, `export`) and `ArtSource/VFX/K18` (`KICH_BAN.md` storyboard and
+budgets, `ball_demo.py` the approved ball effect, `Reveal/` the tomb reveal: `sculpt_toad.py`, `build_toad.py`,
+`make_reveal_textures.py`, `k18_reveal.py` and its `export` mode). **PickleVerse > Shop > Rebuild K18 paddle, effect and reveal**
+assembles all three in Unity.
+
 ## Adding a new effect
 
 1. Make its textures in Blender with a script under `ArtSource/VFX/<Skin>/` (see `ArtSource/VFX/Gemstone/build_gemstone_vfx.py`;
@@ -82,14 +97,15 @@ Sakura paddle, effect and reveal** assembles all three in Unity.
 ## Skin reveal in the Shop and the Collection
 
 Opening the detail view of a skin that has `Resources/VFX/Reveals/<skin id>.asset` (`SkinRevealData`) plays its reveal once:
-`PaddlePreview.Presented` starts the reveal of its kind on the preview studio (`DragonRubyReveal`, `BluePhoenixReveal` or
-`SakuraReveal`, all on `SkinReveal`), which drives the white grid room (`PaddlePreviewRoom`), the camera, the paddle, fire, sparks, lights and sound cues
+`PaddlePreview.Presented` starts the reveal of its kind on the preview studio (`DragonRubyReveal`, `BluePhoenixReveal`,
+`SakuraReveal` or `K18Reveal`, all on `SkinReveal`), which drives the white grid room (`PaddlePreviewRoom`), the camera, the paddle, fire, sparks, lights and sound cues
 from the baked timeline, then hands the camera back. A click, touch, key, drag or preview button skips to the end.
 
 | Skin | Reveal | Blender source | Sounds (Vorbis) |
 | --- | --- | --- | --- |
 | Dragon Ruby | the dragon coils, roars and plunges into the face; fire spreads over the room | `ArtSource/VFX/DragonRuby/Reveal` | fire (shared), roar 1 s |
 | Blue Phoenix | in the dark room an egg beats, cracks and bursts in blue-black fire; the phoenix screams and dives in; a ring of fire flares | `ArtSource/VFX/BluePhoenix/Reveal` | egg crack, cry, fire (shared) |
+| K18 (25 s) | in the dark, nine pairs of torches light up down a mossy stone tomb towards the FPT toad, a statue on its throne; the camera flies to its eyes, they glow; circuits run over the stone, three energies form a core that sinks into it; the statue shatters, the toad gathers its power and forges a jet-black paddle; a slow close-up from the crown to the pommel lights the circuits, takes in the toad, writes K18, winds the grip and stamps F, P, T; the energies cover the lens and part on the grid room | `ArtSource/VFX/K18/Reveal` | the user's 24.5 s sound, stereo |
 | Sakura (12 s) | a cherry tree on a rock outcrop sheds its petals; they gather into a whirlwind that fills the screen; the paddle appears in its eye; the petals drift down and a gust sweeps the land away into the grid room; nine shots, wide and close | `ArtSource/VFX/Sakura/Reveal` | the user's 12 s intro, stereo |
 
 Rebuild both with PickleVerse > VFX > Build skin reveals (reads `<skin>_reveal.json`, written by the demo script's bake mode). The
@@ -102,4 +118,12 @@ UVs, blossom cards, the hero cluster, blossom masses, four mountain ranges) and 
 (`sakura_reveal.json`); **PickleVerse > VFX > Build Sakura reveal** turns them into mesh assets (compressed, not readable),
 materials and the data. The grass (blades bent on the GPU), the sky dome, the meadow, the wind ribbons and the petals are made in
 code when the reveal first plays; the petals follow the demo's simulation on the CPU at 60 Hz in one dynamic mesh (no allocation).
+
+The K18 reveal also plays in its own place until the room comes back at 23.8 s. `k18_reveal.py ... export <folder>` writes the
+timeline, the camera and the staging (`k18_reveal.json`: 50 channels at 30 Hz, torches, lights, the 64 shards), the tomb and the
+statue (`k18_tomb.bytes`) and the living toad (`k18_toad.bytes`: skinned mesh, 11 bones and its animation); **PickleVerse > VFX >
+Build K18 reveal** turns them into mesh assets (not readable), the toad's skinned mesh and its animation clip, materials and the data.
+The toad plays its clip through an Animator on a manually evaluated playable graph; a URP Volume adds bloom, a vignette and (on
+desktops) the demo's depth of field while it plays; all the light effects are rebuilt every frame in three dynamic meshes from the
+demo's formulas (no allocation). Phones take a lighter path: no moss cards, torches lit in pairs, fewer specks, no depth of field.
 

@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_K18_Masonry
+  m_Shader: {fileID: 4800000, guid: 8f78fb7e22487ee4a8d15bc79d719108, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 940a7da14234b4441a3cdb382c345900, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 81cd707afc2cdbe4f811cf859d920ae2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MossMap:
+        m_Texture: {fileID: 2800000, guid: 8b5d7ebe49390be40ab6ded45306490b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MossNormal:
+        m_Texture: {fileID: 2800000, guid: a99e2c28050ee874889ce9f70be2df1f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpStrength: 1.2
+    - _Crack: 0
+    - _EyeGlow: 0
+    - _Flat: 0
+    - _Moss: 0.52
+    - _MossScale: 13.375999
+    - _Scale: 1.76
+    - _Statue: 0
+    - _Wet: 0
+    m_Colors:
+    - _Blue: {r: 0.008, g: 0.258, b: 1, a: 1}
+    - _FloorA: {r: 0, g: 0, b: 1, a: 0}
+    - _FloorB: {r: 2, g: 0, b: 3, a: 0}
+    - _Green: {r: 0.056, g: 0.672, b: 0.027, a: 1}
+    - _Motion: {r: 0, g: 0, b: 0, a: 0}
+    - _Orange: {r: 1, g: 0.178, b: 0.0086, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

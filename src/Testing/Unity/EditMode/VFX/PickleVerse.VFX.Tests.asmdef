@@ -3,7 +3,9 @@
   "references": [
     "PickleVerse.VFX",
     "PickleVerse.LocalMatch",
-    "PickleVerse.Shop"
+    "PickleVerse.Shop",
+    "PickleVerse.Settings",
+    "Unity.RenderPipelines.Core.Runtime"
   ],
   "includePlatforms": [
     "Editor"
