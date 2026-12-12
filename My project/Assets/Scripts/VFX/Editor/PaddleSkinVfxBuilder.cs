@@ -23,7 +23,7 @@ namespace PickleVerse.VFX.Editor
         public static string BuildAll()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LibraryPath));
-            return Register(BuildGemstone(), BuildDragonRuby(), BuildBluePhoenix(), BuildSakura());
+            return Register(BuildGemstone(), BuildDragonRuby(), BuildBluePhoenix(), BuildSakura(), BuildK18());
         }
 
         /// <summary>Builds only the Blue Phoenix effect and registers it, leaving the other effects' assets as they are.</summary>
@@ -33,6 +33,10 @@ namespace PickleVerse.VFX.Editor
         /// <summary>Builds only the Sakura effect and registers it, leaving the other effects' assets as they are.</summary>
         [MenuItem("PickleVerse/VFX/Rebuild Sakura effect")]
         public static string BuildSakuraEffect() => Register(BuildSakura());
+
+        /// <summary>Builds only the K18 effect and registers it, leaving the other effects' assets as they are.</summary>
+        [MenuItem("PickleVerse/VFX/Rebuild K18 effect")]
+        public static string BuildK18Effect() => Register(BuildK18());
 
         /// <summary>Register the built.</summary>
         static string Register(params PaddleSkinVfxProfile[] built)
@@ -641,6 +645,131 @@ namespace PickleVerse.VFX.Editor
             profile.impactEffect = impact;
             EditorUtility.SetDirty(profile);
             return profile;
+        }
+
+        /// <summary>
+        /// K18 "Ba nguồn năng lượng FPT" (ArtSource/VFX/K18/ball_demo.py): three ribbons in the FPT orange, green and blue weave round the
+        /// ball's path and open into wide waves, breaking up at the tail into sparks that drift and go out (<see cref="K18BallRibbons"/>);
+        /// a white flash, a ring and a burst of sparks in the three colours at the contact. The standard trail becomes a thin warm core.
+        /// </summary>
+        static PaddleSkinVfxProfile BuildK18()
+        {
+            string dir = Root + "/PaddleSkins/K18";
+            Directory.CreateDirectory(dir + "/Materials");
+            Directory.CreateDirectory(dir + "/Prefabs");
+            var glowTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_K18_Glow.png", false, true, 128, TextureWrapMode.Clamp, false);
+            var starTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_K18_Star.png", false, true, 128, TextureWrapMode.Clamp, false);
+            var ringTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_K18_Ring.png", false, true, 128, TextureWrapMode.Clamp, false);
+            var streakTex = SakuraRevealBuilder.Texture(dir + "/Textures/T_K18_Streak.png", false, true, 256, TextureWrapMode.Repeat, false);
+            Color orange = K18BallRibbons.Colors[0], green = K18BallRibbons.Colors[1], blue = K18BallRibbons.Colors[2], warm = new Color(1, .93f, .80f);
+
+            var trail = Material(dir + "/Materials/M_K18_Trail.mat", "PickleVerse/VFX/Skin Trail");
+            trail.SetTexture("_BaseMap", streakTex);
+            trail.SetTextureScale("_BaseMap", new Vector2(2, 1));
+            trail.SetFloat("_Intensity", 1.6f);
+            trail.SetFloat("_Scroll", .8f);
+            trail.SetFloat("_Twinkle", .2f);
+            trail.SetFloat("_TwinkleDensity", 24);
+            var ribbon = Material(dir + "/Materials/M_K18_Ribbon.mat", "PickleVerse/VFX/K18 Ribbon");
+            ribbon.SetTexture("_BaseMap", streakTex);
+            ribbon.SetFloat("_Intensity", 1);
+            ribbon.SetFloat("_Cover", .9f);
+            var glowMat = Material(dir + "/Materials/M_K18_Glow.mat", "PickleVerse/VFX/Additive Flipbook");
+            glowMat.SetTexture("_BaseMap", glowTex);
+            glowMat.SetFloat("_Intensity", 2f);
+            var starMat = Material(dir + "/Materials/M_K18_Star.mat", "PickleVerse/VFX/Additive Flipbook");
+            starMat.SetTexture("_BaseMap", starTex);
+            starMat.SetFloat("_Intensity", 3.2f);
+            var ringMat = Material(dir + "/Materials/M_K18_Ring.mat", "PickleVerse/VFX/Additive Flipbook");
+            ringMat.SetTexture("_BaseMap", ringTex);
+            ringMat.SetFloat("_Intensity", 1.6f);
+
+            // Ball: the ribbons and the glows round the ball in one mesh, sparks and dust emitted by the ribbons (world space).
+            var ballRoot = new GameObject("K18_BallFx");
+            var mesh = new GameObject("Ribbons", typeof(MeshFilter), typeof(MeshRenderer));
+            mesh.transform.SetParent(ballRoot.transform, false);
+            var meshRenderer = mesh.GetComponent<MeshRenderer>();
+            Plain(meshRenderer, ribbon);
+            meshRenderer.sharedMaterials = new[] { ribbon, glowMat };
+            meshRenderer.enabled = false;
+            var sparks = Particles(ballRoot.transform, "Sparks", starMat, 400, ParticleSystemSimulationSpace.World);
+            Main(sparks, new Vector2(.28f, .75f), Vector2.zero, new Vector2(.016f, .05f));
+            var se = sparks.emission; se.enabled = false;
+            var ss = sparks.shape; ss.enabled = false;
+            var sm = sparks.main; sm.gravityModifier = .055f;
+            var sdrag = sparks.limitVelocityOverLifetime; sdrag.enabled = true; sdrag.limit = 1e4f; sdrag.drag = 2.2f; sdrag.multiplyDragByParticleSize = false; sdrag.multiplyDragByParticleVelocity = false;
+            Twinkle(sparks);
+            var dust = Particles(ballRoot.transform, "Dust", glowMat, 160, ParticleSystemSimulationSpace.World);
+            Main(dust, new Vector2(.5f, .5f), Vector2.zero, new Vector2(.02f, .02f));
+            var de = dust.emission; de.enabled = false;
+            var ds = dust.shape; ds.enabled = false;
+            var dm = dust.main; dm.gravityModifier = .04f;
+            Pulse(dust);
+            var motion = ballRoot.AddComponent<K18BallRibbons>();
+            motion.meshFilter = mesh.GetComponent<MeshFilter>();
+            motion.sparks = sparks;
+            motion.dust = dust;
+            var ballFx = PrefabUtility.SaveAsPrefabAsset(ballRoot, dir + "/Prefabs/K18_BallFx.prefab");
+            Object.DestroyImmediate(ballRoot);
+
+            // Contact: a white flash, a ring that opens, a burst of sparks in the three colours.
+            var impactRoot = new GameObject("K18_Impact");
+            var flash = Particles(impactRoot.transform, "Flash", glowMat, 2, ParticleSystemSimulationSpace.World);
+            Main(flash, new Vector2(.18f, .18f), Vector2.zero, new Vector2(.55f, .65f));
+            var fm = flash.main; fm.startColor = new Color(1, .95f, .85f, 1);
+            Once(flash, 1, .25f);
+            Grow(flash, .5f, 1.1f);
+            var ring = Particles(impactRoot.transform, "Ring", ringMat, 2, ParticleSystemSimulationSpace.World);
+            Main(ring, new Vector2(.28f, .28f), Vector2.zero, new Vector2(.5f, .5f));
+            var rm = ring.main; rm.startColor = new Color(.95f, .95f, 1, 1);
+            Once(ring, 1, .3f);
+            Grow(ring, .15f, 2.2f);
+            var burst = Particles(impactRoot.transform, "Spark Burst", starMat, 64, ParticleSystemSimulationSpace.World);
+            Main(burst, new Vector2(.35f, .6f), new Vector2(.8f, 3.4f), new Vector2(.016f, .036f));
+            SetColors(burst, Color.Lerp(orange, Color.white, .4f), Color.Lerp(green, Color.white, .4f), Color.Lerp(blue, Color.white, .4f));
+            Once(burst, 60, .6f);
+            Sphere(burst, .04f);
+            var bm = burst.main; bm.gravityModifier = .14f;
+            var limit = burst.limitVelocityOverLifetime; limit.enabled = true; limit.dampen = .3f; limit.limit = .5f;
+            Twinkle(burst);
+            var impact = PrefabUtility.SaveAsPrefabAsset(impactRoot, dir + "/Prefabs/K18_Impact.prefab");
+            Object.DestroyImmediate(impactRoot);
+
+            string profilePath = dir + "/K18.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<PaddleSkinVfxProfile>(profilePath);
+            if (!profile)
+            {
+                profile = ScriptableObject.CreateInstance<PaddleSkinVfxProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+            profile.skinId = "paddle.k18";
+            profile.displayName = "Ba nguồn năng lượng FPT";
+            profile.trailMaterial = trail;
+            profile.trailTime = .14f;
+            profile.trailWidth = .035f;
+            profile.trailWidthCurve = new AnimationCurve(new Keyframe(0, 1), new Keyframe(.4f, .55f), new Keyframe(1, 0));
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(warm, .4f), new GradientColorKey(warm, 1) },
+                new[] { new GradientAlphaKey(.9f, 0), new GradientAlphaKey(.5f, .4f), new GradientAlphaKey(0, 1) });
+            profile.trailColor = gradient;
+            profile.ballEffect = ballFx;
+            profile.impactEffect = impact;
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        /// <summary>Sparks of light that twinkle as they fade out.</summary>
+        static void Twinkle(ParticleSystem ps)
+        {
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.35f, .25f), new GradientAlphaKey(.9f, .45f), new GradientAlphaKey(.25f, .7f), new GradientAlphaKey(0, 1) });
+            color.color = g;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, .3f)));
         }
 
         /// <summary>

@@ -109,6 +109,7 @@ namespace PickleVerse.VFX.Editor
                 fx.Apply(profile);
                 fx.Advance(Step, true);
                 var motions = ball.GetComponentsInChildren<SpineBallMotion>(true);
+                var ribbons = ball.GetComponentsInChildren<K18BallRibbons>(true);
                 foreach (var m in ball.GetComponentsInChildren<BallSkinMotion>(true))
                     m.Restart(contact);
                 ParticleSystem[] impact = Array.Empty<ParticleSystem>();
@@ -133,6 +134,8 @@ namespace PickleVerse.VFX.Editor
                     camera.transform.LookAt(name == "behind" ? new Vector3(0, 1.1f, contact.z + 5.5f) : name == "side" ? new Vector3(contact.x, 1.4f, contact.z + 3.6f) : ball.transform.position - travel * .7f);
                     foreach (var m in motions)
                         m.Advance(ball.transform.position, Step, camera);
+                    foreach (var r in ribbons)
+                        r.Step(Step, ball.transform.position, camera.transform.position);
                     foreach (var ps in systems)
                         if (ps)
                             ps.Simulate(Step, false, false, false);
