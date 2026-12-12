@@ -43,6 +43,9 @@ namespace PickleVerse.VFX
         static readonly Color Orange = new Color(1, .1779f, .0086f), Green = new Color(.0561f, .6724f, .0273f), Blue = new Color(.0080f, .2582f, 1);
         static readonly Color[] Trio = { Orange, Green, Blue };
         static readonly Vector3 HeroWorld = new Vector3(0, 19.6f, 4.848f);
+        /// <summary>The lighter tomb shading of phones (no relief maps, one plane of the triplanar mapping).</summary>
+        public const string LiteKeyword = "K18_LITE";
+        const float MinimumScale = .7f;
         const float PaddleCentre = .506f, WattsToStage = .00806f, AreaGain = 4, HallExposure = .33f;
 
         static readonly int LightPosId = Shader.PropertyToID("_K18LightPos"), LightColId = Shader.PropertyToID("_K18LightCol"), LightSpotId = Shader.PropertyToID("_K18LightSpot"),
@@ -77,6 +80,11 @@ namespace PickleVerse.VFX
         bool swapped;
         readonly Vector4[] lightPos = new Vector4[LightCount], lightCol = new Vector4[LightCount], lightSpot = new Vector4[LightCount];
         readonly float[] torchLevel = new float[18];
+        // the render budget of the reveal: frame times of the last second and a half, the scale it renders at
+        readonly float[] frameMs = new float[90], frameSorted = new float[90];
+        int frameCount, frameIndex;
+        double nextBudgetCheck;
+        float budgetScale = 1;
         // the demo's random numbers, drawn once
         float[] emberA, emberB, dustR, specR, feedR;
         Vector3[] puffDir, feedMid, feedEnd;
@@ -96,6 +104,8 @@ namespace PickleVerse.VFX
         public int SpriteCount => sprites != null ? sprites.Quads : 0;
         /// <summary>Whether all the light geometry of this frame is finite (tests: a NaN would bloom over the screen).</summary>
         internal bool LightsAreFinite => sprites == null || sprites.Finite() && flames.Finite() && ribbons.Finite() && cover.Finite();
+        /// <summary>The render scale the reveal draws at (its budget lowers it when frames run long, never above the player's own setting).</summary>
+        public float BudgetScale => budgetScale;
         /// <summary>The cheaper path for phones (fewer lights, no depth of field, fewer specks).</summary>
         public bool Lite => lite;
 
@@ -231,11 +241,14 @@ namespace PickleVerse.VFX
             vignette.smoothness.value = .45f;
             if (!lite)
             {
+                // Gaussian: the depth of field the project's own profiles use, so player builds keep its shader (Bokeh is stripped
+                // there), and far cheaper; it blurs what lies behind the focus, as the demo's close-ups do
                 depth = profile.Add<DepthOfField>(true);
-                depth.mode.value = DepthOfFieldMode.Bokeh;
-                depth.focusDistance.value = 5;
-                depth.aperture.value = 8;
-                depth.focalLength.value = 50;
+                depth.mode.value = DepthOfFieldMode.Gaussian;
+                depth.highQualitySampling.value = false;
+                depth.gaussianStart.value = 5;
+                depth.gaussianEnd.value = 10;
+                depth.gaussianMaxRadius.value = 1;
             }
             volume.sharedProfile = profile;
         }
@@ -295,6 +308,15 @@ namespace PickleVerse.VFX
             volume.weight = 1;
             swapped = true;
             SetSwapped(false);
+            // the tomb is the heaviest scene of the game: draw it at no more than the screen's own resolution and 2x MSAA, lower if needed
+            budgetScale = Mathf.Min(1, GameSettings.Current.renderScale);
+            frameCount = frameIndex = 0;
+            nextBudgetCheck = UnityEngine.Time.realtimeSinceStartupAsDouble + 1;
+            SettingsRuntime.SetPresentationScale(this, budgetScale, 2);
+            if (lite)
+                Shader.EnableKeyword(LiteKeyword);
+            else
+                Shader.DisableKeyword(LiteKeyword);
             Shader.SetGlobalColor(FogLowId, new Color(.115f, .062f, .030f));
             Shader.SetGlobalColor(FogHighId, new Color(.030f, .045f, .060f));
             Shader.SetGlobalVector(SeatId, new Vector4(stage.seat.x, stage.seat.y, stage.seat.z, stage.toadScale));
@@ -304,6 +326,8 @@ namespace PickleVerse.VFX
 
         protected override void EndActor()
         {
+            Shader.DisableKeyword(LiteKeyword);
+            SettingsRuntime.ReleasePresentationScale(this);
             if (roomRenderer)
                 roomRenderer.enabled = true;
             if (preview && preview.previewCamera)
@@ -327,6 +351,34 @@ namespace PickleVerse.VFX
         {
             if (graph.IsValid())
                 graph.Destroy();
+            SettingsRuntime.ReleasePresentationScale(this);
+        }
+
+        /// <summary>
+        /// Once a second: when the slowest frames of the last 1.5 s (95th percentile) miss the frame rate, draw 5 % smaller (down to 70 %);
+        /// with room to spare, grow back towards the cap. As the lobby's budget does; nothing allocated.
+        /// </summary>
+        void Budget()
+        {
+            frameMs[frameIndex] = UnityEngine.Time.unscaledDeltaTime * 1000;
+            frameIndex = (frameIndex + 1) % frameMs.Length;
+            frameCount = Mathf.Min(frameCount + 1, frameMs.Length);
+            double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
+            if (now < nextBudgetCheck || frameCount < 30)
+                return;
+            nextBudgetCheck = now + 1;
+            System.Array.Copy(frameMs, frameSorted, frameCount);
+            System.Array.Sort(frameSorted, 0, frameCount);
+            float p95 = frameSorted[Mathf.Min(frameCount - 1, (int)(frameCount * .95f))];
+            int rate = MobileRenderPolicy.FrameRate(GameSettings.Current.fps);
+            float slow = rate > 0 && rate <= 60 ? 1000f / rate + 1.5f : 16;
+            float top = Mathf.Min(1, GameSettings.Current.renderScale), bottom = Mathf.Min(MinimumScale, top);
+            float next = p95 > slow ? budgetScale - .05f : p95 < 10.5f ? budgetScale + .025f : budgetScale;
+            next = Mathf.Clamp(next, bottom, top);
+            if (Mathf.Abs(next - budgetScale) < .001f)
+                return;
+            budgetScale = next;
+            SettingsRuntime.SetPresentationScale(this, budgetScale, 2);
         }
 
         void SetSwapped(bool value)
@@ -381,6 +433,8 @@ namespace PickleVerse.VFX
         protected override void StepActor(float dt)
         {
             var s = stage;
+            if (dt > 0)
+                Budget();
             SetSwapped(t >= s.swapTime);
             // the studio's lights barely touch the paddle in the tomb (the hall and the paddle's own lights do); they come back with the room
             if (room)
@@ -1043,10 +1097,12 @@ namespace PickleVerse.VFX
             if (!depth)
                 return;
             float focus = Mathf.Max(V(C.Focus), .01f) * scale;
-            depth.focusDistance.value = focus;
-            depth.focalLength.value = Mathf.Clamp(lens, 10, 120);
-            // the demo's f-stop belongs to a hall eight times larger: the same blur at this size needs it scaled
-            depth.aperture.value = Mathf.Clamp(V(C.FStop) * stage.pk / scale, 1, 32);
+            // the demo's f-stop belongs to a hall eight times larger: at this size it is the f-stop times pk / scale; a wide aperture
+            // (small number) blurs sooner behind the focus and more
+            float aperture = Mathf.Clamp(V(C.FStop) * stage.pk / scale, 1, 32);
+            depth.gaussianStart.value = focus * (1 + .12f * aperture);
+            depth.gaussianEnd.value = focus * (1.6f + .5f * aperture);
+            depth.gaussianMaxRadius.value = Mathf.Clamp(1.5f / aperture, .5f, 1.25f);
             depth.active = !swapped;
         }
 
