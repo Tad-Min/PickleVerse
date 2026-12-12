@@ -124,6 +124,11 @@ timeline, the camera and the staging (`k18_reveal.json`: 50 channels at 30 Hz, t
 statue (`k18_tomb.bytes`) and the living toad (`k18_toad.bytes`: skinned mesh, 11 bones and its animation); **PickleVerse > VFX >
 Build K18 reveal** turns them into mesh assets (not readable), the toad's skinned mesh and its animation clip, materials and the data.
 The toad plays its clip through an Animator on a manually evaluated playable graph; a URP Volume adds bloom, a vignette and (on
-desktops) the demo's depth of field while it plays; all the light effects are rebuilt every frame in three dynamic meshes from the
-demo's formulas (no allocation). Phones take a lighter path: no moss cards, torches lit in pairs, fewer specks, no depth of field.
+desktops) a Gaussian depth of field behind the demo's focus while it plays (Bokeh is stripped from player builds); all the light
+effects are rebuilt every frame in three dynamic meshes from the demo's formulas (no allocation). While it plays the reveal renders at
+no more than the screen's resolution with 2x MSAA and lowers the scale down to 70 % when the slowest frames pass 16 ms
+(`SettingsRuntime.SetPresentationScale`, released at the end). The tomb's triangles are stored nearest the entrance first so the depth
+test skips hidden pixels; its shader reads only the triplanar planes that carry weight, moss only where it grows, relief maps only up
+close, and skips lights too far to matter. Phones take a lighter path: no moss cards, torches lit in pairs, fewer specks, no depth of
+field and the `K18_LITE` tomb shading (no relief maps, one triplanar plane).
 
