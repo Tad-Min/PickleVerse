@@ -131,7 +131,9 @@ namespace PickleVerse.VFX.Editor
 
             // the hall and the statue
             var tomb = SakuraRevealBuilder.ReadLand(Path.Combine(dir, "k18_tomb.bytes"));
-            Mesh Save(string name) => SakuraRevealBuilder.SaveMesh(models + "SM_K18_" + name + ".asset", tomb.Find(x => x.name == name) ?? throw new InvalidDataException("Hall mesh missing: " + name), false);
+            // the camera looks down the hall (+z) almost all the time: the opaque parts are drawn nearest first, the depth test skips the rest
+            Mesh Save(string name) => SakuraRevealBuilder.SaveMesh(models + "SM_K18_" + name + ".asset", tomb.Find(x => x.name == name) ?? throw new InvalidDataException("Hall mesh missing: " + name),
+                false, name != "Circuits");
             st.floorMesh = Save("Floor");
             st.masonryMesh = Save("Masonry");
             st.rockMesh = Save("Rock");

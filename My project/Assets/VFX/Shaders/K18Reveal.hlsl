@@ -24,7 +24,9 @@ float3 K18ToadSpace(float3 p)
     return float3(d.x, d.z, d.y);
 }
 
-// diffuse and a little specular from every light of the hall
+// diffuse and a little specular from every light of the hall. A light too far to matter at this point (the torches down the hall)
+// costs a distance and is skipped: below K18_LIGHT_FLOOR it would change the colour by less than a step of an 8-bit screen.
+#define K18_LIGHT_FLOOR .0015
 half3 K18Light(half3 albedo, half3 n, half3 v, float3 p, half roughness, half wrap)
 {
     half3 diffuse = _K18Ambient.rgb, specular = 0;
@@ -34,16 +36,19 @@ half3 K18Light(half3 albedo, half3 n, half3 v, float3 p, half roughness, half wr
     {
         float3 d = _K18LightPos[i].xyz - p;
         float r2 = dot(d, d);
-        half3 l = d * rsqrt(max(r2, 1e-8));
+        float4 col = _K18LightCol[i];
         half e = 1 / max(r2, 4e-4);
+        [branch] if ((col.r + col.g + col.b) * e < K18_LIGHT_FLOOR)
+            continue;
+        half3 l = d * rsqrt(max(r2, 1e-8));
         float4 spot = _K18LightSpot[i];
         if (spot.w > -1.5)
             e *= smoothstep(spot.w, spot.w + .08, dot(-l, spot.xyz));
         half ndl = saturate((dot(n, l) + wrap) / (1 + wrap));
-        half3 c = _K18LightCol[i].rgb * e;
+        half3 c = col.rgb * e;
         diffuse += c * ndl;
         half3 h = normalize(l + v);
-        specular += c * pow(saturate(dot(n, h)), shininess) * ndl;
+        specular += c * exp2(shininess * (saturate(dot(n, h)) - 1) * 1.4427) * ndl;     // pow(ndh, s) ~ e^(s (ndh - 1)): one exp2
     }
     return albedo * diffuse + specular * (1 - roughness) * .25;
 }
@@ -57,31 +62,50 @@ half3 K18Fog(half3 color, float3 p)
     return lerp(color, haze, f);
 }
 
-// world-aligned (stage-aligned) texture on the three planes, blended by the normal
+// world-aligned (stage-aligned) texture on the three planes, blended by the normal. Only the planes that carry weight are read (a wall or
+// the floor needs one, an edge two): the derivatives are taken before the branches so the mip levels stay right.
 half4 K18Triplanar(TEXTURE2D_PARAM(tex, samp), float3 p, half3 w, float scale)
 {
-    half4 x = SAMPLE_TEXTURE2D(tex, samp, p.zy * scale);
-    half4 y = SAMPLE_TEXTURE2D(tex, samp, p.xz * scale);
-    half4 z = SAMPLE_TEXTURE2D(tex, samp, p.xy * scale);
-    return x * w.x + y * w.y + z * w.z;
+    float2 ux = p.zy * scale, uy = p.xz * scale, uz = p.xy * scale;
+    float2 dxx = ddx(ux), dyx = ddy(ux), dxy = ddx(uy), dyy = ddy(uy), dxz = ddx(uz), dyz = ddy(uz);
+    half4 c = 0;
+    [branch] if (w.x > 0) c += SAMPLE_TEXTURE2D_GRAD(tex, samp, ux, dxx, dyx) * w.x;
+    [branch] if (w.y > 0) c += SAMPLE_TEXTURE2D_GRAD(tex, samp, uy, dxy, dyy) * w.y;
+    [branch] if (w.z > 0) c += SAMPLE_TEXTURE2D_GRAD(tex, samp, uz, dxz, dyz) * w.z;
+    return c;
 }
 
-// tangent normals on the three planes, whiteout blend
+// tangent normals on the planes that carry weight, whiteout blend
 half3 K18TriplanarNormal(TEXTURE2D_PARAM(tex, samp), float3 p, half3 n, half3 w, float scale, half strength)
 {
-    half3 tx = UnpackNormalScale(SAMPLE_TEXTURE2D(tex, samp, p.zy * scale), strength);
-    half3 ty = UnpackNormalScale(SAMPLE_TEXTURE2D(tex, samp, p.xz * scale), strength);
-    half3 tz = UnpackNormalScale(SAMPLE_TEXTURE2D(tex, samp, p.xy * scale), strength);
-    tx = half3(tx.xy + n.zy, abs(tx.z) * n.x);
-    ty = half3(ty.xy + n.xz, abs(ty.z) * n.y);
-    tz = half3(tz.xy + n.xy, abs(tz.z) * n.z);
-    return normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+    float2 ux = p.zy * scale, uy = p.xz * scale, uz = p.xy * scale;
+    float2 dxx = ddx(ux), dyx = ddy(ux), dxy = ddx(uy), dyy = ddy(uy), dxz = ddx(uz), dyz = ddy(uz);
+    half3 sum = 0;
+    [branch] if (w.x > 0)
+    {
+        half3 t = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(tex, samp, ux, dxx, dyx), strength);
+        sum += half3(t.xy + n.zy, abs(t.z) * n.x).zyx * w.x;
+    }
+    [branch] if (w.y > 0)
+    {
+        half3 t = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(tex, samp, uy, dxy, dyy), strength);
+        sum += half3(t.xy + n.xz, abs(t.z) * n.y).xzy * w.y;
+    }
+    [branch] if (w.z > 0)
+    {
+        half3 t = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(tex, samp, uz, dxz, dyz), strength);
+        sum += half3(t.xy + n.xy, abs(t.z) * n.z) * w.z;
+    }
+    return normalize(sum);
 }
 
+// blend weights of the three planes: sharp, and a plane with under 4 % of the weight is dropped (its share goes to the others)
 half3 K18Weights(half3 n)
 {
     half3 w = pow(abs(n), 4);
-    return w / (w.x + w.y + w.z);
+    w /= w.x + w.y + w.z;
+    w *= step(.04, w);
+    return w / max(w.x + w.y + w.z, 1e-4);
 }
 
 float K18Hash(float n) { return frac(sin(n * 12.9898) * 43758.5453); }

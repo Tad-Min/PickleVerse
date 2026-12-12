@@ -249,7 +249,28 @@ namespace PickleVerse.VFX.Editor
         }
 
         /// <summary>A mesh asset, kept at its GUID across rebuilds; compressed in the build and not readable at run time.</summary>
-        internal static Mesh SaveMesh(string path, LandMesh source, bool tangents)
+        /// <summary>
+        /// Save a mesh of the export (compressed, not readable). nearFirst sorts its triangles by depth, nearest the entrance of the scene
+        /// (smallest z) first, and keeps that order: one big mesh drawn front to back lets the depth test skip the hidden pixels.
+        /// </summary>
+        static int[] NearFirst(Vector3[] positions, int[] triangles)
+        {
+            int n = triangles.Length / 3;
+            var depth = new float[n];
+            var order = new int[n];
+            for (int t = 0; t < n; t++)
+            {
+                depth[t] = positions[triangles[3 * t]].z + positions[triangles[3 * t + 1]].z + positions[triangles[3 * t + 2]].z;
+                order[t] = t;
+            }
+            System.Array.Sort(depth, order);
+            var sorted = new int[triangles.Length];
+            for (int t = 0; t < n; t++)
+                System.Array.Copy(triangles, 3 * order[t], sorted, 3 * t, 3);
+            return sorted;
+        }
+
+        internal static Mesh SaveMesh(string path, LandMesh source, bool tangents, bool nearFirst = false)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool created = !mesh;
@@ -264,11 +285,14 @@ namespace PickleVerse.VFX.Editor
                 mesh.uv = source.uv;
             if (source.colors != null)
                 mesh.colors32 = source.colors;
-            mesh.triangles = source.triangles;
+            mesh.triangles = nearFirst ? NearFirst(source.positions, source.triangles) : source.triangles;
             if (tangents && source.uv != null)
                 mesh.RecalculateTangents();
             mesh.RecalculateBounds();
-            mesh.Optimize();
+            if (nearFirst)
+                mesh.OptimizeReorderVertexBuffer();     // the vertices follow the triangles; the triangle order stays
+            else
+                mesh.Optimize();
             MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
             if (created)
                 AssetDatabase.CreateAsset(mesh, path);
