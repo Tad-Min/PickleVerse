@@ -28,6 +28,10 @@ namespace PickleVerse.Audio
         int primary;
         float musicVolume, savedPosition;
         bool fading, appPaused;
+        // MusicHold: the gain of the hold fade, the voices it paused
+        float holdGain = 1;
+        readonly bool[] pausedByHold = new bool[2];
+        bool holdPaused;
         double scheduledAt;
         MusicUI view;
         static bool trainingExercise;
@@ -293,8 +297,46 @@ namespace PickleVerse.Audio
         /// <summary>Update the music player once per rendered frame.</summary>
         void Update()
         {
-            if (Allowed && !UserPaused && !appPaused && !Loading && !fading && sources != null && sources[primary].clip && !sources[primary].isPlaying && AudioSettings.dspTime > scheduledAt + .2)
+            Hold();
+            if (Allowed && !UserPaused && !appPaused && !holdPaused && !Loading && !fading && sources != null && sources[primary].clip && !sources[primary].isPlaying && AudioSettings.dspTime > scheduledAt + .2)
                 Next();
+        }
+        /// <summary>
+        /// While MusicHold is held (a skin's reveal plays its intro), fade out and pause the voices where they are; once released, resume
+        /// them and fade back in. The listener's own pause wins: music they paused stays paused.
+        /// </summary>
+        void Hold()
+        {
+            if (sources == null)
+                return;
+            bool held = MusicHold.IsHeld;
+            float gain = MusicHold.Step(holdGain, held, Time.unscaledDeltaTime);
+            if (gain != holdGain)
+            {
+                holdGain = gain;
+                ApplyLevels();
+            }
+            if (held && holdGain <= 0)
+            {
+                for (int i = 0; i < sources.Length; i++)
+                    if (sources[i].isPlaying)
+                    {
+                        sources[i].Pause();
+                        pausedByHold[i] = holdPaused = true;
+                    }
+            }
+            else if (!held && holdPaused)
+            {
+                holdPaused = false;
+                for (int i = 0; i < sources.Length; i++)
+                    if (pausedByHold[i])
+                    {
+                        pausedByHold[i] = false;
+                        if (Allowed && !UserPaused && !appPaused && sources[i].clip)
+                            sources[i].UnPause();
+                    }
+                scheduledAt = AudioSettings.dspTime;
+            }
         }
         /// <summary>Handle the levels changed event and apply the levels.</summary>
         void LevelsChanged(float master, float music, float effects)
@@ -309,7 +351,7 @@ namespace PickleVerse.Audio
             if (sources == null)
                 return;
             for (int i = 0; i < 2; i++)
-                sources[i].volume = weights[i] * Library.gain * musicVolume;
+                sources[i].volume = weights[i] * Library.gain * musicVolume * holdGain;
         }
         /// <summary>Pause or resume music according to the application state.</summary>
         void OnApplicationPause(bool pause)
@@ -320,7 +362,7 @@ namespace PickleVerse.Audio
             foreach (var source in sources)
                 if (pause)
                     source.Pause();
-                else if (Allowed && !UserPaused)
+                else if (Allowed && !UserPaused && !holdPaused)
                     source.UnPause();
         }
         /// <summary>Clean up the music player when Unity destroys the component and update the audio levels changed.</summary>

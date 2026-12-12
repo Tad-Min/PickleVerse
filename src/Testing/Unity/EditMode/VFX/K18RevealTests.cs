@@ -2,6 +2,7 @@
 // Nhóm chức năng: kiểm thử tự động EditMode. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.Linq;
 using NUnit.Framework;
+using PickleVerse.Audio;
 using PickleVerse.Settings;
 using PickleVerse.Shop;
 using PickleVerse.VFX;
@@ -204,6 +205,7 @@ namespace PickleVerse.Tests.VFX
                 var reveal = studio.AddComponent<K18Reveal>();
                 reveal.Play(preview, data);
                 Assert.IsTrue(reveal.Running);
+                Assert.IsTrue(MusicHold.IsHeld, "the background music pauses for the reveal's own sound");
                 Assert.That(reveal.Lite, Is.EqualTo(phone));
                 var room = studio.GetComponentInChildren<PaddlePreviewRoom>(true).GetComponent<Renderer>();
                 Assert.IsFalse(room.enabled, "the tomb instead of the room");
@@ -243,6 +245,7 @@ namespace PickleVerse.Tests.VFX
                     roomBack |= reveal.Swapped && room.enabled;
                 }
                 Assert.IsFalse(reveal.Running, "it ends by itself after 25 s");
+                Assert.IsFalse(MusicHold.IsHeld, "the background music resumes when the intro is over");
                 Assert.That(notFinite, Is.LessThan(0), "every light of every frame is a finite number (a NaN would bloom over the screen)");
                 Assert.IsTrue(paddleHidden, "the paddle is not there before the forge");
                 Assert.IsTrue(torchesLit, "eighteen torches burn");
@@ -293,8 +296,10 @@ namespace PickleVerse.Tests.VFX
                 for (int frame = 0; frame < 60 * 13; frame++)
                     reveal.Advance(1 / 60f);
                 Assert.IsTrue(reveal.Running);
+                Assert.IsTrue(MusicHold.IsHeld);
                 reveal.Skip();
                 Assert.IsFalse(reveal.Running);
+                Assert.IsFalse(MusicHold.IsHeld, "skipping brings the music back at once");
                 Assert.IsTrue(studio.GetComponentInChildren<PaddlePreviewRoom>(true).GetComponent<Renderer>().enabled, "the room is back");
                 Assert.IsTrue(paddle.GetComponent<Renderer>().enabled, "the paddle is shown");
                 Assert.That(camera.nearClipPlane, Is.EqualTo(.3f).Within(1e-4f));

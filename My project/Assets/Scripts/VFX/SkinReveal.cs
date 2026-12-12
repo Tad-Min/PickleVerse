@@ -1,6 +1,7 @@
 // Mục đích tệp: nền chung của màn trình diễn khi mở xem skin vợt trong Cửa hàng và Bộ sưu tập.
 // Nhóm chức năng: hiệu ứng hình ảnh và công cụ dựng hiệu ứng trong Unity. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.Collections.Generic;
+using PickleVerse.Audio;
 using PickleVerse.Settings;
 using PickleVerse.Shop;
 using TMPro;
@@ -172,6 +173,8 @@ namespace PickleVerse.VFX
             System.Array.Clear(cuePlayed, 0, cuePlayed.Length);
             FindHud();
             running = true;
+            // the reveal's own sound is heard alone: the background music pauses until the reveal ends
+            MusicHold.Hold(this);
             BeginActor();
             Step(0);
         }
@@ -234,6 +237,7 @@ namespace PickleVerse.VFX
         {
             if (running)
                 End(true);
+            MusicHold.Release(this);
             foreach (var m in owned)
                 Discard(m);
             foreach (var o in ownedObjects)
@@ -311,6 +315,7 @@ namespace PickleVerse.VFX
         void End(bool skipped)
         {
             running = false;
+            MusicHold.Release(this);
             if (preview)
             {
                 if (preview.pivot)

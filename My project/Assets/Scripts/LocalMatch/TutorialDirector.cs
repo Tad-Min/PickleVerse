@@ -471,7 +471,8 @@ namespace PickleVerse.LocalMatch
             switch (Lesson.kind)
             {
                 case TutorialKind.Court: cameraEnd = new Vector3(-7.1f, 13, -11.4f); endFov = 52; break;
-                case TutorialKind.Kitchen: cameraEnd = new Vector3(-3.8f, 7, -5.0f); endFov = 48; break;
+                // a little further back than the other lessons, the court left of the lesson card: the kitchen's dimension lines fit
+                case TutorialKind.Kitchen: cameraEnd = new Vector3(-3.6f, 8.5f, -6.8f); lookEnd = new Vector3(.5f, .2f, -1); endFov = 44; break;
                 case TutorialKind.Serve: cameraEnd = new Vector3(-7.8f, 9, -1.5f); endFov = 60; break;
                 case TutorialKind.Net: cameraEnd = new Vector3(-4.8f, 4.2f, -6); lookEnd = new Vector3(.3f, .5f, -1.6f); break;
                 case TutorialKind.Out: cameraEnd = new Vector3(6.5f, 10, -7); lookEnd = new Vector3(1.2f, 0, 1.8f); break;

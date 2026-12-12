@@ -5,6 +5,7 @@
     "PickleVerse.LocalMatch",
     "PickleVerse.Shop",
     "PickleVerse.Settings",
+    "PickleVerse.Audio",
     "Unity.RenderPipelines.Core.Runtime"
   ],
   "includePlatforms": [
