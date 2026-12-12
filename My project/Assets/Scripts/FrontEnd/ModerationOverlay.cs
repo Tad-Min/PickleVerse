@@ -146,7 +146,8 @@ namespace PickleVerse.FrontEnd
                 return;
             }
 
-            entry.gameObject.SetActive(!opened);
+            // the Menu keeps the overlay (match history opens reports through it) but not its entry button
+            entry.gameObject.SetActive(!opened && sceneName != "Menu");
             if (restrictedLogin && !autoOpened)
             {
                 autoOpened = true;
