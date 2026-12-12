@@ -99,7 +99,9 @@ assembles all three in Unity.
 Opening the detail view of a skin that has `Resources/VFX/Reveals/<skin id>.asset` (`SkinRevealData`) plays its reveal once:
 `PaddlePreview.Presented` starts the reveal of its kind on the preview studio (`DragonRubyReveal`, `BluePhoenixReveal`,
 `SakuraReveal` or `K18Reveal`, all on `SkinReveal`), which drives the white grid room (`PaddlePreviewRoom`), the camera, the paddle, fire, sparks, lights and sound cues
-from the baked timeline, then hands the camera back. A click, touch, key, drag or preview button skips to the end.
+from the baked timeline, then hands the camera back. A click, touch, key, drag or preview button skips to the end. While a reveal
+plays, the front-end music fades out and pauses (`MusicHold`) so its own intro is heard alone; it resumes where it was when the reveal
+ends, is skipped or the detail is closed. Skins without a reveal leave the music playing.
 
 | Skin | Reveal | Blender source | Sounds (Vorbis) |
 | --- | --- | --- | --- |
