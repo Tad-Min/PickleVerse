@@ -39,6 +39,8 @@ Shader "PickleVerse/VFX/K18 Tomb"
             #pragma fragment frag
             #pragma shader_feature_local _K18_STATUE
             #pragma shader_feature_local _K18_FLAT
+            // phones: no relief maps, the strongest plane of the triplanar mapping only (K18Reveal enables it on its lighter path)
+            #pragma multi_compile _ K18_LITE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "K18Reveal.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -129,9 +131,11 @@ Shader "PickleVerse/VFX/K18 Tomb"
                 #else
                 half3 rn = normalize(i.restN);
                 half3 w = K18Weights(rn);
+                #if K18_LITE
+                w = w.x > w.y && w.x > w.z ? half3(1, 0, 0) : w.y > w.z ? half3(0, 1, 0) : half3(0, 0, 1);
+                #endif
                 half4 stone = K18Triplanar(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), i.rest, w, _Scale);
                 half big = K18Triplanar(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), i.rest, w, _Scale * .23).a;
-                half4 moss = K18Triplanar(TEXTURE2D_ARGS(_MossMap, sampler_MossMap), i.rest, w, _MossScale);
                 half3 albedo = stone.rgb * lerp(half3(.62, .64, .70), half3(1.15, 1.10, 1.0), smoothstep(.25, .80, big)) * _Tint.rgb;
                 half want = rn.y * .34 + big * .85 + (.6 - stone.a) * .45;
                 #if _K18_STATUE
@@ -140,10 +144,24 @@ Shader "PickleVerse/VFX/K18 Tomb"
                 want += (1 - ao) * .30;
                 #endif
                 half mask = smoothstep(.56, .80, want + _Moss - .5);
-                albedo = lerp(albedo, moss.rgb * half3(1.25, 1.25, 1), mask);
-                half3 nStone = K18TriplanarNormal(TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), i.rest, rn, w, _Scale, _BumpStrength);
-                half3 nMoss = K18TriplanarNormal(TEXTURE2D_ARGS(_MossNormal, sampler_MossNormal), i.rest, rn, w, _MossScale, 1);
-                half3 nRest = normalize(lerp(nStone, nMoss, mask));
+                // moss is read only where it grows, the relief maps only up close: a few metres away they are finer than a pixel
+                [branch] if (mask > 0)
+                {
+                    half4 moss = K18Triplanar(TEXTURE2D_ARGS(_MossMap, sampler_MossMap), i.rest, w, _MossScale);
+                    albedo = lerp(albedo, moss.rgb * half3(1.25, 1.25, 1), mask);
+                }
+                half3 nRest = rn;
+                #if !K18_LITE
+                half relief = saturate((4.5 - distance(i.p, _K18Camera.xyz)) * .667);
+                [branch] if (relief > 0)
+                {
+                    half3 nStone = K18TriplanarNormal(TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), i.rest, rn, w, _Scale, _BumpStrength * relief);
+                    half3 nMoss = nStone;
+                    [branch] if (mask > 0)
+                        nMoss = K18TriplanarNormal(TEXTURE2D_ARGS(_MossNormal, sampler_MossNormal), i.rest, rn, w, _MossScale, relief);
+                    nRest = normalize(lerp(nStone, nMoss, mask));
+                }
+                #endif
                 // the relief turns with the shard: the difference between the rest normal and the moved one
                 half3 nBump = normalize(n + (nRest - rn));
                 half roughness = .80 - .42 * _Wet + mask * .15;
