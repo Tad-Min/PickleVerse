@@ -50,6 +50,33 @@ namespace PickleVerse.Tests.Services
             Assert.ThrowsAsync<ArgumentException>(() => account.ResetPasswordAsync(new ResetPasswordRequest { Password = new string('a', 72) + "1" }));
         }
 
+        [Test]
+        public async Task GameSignInLoadsPlayerProfileForAnAdminEmail()
+        {
+            var playerProfile = Profile("Court Player");
+            var transport = new FakeTransport
+            {
+                Handler = (method, path, json, token, cancellation) =>
+                {
+                    if (path == "api/Auth/login")
+                    {
+                        Assert.That(method, Is.EqualTo("POST"));
+                        Assert.That(JObject.Parse(json).Value<string>("client"), Is.EqualTo("game"));
+                        return Task.FromResult(Ok(Tokens()));
+                    }
+                    Assert.That(path, Is.EqualTo("api/Profiles/me"));
+                    Assert.That(token, Is.EqualTo("access-one"));
+                    return Task.FromResult(Ok(playerProfile));
+                }
+            };
+            var account = new AccountService(new ApiClient(transport));
+
+            await account.LoginAsync("admin@example.invalid", "Fixture1!");
+
+            Assert.That(account.IsSignedIn, Is.True);
+            Assert.That(account.Profile.PlayerName, Is.EqualTo(playerProfile.PlayerName));
+        }
+
         /// <summary>Verify that restricted login uses its profile without calling blocked profile endpoint.</summary>
         [Test]
         public async Task RestrictedLoginUsesItsProfileWithoutCallingBlockedProfileEndpoint()

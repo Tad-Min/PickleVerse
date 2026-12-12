@@ -165,7 +165,11 @@ static class ReplayLaunchChecks
         await using var app = builder.Build(); app.UseExceptionHandler(); app.UseRouting(); app.UseAuthentication();
         app.UseMiddleware<RestrictedSessionMiddleware>(); app.UseRateLimiter(); app.UseAuthorization(); app.MapControllers(); await app.StartAsync();
         using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) }; var api = new ApiClient(new Transport(http));
-        Task<AuthResponse> Login(Guid id) => api.SendAsync<AuthResponse>("POST", "api/Auth/login", new { Email = id.ToString("N") + "@example.invalid", Password = "TestPass!234" });
+        Task<AuthResponse> Login(Guid id) => api.SendAsync<AuthResponse>("POST", "api/Auth/login", new
+        {
+            Email = id.ToString("N") + "@example.invalid", Password = "TestPass!234",
+            Client = id == admin ? LoginRequest.AdminWebClient : LoginRequest.GameClient,
+        });
         var adminLogin = await Login(admin); var playerLogin = await Login(player);
         async Task Status(string method, string path, string? token, HttpStatusCode expected, string name, object? body = null)
         {

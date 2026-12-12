@@ -3,6 +3,7 @@ import { isMockMode } from './mockMode';
 import { mockAdminApi } from './mockAdminApi';
 import {
   AdminAnalyticsResponse,
+  AdminLoginResponse,
   AdminProfile,
   AdminReportDto,
   AdminUserDto,
@@ -12,7 +13,6 @@ import {
   BanUserRequest,
   CreateMissionRequest,
   LoginRequest,
-  PlayerAuthResponse,
   MatchItemDto,
   MembershipStatistics,
   ReviewReportRequest,
@@ -25,7 +25,7 @@ export const adminApi = {
   // Auth
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     if (isMockMode) return mockAdminApi.login(credentials);
-    const { data } = await apiClient.post<PlayerAuthResponse>('/api/Auth/login', credentials);
+    const { data } = await apiClient.post<AdminLoginResponse>('/api/Auth/login', { ...credentials, client: 'admin_web' });
     if (!data.success || !data.accessToken) throw new Error(data.message || 'Đăng nhập thất bại.');
     const encoded = data.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)))) as Record<string, string>;
@@ -33,7 +33,7 @@ export const adminApi = {
     const userId = claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] || claims.nameid || claims.sub;
     if (!userId) throw new Error('Phiên đăng nhập thiếu định danh tài khoản.');
     const email = claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] || claims.email || credentials.email;
-    return { token: data.accessToken, userId, username: email, email,
+    return { token: data.accessToken, userId, username: data.adminProfile?.fullName.trim() || email, email,
       role: claims.role || claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || 'Player' };
   },
 

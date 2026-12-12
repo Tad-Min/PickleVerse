@@ -1,10 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using Entities.Enums;
+using Entities.Models;
 
 namespace Entities.DTOs;
 
 public sealed record AdminProfileResponse(string FullName, DateOnly? DateOfBirth, string? Gender,
-    string? Address, string? PhoneNumber);
+    string? Address, string? PhoneNumber)
+{
+    public static AdminProfileResponse FromProfile(AdminProfile? profile) => new(
+        profile?.FullName ?? string.Empty, profile?.DateOfBirth, profile?.Gender, profile?.Address, profile?.PhoneNumber);
+}
 
 public sealed class UpdateAdminProfileRequest
 {

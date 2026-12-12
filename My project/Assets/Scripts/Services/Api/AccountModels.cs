@@ -13,7 +13,12 @@ namespace PickleVerse.Services.Api
         public bool IsMale { get; set; } = true;
     }
     [Serializable]
-    public sealed class LoginRequest { public string Email { get; set; } public string Password { get; set; } }
+    public sealed class LoginRequest
+    {
+        public string Email { get; set; }
+        public string Password { get; set; }
+        public string Client { get; set; }
+    }
     [Serializable]
     public sealed class VerifyEmailRequest { public string Email { get; set; } public string Token { get; set; } }
     [Serializable]

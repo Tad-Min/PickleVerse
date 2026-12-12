@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Entities.Enums;
 
 namespace Entities.DTOs;
@@ -22,6 +23,9 @@ public class RegisterRequest
 
 public class LoginRequest
 {
+    public const string GameClient = "game";
+    public const string AdminWebClient = "admin_web";
+
     [Required(ErrorMessage = "Vui lòng nhập thông tin bắt buộc.")]
     [EmailAddress(ErrorMessage = "Địa chỉ email không hợp lệ.")]
     public string Email { get; set; } = string.Empty;
@@ -29,6 +33,9 @@ public class LoginRequest
     [Required(ErrorMessage = "Vui lòng nhập thông tin bắt buộc.")]
     [RegularExpression(PasswordPolicy.Pattern, ErrorMessage = PasswordPolicy.Message)]
     public string Password { get; set; } = string.Empty;
+
+    [RegularExpression(@"\A(?:" + GameClient + "|" + AdminWebClient + @")\z", ErrorMessage = "Loại ứng dụng đăng nhập không hợp lệ.")]
+    public string? Client { get; set; }
 }
 
 public class VerifyEmailRequest
@@ -75,4 +82,6 @@ public class AuthResponse
     public string? AccessToken { get; set; }
     public string? RefreshToken { get; set; }
     public PlayerProfileResponse? Profile { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AdminProfileResponse? AdminProfile { get; set; }
 }

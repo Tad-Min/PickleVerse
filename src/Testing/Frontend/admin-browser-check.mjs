@@ -57,13 +57,21 @@ try {
       player.waitForResponse(response => new URL(response.url()).pathname === '/api/Auth/login'),
       signIn(player, playerEmail),
     ]);
-    assert.equal(playerLogin.status(), 200);
-    const { data: { accessToken } } = await playerLogin.json();
+    assert.equal(playerLogin.status(), 403);
+    assert.equal((await playerLogin.json()).success, false);
     await expect(player.getByText('Tài khoản của bạn không có vai trò Quản trị viên. Truy cập bị từ chối.', { exact: true })).toBeVisible();
     await player.goto('/users');
     await expect(player).toHaveURL(/\/login$/);
     console.log('PASS: TC-F15-E1 a valid player account cannot enter admin pages');
     await player.context().close();
+
+    const playerGameLogin = await fetch(new URL('/api/Auth/login', api.origin), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: playerEmail, password: 'TestPass!234', client: 'game' }),
+    });
+    assert.equal(playerGameLogin.status, 200);
+    const { data: { accessToken } } = await playerGameLogin.json();
 
     const admin = await pageFor(browser, origin);
     let loginRequests = 0;
@@ -83,7 +91,8 @@ try {
     await expect(admin).toHaveURL(new URL('/', origin).href);
     assert.equal(loginRequests, 1);
     console.log('PASS: admin signs in with a password containing punctuation');
-    await expect(admin.getByRole('heading', { name: /^Xin chào,/ })).toBeVisible();
+    await expect(admin.getByRole('heading', { name: /Xin chào, Quản trị viên thử nghiệm/ })).toBeVisible();
+    console.log('PASS: admin login displays the name from AdminProfiles');
     assert.equal(response.status(), 200);
     const { data: summary } = await response.json();
     const metrics = [

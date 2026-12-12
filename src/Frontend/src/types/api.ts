@@ -6,13 +6,12 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface PlayerAuthResponse {
+export interface AdminLoginResponse {
   success: boolean;
   message: string;
   code: string;
   accessToken?: string;
-  refreshToken?: string;
-  profile?: { userId: string; playerName: string } | null;
+  adminProfile?: AdminProfile;
 }
 
 export interface PasswordRecoveryReceipt {
