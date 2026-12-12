@@ -260,6 +260,8 @@ namespace PickleVerse.Tests.VFX
                 Assert.That(pivot.localScale, Is.EqualTo(Vector3.one));
                 Assert.That(pivot.localPosition, Is.EqualTo(Vector3.zero));
                 Assert.That(studio.GetComponentInChildren<UnityEngine.Rendering.Volume>(true).weight, Is.EqualTo(0), "bloom and depth of field only during the reveal");
+                Assert.IsFalse(Shader.IsKeywordEnabled(K18Reveal.LiteKeyword), "the phones' lighter tomb shading is switched off with the reveal");
+                Assert.That(reveal.BudgetScale, Is.InRange(.7f, 1f), "the render budget stays between 70 % and the screen's own resolution");
                 report = string.Format("{0:0.00} ms CPU per frame, at most {1} light quads, {2} bytes allocated", ms, most, allocated);
             }
             finally
