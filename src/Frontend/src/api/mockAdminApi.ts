@@ -52,6 +52,7 @@ const demoSkins: ShopSkin[] = [
   { code: 'paddle.dragonruby', title: 'DRAGON RUBY', description: 'Rồng phương Đông chạm nổi trên mặt sơn mài đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
   { code: 'paddle.bluephoenix', title: 'BLUE PHOENIX', description: 'Phượng hoàng lửa xanh chạm nổi giữa mây bạc trên nền đá đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
   { code: 'paddle.sakura', title: 'SAKURA', description: 'Cây anh đào nở rộ chạm nổi trên mặt vợt, trăng tròn và núi tuyết giữa sóng mây xanh hồng.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
+  { code: 'paddle.k18', title: 'K18', description: 'Tri ân bốn năm đại học của khóa K18 tại Trường Đại học FPT: linh vật cóc FPT, chữ K18 và bo mạch ba màu trên nền carbon đen.', collection: 'BỘ SƯU TẬP TINH ANH', premium: true },
 ];
 // Tạo vật phẩm cửa hàng giả lập từ dữ liệu đã lưu.
 const demoItem = (cosmeticId: number, data: SaveShopItemRequest): ShopItem => ({
