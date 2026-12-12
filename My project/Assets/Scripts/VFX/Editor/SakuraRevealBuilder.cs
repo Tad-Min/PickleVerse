@@ -41,7 +41,7 @@ namespace PickleVerse.VFX.Editor
             public float[] e0, e1, g0, g1;
         }
 
-        sealed class LandMesh
+        internal sealed class LandMesh
         {
             public string name;
             public Vector3[] positions, normals;
@@ -207,7 +207,7 @@ namespace PickleVerse.VFX.Editor
         static Vector3 V(float[] a, int i) => new Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
 
         /// <summary>The land meshes of the export: SKLD, version, count, then per mesh its name, sizes, flags and float arrays.</summary>
-        static List<LandMesh> ReadLand(string path)
+        internal static List<LandMesh> ReadLand(string path)
         {
             var list = new List<LandMesh>();
             using var r = new BinaryReader(File.OpenRead(path));
@@ -249,7 +249,7 @@ namespace PickleVerse.VFX.Editor
         }
 
         /// <summary>A mesh asset, kept at its GUID across rebuilds; compressed in the build and not readable at run time.</summary>
-        static Mesh SaveMesh(string path, LandMesh source, bool tangents)
+        internal static Mesh SaveMesh(string path, LandMesh source, bool tangents)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool created = !mesh;

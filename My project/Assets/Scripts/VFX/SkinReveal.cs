@@ -41,7 +41,7 @@ namespace PickleVerse.VFX
         protected float revealSweep = -1, revealBand, revealGlow, formRadius = 10, formEdge;
         protected bool paddleVisible = true;
         /// <summary>Set by the actor each step: the paddle's size (1 = as shown) and how far it floats above its place (stage m).</summary>
-        protected float paddleScale = 1, paddleLift;
+        protected float paddleScale = 1, paddleLift, paddleBack;
         Vector3 pivotPosition, pivotScale = Vector3.one;
         readonly Material[] shockMaterials = new Material[3];
         Material flashMaterial, streakMaterial;
@@ -76,6 +76,8 @@ namespace PickleVerse.VFX
         protected abstract Gradient EmberColors { get; }
         protected abstract Gradient PuffColors { get; }
         protected virtual void BeginActor() { }
+        /// <summary>Add the skin's own values to the paddle's property block (set every step, cleared at the end).</summary>
+        protected virtual void PaddleBlock(MaterialPropertyBlock block) { }
         protected virtual void EndActor() { }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -103,7 +105,8 @@ namespace PickleVerse.VFX
 
         /// <summary>The component that plays reveals of this kind.</summary>
         public static System.Type PlayerFor(RevealKind kind) =>
-            kind == RevealKind.BluePhoenix ? typeof(BluePhoenixReveal) : kind == RevealKind.Sakura ? typeof(SakuraReveal) : typeof(DragonRubyReveal);
+            kind == RevealKind.BluePhoenix ? typeof(BluePhoenixReveal) : kind == RevealKind.Sakura ? typeof(SakuraReveal) : kind == RevealKind.K18 ? typeof(K18Reveal)
+                : typeof(DragonRubyReveal);
 
         static void OnPresented(PaddlePreview preview)
         {
@@ -156,6 +159,7 @@ namespace PickleVerse.VFX
             pivotScale = preview.pivot.localScale;
             paddleScale = 1;
             paddleLift = 0;
+            paddleBack = 0;
             preview.Directed = true;
             preview.SkipRequested -= Skip;
             preview.SkipRequested += Skip;
@@ -259,11 +263,12 @@ namespace PickleVerse.VFX
             float hand = HandBack(t);
             preview.pivot.localRotation = Quaternion.Euler(Mathf.Lerp(0, DefaultPitch, hand), -BlenderYaw(t) * Mathf.Rad2Deg, 0);
             preview.pivot.localScale = pivotScale * Mathf.Max(paddleScale, 1e-3f);
-            preview.pivot.localPosition = pivotPosition + Vector3.up * (paddleLift * scale);
+            preview.pivot.localPosition = pivotPosition + new Vector3(0, paddleLift, paddleBack) * scale;
             if (block == null)
                 block = new MaterialPropertyBlock();
             block.SetVector(RevealId, new Vector4(revealSweep, revealBand, revealGlow, data.faceCentre));
             block.SetVector(FormId, new Vector4(formRadius, formEdge, 0, 0));
+            PaddleBlock(block);
             foreach (var r in paddleRenderers)
                 if (r)
                 {
@@ -857,6 +862,7 @@ namespace PickleVerse.VFX
 
         /// <summary>Timeline channels the runtime of a kind reads from <see cref="SkinRevealData.channels"/>.</summary>
         public static string[] ChannelsOf(RevealKind kind) =>
-            kind == RevealKind.BluePhoenix ? BluePhoenixReveal.Channels : kind == RevealKind.Sakura ? SakuraReveal.Channels : DragonRubyReveal.Channels;
+            kind == RevealKind.BluePhoenix ? BluePhoenixReveal.Channels : kind == RevealKind.Sakura ? SakuraReveal.Channels : kind == RevealKind.K18 ? K18Reveal.Channels
+                : DragonRubyReveal.Channels;
     }
 }
