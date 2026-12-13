@@ -47,7 +47,12 @@ Lấy public key qua console đáng tin cậy của Linux, ví dụ `awk '{print
 | AI artifact | `AiService/models` | `/models`, chỉ đọc |
 | Dedicated | Volume riêng của từng replica | `/home/unity/.config/unity3d` |
 
-Mỗi replica giữ một trận. `PKV_GAME_REPLICAS` vừa đặt số container vừa đặt giới hạn cấp phát của API, tối đa 500. Mặc định giữ một replica đến khi có kết quả tải trên máy triển khai và đã kiểm tra CCU của AppId. `PKV_GAME_UDP_RANGE` mặc định là `3669-4168`. Compose cấp một cổng khác nhau từ dải này cho mỗi replica. `PKV_GAME_CPUS` và `PKV_GAME_MEMORY` áp dụng cho từng replica.
+Mỗi replica giữ một trận. `PKV_GAME_REPLICAS` vừa đặt số container vừa đặt giới hạn cấp phát của API, tối đa 500. Mặc định giữ một replica đến khi có kết quả tải trên máy triển khai và đã kiểm tra CCU của AppId. Trên Linux, container máy chủ trận lắng nghe và được publish đúng một cổng UDP: `PKV_GAME_UDP_PORT`, mặc định `3669`. Cổng bên trong và bên ngoài container giống nhau. Máy chủ báo cho Photon địa chỉ `PKV_GAME_PUBLIC_HOST` (mặc định `tad-min.io.vn`) kèm cổng đó, nên người chơi kết nối thẳng thay vì đi qua Photon relay.
+- Cần mở cổng này trong UFW và chuyển tiếp nó trên router nếu host nằm sau NAT.
+- Nếu đặt `PKV_GAME_PUBLIC_HOST` rỗng, Fusion tự dò địa chỉ như trước. Khi đó người chơi có thể vẫn đi qua relay.
+- Mỗi replica cần một cổng riêng, nên giữ `PKV_GAME_REPLICAS=1` với Compose này.
+
+`PKV_GAME_CPUS` và `PKV_GAME_MEMORY` áp dụng cho từng replica.
 
 ## HTTPS và sao lưu
 
