@@ -33,14 +33,19 @@ namespace PickleVerse.Multiplayer
             return scenes;
         }
 
-        /// <summary>Start the dedicated.</summary>
-        public async Task StartDedicatedAsync(string session, string region, MatchRoster roster, ushort port, Func<byte[], bool> admission)
+        /// <summary>
+        /// Start the dedicated server on <paramref name="port"/>. A <paramref name="publicAddress"/> (IPv4 and published
+        /// port) is announced to Photon so clients connect directly; without it Fusion discovers the address itself.
+        /// </summary>
+        public async Task StartDedicatedAsync(string session, string region, MatchRoster roster, ushort port, Func<byte[], bool> admission,
+            (string ip, ushort port)? publicAddress = null)
         {
             PrepareDedicated(roster);
             Callbacks.Admission = admission;
             var result = await Runner.StartGame(new StartGameArgs { GameMode = GameMode.Server,
                 // Leave transport seats for authenticated takeovers while the previous peers are still connected.
                 SessionName = session, PlayerCount = roster.HumanCount * 2, IsVisible = false, Address = NetAddress.Any(port),
+                CustomPublicAddress = publicAddress.HasValue ? NetAddress.CreateFromIpPort(publicAddress.Value.ip, publicAddress.Value.port) : (NetAddress?)null,
                 Config = ConfigForSession(true),
                 CustomPhotonAppSettings = Settings(region), SceneManager = Runner.gameObject.AddComponent<PhotonSceneManager>(), Scene = DedicatedCourtScene() });
             if (!result.Ok) throw new InvalidOperationException("Không khởi động được máy chủ Fusion: " + result.ShutdownReason);
