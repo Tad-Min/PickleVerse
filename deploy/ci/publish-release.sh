@@ -62,7 +62,10 @@ printf 'S3_ACCESS_KEY=%s\nS3_SECRET_KEY=%s\n' "$s3_access" "$s3_secret" >> "$run
 for key in JWT_KEY AI_SERVICE_KEY PKV_GAME_SERVER_KEY; do
   printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$runtime"
 done
-printf 'PKV_DATA_ROOT=%s\nPKV_GAME_REPLICAS=2\n' "$scratch" >> "$runtime"
+# One game server, as on the deployment host: each container publishes the single UDP port it announces
+# to Photon for direct connections, so a second replica would collide on that port.
+game_replicas=1
+printf 'PKV_DATA_ROOT=%s\nPKV_GAME_REPLICAS=%s\n' "$scratch" "$game_replicas" >> "$runtime"
 compose=(docker compose --project-name pkv-ci --env-file "$runtime" -f docker-compose.linux.yml)
 cleanup() {
   local status=$?
@@ -88,7 +91,7 @@ if [[ $status != 401 ]]; then
   exit 1
 fi
 api_protocol=$("${compose[@]}" exec -T backend-api cat /app/appsettings.json | jq -er '.DedicatedServer.Protocol')
-for index in 1 2; do
+for ((index = 1; index <= game_replicas; index++)); do
   server_protocol=$("${compose[@]}" exec -T --index "$index" game-server cat /app/build-info.json | jq -er '.protocol')
   if [[ $api_protocol != "$PKV_PROTOCOL" || $server_protocol != "$PKV_PROTOCOL" ]]; then
     echo "Dedicated protocol mismatch: release=$PKV_PROTOCOL API=$api_protocol worker-$index=$server_protocol" >&2
