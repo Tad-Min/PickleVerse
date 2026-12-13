@@ -112,12 +112,18 @@ namespace PickleVerse.Multiplayer
                     };
                     _ = Heartbeat(job.leaseId);
                     ushort port = ushort.TryParse(Environment.GetEnvironmentVariable("PKV_GAME_PORT"), out var configured) ? configured : (ushort)3669;
+                    // Resolved for every match: the public IP of the host may change between matches.
+                    string publicHost = Environment.GetEnvironmentVariable(DedicatedPublicAddress.Variable);
+                    var publicAddress = await DedicatedPublicAddress.ResolveAsync(publicHost, port);
+                    Debug.Log(publicAddress.HasValue
+                        ? $"[Dedicated] Public address {publicAddress.Value.ip}:{publicAddress.Value.port} ({DedicatedPublicAddress.Variable}={publicHost}) bind={port}"
+                        : $"[Dedicated] No public address ({DedicatedPublicAddress.Variable}='{publicHost}'); Fusion discovers it, clients may be relayed. bind={port}");
                     await session.StartDedicatedAsync(job.session, job.region, job.roster, port, bytes =>
                     {
                         bool valid = Claims(bytes) != null;
                         if (!valid) Debug.LogWarning("[Dedicated] Connection refused: invalid-ticket (bytes=" + (bytes?.Length ?? 0) + ").");
                         return valid;
-                    });
+                    }, publicAddress);
                     if (fenced) throw new IOException("Allocation interrupted during startup.");
                     await HandleOperation(await Retry(() => Post<HeartbeatReply>("ready", Command())));
                     Debug.Log($"[Dedicated] Session ready match={job.matchId} worker={workerId} players={job.roster.HumanCount}");
@@ -229,7 +235,7 @@ namespace PickleVerse.Multiplayer
                 var app = MultiplayerApp.Instance;
                 app.RegisterDedicatedPeer(peer, player, previous);
                 if (previous != null) Debug.Log($"[Dedicated] Device takeover match={job.matchId} player={player} version={claims.authVersion}");
-                Debug.Log($"[Dedicated] Admitted match={job.matchId} worker={workerId} peers={app.ClientIdentities.Count}/{job.roster.HumanCount}");
+                Debug.Log($"[Dedicated] Admitted match={job.matchId} worker={workerId} peers={app.ClientIdentities.Count}/{job.roster.HumanCount} connection={runner.GetPlayerConnectionType(peer)}");
             }
             catch (Exception error)
             {

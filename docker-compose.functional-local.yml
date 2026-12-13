@@ -25,7 +25,7 @@ services:
       PKV_GAME_SERVER_KEY: "${PKV_GAME_SERVER_KEY:?Set PKV_GAME_SERVER_KEY in the ignored .env file}"
       PKV_GAME_PORT: "3669"
     ports:
-      - "127.0.0.1:${PKV_GAME_UDP_RANGE:-3500-4000}:3500/udp"
+      - "127.0.0.1:${PKV_GAME_UDP_RANGE:-3500-4000}:3669/udp"
     volumes:
       - /home/unity/.config/unity3d
     depends_on:

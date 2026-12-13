@@ -144,6 +144,8 @@ services:
 
   game-server:
     image: ${PKV_GAME_SERVER_IMAGE:?Set PKV_GAME_SERVER_IMAGE in .env}
+    # One published UDP port per container: the server announces exactly that port to Photon, so a second
+    # replica needs its own port (keep PKV_GAME_REPLICAS=1 here).
     scale: ${PKV_GAME_REPLICAS:-1}
     restart: unless-stopped
     init: true
@@ -153,9 +155,13 @@ services:
     environment:
       PKV_BACKEND_URL: http://backend-api:8080
       PKV_GAME_SERVER_KEY: ${PKV_GAME_SERVER_KEY:?Set PKV_GAME_SERVER_KEY in the host .env}
-      PKV_GAME_PORT: "3500"
+      # The container binds the same port the host publishes, and announces the host's public name with it, so
+      # clients connect directly instead of through the Photon relay. Set PKV_GAME_PUBLIC_HOST empty to let
+      # Fusion discover the address itself.
+      PKV_GAME_PORT: "${PKV_GAME_UDP_PORT:-3669}"
+      PKV_GAME_PUBLIC_HOST: "${PKV_GAME_PUBLIC_HOST-tad-min.io.vn}"
     ports:
-      - "${PKV_GAME_UDP_RANGE:-3500-4000}:3500/udp"
+      - "${PKV_GAME_UDP_PORT:-3669}:${PKV_GAME_UDP_PORT:-3669}/udp"
     volumes:
       - type: volume
         target: /home/unity/.config/unity3d
