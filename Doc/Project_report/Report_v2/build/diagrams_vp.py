@@ -27,7 +27,7 @@ def out(name):
 # ====================================================================== logical ERDs (Report 4 §2.2)
 def lerd_account():
     e = LogicalErd(T, ["Roles", "Users", "RefreshTokens", "VerificationEmail", "PlayerProfiles",
-                       "PlayerLoginDays", "PlayerActivityDays"])
+                       "PlayerLoginDays", "PlayerActivityDays", "AdminProfiles"])
     e.place("Roles", 175, 10)
     u = e.place("Users", 170, 120, w=120)
     e.place("RefreshTokens", 8, 40)
@@ -38,6 +38,8 @@ def lerd_account():
     e.routes[("RefreshTokens", "Users")] = dict(sa="right", sb="left", fb=0.18)
     e.routes[("VerificationEmail", "Users")] = dict(sa="right", fa=(u.y + u.h * 0.5 - 140) / e.boxes["VerificationEmail"].h, sb="left", fb=0.5)
     e.routes[("PlayerProfiles", "Users")] = dict(sa="left", fa=(u.y + u.h * 0.5 - p.y) / p.h, sb="right", fb=0.5)
+    a = e.place("AdminProfiles", 8, 262)
+    e.routes[("AdminProfiles", "Users")] = dict(sa="right", fa=0.3, sb="left", fb=0.85)
     return e.draw(out("r4v2_lerd_account"), 468, 395)
 
 

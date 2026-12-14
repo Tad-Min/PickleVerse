@@ -1,6 +1,9 @@
 @startuml r3v2_screenflow_admin
 !include _style.iuml
 hide empty description
+left to right direction
+skinparam ranksep 30
+skinparam nodesep 14
 state "Admin Login" as Login
 state "Dashboard\n(Tổng quan)" as Dash
 state "Users" as Users
@@ -14,6 +17,7 @@ state "Moderation\n(reports, sanctions, appeals)" as Mod
 state "Replay Launch\n[dialog]" as Launch
 state "Analytics" as Analytics
 state "Membership Statistics\n(Gói thành viên)" as Members
+state "Admin Profile\n(Hồ sơ quản trị)" as Profile
 state "Payment Return\n(public page)" as PayRet
 [*] --> Login
 [*] --> PayRet : after a PayOS payment
@@ -29,4 +33,5 @@ Dash --> Mod
 Mod --> Launch : Xem replay
 Dash --> Analytics
 Dash --> Members
+Dash --> Profile
 @enduml
