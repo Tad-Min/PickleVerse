@@ -81,14 +81,18 @@ namespace PickleVerse.FrontEnd
             statement = Find<TMP_InputField>(window, "Form/Statement");
             counter = Find<TMP_Text>(window, "Form/Counter");
             feedback = Find<TMP_Text>(window, "Footer/Feedback");
-            entry = Find<Button>(transform, "Entry");
+            entry = transform.Find("Entry")?.GetComponent<Button>();
             previous = Find<Button>(window, "Navigation/Previous");
             next = Find<Button>(window, "Navigation/Next");
             refresh = Find<Button>(window, "Footer/Refresh");
             close = Find<Button>(window, "Footer/Close");
             submit = Find<Button>(window, "Footer/Submit");
 
-            entry.onClick.AddListener(OpenEntry);
+            if (entry)
+            {
+                entry.onClick.AddListener(OpenEntry);
+                entry.gameObject.SetActive(false);
+            }
             previous.onClick.AddListener(() => Navigate(-1));
             next.onClick.AddListener(() => Navigate(1));
             refresh.onClick.AddListener(() => _ = Reload());
@@ -96,7 +100,6 @@ namespace PickleVerse.FrontEnd
             submit.onClick.AddListener(() => _ = Send());
             statement.onValueChanged.AddListener(_ => UpdateControls());
 
-            entry.gameObject.SetActive(false);
             scrim.SetActive(false);
         }
 
@@ -138,15 +141,15 @@ namespace PickleVerse.FrontEnd
             bool restrictedLogin = sceneName == "Login" && Account.IsRestricted;
             var match = NetworkMatch.Instance;
             bool result = sceneName == "MultiplayerCourt" && match && match.Finished && match.Roster != null;
-            bool available = Account.IsSignedIn && (sceneName == "Menu" || restrictedLogin || result) && !SceneLoading.IsBlocking;
+            bool canOpenFromEntry = restrictedLogin || result;
+            bool available = Account.IsSignedIn && (sceneName == "Menu" || canOpenFromEntry) && !SceneLoading.IsBlocking;
+            if (entry) entry.gameObject.SetActive(available && canOpenFromEntry && !opened);
             if (!available)
             {
-                entry.gameObject.SetActive(false);
                 CloseView();
                 return;
             }
 
-            entry.gameObject.SetActive(!opened);
             if (restrictedLogin && !autoOpened)
             {
                 autoOpened = true;
@@ -175,7 +178,7 @@ namespace PickleVerse.FrontEnd
                 var match = NetworkMatch.Instance;
                 if (match && match.Finished && match.Roster != null) OpenReport(match.Roster.matchId, null);
             }
-            else OpenDecisions();
+            else if (sceneName == "Login" && Account.IsRestricted) OpenDecisions();
         }
 
         public static void ShowReport(string id, Guid player)

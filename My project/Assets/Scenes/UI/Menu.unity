@@ -24738,7 +24738,8 @@ PrefabInstance:
       value: Moderation
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 9050148709506157050, guid: ce506650840f3ab489127519e654857f, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ce506650840f3ab489127519e654857f, type: 3}
