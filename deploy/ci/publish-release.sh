@@ -62,9 +62,8 @@ printf 'S3_ACCESS_KEY=%s\nS3_SECRET_KEY=%s\n' "$s3_access" "$s3_secret" >> "$run
 for key in JWT_KEY AI_SERVICE_KEY PKV_GAME_SERVER_KEY; do
   printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$runtime"
 done
-# One game server, as on the deployment host: each container publishes the single UDP port it announces
-# to Photon for direct connections, so a second replica would collide on that port.
-game_replicas=1
+# Two game servers on the host network: each must claim its own UDP port from PKV_GAME_UDP_RANGE.
+game_replicas=2
 printf 'PKV_DATA_ROOT=%s\nPKV_GAME_REPLICAS=%s\n' "$scratch" "$game_replicas" >> "$runtime"
 compose=(docker compose --project-name pkv-ci --env-file "$runtime" -f docker-compose.linux.yml)
 cleanup() {
@@ -98,6 +97,11 @@ for ((index = 1; index <= game_replicas; index++)); do
     exit 1
   fi
 done
+ports=$("${compose[@]}" logs --no-color game-server 2>&1 | sed -n 's/.*\[Dedicated\] Worker UDP port \([0-9][0-9]*\) .*/\1/p' | sort -u | wc -l)
+if ((ports != game_replicas)); then
+  echo "Each game server must claim its own UDP port: $ports distinct ports for $game_replicas workers." >&2
+  exit 1
+fi
 "${compose[@]}" exec -T ai-service python -c 'import json, urllib.request; data=json.load(urllib.request.urlopen("http://localhost:8000/ready", timeout=5)); assert data["model"] == "unavailable", data'
 manifest=$(jq -cn --arg commit "$GITHUB_SHA" --argjson protocol "$PKV_PROTOCOL" \
   --arg api "${images[api]}" --arg ai "${images[ai]}" --arg web "${images[web]}" --arg server "${images[server]}" \
