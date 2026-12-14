@@ -63,7 +63,9 @@ namespace PickleVerse.Multiplayer
         /// <summary>Initialize the dedicated worker when Unity loads the component and retain it across scene changes.</summary>
         void Awake()
         {
-            Instance = this; DontDestroyOnLoad(gameObject); Application.runInBackground = true; Application.targetFrameRate = 60;
+            Instance = this; DontDestroyOnLoad(gameObject); Application.runInBackground = true;
+            // Two frames per 64 Hz tick, so packets are read and sent on time (60 frames left ticks and sends waiting).
+            Application.targetFrameRate = 128;
             serviceKey = Environment.GetEnvironmentVariable("PKV_GAME_SERVER_KEY") ?? "";
             url = (Environment.GetEnvironmentVariable("PKV_BACKEND_URL") ?? "http://backend-api:8080").TrimEnd('/');
             measureTicks = Environment.GetEnvironmentVariable("PKV_SAMPLE_TICKS") == "1";

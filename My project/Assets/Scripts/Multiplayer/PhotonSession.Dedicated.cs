@@ -104,8 +104,20 @@ namespace PickleVerse.Multiplayer
             {
                 config.Simulation.InputDataWordCount = Math.Max(config.Simulation.InputDataWordCount, 8);
                 config.InvokeRenderMode = NetworkProjectConfig.InvokeRenderModes.Always;
+                config.Simulation.TickRateSelection = DedicatedTickRate;
             }
             return config;
         }
+        /// <summary>
+        /// Dedicated matches tick and send at 64 Hz both ways (Fusion's default sends at 32 Hz): every packet wait and the
+        /// clients' interpolation buffer are halved. The server's runtime configuration carries these rates to clients.
+        /// </summary>
+        public static TickRate.Selection DedicatedTickRate => new TickRate.Selection
+        {
+            Client = 64,
+            ClientSendInterval = 1,
+            ServerTickInterval = 1,
+            ServerSendInterval = 1
+        };
     }
 }
