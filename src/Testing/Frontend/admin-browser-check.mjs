@@ -169,7 +169,23 @@ try {
     console.log('PASS: admin sees report categories and each replay opening requests exactly one ticket');
 
     await admin.getByRole('link', { name: 'Quản lý người dùng', exact: true }).click();
-    await admin.getByPlaceholder('Tìm theo tên người chơi, email...').fill(playerEmail);
+    const searchUsers = admin.getByPlaceholder('Tìm theo tên người chơi, email...');
+    await searchUsers.fill('court cap');
+    const adminRow = admin.getByRole('row').filter({ hasText: adminEmail });
+    await expect(adminRow.getByRole('cell').nth(0)).toContainText('Court Captain');
+    await expect(adminRow.getByRole('cell').nth(1)).toHaveText('Quản trị viên');
+    await expect(adminRow.getByRole('cell').nth(3)).toHaveText('1350');
+    await expect(adminRow.getByRole('cell').nth(4)).toHaveText('12 phút');
+    console.log('PASS: the user list finds an admin by their in-game name and displays their player stats');
+
+    await searchUsers.fill(secondAdminEmail);
+    const adminWithoutProfile = admin.getByRole('row').filter({ hasText: secondAdminEmail });
+    await expect(adminWithoutProfile.getByRole('cell').nth(0)).toContainText('Chưa có hồ sơ người chơi');
+    await expect(adminWithoutProfile.getByRole('cell').nth(3)).toHaveText('—');
+    await expect(adminWithoutProfile.getByRole('cell').nth(4)).toHaveText('—');
+    console.log('PASS: an admin without a player profile has no player stats in the user list');
+
+    await searchUsers.fill(playerEmail);
     const row = admin.getByRole('row').filter({ hasText: playerEmail });
     await expect(row).toBeVisible();
     await expect(row.getByRole('cell').nth(1)).toHaveText('Người chơi');

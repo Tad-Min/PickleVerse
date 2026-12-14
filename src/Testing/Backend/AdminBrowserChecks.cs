@@ -13,6 +13,11 @@ static class AdminBrowserChecks
         using (var db = new PickleVerseContext(options))
         {
             db.Set<AdminProfile>().Add(new AdminProfile { UserId = admin, FullName = "Quản trị viên thử nghiệm" });
+            var adminPlayer = await db.Playerprofiles.SingleAsync(p => p.Userid == admin);
+            adminPlayer.Playername = "Court Captain";
+            adminPlayer.Elo = 1350;
+            adminPlayer.Timeplayedseconds = 720;
+            await db.Playerprofiles.Where(p => p.Userid == secondAdmin).ExecuteDeleteAsync();
             var profile = await db.Playerprofiles.SingleAsync(p => p.Userid == player);
             profile.Level = 7;
             profile.Exp = 412;
