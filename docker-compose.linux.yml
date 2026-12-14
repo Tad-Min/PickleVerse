@@ -144,30 +144,27 @@ services:
 
   game-server:
     image: ${PKV_GAME_SERVER_IMAGE:?Set PKV_GAME_SERVER_IMAGE in .env}
-    # One published UDP port per container: the server announces exactly that port to Photon, so a second
-    # replica needs its own port (keep PKV_GAME_REPLICAS=1 here).
     scale: ${PKV_GAME_REPLICAS:-1}
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
     cpus: ${PKV_GAME_CPUS:-2}
     mem_limit: ${PKV_GAME_MEMORY:-2g}
+    # The host network lets every replica listen on, and announce to Photon, the UDP port players really reach:
+    # each worker claims the first free port of PKV_GAME_UDP_RANGE. A published Docker port cannot do this, because a
+    # replica does not know which host port Compose gave it, so players fell back to the Photon relay.
+    network_mode: host
     environment:
-      PKV_BACKEND_URL: http://backend-api:8080
+      PKV_BACKEND_URL: http://127.0.0.1:${API_PORT:-8080}
       PKV_GAME_SERVER_KEY: ${PKV_GAME_SERVER_KEY:?Set PKV_GAME_SERVER_KEY in the host .env}
-      # The container binds the same port the host publishes, and announces the host's public name with it, so
-      # clients connect directly instead of through the Photon relay. Set PKV_GAME_PUBLIC_HOST empty to let
-      # Fusion discover the address itself.
-      PKV_GAME_PORT: "${PKV_GAME_UDP_PORT:-3669}"
+      PKV_GAME_UDP_RANGE: "${PKV_GAME_UDP_RANGE:-3669-4168}"
+      # Public name announced with the claimed port. Set it empty to let Fusion discover the address itself.
       PKV_GAME_PUBLIC_HOST: "${PKV_GAME_PUBLIC_HOST-tad-min.io.vn}"
-    ports:
-      - "${PKV_GAME_UDP_PORT:-3669}:${PKV_GAME_UDP_PORT:-3669}/udp"
     volumes:
       - type: volume
         target: /home/unity/.config/unity3d
     depends_on:
       backend-api: { condition: service_started }
-    networks: [pickleverse_network]
 
   web:
     image: ${PKV_WEB_IMAGE:?Set PKV_WEB_IMAGE in .env}
