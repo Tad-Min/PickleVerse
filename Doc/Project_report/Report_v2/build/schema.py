@@ -52,7 +52,7 @@ def parse():
     text = re.sub(r"--[^\n]*", "", text)
     tables = {}
     order = []
-    for m in re.finditer(r"CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)\s*\(", text, re.I):
+    for m in re.finditer(r"CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(?:public\.)?(\w+)\s*\(", text, re.I):
         name = m.group(1)
         body = _balanced(text, m.end() - 1)
         t = {"name": name, "columns": [], "pk": [], "fk": [], "unique": [], "checks": 0, "indexes": []}
@@ -75,7 +75,7 @@ def parse():
             t["columns"].append(col)
             if re.search(r"\bPRIMARY KEY\b", p, re.I):
                 t["pk"].append(col)
-            ref = re.search(r"\bREFERENCES\s+(\w+)", p, re.I)
+            ref = re.search(r"\bREFERENCES\s+(?:public\.)?(\w+)", p, re.I)
             if ref:
                 t["fk"].append((col, ref.group(1)))
             if re.search(r"\bUNIQUE\b", p, re.I):
@@ -131,7 +131,7 @@ def detail():
     with open(SQL, encoding="utf-8") as f:
         text = re.sub(r"--[^\n]*", "", f.read())
     out = {}
-    for m in re.finditer(r"CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)\s*\(", text, re.I):
+    for m in re.finditer(r"CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(?:public\.)?(\w+)\s*\(", text, re.I):
         name = m.group(1)
         body = _balanced(text, m.end() - 1)
         cols, pk, fks, uks = [], [], [], []
@@ -155,7 +155,7 @@ def detail():
             cols.append({"name": col, "type": typ, "notnull": bool(re.search(r"NOT NULL|PRIMARY KEY", p, re.I))})
             if re.search(r"\bPRIMARY KEY\b", p, re.I):
                 pk.append(col)
-            ref = re.search(r"\bREFERENCES\s+(\w+)", p, re.I)
+            ref = re.search(r"\bREFERENCES\s+(?:public\.)?(\w+)", p, re.I)
             if ref:
                 fks.append(([col], ref.group(1)))
             if re.search(r"\bUNIQUE\b", p, re.I):
