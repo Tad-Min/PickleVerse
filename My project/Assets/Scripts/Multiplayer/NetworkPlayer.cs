@@ -520,16 +520,27 @@ namespace PickleVerse.Multiplayer
             ResetActor(position, end);
             Actor.RefreshPose();
         }
-        /// <summary>Start the swing animation and store the active shot parameters.</summary>
-        public bool BeginSwing(ShotIntent intent, Vector3 predictedBall, float contactDelay = -1, string requestId = "")
+        /// <summary>
+        /// Start the swing animation and store the active shot parameters. <paramref name="contactDelay"/> is the time
+        /// from now to the contact; a positive <paramref name="lead"/> (<see cref="SwingLead"/>) starts the swing that far
+        /// in, as the player began it on their screen, and the clients see it from that earlier start.
+        /// </summary>
+        public bool BeginSwing(ShotIntent intent, Vector3 predictedBall, float contactDelay = -1, string requestId = "", float lead = 0)
         {
-            if (!IsServer || !Actor || !Actor.Swing(BotMatchGameplayService.ToLocal(intent), predictedBall, contactDelay))
+            var local = BotMatchGameplayService.ToLocal(intent);
+            float delay = contactDelay, elapsed = 0;
+            if (lead > 0 && contactDelay >= 0 && local.kind != PickleVerse.LocalMatch.ShotKind.Serve)
+                (delay, elapsed) = SwingLead.Schedule(contactDelay, lead, local.ContactDelay);
+            if (!IsServer || !Actor || !Actor.Swing(local, predictedBall, delay, elapsed))
                 return false;
             authoritativeShotId = requestId;
             SetActiveShotKeys();
-            SwingClientRpc((int)intent.kind, intent.attack, intent.crossCourt, predictedBall, Actor.ContactDelay, Runner.SimulationTime, requestId, Frame.motionEpoch);
+            SwingClientRpc((int)intent.kind, intent.attack, intent.crossCourt, predictedBall, Actor.ContactDelay, Runner.SimulationTime - Actor.SwingTime, requestId, Frame.motionEpoch);
             return true;
         }
+        /// <summary>The swing lead for this player's shots: their round trip plus the view allowance, 0 for bots.</summary>
+        public float ShotLead() => IsServer && Runner.IsServer && !Automated && !IsLocalHuman && ControllerPeer != PlayerRef.None
+            ? SwingLead.Lead(Runner.GetPlayerRtt(ControllerPeer)) : 0;
         /// <summary>Set the active shot keys.</summary>
         void SetActiveShotKeys()
         {

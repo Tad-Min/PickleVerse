@@ -393,14 +393,18 @@ namespace PickleVerse.Multiplayer
                 intent.kind = ShotKind.Serve;
             float delay = -1;
             Vector3 predicted = ballPosition;
+            // The player swung at the ball on their screen, which this authority has already moved on: the swing starts
+            // up to that delay in, so a contact sooner than a full swing is still reachable (SwingLead). Serves keep time.
+            float lead = serve ? 0 : player.ShotLead();
+            float earliest = SwingLead.EarliestContact(lead);
             // A mouse shot is planned here from the authoritative ball and body: the client only asks for a target and a charge.
-            if (intent.aimed && !PlanAimed(player, ref intent, serve, out delay, out predicted))
+            if (intent.aimed && !PlanAimed(player, ref intent, serve, earliest, out delay, out predicted))
                 return false;
             var local = BotMatchGameplayService.ToLocal(intent);
             Vector3 beforeAssist = player.Actor.transform.position;
             if (!intent.aimed)
-                delay = PaddleContact.Anticipation(player.Actor, local, ballPosition, ballVelocity, out predicted);
-            if (!player.BeginSwing(intent, predicted, delay, requestId)) return false;
+                delay = PaddleContact.Anticipation(player.Actor, local, ballPosition, ballVelocity, out predicted, earliest);
+            if (!player.BeginSwing(intent, predicted, delay, requestId, lead)) return false;
             if (player.Actor.Swinging)
             {
                 var evidence = CoachingAttempt(player, local.kind.ToString());
@@ -421,7 +425,7 @@ namespace PickleVerse.Multiplayer
         /// Plan a mouse shot on the authority: keep the requested target inside the aim area, then choose the kind,
         /// contact time and contact point from the authoritative ball and body, as the bot match does locally.
         /// </summary>
-        bool PlanAimed(NetworkPlayer player, ref ShotIntent intent, bool serve, out float delay, out Vector3 predicted)
+        bool PlanAimed(NetworkPlayer player, ref ShotIntent intent, bool serve, float earliest, out float delay, out Vector3 predicted)
         {
             var actor = player.Actor;
             delay = -1;
@@ -440,10 +444,10 @@ namespace PickleVerse.Multiplayer
             else
             {
                 if (!MouseShotPlanner.Plan(PlannerBody.Of(actor), intent.family, charge, overhold, target, ballPosition, ballVelocity,
-                        Rules.bounceCount > 0, Rules.strokeCount <= 2, out var plan))
+                        Rules.bounceCount > 0, Rules.strokeCount <= 2, out var plan, earliest))
                     return false;
                 local = plan.intent;
-                delay = Mathf.Clamp(plan.contactTime, MouseShotPlanner.MinimumContact, local.ContactDelay + MouseShotPlanner.LateAllowance);
+                delay = Mathf.Clamp(plan.contactTime, earliest, local.ContactDelay + MouseShotPlanner.LateAllowance);
                 predicted = plan.contactPoint;
             }
             intent = BotMatchGameplayService.FromLocal(local);
