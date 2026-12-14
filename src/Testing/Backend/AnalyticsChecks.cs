@@ -15,6 +15,9 @@ static class AnalyticsChecks
         var fixture=new FunctionalFixture(options);var actor=await fixture.Player("Admin");var a=await fixture.Player();var b=await fixture.Player();var c=await fixture.Player();
         var clock=new TestClock();var today=DateOnly.FromDateTime(clock.Now.UtcDateTime.AddHours(7));
         static DateTime Utc(DateOnly day)=>day.ToDateTime(TimeOnly.MinValue,DateTimeKind.Utc).AddHours(-7);
+        // Every timestamp below is relative to the clock: keep it at Vietnam noon of `today`, so a run that starts just
+        // before or after midnight (UTC+7) cannot move fixtures created "100 s ago" or "now" into another reporting day.
+        var middayToday=new DateTimeOffset(Utc(today).AddHours(12));clock.Now=middayToday;
         async Task<T> Call<T>(Func<AnalyticsService,Task<T>> action)
         {using var db=new PickleVerseContext(options);using var unit=new UnitOfWork(db);return await action(new AnalyticsService(unit,TestRedis.State,clock,NullLogger<AnalyticsService>.Instance));}
         async Task Record(Guid player,params DateTime[] dates)
@@ -63,7 +66,7 @@ static class AnalyticsChecks
         var signed=await LoginOrRefresh();clock.Now=clock.Now.AddDays(1);await LoginOrRefresh(signed.RefreshToken);
         using(var db=new PickleVerseContext(options))check(await db.PlayerLoginDays.CountAsync(x=>x.PlayerId==loginPlayer)==1
             && await db.PlayerLoginDays.AnyAsync(x=>x.PlayerId==loginPlayer&&x.Day==loginDay),"password login records activity but next-day refresh does not create a login day");
-        clock.Now=DateTimeOffset.UtcNow;
+        clock.Now=middayToday;
         using(var db=new PickleVerseContext(options))
         {
             var link=await db.Lessondrills.OrderBy(x=>x.Lessonid).FirstAsync();
