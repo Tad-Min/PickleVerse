@@ -206,8 +206,12 @@ namespace PickleVerse.LocalMatch
             if (impactVfx)
                 impactVfx.Clear();
         }
-        /// <summary>Check the swing condition for the shot.</summary>
-        public bool Swing(ShotIntent shot, Vector3 predictedBall, float contactDelay = -1)
+        /// <summary>
+        /// Start a swing whose paddle meets the ball <paramref name="contactDelay"/> after the swing began. A positive
+        /// <paramref name="elapsed"/> starts the swing that far in, as if it had begun earlier (an online authority
+        /// starting a player's swing late by the network delay); the contact then comes contactDelay − elapsed from now.
+        /// </summary>
+        public bool Swing(ShotIntent shot, Vector3 predictedBall, float contactDelay = -1, float elapsed = 0)
         {
             if (Swinging)
                 return false;
@@ -221,9 +225,11 @@ namespace PickleVerse.LocalMatch
             previousBodyPosition = transform.position;
             PreviousPaddlePosition = paddleFace ? paddleFace.position : transform.position;
             ContactDelay = shot.kind == ShotKind.Serve || contactDelay < 0 ? shot.ContactDelay : Mathf.Clamp(contactDelay, .10f, shot.ContactDelay + .08f);
+            // Never skip past the contact: at least one simulation step must remain before it.
+            elapsed = shot.kind == ShotKind.Serve ? 0 : Mathf.Clamp(elapsed, 0, Mathf.Max(0, ContactDelay - 1f / 120f));
             // Some authored forehands cross the centre line, while backhand contacts
             // are almost centred. A left/right sign test selected the wrong drop clip.
-            Vector3 localBall = transform.InverseTransformPoint(predictedBall - PaddleContact.PredictMovement(this, ContactDelay));
+            Vector3 localBall = transform.InverseTransformPoint(predictedBall - PaddleContact.PredictMovement(this, ContactDelay - elapsed));
             bool backhand = (localBall - ContactOffset(shot, true)).sqrMagnitude < (localBall - ContactOffset(shot, false)).sqrMagnitude;
             string action = ActionName(shot, backhand);
             var profile = Profile(action);
@@ -232,6 +238,14 @@ namespace PickleVerse.LocalMatch
             // already running before this strike was requested.
             poseMixer?.BeginLegs(.06f);
             Play(action);
+            if (elapsed > 0)
+            {
+                // Jump to the swing's current phase; the next step sweeps the paddle from here, not from the rest pose.
+                swingTime = previousSwingTime = elapsed;
+                Sample(0);
+                previousBodyPosition = transform.position;
+                PreviousPaddlePosition = paddleFace ? paddleFace.position : transform.position;
+            }
             return true;
         }
         /// <summary>Observe the movement.</summary>
