@@ -46,6 +46,8 @@ namespace PickleVerse.Multiplayer
         }
         string serviceKey, url, results, abandonedLease;
         bool stopping, fenced, handlingStop, measureTicks;
+        ushort gamePort;
+        DedicatedPortReservation portClaim;
         PhotonSession session;
         readonly Dictionary<string, CoachingSession> telemetry = new Dictionary<string, CoachingSession>();
         readonly HashSet<string> usedNonces = new HashSet<string>();
@@ -67,8 +69,40 @@ namespace PickleVerse.Multiplayer
             measureTicks = Environment.GetEnvironmentVariable("PKV_SAMPLE_TICKS") == "1";
             Replays = new LocalReplayRepository(Path.Combine(Application.persistentDataPath, "server-replays"));
             if (serviceKey.Length < 32) { Debug.LogError("[Dedicated] Missing PKV_GAME_SERVER_KEY."); Application.Quit(78); return; }
+            if (!ChooseGamePort()) { Application.Quit(78); return; }
             _ = Loop();
         }
+        /// <summary>
+        /// Pick the UDP port for every match of this process: PKV_GAME_PORT when set, otherwise the first free port of
+        /// PKV_GAME_UDP_RANGE (replicas on the host network each claim their own), otherwise 3669.
+        /// </summary>
+        bool ChooseGamePort()
+        {
+            if (ushort.TryParse(Environment.GetEnvironmentVariable("PKV_GAME_PORT"), out var configured) && configured > 0)
+            {
+                gamePort = configured;
+                Debug.Log($"[Dedicated] Worker UDP port {gamePort} (PKV_GAME_PORT)");
+                return true;
+            }
+            string range = Environment.GetEnvironmentVariable(DedicatedPortReservation.RangeVariable);
+            if (!DedicatedPortReservation.TryParseRange(range, out ushort first, out ushort last))
+            {
+                gamePort = 3669;
+                Debug.Log($"[Dedicated] Worker UDP port {gamePort} (default)");
+                return true;
+            }
+            portClaim = DedicatedPortReservation.Claim(first, last);
+            if (portClaim == null)
+            {
+                Debug.LogError($"[Dedicated] No free UDP port in {DedicatedPortReservation.RangeVariable}={range}.");
+                return false;
+            }
+            gamePort = portClaim.Port;
+            Debug.Log($"[Dedicated] Worker UDP port {gamePort} (claimed from {range})");
+            return true;
+        }
+        /// <summary>Release the claimed port when the worker stops.</summary>
+        void OnDestroy() => portClaim?.Dispose();
         /// <summary>Record the player.</summary>
         public void Record(string player, ShotTelemetry shot)
         {
@@ -111,7 +145,7 @@ namespace PickleVerse.Multiplayer
                         if (session?.Runner == runner) playerSessions.RemovePeer((ulong)peer.RawEncoded);
                     };
                     _ = Heartbeat(job.leaseId);
-                    ushort port = ushort.TryParse(Environment.GetEnvironmentVariable("PKV_GAME_PORT"), out var configured) ? configured : (ushort)3669;
+                    ushort port = gamePort;
                     // Resolved for every match: the public IP of the host may change between matches.
                     string publicHost = Environment.GetEnvironmentVariable(DedicatedPublicAddress.Variable);
                     var publicAddress = await DedicatedPublicAddress.ResolveAsync(publicHost, port);
