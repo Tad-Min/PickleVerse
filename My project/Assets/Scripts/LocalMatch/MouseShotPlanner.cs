@@ -109,9 +109,12 @@ namespace PickleVerse.LocalMatch
         public const float SmashReach = .30f;
         const float Step = 1f / 120;
 
-        /// <summary>Plan a rally shot. Returns false when no reachable contact exists inside the window and buffer.</summary>
+        /// <summary>
+        /// Plan a rally shot. Returns false when no reachable contact exists inside the window and buffer. Contacts sooner
+        /// than <paramref name="minimumContact"/> are ignored (the online authority lowers it to cover network delay).
+        /// </summary>
         public static bool Plan(in PlannerBody body, ShotFamily family, float charge, float overhold, Vector3 target,
-            Vector3 ball, Vector3 velocity, bool bounced, bool mustBounce, out MouseShotPlan plan)
+            Vector3 ball, Vector3 velocity, bool bounced, bool mustBounce, out MouseShotPlan plan, float minimumContact = MinimumContact)
         {
             plan = default;
             var context = new ShotContext
@@ -135,7 +138,7 @@ namespace PickleVerse.LocalMatch
                 var intent = ShotClassifier.Intent(context, target, overhold);
                 int phase = pass == 0 ? -1 : pass == 1 ? 1 : 0;
                 if (!Search(body, intent, ball, velocity, bounced, phase, pass == 2 ? ShotClassifier.SmashHeight : 0,
-                    pass == 2 && mustBounce, out float time, out var point, out float error, out bool afterBounce))
+                    pass == 2 && mustBounce, out float time, out var point, out float error, out bool afterBounce, minimumContact))
                     continue;
                 float wait = Mathf.Max(0, time - (intent.ContactDelay + LateAllowance));
                 bool better;
@@ -164,7 +167,8 @@ namespace PickleVerse.LocalMatch
         /// only samples before the bounce, 1 only after, 0 either. Mirrors <see cref="PaddleContact.Anticipation"/>.
         /// </summary>
         public static bool Search(in PlannerBody body, ShotIntent intent, Vector3 ball, Vector3 velocity, bool bounced,
-            int phase, float minHeight, bool requireBounce, out float time, out Vector3 point, out float error, out bool afterBounce)
+            int phase, float minHeight, bool requireBounce, out float time, out Vector3 point, out float error, out bool afterBounce,
+            float minimumContact = MinimumContact)
         {
             Vector3 p = ball, v = velocity, position = body.position, bodyVelocity = body.velocity, start = position;
             Vector3 forehand = body.localToWorld.MultiplyPoint3x4(body.contactOffset(intent, false));
@@ -186,7 +190,7 @@ namespace PickleVerse.LocalMatch
                     BallFlight.Rebound(ref p, ref v);
                 }
                 MatchMovement.Step(ref position, ref bodyVelocity, body.movement, body.run, true, body.end, Step, body.walkSpeed, body.runSpeed, body.bounds);
-                if (t < MinimumContact || p.z * body.end <= .05f || phase < 0 && bounced || phase > 0 && !bounced ||
+                if (t < minimumContact - .00001f || p.z * body.end <= .05f || phase < 0 && bounced || phase > 0 && !bounced ||
                     requireBounce && !bounced || p.y < minHeight)
                     continue;
                 Vector3 movement = position - start;
