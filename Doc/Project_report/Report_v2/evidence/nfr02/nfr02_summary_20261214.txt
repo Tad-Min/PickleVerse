@@ -1,0 +1,19 @@
+NFR-02 / TC-N02 – online latency after the network changes of 13–14/12/2026 (UTC+7), run EV-44.
+Setting: staging tad-min.io.vn, dedicated game server; one online match per step, played by Nguyễn Gia Huy on the team laptop
+(Windows 11, home broadband) with a measurement build that adds the timing of each shot to the -pkvNetworkDiagnostics log
+(the build is not on main). RTT is the Photon Fusion round trip to the game server, sampled every 5 s.
+
+Step                                   Date and time        Main      Connection  Samples  RTT p50 / p95   Interp. buffer p50  Release -> server ack p50  Rally shots failed      Serve: release -> ball moves
+Before (Photon relay)                  13/12 22:19–22:39    7f5993e*  Relayed     –        146–173 / 166–199 ms   97–115 ms     210–250 ms                 34–60 %                 1.10–1.15 s
+Direct UDP (PR #46–#48 + host ports)   14/12 21:20–21:27    7f5993e   Direct      77       34 / 49 ms      87 ms               88 ms                      42 % (11/26)            0.96 s
+Swing lead on the server (PR #50)      14/12 22:31–22:41    828c038   Direct      111      28 / 49 ms      81 ms               90 ms                      31 % (18/58)            0.96 s
+64 Hz tick and send (PR #51)           14/12 23:28–23:35    c18d554   Direct      79       21 / 35 ms      58 ms               62 ms                      15 % (5/34)             0.915 s
+* the first measurement ran before the direct UDP connections were deployed.
+
+After the last step the contact of a rally shot is shown −8 ms (p50) and 25 ms (p95) from the moment the paddle reaches the ball;
+four of the five failed rally shots had matching contact times on the server and on the client (a miss by position or reach), the
+fifth was released too late. The serve keeps its designed swing of 0.8 s plus about 115 ms, because the swing lead does not apply to
+the serve. Frames longer than 33 ms: 9 in 7 minutes in the last match (borderless full screen).
+
+Result: one match after the changes meets the RTT target of NFR-02 (p95 35 ms <= 100 ms). TC-N02 asks for 10 matches, so its
+result stays that of EV-35 until the 10-match run is repeated. The frame rate on the reference devices (TC-N03) is still not measured.
