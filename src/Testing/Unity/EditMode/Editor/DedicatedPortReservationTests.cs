@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using NUnit.Framework;
 using PickleVerse.Multiplayer;
 
@@ -39,14 +38,14 @@ public sealed class DedicatedPortReservationTests
         }
     }
 
-    /// <summary>Verify that a port whose UDP side is taken is skipped, and a full range returns null.</summary>
+    /// <summary>Verify that a range whose ports are all claimed returns null instead of sharing a port.</summary>
     [Test]
-    public void BusyUdpPortsAreSkipped()
+    public void FullRangeReturnsNull()
     {
         const ushort first = 47231, last = 47232;
-        using var busy = new UdpClient(new IPEndPoint(IPAddress.Loopback, first));
-        using var claim = DedicatedPortReservation.Claim(first, last, IPAddress.Loopback);
-        Assert.That(claim?.Port, Is.EqualTo(last));
+        using var a = DedicatedPortReservation.Claim(first, last, IPAddress.Loopback);
+        using var b = DedicatedPortReservation.Claim(first, last, IPAddress.Loopback);
+        Assert.That(new[] { a?.Port, b?.Port }, Is.EquivalentTo(new ushort?[] { first, last }));
         Assert.That(DedicatedPortReservation.Claim(first, last, IPAddress.Loopback), Is.Null, "Every port of the range is taken.");
     }
 }

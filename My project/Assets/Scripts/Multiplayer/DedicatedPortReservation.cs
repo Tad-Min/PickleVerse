@@ -53,8 +53,14 @@ namespace PickleVerse.Multiplayer
                     if (Environment.OSVersion.Platform == PlatformID.Win32NT)
                         listener.ExclusiveAddressUse = true;
                     listener.Start(1);
-                    // Fusion binds the UDP port per match; make sure nothing else holds it now.
-                    using (var probe = new UdpClient(new IPEndPoint(bind, port))) { }
+                    // Fusion binds the UDP port per match: best effort check that nothing else holds it now. Without
+                    // SO_REUSEADDR the bind fails on a held port (a holder that set it may still go unnoticed on Linux;
+                    // the TCP claim above is what keeps workers apart).
+                    using (var probe = new Socket(bind.AddressFamily, SocketType.Dgram, ProtocolType.Udp))
+                    {
+                        probe.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, false);
+                        probe.Bind(new IPEndPoint(bind, port));
+                    }
                     return new DedicatedPortReservation(listener, (ushort)port);
                 }
                 catch (SocketException)
