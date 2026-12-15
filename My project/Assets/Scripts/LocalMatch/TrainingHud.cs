@@ -22,7 +22,8 @@ namespace PickleVerse.LocalMatch
         public MatchAnnouncements announcements;
         int filter = -1;
         Rect lastSafe; Vector2 lastScreen;
-        static readonly Color White = new Color(.95f, .97f, 1), Muted = new Color(.67f, .74f, .84f), Gold = new Color(.94f, .81f, .59f), Mint = new Color(.45f, .89f, .8f);
+        static readonly Color White = ScreenUiTheme.Text, Muted = ScreenUiTheme.Muted,
+            Gold = ScreenUiTheme.Gold, Mint = ScreenUiTheme.Mint;
         /// <summary>Bind the owner.</summary>
         public void Bind(TrainingDirector owner)
         {
@@ -61,6 +62,7 @@ namespace PickleVerse.LocalMatch
                         }
                         break;
                 }
+                UiInteractionVfx.BindNavigation(this, b);
             }
         }
         /// <summary>Build the owner.</summary>

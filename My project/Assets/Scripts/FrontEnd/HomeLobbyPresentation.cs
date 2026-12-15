@@ -32,7 +32,6 @@ namespace PickleVerse.FrontEnd
         public Material lampsOff, lampsOn;
         public StadiumEnvironment stadium;
         public RectTransform safeArea;
-        public TMP_Text timeLabel;
         public UnityEngine.UI.Button playButton;
         [Min(30)]
         public float cycleSeconds = 90;
@@ -94,8 +93,6 @@ namespace PickleVerse.FrontEnd
         /// <summary>Start the home lobby presentation after Unity has initialized the scene and resolve its child components.</summary>
         void Start()
         {
-            if (femaleButton) femaleButton.GetComponentInChildren<TMP_Text>().text = "Nữ";
-            if (maleButton) maleButton.GetComponentInChildren<TMP_Text>().text = "Nam";
             if (EventSystem.current && playButton)
                 EventSystem.current.SetSelectedGameObject(playButton.gameObject);
         }
@@ -222,9 +219,7 @@ namespace PickleVerse.FrontEnd
         {
             if (!button)
                 return;
-            var text = button.GetComponentInChildren<TMP_Text>();
-            if (text)
-                text.color = selected ? new Color(.91f, .80f, .63f) : new Color(.65f, .70f, .80f);
+
             var motion = button.GetComponent<UiButtonMotion>();
             if (motion)
                 motion.keepFocus = selected;
@@ -319,8 +314,6 @@ namespace PickleVerse.FrontEnd
             float phase = Mathf.Repeat(seconds / Mathf.Max(30, cycleSeconds), 1);
             float weight = phase < .22f ? 0 : phase < .42f ? Mathf.SmoothStep(0, 1, (phase - .22f) / .20f) : phase < .72f ? 1 : phase < .92f ? 1 - Mathf.SmoothStep(0, 1, (phase - .72f) / .20f) : 0;
             ApplyAtmosphere(weight);
-            if (timeLabel)
-                timeLabel.text = phase < .22f || phase >= .92f ? "BAN NGÀY" : phase < .42f ? "HOÀNG HÔN" : phase < .72f ? "BAN ĐÊM" : "BÌNH MINH";
         }
 
         /// <summary>Apply the atmosphere.</summary>

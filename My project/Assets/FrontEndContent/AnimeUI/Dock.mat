@@ -30,7 +30,9 @@ Material:
     m_Ints: []
     m_Floats:
     - _ColorMask: 15
-    - _Cut: 0.045
+    - _Cut: 0.042
+    - _Paper: 0
+    - _Rail: 0
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
@@ -38,8 +40,8 @@ Material:
     - _StencilWriteMask: 255
     - _UseUIAlphaClip: 0
     m_Colors:
-    - _Border: {r: 0.6862745, g: 0.7411765, b: 0.84313726, a: 0.35}
-    - _Bottom: {r: 0.03529412, g: 0.06666667, b: 0.13725491, a: 0.98}
-    - _Top: {r: 0.105882354, g: 0.15294118, b: 0.2509804, a: 0.93}
+    - _Border: {r: 0.58431375, g: 0.6509804, b: 0.6509804, a: 0.16862746}
+    - _Bottom: {r: 0.09411765, g: 0.1254902, b: 0.14509805, a: 0.98039216}
+    - _Top: {r: 0.14509805, g: 0.18431373, b: 0.20392157, a: 0.98039216}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

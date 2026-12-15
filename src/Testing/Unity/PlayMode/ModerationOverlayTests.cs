@@ -21,6 +21,35 @@ namespace PickleVerse.Tests.PlayMode
     public sealed class ModerationOverlayTests
     {
         [UnityTest]
+        public IEnumerator MenuLoadsOnlyPlayerReportOverlay()
+        {
+            double startupDeadline = Time.realtimeSinceStartupAsDouble + 15;
+            while (SceneManager.GetActiveScene().name != AccountScreen.LoginScene && Time.realtimeSinceStartupAsDouble < startupDeadline)
+                yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(AccountScreen.LoginScene));
+
+            yield return SceneManager.LoadSceneAsync("Menu", LoadSceneMode.Additive);
+            var menu = SceneManager.GetSceneByName("Menu");
+            AsyncOperation unload;
+            try
+            {
+                var roots = menu.GetRootGameObjects();
+                Assert.That(roots.Any(root => root.name == "Moderation"), Is.False);
+                var overlay = roots.Single(root => root.name == "PlayerReportOverlay");
+                Assert.That(overlay.GetComponent<ModerationOverlay>(), Is.Not.Null);
+                Assert.That(overlay.transform.Find("Scrim/Window/Report"), Is.Not.Null);
+                Assert.That(overlay.transform.Find("Entry"), Is.Null);
+                Assert.That(overlay.transform.Find("Scrim/Window/Decision"), Is.Null);
+                Assert.That(overlay.transform.Find("Scrim/Window/Navigation/Rows"), Is.Null);
+            }
+            finally
+            {
+                unload = SceneManager.UnloadSceneAsync(menu);
+            }
+            yield return unload;
+        }
+
+        [UnityTest]
         public IEnumerator RestrictedLoginOpensNewestDecisionAndKeepsSelectionOnRefresh()
         {
             double startupDeadline = Time.realtimeSinceStartupAsDouble + 15;

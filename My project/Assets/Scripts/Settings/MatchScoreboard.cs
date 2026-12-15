@@ -43,6 +43,8 @@ namespace PickleVerse.Settings
                 serving = server;
                 firstServing.SetActive(server == 0);
                 secondServing.SetActive(server == 1);
+                firstPoints.current.color = firstPoints.previous.color = server == 0 ? ScreenUiTheme.Gold : ScreenUiTheme.Text;
+                secondPoints.current.color = secondPoints.previous.color = server == 1 ? ScreenUiTheme.Gold : ScreenUiTheme.Text;
             }
         }
         /// <summary>Set the clock.</summary>
@@ -64,7 +66,7 @@ namespace PickleVerse.Settings
             tenth = tick;
             if (countdown)
             {
-                clock.text = (tick / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s";
+                clock.SetText("{0:0}.{1:0}s", (float)(tick / 10), (float)(tick % 10));
                 Color color = seconds <= 3 ? (Color)new Color32(255, 153, 119, 255) : ScreenUiTheme.Gold;
                 clock.color = color;
                 clockFill.color = color;

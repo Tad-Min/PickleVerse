@@ -8,9 +8,9 @@ namespace PickleVerse.Settings
 {
     public static class LobbyPanelStyle
     {
-        public static readonly Color Background = new Color32(10, 17, 32, 255);
-        public static readonly Color Surface = new Color32(22, 35, 56, 255);
-        public static readonly Color Card = new Color32(26, 41, 64, 255);
+        public static readonly Color Background = new Color32(22, 29, 33, 255);
+        public static readonly Color Surface = ScreenUiTheme.Ink;
+        public static readonly Color Card = new Color32(43, 53, 56, 255);
         /// <summary>Process surface style and resolve its Unity component references.</summary>
         public static void SurfaceStyle(RectTransform rect, bool ornament = false, bool quiet = false)
         {

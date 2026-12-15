@@ -31,8 +31,11 @@ namespace PickleVerse.FrontEnd
         List<ReportCategoryOption> categories = new List<ReportCategoryOption>();
 
         GameObject scrim, decisionPane, reportPane, decisionList, form;
+        RectTransform window, navigation, formRect, closeRect;
+        Vector2 windowSize, listPosition, closePosition;
+        float formWidth, decisionHeight, fullHeight, rowStep;
         TMP_Text title, pageLabel, targetLabel, typeLabel, statusLabel, issuedLabel, expiryLabel, reasonLabel, appealLabel;
-        TMP_Text statementLabel, counter, feedback;
+        TMP_Text statementLabel, counter, feedback, empty;
         TMP_InputField statement;
         UnityEngine.UI.ScrollRect decisionScroll;
         Button entry, previous, next, refresh, close, submit;
@@ -49,27 +52,40 @@ namespace PickleVerse.FrontEnd
         {
             sceneName = gameObject.scene.name;
             scrim = transform.Find("Scrim").gameObject;
-            var window = scrim.transform.Find("Window");
-            decisionPane = window.Find("Decision").gameObject;
+            window = (RectTransform)scrim.transform.Find("Window");
+            windowSize = window.sizeDelta;
+            empty = Find<TMP_Text>(window, "Empty");
+            decisionPane = window.Find("Decision")?.gameObject;
             reportPane = window.Find("Report").gameObject;
             form = window.Find("Form").gameObject;
+            navigation = (RectTransform)window.Find("Navigation");
+            listPosition = navigation.anchoredPosition;
+            formRect = (RectTransform)form.transform;
+            formWidth = formRect.sizeDelta.x;
             title = Find<TMP_Text>(window, "Title");
-            decisionList = window.Find("Navigation/Rows").gameObject;
             pageLabel = Find<TMP_Text>(window, "Navigation/PageLabel");
-            for (int slot = 0; slot < PageSize; slot++)
+            if (decisionPane)
             {
-                int row = slot;
-                decisionRows[slot] = Find<Button>(decisionList.transform, "Row" + (slot + 1));
-                decisionRows[slot].onClick.AddListener(() => SelectDecision(page * PageSize + row));
+                decisionHeight = ((RectTransform)decisionPane.transform).sizeDelta.y;
+                fullHeight = listPosition.y - formRect.anchoredPosition.y + formRect.sizeDelta.y;
+                decisionList = window.Find("Navigation/Rows").gameObject;
+                for (int slot = 0; slot < PageSize; slot++)
+                {
+                    int row = slot;
+                    decisionRows[slot] = Find<Button>(decisionList.transform, "Row" + (slot + 1));
+                    decisionRows[slot].onClick.AddListener(() => SelectDecision(page * PageSize + row));
+                }
+                rowStep = ((RectTransform)decisionRows[0].transform).anchoredPosition.y
+                    - ((RectTransform)decisionRows[1].transform).anchoredPosition.y;
+                typeLabel = Find<TMP_Text>(window, "Decision/Type");
+                statusLabel = Find<TMP_Text>(window, "Decision/Status");
+                issuedLabel = Find<TMP_Text>(window, "Decision/Issued");
+                expiryLabel = Find<TMP_Text>(window, "Decision/Expiry");
+                decisionScroll = Find<UnityEngine.UI.ScrollRect>(window, "Decision/Details");
+                reasonLabel = Find<TMP_Text>(decisionScroll.content, "Reason");
+                appealLabel = Find<TMP_Text>(decisionScroll.content, "Appeal");
             }
 
-            typeLabel = Find<TMP_Text>(window, "Decision/Type");
-            statusLabel = Find<TMP_Text>(window, "Decision/Status");
-            issuedLabel = Find<TMP_Text>(window, "Decision/Issued");
-            expiryLabel = Find<TMP_Text>(window, "Decision/Expiry");
-            decisionScroll = Find<UnityEngine.UI.ScrollRect>(window, "Decision/Details");
-            reasonLabel = Find<TMP_Text>(decisionScroll.content, "Reason");
-            appealLabel = Find<TMP_Text>(decisionScroll.content, "Appeal");
             targetLabel = Find<TMP_Text>(window, "Report/Target");
             for (int slot = 0; slot < CategoryCount; slot++)
             {
@@ -86,6 +102,8 @@ namespace PickleVerse.FrontEnd
             next = Find<Button>(window, "Navigation/Next");
             refresh = Find<Button>(window, "Footer/Refresh");
             close = Find<Button>(window, "Footer/Close");
+            closeRect = (RectTransform)close.transform;
+            closePosition = closeRect.anchoredPosition;
             submit = Find<Button>(window, "Footer/Submit");
 
             if (entry)
@@ -156,9 +174,19 @@ namespace PickleVerse.FrontEnd
                 OpenDecisions();
             }
             if (!opened) return;
+            FitWindow();
             FrontEndModalInput.TryAcquire(this);
             if (!busy && !Account.IsRestricted && !statement.isFocused && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
                 CloseView();
+        }
+
+        void FitWindow()
+        {
+            var space = ((RectTransform)scrim.transform).rect.size;
+            var size = window.rect.size;
+            float scale = Mathf.Min(1f, .96f * Mathf.Min(space.x / size.x, space.y / size.y));
+            if (scale > 0 && !Mathf.Approximately(window.localScale.x, scale))
+                window.localScale = Vector3.one * scale;
         }
 
         void ResetSession()
@@ -198,7 +226,7 @@ namespace PickleVerse.FrontEnd
 
         void OpenDecisions()
         {
-            if (busy) return;
+            if (busy || !decisionPane) return;
             decisions.Clear();
             appeals.Clear();
             Open(false);
@@ -215,6 +243,9 @@ namespace PickleVerse.FrontEnd
             title.text = report ? "Tố cáo người chơi" : "Quyết định và khiếu nại";
             statementLabel.text = report ? "Mô tả hành vi vi phạm (3–254 ký tự)" : "Nội dung khiếu nại (10–4000 ký tự)";
             statement.characterLimit = report ? 254 : 4000;
+            ((TMP_Text)statement.placeholder).text = report
+                ? "Mô tả hành vi bạn gặp trong trận đấu…"
+                : "Giải thích vì sao bạn muốn xem xét lại quyết định này…";
             Label(submit).text = report ? "Gửi tố cáo" : "Gửi khiếu nại";
             Label(close).text = Account.IsRestricted ? "Đăng xuất" : "Đóng";
             _ = Reload();
@@ -234,7 +265,7 @@ namespace PickleVerse.FrontEnd
             int session = Account.SessionVersion;
             Guid selected = !reporting && decisions.Count > 0 ? decisions[index].SanctionId : Guid.Empty;
             var selectedIds = SelectedCategoryIds();
-            feedback.text = "Đang tải…";
+            feedback.text = reporting || decisions.Count > 0 ? "Đang tải…" : "";
             Render();
             try
             {
@@ -304,12 +335,44 @@ namespace PickleVerse.FrontEnd
             Render();
         }
 
+        void LayoutNavigation()
+        {
+            // A single decision needs no list. Reports use the header for the player switcher.
+            bool compact = !reporting && decisions.Count <= 1;
+            bool noDecision = !reporting && decisions.Count == 0;
+            window.sizeDelta = compact
+                ? new Vector2(formWidth - 2 * formRect.anchoredPosition.x, noDecision ? 266 : windowSize.y)
+                : windowSize;
+            empty.gameObject.SetActive(noDecision);
+            if (noDecision)
+                empty.text = busy ? "Đang tải quyết định…" : string.IsNullOrEmpty(feedback.text)
+                    ? "Chưa có quyết định xử lý." : "Không thể tải quyết định.";
+
+            formRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                reporting ? ((RectTransform)reportPane.transform).rect.width : formWidth);
+            bool paging = reporting ? targets.Count > 1 : decisions.Count > PageSize;
+            previous.gameObject.SetActive(paging);
+            next.gameObject.SetActive(paging);
+            pageLabel.gameObject.SetActive(paging);
+            navigation.gameObject.SetActive(reporting ? paging : !compact);
+            if (!navigation.gameObject.activeSelf) return;
+            navigation.anchoredPosition = reporting
+                ? new Vector2(windowSize.x + formRect.anchoredPosition.x, -16) : listPosition;
+            int rows = Mathf.Min(PageSize, decisions.Count - page * PageSize);
+            float height = reporting ? 60 : fullHeight - (PageSize - rows) * rowStep - (paging ? 0 : 55);
+            navigation.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        }
+
         void Render()
         {
-            bool usingDecisionRows = !reporting && decisions.Count > 0;
-            decisionList.SetActive(usingDecisionRows);
+            bool usingDecisionRows = decisionPane && !reporting && decisions.Count > 0;
+            LayoutNavigation();
+            if (decisionPane)
+            {
+                decisionList.SetActive(usingDecisionRows);
+                decisionPane.SetActive(usingDecisionRows);
+            }
             reportPane.SetActive(reporting);
-            decisionPane.SetActive(usingDecisionRows);
             if (reporting)
             {
                 pageLabel.text = targets.Count > 0 ? $"{index + 1} / {targets.Count}" : "";
@@ -324,9 +387,13 @@ namespace PickleVerse.FrontEnd
                 }
             }
             else if (usingDecisionRows) RenderDecision();
-            else pageLabel.text = busy ? "Đang tải quyết định…" : "Chưa có quyết định xử lý.";
 
             UpdateControls();
+            if (usingDecisionRows)
+            {
+                Canvas.ForceUpdateCanvases();
+                decisionScroll.verticalNormalizedPosition = 1;
+            }
         }
 
         void RenderDecision()
@@ -341,23 +408,30 @@ namespace PickleVerse.FrontEnd
                 if (position >= decisions.Count) continue;
                 var decision = decisions[position];
                 var label = Label(row);
-                label.text = Restriction(decision) + "\n" + Time(decision.CreatedAt);
+                label.text = Restriction(decision) + "\n<size=82%><color=#BBCCCC>" + Time(decision.CreatedAt) + "</color></size>";
                 label.color = position == index ? ScreenUiTheme.Gold : ScreenUiTheme.Text;
+                row.image.color = position == index ? Color.white : new Color(1f, 1f, 1f, .04f);
             }
             var selected = decisions[index];
             var appeal = CurrentAppeal();
             typeLabel.text = Restriction(selected);
             statusLabel.text = selected.RevokedAt.HasValue ? "Đã thu hồi" : selected.Active ? "Đang hiệu lực" : "Đã hết hạn";
-            statusLabel.color = selected.Active ? ArenaForms.Warning : ScreenUiTheme.Muted;
+            statusLabel.color = selected.Active ? ScreenUiTheme.Gold
+                : selected.RevokedAt.HasValue ? ScreenUiTheme.Mint : ScreenUiTheme.Muted;
             issuedLabel.text = "Ban hành  " + Time(selected.CreatedAt);
             expiryLabel.text = "Thời hạn  " + (selected.ExpiresAt.HasValue ? Time(selected.ExpiresAt.Value) : "Không thời hạn");
-            reasonLabel.text = "Lý do xử lý\n" + selected.Reason;
-            appealLabel.text = appeal == null ? "Khiếu nại\nCó thể gửi một khiếu nại cho quyết định này."
-                : "Khiếu nại • " + AppealStatus(appeal.Status) + "\n" + appeal.Statement
-                    + "\nKết luận • " + (appeal.DecisionReason ?? "Đang chờ xem xét");
-            Canvas.ForceUpdateCanvases();
-            decisionScroll.verticalNormalizedPosition = 1;
+            reasonLabel.text = Heading("LÝ DO XỬ LÝ") + PlainText(selected.Reason);
+            appealLabel.text = appeal == null
+                ? "<size=92%><color=#BBCCCC>Bạn có thể gửi một khiếu nại cho quyết định này.</color></size>"
+                : Heading("KHIẾU NẠI  •  " + AppealStatus(appeal.Status)) + PlainText(appeal.Statement)
+                    + "\n\n" + Heading("KẾT LUẬN") + PlainText(appeal.DecisionReason ?? "Đang chờ xem xét");
+            ((RectTransform)decisionPane.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                appeal == null ? decisionHeight : fullHeight);
         }
+
+        static string Heading(string title) => $"<size=85%><color=#F3D391>{title}</color></size>\n";
+        // Break TMP tags in player and moderator text while preserving visible angle brackets.
+        static string PlainText(string value) => value?.Replace("<", "<\u200B");
 
         PlayerAppeal CurrentAppeal() => decisions.Count == 0 ? null
             : appeals.FirstOrDefault(appeal => appeal.SanctionId == decisions[index].SanctionId);
@@ -371,6 +445,7 @@ namespace PickleVerse.FrontEnd
 
             form.SetActive(showForm);
             submit.gameObject.SetActive(showForm);
+            closeRect.anchoredPosition = showForm ? closePosition : Vector2.zero;
             submit.interactable = !busy && statement.text.Trim().Length >= (reporting ? 3 : 10)
                 && (!reporting || categoryToggles.Any(toggle => toggle.gameObject.activeSelf && toggle.isOn));
             statement.interactable = !busy;
@@ -378,7 +453,8 @@ namespace PickleVerse.FrontEnd
             close.interactable = !busy;
             previous.interactable = !busy && (reporting ? index > 0 : page > 0);
             next.interactable = !busy && (reporting ? index + 1 < targets.Count : (page + 1) * PageSize < decisions.Count);
-            foreach (var row in decisionRows) row.interactable = !busy;
+            if (decisionPane)
+                foreach (var row in decisionRows) row.interactable = !busy;
             foreach (var toggle in categoryToggles) toggle.interactable = !busy && !submitted;
             counter.text = statement.text.Length + "/" + statement.characterLimit;
         }

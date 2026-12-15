@@ -181,6 +181,8 @@ namespace PickleVerse.Settings
         /// <summary>Start the settings screen after Unity has initialized the scene.</summary>
         void Start()
         {
+            foreach (var button in GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(tabs[0].gameObject);
         }

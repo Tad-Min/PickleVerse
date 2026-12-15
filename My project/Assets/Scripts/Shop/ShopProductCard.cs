@@ -19,7 +19,7 @@ namespace PickleVerse.Shop
         /// <summary>Initialize the shop product card when Unity loads the component.</summary>
         void Awake()
         {
-            PickleVerse.Settings.LobbyPanelStyle.SurfaceStyle((RectTransform)transform, true, true);
+            PickleVerse.Settings.LobbyPanelStyle.SurfaceStyle((RectTransform)transform, false, true);
             PickleVerse.Settings.LobbyPanelStyle.Button(button);
         }
         /// <summary>Update the shop product card after the frame's regular updates and update the compact.</summary>
@@ -34,6 +34,7 @@ namespace PickleVerse.Shop
             Place(title.rectTransform, narrow ? .37f : .06f, narrow ? .43f : .22f, .94f, narrow ? .72f : .34f);
             Place(price.rectTransform, narrow ? .37f : .06f, narrow ? .24f : .12f, .94f, narrow ? .44f : .22f);
             Place(action.rectTransform, narrow ? .37f : .06f, narrow ? .065f : .025f, .94f, narrow ? .25f : .10f);
+            title.fontStyle |= FontStyles.Italic;
             title.fontSize = narrow ? 23 : 26;
             collection.fontSize = 11;
             price.fontSize = 13;
@@ -82,8 +83,8 @@ namespace PickleVerse.Shop
             action.text = collectionMode ? (equipped ? "ĐANG SỬ DỤNG  •  XEM 3D" : owned ? "ĐÃ SỞ HỮU  •  XEM 3D" : "CHƯA SỞ HỮU  •  XEM 3D") : owned ? "ĐÃ SỞ HỮU  •  XEM 3D" : "XEM CHI TIẾT  →";
             if (!collectionMode)
                 return;
-            thumbnail.color = owned ? Color.white : new Color(.28f, .30f, .33f, 1);
-            title.color = owned ? Color.white : new Color(.48f, .52f, .56f, 1);
+            thumbnail.color = owned ? Color.white : new Color(.84f, .86f, .86f, 1);
+            title.color = owned ? Color.white : PickleVerse.Settings.ScreenUiTheme.Muted;
             accent.color = owned ? accentColor : new Color(.15f, .20f, .24f, 1);
             price.text = equipped ? "VỢT ĐÃ CHỌN" : owned ? "SẴN SÀNG THI ĐẤU" : "XEM TRƯỚC SKIN";
         }

@@ -10,6 +10,12 @@ namespace PickleVerse.Settings
     {
         public RectTransform scoreboard, notice, settings, help, leave, returnToRoom, technique;
         public TMPro.TMP_Text settingsKey, helpKey;
+        void Start()
+        {
+            foreach (var item in new[] { settings, help, leave, returnToRoom })
+                if (item) UiInteractionVfx.BindNavigation(this, item.GetComponent<UnityEngine.UI.Button>());
+        }
+
         /// <summary>Refresh the keys.</summary>
         public void RefreshKeys()
         {
@@ -26,6 +32,18 @@ namespace PickleVerse.Settings
         }
         Canvas canvas; Rect last; Vector2 size; float lastScale; bool refreshText;
         TMPro.TMP_Text[] labels;
+        RectTransform dialog;
+        float noticeWidth;
+
+        public void SetDialog(RectTransform visibleDialog)
+        {
+            if (!notice || dialog == visibleDialog) return;
+            if (!dialog) noticeWidth = notice.rect.width;
+            dialog = visibleDialog;
+            if (!dialog) notice.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, noticeWidth);
+            size = Vector2.zero;
+            Apply();
+        }
         /// <summary>
         /// Activate the match HUD layout when Unity enables the component and resolve its Unity component
         /// references.
@@ -80,7 +98,16 @@ namespace PickleVerse.Settings
         public void ApplyInsets(float left, float right, float top, float bottom)
         {
             Place(scoreboard, left + 18, -top - 18);
-            Place(notice, left + 18, -top - 238);
+            if (dialog && notice)
+            {
+                var bounds = ((RectTransform)transform).rect;
+                float width = Mathf.Min(dialog.rect.width, bounds.width - left - right - 36);
+                float y = bounds.height * .5f - dialog.anchoredPosition.y + dialog.rect.height * .5f + 12;
+                notice.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                Place(notice, (bounds.width - width + left - right) * .5f,
+                    -Mathf.Min(y, bounds.height - bottom - notice.rect.height - 10));
+            }
+            else Place(notice, left + 18, -top - 238);
             Place(settings, -right - 18, -top - 18);
             Place(help, -right - 18, -top - 70);
             Place(leave, -right - 18, -top - 116);

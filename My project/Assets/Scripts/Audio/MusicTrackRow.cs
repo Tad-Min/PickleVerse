@@ -23,6 +23,7 @@ namespace PickleVerse.Audio
             artist.text = track.artist;
             accent = track.accent;
             button.onClick.AddListener(() => select());
+            PickleVerse.Settings.UiInteractionVfx.BindNavigation(this, button);
             if (number)
                 number.text = (index + 1).ToString("00");
             if (duration && track.clip)
