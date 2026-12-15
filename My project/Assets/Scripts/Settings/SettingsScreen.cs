@@ -18,9 +18,6 @@ namespace PickleVerse.Settings
         // Keyboard / Mouse hitting choice in the controls page, authored in the Settings scene (index = ControlScheme).
         public UnityEngine.UI.Button[] schemeChoices;
         public GameObject schemeRow;
-        // Size and colour of the aim "+", shown under the choice while it is Mouse; the key list makes room for it.
-        public CrosshairPanel crosshair;
-        public RectTransform bindingsScroll;
         public UnityEngine.UI.Slider[] sliders;
         public TMP_Text[] sliderValues, bindingLabels;
         public UnityEngine.UI.Toggle shadowToggle, vsyncToggle, leftToggle;
@@ -34,7 +31,6 @@ namespace PickleVerse.Settings
         public bool Capturing => bindingAction >= 0;
         SettingsData baseline;
         int bindingAction = -1, captureFrame;
-        float bindingsTop;
         bool refreshing, operation;
         Action confirmed;
         Rect lastSafeArea;
@@ -109,8 +105,6 @@ namespace PickleVerse.Settings
                 int scheme = i;
                 schemeChoices[i].onClick.AddListener(() => SetControlScheme(scheme));
             }
-            crosshair.Bind(() => Changed(false));
-            bindingsTop = bindingsScroll.anchorMax.y;
             // Phones and tablets play with touch; the hitting choice only applies with a mouse.
             if (schemeRow)
                 schemeRow.SetActive(!Application.isMobilePlatform);
@@ -387,7 +381,6 @@ namespace PickleVerse.Settings
             Draft.sprintThreshold = d.sprintThreshold;
             Draft.leftHanded = false;
             Draft.controlScheme = d.controlScheme;
-            Crosshair.Copy(d, Draft);
             Changed(false);
         }
         /// <summary>Refresh the displayed state for settings screen.</summary>
@@ -512,11 +505,7 @@ namespace PickleVerse.Settings
                 bindingLabels[i].text = GameSettings.KeyName((Key)Draft.keys[i]);
             for (int i = 0; schemeChoices != null && i < schemeChoices.Length; i++)
                 Tint(schemeChoices[i], i == Draft.controlScheme);
-            bool mouse = GameControls.MouseAimFor(Draft, Application.isMobilePlatform);
-            crosshair.gameObject.SetActive(mouse);
-            crosshair.Refresh(Draft);
-            bindingsScroll.anchorMax = new Vector2(bindingsScroll.anchorMax.x, mouse ? ((RectTransform)crosshair.transform).anchorMin.y - .02f : bindingsTop);
-            if (mouse)
+            if (GameControls.MouseAimFor(Draft, Application.isMobilePlatform))
                 comboHint.text = "Chuột trái: đánh mạnh   |   Chuột phải: đánh mềm   |   Giữ để nạp lực";
             else comboHint.text = "Drop: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Dink)) + "   |   Smash: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Volley));
             foreach (var handle in touchHandles)
