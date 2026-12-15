@@ -186,7 +186,7 @@ namespace PickleVerse.Settings
             if (!owner)
                 return;
             presentationOwner = owner;
-            presentationScale = Mathf.Clamp(scale, .25f, 1);
+            presentationScale = Mathf.Clamp(scale, .25f, SettingsData.MaximumRenderScale);
             presentationMsaa = msaaCeiling;
             ApplyGraphics(GameSettings.Current);
         }

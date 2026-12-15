@@ -10,7 +10,8 @@
     "Unity.ugui",
     "Unity.InputSystem",
     "Unity.TextMeshPro",
-    "PickleVerse.Settings"
+    "PickleVerse.Settings",
+    "PickleVerse.Audio"
   ],
   "includePlatforms": [
     "Editor"

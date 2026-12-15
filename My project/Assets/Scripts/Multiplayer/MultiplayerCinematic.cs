@@ -15,6 +15,7 @@ namespace PickleVerse.Multiplayer
     {
         public AnimationClip femaleWalk, maleWalk, femaleWin, maleSuperSaiyan, maleClap;
         public const float IntroDuration = 9.5f;
+        const float WalkDuration = 3.8f;
         public bool PlayingIntro { get; private set; }
         public bool ShowingOutcome { get; private set; }
         public bool OutcomeReady { get; private set; }
@@ -213,7 +214,7 @@ namespace PickleVerse.Multiplayer
             {
                 bool ours = p.player.Team == team;
                 float elapsed = time - (ours ? .8f : 4.6f);
-                float t = Mathf.Clamp01(elapsed / 3.8f);
+                float t = Mathf.Clamp01(elapsed / WalkDuration);
                 var anchor = p.player.CourtEnd < 0 ? stadium?.nearEntrance : stadium?.farEntrance;
                 var start = anchor ? anchor.position : new Vector3(0, 0, p.player.CourtEnd * 10.8f);
                 start.x = p.destination.x;
@@ -221,7 +222,7 @@ namespace PickleVerse.Multiplayer
                 p.actor.transform.rotation = p.rotation;
                 p.Sample(elapsed > 0 && t < 1 ? p.walk : p.Clip("PKV_Idle_Ready"), elapsed > 0 && t < 1 ? elapsed * .85f : 0);
                 if (t > 0 && t < 1)
-                    p.actor.EntranceFootsteps(Time.unscaledDeltaTime);
+                    p.actor.EntranceFootsteps(Time.unscaledDeltaTime, Vector3.Distance(start, p.destination) / WalkDuration);
             }
             if (stage == 0)
             {
@@ -234,7 +235,7 @@ namespace PickleVerse.Multiplayer
                 var group = stage == 1 ? ourTeam : theirTeam;
                 Vector3 center = group.Aggregate(Vector3.zero, (s, p) => s + p.actor.transform.position) / group.Length;
                 var facing = Quaternion.Euler(0, group[0].player.CourtEnd < 0 ? 0 : 180, 0);
-                float t = Mathf.Clamp01((time - (stage == 1 ? .8f : 4.6f)) / 3.8f);
+                float t = Mathf.Clamp01((time - (stage == 1 ? .8f : 4.6f)) / WalkDuration);
                 // Wider framing keeps both doubles teammates visible throughout their walk.
                 var position = center + facing * new Vector3(Mathf.Lerp(2.2f, -.4f, t), 2.3f, group.Length > 1 ? 7.2f : 4.7f);
                 view.transform.position = stadium ? stadium.KeepCameraInside(position) : position;

@@ -51,17 +51,9 @@ namespace PickleVerse.Settings
             {
                 if (previewCamera)
                     previewCamera.gameObject.SetActive(false);
-                if (MobileRenderPolicy.Enabled)
-                {
-                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvas.worldCamera = null;
-                }
-                else
-                {
-                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                    canvas.worldCamera = camera;
-                    canvas.planeDistance = camera.nearClipPlane + .05f;
-                }
+                // Drawn by the camera, the text would take the render scale of the 3D view and blur at a low one.
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.worldCamera = null;
             }
             if (!EventSystem.current)
             {
