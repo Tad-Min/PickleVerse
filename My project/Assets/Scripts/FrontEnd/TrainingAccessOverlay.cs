@@ -41,11 +41,11 @@ namespace PickleVerse.FrontEnd
             return new BannerText("Đồng bộ tiến trình", string.IsNullOrEmpty(message) ? "Tiến trình đã đồng bộ." : message, action, false);
         }
 
-        const float BannerTop = 134, DockBottom = 8;
+        const float DockBottom = 8;
         bool docked;
         GameObject viewRoot;
-        Canvas viewCanvas;
-        RectTransform loginEntry, banner, modal, cover, choices, pager;
+        HomeMenuShell home;
+        RectTransform banner, modal, cover, choices, pager;
         TMP_Text bannerTitle, bannerDetail, syncLabel, title, detail, hint;
         UnityEngine.UI.Image bannerIcon, modalIcon;
         Sprite offlineIcon, syncIcon, onboardingIcon;
@@ -84,72 +84,112 @@ namespace PickleVerse.FrontEnd
         /// <summary>Bind the scene.</summary>
         void BindScene(Scene scene)
         {
-            if (viewRoot && viewRoot.scene == scene) return;
+            if ((viewRoot && viewRoot.scene == scene) || (offlineEntry && offlineEntry.gameObject.scene == scene)) return;
 
             FrontEndModalInput.Release(this);
             if (viewRoot) Destroy(viewRoot);
             viewRoot = null;
-            if (scene.name != "Login" && scene.name != "Menu" && scene.name != "Training" && scene.name != "Tutorial") return;
+            offlineEntry = null;
+            home = null;
+            if (scene.name == "Login")
+            {
+                var account = InScene<AccountPanelView>(scene);
+                if (!account || !account.safeArea) return;
+                offlineEntry = account.safeArea.Find("Open Offline")?.GetComponent<Button>();
+                if (offlineEntry)
+                {
+                    offlineEntry.onClick.AddListener(EnterOffline);
+                    UiInteractionVfx.BindNavigation(account, offlineEntry);
+                }
+                return;
+            }
+            if (scene.name != "Menu" && scene.name != "Training" && scene.name != "Tutorial") return;
 
             docked = scene.name != "Menu";
+            if (!docked)
+            {
+                home = InScene<HomeMenuShell>(scene);
+                if (!home) return;
+            }
             viewRoot = ArenaForms.Canvas("Training Access View", 1400);
-            viewCanvas = viewRoot.GetComponent<Canvas>();
             SceneManager.MoveGameObjectToScene(viewRoot, scene);
             Build();
+        }
+
+        // Login and Menu may both be loaded during a prepared scene transition.
+        static T InScene<T>(Scene scene) where T : Component
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var component = root.GetComponentInChildren<T>(true);
+                if (component) return component;
+            }
+            return null;
+        }
+
+        static void EnterOffline()
+        {
+            if (ProgressionRuntime.Instance.TryEnterOffline()) SceneLoading.Load("Menu");
+        }
+
+        void BindMenuBanner()
+        {
+            banner = home.safe.Find("Training Sync") as RectTransform;
+            bannerIcon = banner.Find("State").GetComponent<Image>();
+            bannerTitle = banner.Find("Title").GetComponent<TMP_Text>();
+            bannerDetail = banner.Find("Status").GetComponent<TMP_Text>();
+            sync = banner.Find("Sync").GetComponent<Button>();
+            syncLabel = sync.GetComponentInChildren<TMP_Text>(true);
+            failures = banner.Find("Failures").GetComponent<Button>();
+            sync.onClick.AddListener(Sync);
+            failures.onClick.AddListener(ShowDetails);
+            UiInteractionVfx.BindNavigation(this, sync);
+            UiInteractionVfx.BindNavigation(this, failures);
+        }
+
+        void ShowDetails()
+        {
+            showingFailures = true;
+            failureIndex = 0;
+        }
+
+        // The Academy and tutorial headers occupy the top of the screen.
+        void BuildDockedBanner()
+        {
+            float height = 60, badgeSize = 44, textLeft = 64, textRight = 270;
+            Vector2 actionSize = new Vector2(124, 42), detailSize = new Vector2(112, 42);
+            banner = ArenaForms.Surface("Training Sync", viewRoot.transform, false, false);
+            ArenaForms.Pin(banner, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, DockBottom), new Vector2(780, height));
+            var badge = ArenaForms.Inset("Badge", banner);
+            ArenaForms.Pin(badge, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(8, 0), new Vector2(badgeSize, badgeSize));
+            bannerIcon = ArenaForms.Icon("State", badge, offlineIcon, Color.white);
+            const float pad = 3;
+            ArenaForms.Fill(bannerIcon.rectTransform, Vector2.zero, Vector2.one, pad, pad, pad, pad);
+            bannerTitle = ArenaForms.Label("Title", banner, "", 19, ScreenUiTheme.Gold);
+            ArenaForms.Fill(bannerTitle.rectTransform, new Vector2(0, .5f), new Vector2(1, 1), textLeft, 0, textRight, 6);
+            bannerTitle.alignment = TextAlignmentOptions.BottomLeft;
+            bannerDetail = ArenaForms.Label("Status", banner, "", 16, new Color(ScreenUiTheme.Text.r, ScreenUiTheme.Text.g, ScreenUiTheme.Text.b, .86f));
+            ArenaForms.Fill(bannerDetail.rectTransform, new Vector2(0, 0), new Vector2(1, .5f), textLeft, 6, textRight, 2);
+            bannerDetail.alignment = TextAlignmentOptions.TopLeft;
+            sync = ArenaForms.Action("Sync", banner, "Đăng nhập", true, Sync, null, 18);
+            ArenaForms.Pin((RectTransform)sync.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-(detailSize.x + 24), 0), actionSize);
+            syncLabel = sync.GetComponentInChildren<TMP_Text>(true);
+            failures = ArenaForms.Action("Failures", banner, "Chi tiết", false, ShowDetails, null, 18);
+            ArenaForms.Pin((RectTransform)failures.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-12, 0), detailSize);
         }
 
         /// <summary>Build the training access overlay and resolve its child components.</summary>
         void Build()
         {
-            offlineIcon = Resources.Load<Sprite>("UiSprites/CloudOff");
-            syncIcon = Resources.Load<Sprite>("UiSprites/Sync");
+            offlineIcon = Resources.Load<Sprite>("UiSprites/OfflineStatus");
+            syncIcon = Resources.Load<Sprite>("UiSprites/SyncProgress");
             onboardingIcon = Resources.Load<Sprite>("UiSprites/Book");
             shownPending = shownFailureIndex = shownFailureCount = shownFailures = shownPaging = -1;
             shownMessage = null;
             modalShown = false; shownMode = 0;
 
-            // Login: practise offline. A glass card in the bottom-right corner, clear of the sign-in form.
-            loginEntry = ArenaForms.Rect("Offline Entry", viewRoot.transform);
-            ArenaForms.Pin(loginEntry, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-34, 32), new Vector2(512, 96));
-            offlineEntry = ArenaForms.Choice("Open Offline", loginEntry, Resources.Load<Sprite>("UiSprites/Run"), "Luyện tập ngoại tuyến", "Học viện, hướng dẫn · không cần mạng", false, () =>
-            {
-                var runtime = ProgressionRuntime.Instance;
-                if (runtime.TryEnterOffline()) SceneLoading.Load("Menu");
-            });
-            ArenaForms.Fill((RectTransform)offlineEntry.transform, Vector2.zero, Vector2.one);
-            var arrow = ArenaForms.Icon("Go", offlineEntry.transform, Resources.Load<Sprite>("UiSprites/Arrow"), ScreenUiTheme.Gold);
-            ArenaForms.Pin(arrow.rectTransform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-22, 0), new Vector2(22, 22));
-            LobbyEtching.AddTo((RectTransform)offlineEntry.transform, true);
-            foreach (var label in offlineEntry.GetComponentsInChildren<TMP_Text>(true))
-            {
-                label.rectTransform.offsetMax = new Vector2(-54, label.rectTransform.offsetMax.y);    // clear of the arrow
-                label.textWrappingMode = TextWrappingModes.NoWrap;                                   // one line each, never spill out
-                label.overflowMode = TextOverflowModes.Ellipsis;
-            }
-
-            // Menu: slim status bar below the top HUD (profile and currency plates end at ~118 px).
-            // Academy / tutorial: their own headers fill the top, so a compact bar docks at the bottom centre,
-            // under the lesson cards and input cues and between the touch controls.
-            float height = docked ? 60 : 78, badgeSize = docked ? 44 : 54, textLeft = docked ? 64 : 84, textRight = docked ? 270 : 300;
-            Vector2 actionSize = docked ? new Vector2(124, 42) : new Vector2(146, 50), detailSize = docked ? new Vector2(112, 42) : new Vector2(124, 50);
-            banner = ArenaForms.Surface("Training Sync", viewRoot.transform, !docked, false);
-            ArenaForms.Pin(banner, new Vector2(.5f, docked ? 0 : 1), new Vector2(.5f, docked ? 0 : 1), BannerPosition(1), new Vector2(docked ? 780 : 940, height));
-            var badge = ArenaForms.Inset("Badge", banner);
-            ArenaForms.Pin(badge, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(docked ? 8 : 14, 0), new Vector2(badgeSize, badgeSize));
-            bannerIcon = ArenaForms.Icon("State", badge, offlineIcon, ArenaForms.Warning);
-            float pad = docked ? 8 : 10;
-            ArenaForms.Fill(bannerIcon.rectTransform, Vector2.zero, Vector2.one, pad, pad, pad, pad);
-            bannerTitle = ArenaForms.Label("Title", banner, "", docked ? 19 : 21, ScreenUiTheme.Gold);
-            ArenaForms.Fill(bannerTitle.rectTransform, new Vector2(0, .5f), new Vector2(1, 1), textLeft, 0, textRight, docked ? 6 : 10);
-            bannerTitle.alignment = TextAlignmentOptions.BottomLeft;
-            bannerDetail = ArenaForms.Label("Status", banner, "", docked ? 16 : 17, new Color(ScreenUiTheme.Text.r, ScreenUiTheme.Text.g, ScreenUiTheme.Text.b, .86f));
-            ArenaForms.Fill(bannerDetail.rectTransform, new Vector2(0, 0), new Vector2(1, .5f), textLeft, docked ? 6 : 10, textRight, 2);
-            bannerDetail.alignment = TextAlignmentOptions.TopLeft;
-            sync = ArenaForms.Action("Sync", banner, "Đăng nhập", true, Sync, null, docked ? 18 : 20);
-            ArenaForms.Pin((RectTransform)sync.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-(detailSize.x + 24), 0), actionSize);
-            syncLabel = sync.GetComponentInChildren<TMP_Text>(true);
-            failures = ArenaForms.Action("Failures", banner, "Chi tiết", false, () => { showingFailures = true; failureIndex = 0; }, null, docked ? 18 : 20);
-            ArenaForms.Pin((RectTransform)failures.transform, new Vector2(1, .5f), new Vector2(1, .5f), new Vector2(-12, 0), detailSize);
+            if (docked) BuildDockedBanner();
+            else BindMenuBanner();
 
             // Onboarding and sync details share one centred dialog.
             cover = ArenaForms.Cover("Cover", viewRoot.transform);
@@ -185,19 +225,24 @@ namespace PickleVerse.FrontEnd
             close = ArenaForms.Action("Close", pager, "Đóng", true, () => showingFailures = false, null, 21);
             ArenaForms.Fill((RectTransform)close.transform, new Vector2(.64f, 0), new Vector2(1, 1));
 
-            cover.gameObject.SetActive(false); loginEntry.gameObject.SetActive(false); banner.gameObject.SetActive(false);
+            cover.gameObject.SetActive(false); banner.gameObject.SetActive(false);
         }
 
         /// <summary>Update the training access overlay once per rendered frame and release the owned resource.</summary>
         void Update()
         {
+            var runtime = ProgressionRuntime.Instance;
+            if (!runtime) return;
+            if (offlineEntry)
+            {
+                ArenaForms.Show(offlineEntry, runtime.HasOfflineProfile && !SceneLoading.IsBlocking && !ModerationOverlay.IsOpen);
+                return;
+            }
             if (!viewRoot) return;
-            var runtime = ProgressionRuntime.Instance; if (!runtime) return;
             // Scene.name allocates on every call; read it once per active scene.
             var activeScene = SceneManager.GetActiveScene();
             if (activeScene != nameScene) { nameScene = activeScene; sceneName = activeScene.name; }
             string scene = sceneName;
-            ArenaForms.Show(loginEntry, scene == "Login" && runtime.HasOfflineProfile && !SceneLoading.IsBlocking);
             bool playable = scene == "Menu" || scene == "Training" || scene == "Tutorial";
             bool needsChoice = scene == "Menu" && runtime.Ready && runtime.Snapshot.catalog.contentSchemaVersion >= 2 && string.IsNullOrEmpty(runtime.Snapshot.experienceChoice);
             bool showModal = playable && !SceneLoading.IsBlocking && (needsChoice || showingFailures);
@@ -216,8 +261,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Show(banner, bannerVisible);
             if (bannerVisible)
             {
-                var position = BannerPosition(viewCanvas.scaleFactor);
-                if (banner.anchoredPosition != position) banner.anchoredPosition = position;
+                if (!docked) AlignMenuBanner();
                 RefreshBanner(runtime);
             }
 
@@ -228,8 +272,18 @@ namespace PickleVerse.FrontEnd
             }
         }
 
-        /// <summary>Top bar stays below the desktop title bar when the PickleVerse window frame is showing.</summary>
-        Vector2 BannerPosition(float scale) => docked ? new Vector2(0, DockBottom) : new Vector2(0, -BannerTop - DesktopWindow.TopInset / Mathf.Max(.01f, scale));
+        // HomeSafeArea already accounts for the desktop title bar and device cutouts.
+        void AlignMenuBanner()
+        {
+            float halfSpace = (home.safe.rect.width - banner.rect.width) * .5f;
+            float top = 7;
+            if (halfSpace < home.profile.rect.width + 8)
+                top += home.profile.rect.height;
+            else if (home.membershipButton && home.membershipButton.gameObject.activeSelf)
+                top += ((RectTransform)home.membershipButton.transform).rect.height;
+            var position = new Vector2(0, -top);
+            if (banner.anchoredPosition != position) banner.anchoredPosition = position;
+        }
 
         /// <summary>Text is rebuilt only when the underlying state changes (no per-frame string work).</summary>
         void RefreshBanner(ProgressionRuntime runtime)
@@ -244,7 +298,7 @@ namespace PickleVerse.FrontEnd
             ArenaForms.Set(bannerDetail, text.detail);
             ArenaForms.Set(syncLabel, text.action);
             bannerIcon.sprite = offline ? offlineIcon : syncIcon;
-            bannerIcon.color = text.attention ? ArenaForms.Warning : ScreenUiTheme.Mint;
+            bannerIcon.color = Color.white;
             bool details = failed > 0 || !string.IsNullOrEmpty(runtime.SyncMessage);
             ArenaForms.Show(failures, details);
             // The primary action takes the edge when there is nothing to inspect.
@@ -264,6 +318,8 @@ namespace PickleVerse.FrontEnd
                 if (opening)
                 {
                     modalIcon.sprite = onboardingIcon;
+                    modalIcon.color = ScreenUiTheme.Gold;
+                    modalIcon.rectTransform.sizeDelta = Vector2.one * 40;
                     ArenaForms.Set(title, "Bạn đã quen với pickleball chưa?");
                     ShowDetail("Người mới sẽ được hướng dẫn luật, cách di chuyển và các cú đánh cơ bản. Nếu đã thành thạo, bạn có thể vào sảnh ngay.", false);
                     ArenaForms.Show(choices, true); ArenaForms.Show(hint, !Application.isMobilePlatform); ArenaForms.Show(pager, false);
@@ -275,6 +331,8 @@ namespace PickleVerse.FrontEnd
             if (opening)
             {
                 modalIcon.sprite = syncIcon;
+                modalIcon.color = Color.white;
+                modalIcon.rectTransform.sizeDelta = Vector2.one * 64;
                 ArenaForms.Show(choices, false); ArenaForms.Show(hint, false); ArenaForms.Show(pager, true);
                 shownFailureIndex = shownFailureCount = -1;
                 shownPaging = -1;

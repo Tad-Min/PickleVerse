@@ -221,11 +221,12 @@ export const Users: React.FC = () => {
                   const isBanned = u.status === UserStatus.Banned || u.status === UserStatus.Suspended;
                   const isUnverified = u.emailVerified === false;
                   const isAdminRole = u.roleName === 'Admin' || u.roleId === 2;
+                  const hasPlayerProfile = Boolean(u.playerName);
 
                   return (
                     <tr key={u.userId} className="hover:bg-primary-soft/50 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-foreground">{isAdminRole ? 'Quản trị viên' : u.playerName || 'Chưa đặt tên'}</div>
+                        <div className="font-semibold text-foreground">{u.playerName || 'Chưa có hồ sơ người chơi'}</div>
                         <div className="text-[11px] text-muted-foreground font-mono">{u.email}</div>
                       </td>
 
@@ -255,10 +256,10 @@ export const Users: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 font-mono font-bold text-accent">{isAdminRole ? '—' : u.elo ?? 100}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-accent">{hasPlayerProfile ? u.elo : '—'}</td>
 
                       <td className="py-3 px-4 text-muted-foreground font-mono">
-                        {isAdminRole ? '—' : `${(u.timePlayedSeconds / 60).toFixed(0)} phút`}
+                        {hasPlayerProfile ? `${(u.timePlayedSeconds / 60).toFixed(0)} phút` : '—'}
                       </td>
 
                       <td className="py-3 px-4 text-muted-foreground text-[11px]">

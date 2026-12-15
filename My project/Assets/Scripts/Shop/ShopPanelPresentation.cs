@@ -11,6 +11,7 @@ namespace PickleVerse.Shop
     public sealed class ShopPanelPresentation : MonoBehaviour
     {
         ShopScreen screen; GameObject backdrop; Camera sceneCamera; bool cameraEnabled; bool? inspecting;
+        TMP_Text brand;
         /// <summary>Install the owner.</summary>
         public static ShopPanelPresentation Install(ShopScreen owner)
         {
@@ -42,15 +43,13 @@ namespace PickleVerse.Shop
                 old = r;
             }
             backdrop = old.gameObject;
-            var bg = browser.browseRoot.transform.Find("Browse Backdrop") as RectTransform;
-            if (bg)
-                LobbyEtching.AddTo(bg);
-            LobbyPanelStyle.SurfaceStyle((RectTransform)browser.heroButton.transform, true);
+            LobbyPanelStyle.SurfaceStyle((RectTransform)browser.heroButton.transform);
             LobbyPanelStyle.SurfaceStyle(browser.detailRoot.transform.Find("Details Glass") as RectTransform, true, true);
             LobbyPanelStyle.SurfaceStyle(screen.confirmation.transform.Find("Panel") as RectTransform, true);
             foreach (var b in root.GetComponentsInChildren<Button>(true))
                 LobbyPanelStyle.Button(b, b == screen.confirmBuy || b == screen.tokenpadBuy || b == screen.eliteBuy);
-            LobbyPanelStyle.Text(root.Find("Brand")?.GetComponent<TMP_Text>(), 36, ScreenUiTheme.Text);
+            brand = root.Find("Brand")?.GetComponent<TMP_Text>();
+            LobbyPanelStyle.Text(brand, 36, ScreenUiTheme.Ink);
             LobbyPanelStyle.Text(browser.heroTitle, 42, ScreenUiTheme.Text);
             LobbyPanelStyle.Text(browser.heroCollection, 12, ScreenUiTheme.Gold);
             LobbyPanelStyle.Text(browser.heroDescription, 18, ScreenUiTheme.Muted, true);
@@ -99,6 +98,7 @@ namespace PickleVerse.Shop
             if (inspecting == detail)
                 return;
             inspecting = detail;
+            if (brand) brand.color = detail ? ScreenUiTheme.Text : ScreenUiTheme.Ink;
             if (backdrop)
                 backdrop.SetActive(!detail);
         }

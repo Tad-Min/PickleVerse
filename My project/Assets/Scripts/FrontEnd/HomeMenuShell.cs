@@ -13,7 +13,7 @@ namespace PickleVerse.FrontEnd
     public sealed class HomeMenuShell : MonoBehaviour
     {
         public LobbyUiTheme theme;
-        public RectTransform safe, profile, wallet, nav, play, drawerHandle, character, atmosphere;
+        public RectTransform safe, profile, wallet, nav, play, drawerHandle, character;
         public RectTransform paddle, ball;
         public UnityEngine.UI.Image flash;
         public TMP_Text playTitle, playHint;
@@ -46,8 +46,8 @@ namespace PickleVerse.FrontEnd
         HomeLobbyPresentation home;
         PickleVerse.Audio.MusicUI music;
         bool portraitView;
+        public UnityEngine.UI.Button membershipButton;
 #if !UNITY_SERVER
-        UnityEngine.UI.Button membershipButton;
         TMP_Text membershipLabel;
 #endif
         /// <summary>Initialize the home menu shell when Unity loads the component and resolve its Unity component references.</summary>
@@ -57,14 +57,10 @@ namespace PickleVerse.FrontEnd
             scaler = GetComponent<UnityEngine.UI.CanvasScaler>();
             home = FindAnyObjectByType<HomeLobbyPresentation>();
 #if !UNITY_SERVER
-            if (safe)
+            if (membershipButton)
             {
-                membershipButton = ArenaForms.Action("Membership", safe, "GÓI THÀNH VIÊN", false,
-                    () => MembershipPanel.Show(), Resources.Load<Sprite>("UiSprites/Star"), 18);
-                membershipLabel = membershipButton.GetComponentInChildren<TMP_Text>();
-                membershipLabel.enableAutoSizing = true;
-                membershipLabel.fontSizeMin = 12;
-                membershipLabel.fontSizeMax = 18;
+                membershipLabel = membershipButton.GetComponentInChildren<TMP_Text>(true);
+                membershipButton.onClick.AddListener(() => MembershipPanel.Show());
             }
 #endif
             var progression = GetComponent<PlayerProgressionMenu>();
@@ -80,6 +76,19 @@ namespace PickleVerse.FrontEnd
             baseBall = ball.anchoredPosition;
             ApplyLayout(true);
         }
+        void Start()
+        {
+            foreach (var button in nav.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
+            UiInteractionVfx.BindNavigation(this, profile.GetComponent<UnityEngine.UI.Button>());
+            UiInteractionVfx.BindNavigation(this, drawerHandle.GetComponent<UnityEngine.UI.Button>());
+            foreach (var button in character.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
+#if !UNITY_SERVER
+            UiInteractionVfx.BindNavigation(this, membershipButton);
+#endif
+        }
+
         /// <summary>Update the home menu shell after the frame's regular updates and apply the layout.</summary>
         void LateUpdate()
         {
@@ -94,7 +103,7 @@ namespace PickleVerse.FrontEnd
             }
             portraitView = portrait;
             if (playing)
-                AdvancePlay(Time.unscaledDeltaTime);
+                AdvancePlay(UiInteractionVfx.AnimationStep);
         }
         /// <summary>Activate the home menu shell when Unity enables the component and update the menu layout requested.</summary>
         void OnEnable()
@@ -187,15 +196,15 @@ namespace PickleVerse.FrontEnd
                 membershipButton.gameObject.SetActive(showMembership);
                 force = true;
             }
-            if (showMembership)
-                membershipLabel.text = ProgressionRuntime.Instance.HasMembership ? "THÀNH VIÊN" : "GÓI THÀNH VIÊN";
+            if (showMembership && membershipLabel)
+                membershipLabel.text = ProgressionRuntime.Instance.HasMembership ? "Thành viên" : "Mua thành viên";
 #endif
             Vector2 size = safe.rect.size;
             bool touch = Application.isMobilePlatform || Touchscreen.current != null;
             // Tiles can be added at runtime (the signed-in "!" appeals tile), so lay out what is visible.
             int tiles = 0;
-            foreach (Transform tile in navigation.transform)
-                if (tile.gameObject.activeSelf)
+            for (int i = 0; i < nav.childCount; i++)
+                if (nav.GetChild(i).gameObject.activeSelf)
                     tiles++;
             tiles = Mathf.Max(1, tiles);
             if (!force && size == lastSize && touch == lastTouch && portrait == lastPortrait && lastDpi == Dpi && tiles == lastTiles)
@@ -205,106 +214,42 @@ namespace PickleVerse.FrontEnd
             lastTouch = touch;
             lastPortrait = portrait;
             lastDpi = Dpi;
-            float dp = touch ? DpUnits(Dpi, Mathf.Min(Screen.width, Screen.height), canvas.scaleFactor) : 1;
-            float pad = portrait ? 28 : 24;
-            float target = touch ? Mathf.Max(60, 44 * dp) : 60;
-            float gap = 18, bottom = 18;
-            float playWidth = Mathf.Min(Mathf.Max(294, 175 * dp), size.x * .34f);
-            float playHeight = Mathf.Max(88, target + 16);
-            float availableNav = Mathf.Max(80, size.x - pad * 2 - gap - playWidth);
-            float minimumCell = touch ? Mathf.Max(86, 60 * dp) : 90;
-            int columns = Mathf.Clamp(Mathf.FloorToInt((availableNav + 7) / (minimumCell + 7)), 1, portrait ? 3 : tiles);
-            int rows = Mathf.CeilToInt((float)tiles / columns);
-            float navWidth = Mathf.Min(availableNav, columns * (touch ? Mathf.Max(106, 76 * dp) : 106) + (columns - 1) * 7);
-            float rowHeight = target + 2;
-            float navHeight = rowHeight * rows + 7 * (rows - 1), dockHeight = Mathf.Max(playHeight, navHeight);
-            Place(nav, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-pad, bottom + (dockHeight - navHeight) * .5f), new Vector2(navWidth, navHeight));
-            navigation.constraint = UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount;
-            navigation.constraintCount = columns;
-            navigation.cellSize = new Vector2((navWidth - 7 * (columns - 1)) / columns, rowHeight);
-            navigation.spacing = new Vector2(7, 7);
-            float profileWidth = Mathf.Max(264, portrait ? 140 * dp : 130 * dp), headHeight = Mathf.Max(64, target);
-            profileWidth = Mathf.Min(profileWidth, size.x - pad * 2);
-            Place(profile, new Vector2(0, 1), new Vector2(0, 1), new Vector2(pad, -18), new Vector2(profileWidth, headHeight));
-            float face = headHeight * .68f;
-            Place((RectTransform)profile.Find("ImgAvatar"), new Vector2(0, .5f), new Vector2(.5f, .5f), new Vector2(14 + face * .5f, 0), Vector2.one * face);
-            Place((RectTransform)profile.Find("Refresh Avatar Ring"), new Vector2(0, .5f), new Vector2(.5f, .5f), new Vector2(14 + face * .5f, 0), Vector2.one * (face * 1.24f));
-            foreach (string label in new[] { "TxtName", "TxtLevel" })
-            {
-                var r = (RectTransform)profile.Find(label);
-                r.anchorMin = new Vector2(0, r.anchorMin.y);
-                r.anchorMax = new Vector2(1, r.anchorMax.y);
-                r.offsetMin = new Vector2(face + 30, 0);
-                r.offsetMax = new Vector2(-14, 0);
-            }
-            float walletWidth = Mathf.Min(portrait ? size.x - pad * 2 : size.x * .43f, Mathf.Max(396, 200 * dp));
-            float walletHeight = Mathf.Max(56, target * .86f);
-            float walletTop = portrait ? -headHeight - 30 : -18;
+            // The bottom strip shares a baseline with the record on its own canvas.
+            float scale = Mathf.Min(1f, Mathf.Min(size.y / 720f, size.x / 1000f));
+            float target = touch ? Mathf.Clamp(44 * DpUnits(Dpi, Mathf.Min(Screen.width, Screen.height), canvas.scaleFactor), 58, 80) : 58;
+            float height = 87 * scale;
+            float gap = 2 * scale;
+            float playWidth = 355 * scale;
+            float navWidth = Mathf.Min(81 * tiles * scale, size.x - playWidth - 156 * scale);
+            Place(nav, Vector2.right, Vector2.right, Vector2.zero, new Vector2(navWidth, height));
+            navigation.constraintCount = tiles;
+            navigation.spacing = new Vector2(gap, 0);
+            navigation.cellSize = new Vector2((navWidth - (tiles - 1) * gap) / tiles, height);
+            Place(profile, Vector2.up, Vector2.up, Vector2.zero, new Vector2(260, 72) * scale);
+            Place(wallet, Vector2.one, Vector2.one, new Vector2(-7, -7) * scale, new Vector2(116, 59) * scale);
 #if !UNITY_SERVER
             if (showMembership)
             {
-                bool secondRow = portrait || size.x - profileWidth - pad * 2 < 440;
-                float available = size.x - pad * 2 - (secondRow ? 0 : profileWidth + gap);
-                float memberWidth = Mathf.Min(Mathf.Max(196, 120 * dp), available * .38f);
-                walletWidth = Mathf.Min(walletWidth, available - memberWidth - 10);
-                walletTop = secondRow ? -headHeight - 30 : -18;
-                Place((RectTransform)membershipButton.transform, Vector2.one, Vector2.one,
-                    new Vector2(-pad - walletWidth - 10, walletTop), new Vector2(memberWidth, walletHeight));
+                Vector2 top = new Vector2(.5f, 1);
+                Place((RectTransform)membershipButton.transform, top, top, Vector2.zero, new Vector2(270 * scale, touch ? target : 44 * scale));
             }
 #endif
-            Place(wallet, Vector2.one, Vector2.one, new Vector2(-pad, walletTop), new Vector2(walletWidth, walletHeight));
-            Place(play, new Vector2(0, 0), new Vector2(0, .5f), new Vector2(pad, bottom + dockHeight * .5f), new Vector2(playWidth, playHeight));
-            // Match the reference: head over the upper-left corner, grip ending
-            // inside the card near the lower mint trim; ball floats above the head.
-            float artwork = playHeight * 1.95f;
-            float paddleY = .20f + (.5f - 31 / 256f) * artwork / playHeight;
-            Place(paddle, new Vector2(.16f, paddleY), new Vector2(.5f, .5f), Vector2.zero, Vector2.one * artwork);
-            Vector2 ballAnchor = new Vector2(.41f, 1.95f);
-            Place(ball, ballAnchor, new Vector2(.5f, .5f), Vector2.zero, Vector2.one * (playHeight * .34f));
+            Place(play, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(playWidth, 134 * scale));
+            float artwork = 136 * scale;
+            Vector2 paddleAnchor = new Vector2(.225f, .51f);
+            Vector2 ballAnchor = new Vector2(.385f, .78f);
+            Place(paddle, paddleAnchor, Vector2.one * .5f, Vector2.zero, Vector2.one * artwork);
+            Place(ball, ballAnchor, Vector2.one * .5f, Vector2.zero, Vector2.one * (artwork * .34f));
             // The ball approaches this contact point during the wind-up, then
             // follows the existing outgoing curve after the 0.15s strike.
             Vector2 contact = new Vector2(.42f, .30f) * (artwork / 2.2f);
-            ballContactOffset = new Vector2((.16f + theme.paddleX.Evaluate(theme.impactTime) - ballAnchor.x) * playWidth + contact.x, (paddleY - ballAnchor.y) * playHeight + contact.y);
+            ballContactOffset = Vector2.Scale(paddleAnchor - ballAnchor, play.rect.size)
+                + Vector2.right * (theme.paddleX.Evaluate(theme.impactTime) * playWidth) + contact;
             flash.rectTransform.anchorMin = flash.rectTransform.anchorMax = ballAnchor;
             flash.rectTransform.anchoredPosition = ballContactOffset;
-            bool compactTitle = touch || playWidth < 285;
-            playTitle.rectTransform.anchorMin = new Vector2(compactTitle ? .35f : .06f, .25f);
-            playTitle.rectTransform.anchorMax = new Vector2(compactTitle ? .97f : .94f, .82f);
-            playTitle.rectTransform.offsetMin = playTitle.rectTransform.offsetMax = Vector2.zero;
-            playTitle.fontSize = Mathf.Max(23, 18 * dp);
-            playTitle.fontSizeMax = playTitle.fontSize;
-            if (playHint)
-                playHint.gameObject.SetActive(!touch);
-            foreach (var label in nav.GetComponentsInChildren<TMP_Text>(true))
-            {
-                label.fontSize = Mathf.Max(12, 12 * dp);
-                label.fontSizeMax = label.fontSize;
-            }
-            var name = profile.Find("TxtName").GetComponent<TMP_Text>();
-            name.fontSizeMax = Mathf.Max(20, 15 * dp);
-            var rank = profile.Find("TxtLevel").GetComponent<TMP_Text>();
-            rank.fontSizeMax = Mathf.Max(12, 9 * dp);
-            foreach (var text in wallet.GetComponentsInChildren<TMP_Text>(true))
-            {
-                text.enableAutoSizing = true;
-                text.fontSizeMax = text.name == "Balance" ? Mathf.Max(21, 15 * dp) : Mathf.Max(10, 8.5f * dp);
-                text.fontSize = text.fontSizeMax;
-            }
-            Place(drawerHandle, new Vector2(0, .56f), new Vector2(0, .5f), new Vector2(0, 0), new Vector2(touch ? target : 42, Mathf.Max(104, target * 1.4f)));
+            Place(drawerHandle, new Vector2(0, .58f), new Vector2(0, .5f), Vector2.zero, new Vector2(target, 118 * scale));
             if (character)
-            {
-                character.anchoredPosition = new Vector2(-pad, 0);
-                character.sizeDelta = new Vector2(Mathf.Max(68, target), Mathf.Max(92, target * 2 + 6));
-            }
-            if (character)
-                foreach (var text in character.GetComponentsInChildren<TMP_Text>(true))
-                {
-                    text.enableAutoSizing = true;
-                    text.fontSizeMax = Mathf.Max(14, 12 * dp);
-                    text.fontSize = text.fontSizeMax;
-                }
-            if (atmosphere)
-                Place(atmosphere, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-pad, bottom + dockHeight + 24), new Vector2(178, 32));
+                Place(character, new Vector2(1, .54f), new Vector2(1, .5f), Vector2.zero, new Vector2(target, 2 * target));
             if (music)
                 ArrangeMusicWidget(music);
             social?.ConfigureDrawerLayout();
@@ -313,17 +258,15 @@ namespace PickleVerse.FrontEnd
         public void ArrangeMusicWidget(PickleVerse.Audio.MusicUI widget)
         {
             music = widget;
-            if (!widget || !widget.mini || !widget.safeArea || !paddle || !play)
+            if (!widget || !widget.mini || !widget.safeArea || !nav || nav.rect.height <= 0)
                 return;
-            Vector3 top = paddle.TransformPoint(new Vector3(0, paddle.rect.yMin + paddle.rect.height * 229 / 256f, 0));
-            Vector3 ballTop = ball.TransformPoint(new Vector3(0, ball.rect.yMin + ball.rect.height * 203 / 256f, 0));
-            Vector3 left = play.TransformPoint(new Vector3(play.rect.xMin, 0, 0));
-            Vector3 localTop = widget.safeArea.InverseTransformPoint(top), localLeft = widget.safeArea.InverseTransformPoint(left);
-            localTop.y = Mathf.Max(localTop.y, widget.safeArea.InverseTransformPoint(ballTop).y);
-            var bounds = widget.safeArea.rect;
-            widget.mini.anchorMin = widget.mini.anchorMax = Vector2.zero;
-            widget.mini.pivot = Vector2.zero;
-            widget.mini.anchoredPosition = new Vector2(Mathf.Clamp(localLeft.x - bounds.xMin, 0, Mathf.Max(0, bounds.width - widget.mini.rect.width)), localTop.y - bounds.yMin + 12);
+            // The persistent music canvas and lobby can use different CanvasScaler settings.
+            var area = widget.safeArea;
+            var corner = area.InverseTransformPoint(nav.TransformPoint(nav.rect.min));
+            var right = area.InverseTransformPoint(nav.TransformPoint(nav.rect.max));
+            float height = right.y - corner.y;
+            Place(widget.mini, Vector2.zero, Vector2.right, (Vector2)corner - area.rect.min - Vector2.right * (height * 2 / 87),
+                new Vector2(height * 147 / 87, height));
         }
         /// <summary>Place the r.</summary>
         static void Place(RectTransform r, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)

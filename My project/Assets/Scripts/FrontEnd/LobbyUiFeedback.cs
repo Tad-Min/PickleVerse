@@ -77,7 +77,7 @@ namespace PickleVerse.FrontEnd
             }
             if (pulse < 1)
             {
-                pulse = Mathf.Min(1, pulse + Time.unscaledDeltaTime / .32f);
+                pulse = Mathf.Min(1, pulse + PickleVerse.Settings.UiInteractionVfx.AnimationStep / .32f);
                 if (sweep)
                 {
                     float w = ((RectTransform)transform).rect.width;

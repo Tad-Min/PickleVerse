@@ -1,89 +1,102 @@
 // Mục đích tệp: thành phần giao diện Interaction VFX.
 // Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace PickleVerse.Settings
 {
-    /// <summary>Animate a sprite sweep inside the control's bounds.</summary>
+    /// <summary>Give existing controls a short press and release, including when time is paused.</summary>
     [DisallowMultipleComponent]
-    public sealed class UiInteractionVfx : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler, ISubmitHandler
+    public sealed class UiInteractionVfx : MonoBehaviour, IPointerDownHandler, ISubmitHandler
     {
-        Image pulse;
+        const float Duration = .16f;
+        // A single delayed frame must not skip the pressed pose or the release.
+        public static float AnimationStep => Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
         Selectable control;
-        float started = -10, duration;
-        static readonly Color Tint = new Color(.9f, .96f, 1, .24f);
-        /// <summary>
-        /// Initialize the UI interaction VFX when Unity loads the component and resolve its Unity component
-        /// references.
-        /// </summary>
-        void Awake()
+        bool bound;
+        Coroutine feedback;
+        Vector3 rest;
+
+        void Awake() => control = GetComponent<Selectable>();
+
+        // Only for fixed commands, after their listeners are installed. Dynamic list rows
+        // keep their own onClick event so a reused row never invokes a stale command.
+        public static void BindNavigation(MonoBehaviour owner, Button button)
         {
-            control = GetComponent<Selectable>();
-        }
-        /// <summary>Handle the pointer entering the control.</summary>
-        public void OnPointerEnter(PointerEventData data)
-        {
-            Trigger(.32f);
-        }
-        /// <summary>Handle a pointer press.</summary>
-        public void OnPointerDown(PointerEventData data)
-        {
-            Trigger(.42f);
-        }
-        /// <summary>Handle the submit callback for UI interaction VFX.</summary>
-        public void OnSubmit(BaseEventData data)
-        {
-            Trigger(.42f);
-        }
-        /// <summary>Attach the required component for UI interaction VFX.</summary>
-        void Trigger(float seconds)
-        {
-            if (control && !control.IsInteractable())
-                return;
-            if (!pulse)
+            if (!button) return;
+            if (button.TryGetComponent<UiInteractionVfx>(out var fx))
             {
-                var go = new GameObject("Interaction Light", typeof(RectTransform), typeof(RectMask2D));
-                go.layer = gameObject.layer;
-                go.transform.SetParent(transform, false);
-                var r = (RectTransform)go.transform;
-                r.anchorMin = Vector2.zero;
-                r.anchorMax = Vector2.one;
-                r.offsetMin = r.offsetMax = Vector2.zero;
-                go.AddComponent<Canvas>(); // isolate the short sweep from the static screen geometry
-                pulse = UiImageFactory.Create("Sweep", r, Resources.Load<Sprite>("UiSprites/InteractionSweep"));
+                if (fx.bound) return;
+                fx.bound = true;
             }
-            started = Time.unscaledTime;
-            duration = seconds;
-            pulse.enabled = true;
-            SetProgress(0);
-        }
-        /// <summary>Update the UI interaction VFX once per rendered frame and update the progress.</summary>
-        void Update()
-        {
-            if (!pulse || !pulse.enabled)
-                return;
-            float t = (Time.unscaledTime - started) / duration;
-            if (t >= 1)
-                pulse.enabled = false;
-            else SetProgress(t);
+            var command = button.onClick;
+            var target = button.transform;
+            var scale = target.localScale;
+            bool animating = false;
+            IEnumerator Activate()
+            {
+                animating = true;
+                for (float time = 0; time < Duration; time += AnimationStep)
+                {
+                    if (!button || !button.isActiveAndEnabled) break;
+                    target.localScale = scale * PressScale(time);
+                    yield return null;
+                }
+                animating = false;
+                if (!button) yield break;
+                target.localScale = scale;
+                if (button.isActiveAndEnabled && button.IsInteractable())
+                    command.Invoke();
+            }
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(() =>
+            {
+                if (!animating && owner && owner.isActiveAndEnabled && button.IsInteractable())
+                    owner.StartCoroutine(Activate());
+            });
         }
 
-        void SetProgress(float progress)
+        static float PressScale(float time)
         {
-            float center = Mathf.Lerp(-.35f, 1.35f, progress);
-            var rect = pulse.rectTransform;
-            rect.anchorMin = new Vector2(center - .2f, 0);
-            rect.anchorMax = new Vector2(center + .2f, 1);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            pulse.color = new Color(Tint.r, Tint.g, Tint.b, Tint.a * Mathf.Sin(progress * Mathf.PI));
+            if (time < .05f) return Mathf.SmoothStep(1, .958f, time / .05f);
+            if (time < .118f) return Mathf.SmoothStep(.958f, 1.009f, (time - .05f) / .068f);
+            return Mathf.SmoothStep(1.009f, 1, (time - .118f) / (Duration - .118f));
         }
-        /// <summary>Deactivate the UI interaction VFX when Unity disables the component.</summary>
+
+        public void OnPointerDown(PointerEventData data)
+        {
+            if (data.button == PointerEventData.InputButton.Left) Trigger();
+        }
+
+        public void OnSubmit(BaseEventData data) => Trigger();
+
+        void Trigger()
+        {
+            if (bound || !isActiveAndEnabled || !control || !control.IsInteractable()) return;
+            if (feedback != null) StopCoroutine(feedback);
+            else rest = transform.localScale;
+            feedback = StartCoroutine(Pulse());
+        }
+
+        IEnumerator Pulse()
+        {
+            for (float time = 0; time < Duration; time += AnimationStep)
+            {
+                transform.localScale = rest * PressScale(time);
+                yield return null;
+            }
+            transform.localScale = rest;
+            feedback = null;
+        }
+
         void OnDisable()
         {
-            if (pulse)
-                pulse.enabled = false;
+            if (feedback == null) return;
+            StopCoroutine(feedback);
+            transform.localScale = rest;
+            feedback = null;
         }
     }
 }

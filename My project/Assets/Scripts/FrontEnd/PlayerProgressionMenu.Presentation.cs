@@ -19,19 +19,17 @@ namespace PickleVerse.FrontEnd
             bool wasActive = modal.gameObject.activeSelf;
             modal.gameObject.SetActive(false);
             var back = modal.GetComponent<Image>();
-            back.color = LobbyPanelStyle.Background;
-            back.sprite = null;
-            back.material = null;
+            bool pearl = back.material && back.material.IsKeywordEnabled("PV_PAPER");
             back.raycastTarget = true;
             UiModalPresentation.Attach(modal, true);
-            LobbyPanelStyle.SurfaceStyle(window, true);
+            if (!pearl) LobbyPanelStyle.SurfaceStyle(window, true);
             LobbyPanelStyle.SurfaceStyle(left, true, true);
             LobbyPanelStyle.SurfaceStyle(summary, true, true);
             foreach (var button in window.GetComponentsInChildren<Button>(true))
                 LobbyPanelStyle.Button(button, button == bonusButton);
-            LobbyPanelStyle.Text(title, 38, ScreenUiTheme.Text);
-            LobbyPanelStyle.Text(subtitle, 12, ScreenUiTheme.Gold);
-            title.fontStyle = FontStyles.Bold;
+            LobbyPanelStyle.Text(title, 38, pearl ? ScreenUiTheme.Ink : ScreenUiTheme.Text);
+            LobbyPanelStyle.Text(subtitle, 13, pearl ? ScreenUiTheme.Ink : ScreenUiTheme.Gold);
+            title.fontStyle = FontStyles.Bold | FontStyles.Italic;
             subtitle.characterSpacing = 2;
             LobbyPanelStyle.Text(identityName, 24, ScreenUiTheme.Text);
             LobbyPanelStyle.Text(identityId, 11, ScreenUiTheme.Muted, true);

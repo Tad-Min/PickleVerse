@@ -43,6 +43,9 @@ namespace PickleVerse.Shop
         /// <summary>Start the shop screen after Unity has initialized the scene.</summary>
         void Start()
         {
+            foreach (var button in safeArea.GetComponentsInChildren<Button>(true))
+                if (!button.GetComponentInParent<ShopProductCard>(true))
+                    PickleVerse.Settings.UiInteractionVfx.BindNavigation(this, button);
             if (browser)
                 browser.FocusTab();
             else if (EventSystem.current)

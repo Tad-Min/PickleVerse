@@ -45,7 +45,7 @@ namespace Repositories.Implementations
             {
                 var term = search.ToLower();
                 query = query.Where(u => u.Email.ToLower().Contains(term) ||
-                                         (u.Role.Rolename == "Player" && u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
+                                         (u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
             }
 
             if (status.HasValue)
@@ -70,7 +70,7 @@ namespace Repositories.Implementations
             {
                 var term = search.ToLower();
                 query = query.Where(u => u.Email.ToLower().Contains(term) ||
-                                         (u.Role.Rolename == "Player" && u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
+                                         (u.Playerprofile != null && u.Playerprofile.Playername.ToLower().Contains(term)));
             }
 
             if (status.HasValue)

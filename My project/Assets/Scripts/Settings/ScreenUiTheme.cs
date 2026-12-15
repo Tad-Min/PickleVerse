@@ -11,11 +11,11 @@ namespace PickleVerse.Settings
         public TMP_FontAsset font;
         public Material panel, quiet, action, background;
 
-        public static readonly Color Ink = new Color32(20, 30, 47, 255);
-        public static readonly Color Text = new Color32(241, 245, 255, 255);
-        public static readonly Color Muted = new Color32(164, 181, 207, 255);
-        public static readonly Color Mint = new Color32(143, 233, 216, 255);
-        public static readonly Color Gold = new Color32(232, 205, 158, 255);
+        public static readonly Color Ink = new Color32(30, 38, 43, 255);
+        public static readonly Color Text = new Color32(252, 252, 248, 255);
+        public static readonly Color Muted = new Color32(187, 204, 204, 255);
+        public static readonly Color Mint = new Color32(164, 217, 210, 255);
+        public static readonly Color Gold = new Color32(246, 207, 105, 255);
 
         static ScreenUiTheme cached;
         public static ScreenUiTheme Current => cached ? cached : (cached = Resources.Load<ScreenUiTheme>("ScreenUiTheme"));

@@ -78,7 +78,7 @@ namespace Services.Implementations
 
                 return users.Select(u =>
                 {
-                    var player = u.Role?.Rolename == "Player" ? u.Playerprofile : null;
+                    var player = u.Playerprofile;
                     return new AdminUserDto
                     {
                         UserId = u.Userid,

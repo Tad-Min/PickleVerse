@@ -17,24 +17,23 @@ namespace PickleVerse.Audio
     {
         public static event Action<MusicUI> MenuLayoutRequested;
         public Canvas canvas;
-        public RectTransform safeArea, mini, miniViewport, miniCaption, discTransform, playlistContent;
-        public GameObject panel, miniTextRoot;
+        public RectTransform safeArea, mini, discTransform, playlistContent;
+        public GameObject panel;
         public Image miniDisc, disc, accent;
-        public TMP_Text miniTitle, miniState, title, artist, genre, status, elapsed, duration, playLabel, libraryCount, trackIndex;
+        public TMP_Text title, artist, genre, status, elapsed, duration, playLabel, libraryCount, trackIndex;
         public Button miniButton, closeButton, previousButton, playButton, nextButton, settingsButton;
         public Slider progress;
         public MusicTrackRow rowPrefab;
         public UnityEngine.UI.Image playSymbol;
         [SerializeField] Sprite playSprite, pauseSprite;
         public bool IsOpen => panel.activeSelf;
-        public float MarqueeOffset => miniCaption.anchoredPosition.x;
         readonly List<MusicTrackRow> rows = new List<MusicTrackRow>();
         MusicPlayer player;
         GraphicRaycaster raycaster;
         GameObject previousSelection;
         string scene;
         string displayedTrack;
-        float marqueeTime, textWidth, progressTick;
+        float progressTick;
         int previousSeconds = -1;
         Rect lastSafeArea;
         Vector2 lastResolution;
@@ -98,6 +97,8 @@ namespace PickleVerse.Audio
                 SettingsOverlay.Open();
             });
             progress.onValueChanged.AddListener(value => player?.Seek(value));
+            foreach (var button in new[] { miniButton, closeButton, previousButton, nextButton, playButton, settingsButton })
+                UiInteractionVfx.BindNavigation(this, button);
         }
         // Every track of the library is NoCopyrightSounds music: mark the player as such in its top-right
         // corner, next to the close button (same band as the button, prefab anchors .865–.95 / .916–.972).
@@ -114,7 +115,7 @@ namespace PickleVerse.Audio
             rect.anchorMax = new Vector2(.852f, .966f);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var image = badge.GetComponent<Image>();
-            image.color = new Color(.56f, .91f, .85f, .16f);
+            image.color = ScreenUiTheme.Ink;
             image.raycastTarget = false;
             var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             var labelRect = (RectTransform)label.transform;
@@ -131,7 +132,7 @@ namespace PickleVerse.Audio
             text.fontSizeMin = 10;
             text.fontSizeMax = 24;
             text.alignment = TextAlignmentOptions.Center;
-            text.color = new Color(.56f, .91f, .85f, 1);
+            text.color = ScreenUiTheme.Gold;
             text.raycastTarget = false;
         }
         /// <summary>Bind the music player.</summary>
@@ -157,12 +158,7 @@ namespace PickleVerse.Audio
             if (scene != name)
                 Close();
             scene = name;
-            miniTextRoot.SetActive(MusicScenePolicy.ShowsWidget(name));
             mini.gameObject.SetActive(MusicScenePolicy.ShowsWidget(name));
-            mini.anchorMin = mini.anchorMax = new Vector2(.045f, .225f);
-            mini.pivot = new Vector2(0, .5f);
-            mini.sizeDelta = new Vector2(310, 58);
-            mini.anchoredPosition = Vector2.zero;
             Visibility();
             BindCamera();
             if (name == "Menu")
@@ -223,11 +219,6 @@ namespace PickleVerse.Audio
                 discTransform.localRotation = Quaternion.identity;
                 miniDisc.rectTransform.localRotation = Quaternion.identity;
                 lastRecordSize = Vector2.zero;
-                miniTitle.text = track.title + "  •  " + track.artist;
-                marqueeTime = 0;
-                miniCaption.anchoredPosition = Vector2.zero;
-                textWidth = miniTitle.GetPreferredValues(miniTitle.text).x;
-                miniCaption.sizeDelta = new Vector2(Mathf.Max(miniViewport.rect.width, textWidth), miniCaption.sizeDelta.y);
             }
             title.text = track.title;
             artist.text = track.artist;
@@ -238,7 +229,7 @@ namespace PickleVerse.Audio
             playLabel.text = player.UserPaused ? "PHÁT" : "TẠM DỪNG";
             if (playSymbol)
                 playSymbol.sprite = player.UserPaused ? playSprite : pauseSprite;
-            miniState.text = player.Loading ? "ĐANG TẢI" : player.UserPaused ? "ĐÃ TẠM DỪNG" : "ĐANG PHÁT";
+
             status.text = !string.IsNullOrEmpty(player.Error) ? player.Error : player.Loading ? "Đang chuẩn bị bài nhạc…" : player.UserPaused ? "Nhấn Phát để tiếp tục." : "Tự động phát tiếp • Nhạc dừng khi vào trận đấu";
             duration.text = TimeText(player.Duration);
             for (int i = 0; i < rows.Count; i++)
@@ -283,23 +274,12 @@ namespace PickleVerse.Audio
             bool spinning = player.Playing && !player.Loading;
             if (spinning)
             {
-                float angle = -18 * Time.unscaledDeltaTime;
+                float angle = -24 * Time.unscaledDeltaTime;
                 if (IsOpen)
                     discTransform.Rotate(0, 0, angle);
                 else miniDisc.rectTransform.Rotate(0, 0, angle);
             }
-            if (scene == "Menu" && !IsOpen)
-            {
-                float overflow = textWidth - miniViewport.rect.width;
-                if (overflow > 8)
-                {
-                    marqueeTime += Time.unscaledDeltaTime;
-                    float travel = overflow / 28;
-                    float t = Mathf.Repeat(marqueeTime, travel + 3);
-                    float x = t < 1.5f ? 0 : t < travel + 1.5f ? -28 * (t - 1.5f) : -overflow;
-                    miniCaption.anchoredPosition = new Vector2(x, 0);
-                }
-            }
+
             if (!IsOpen)
                 return;
             FitRecord();

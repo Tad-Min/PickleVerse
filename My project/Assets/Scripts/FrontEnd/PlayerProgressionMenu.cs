@@ -83,6 +83,9 @@ namespace PickleVerse.FrontEnd
             missionsButton.onClick.AddListener(OpenMissions);
             careerButton.onClick.AddListener(OpenCareer);
             editButton.onClick.AddListener(OpenEditor);
+            foreach (var button in new[] { statsTab, achievementTab, dailyTab, weeklyTab, trainingTab,
+                         modal.Find("SafeArea/Window/Close").GetComponent<Button>() })
+                PickleVerse.Settings.UiInteractionVfx.BindNavigation(this, button);
             editButton.gameObject.SetActive(ProgressionRuntime.DeveloperControls);
             ProgressionRuntime.Changed += ProgressionChanged;
             Close();
@@ -236,7 +239,7 @@ namespace PickleVerse.FrontEnd
             var player = ProgressionRuntime.Instance.Player;
             var engine = ProgressionRuntime.Instance.Engine;
             menuName.text = player.playerName;
-            menuLevel.text = $"CẤP {player.level}  ·  {EloPolicy.Rank(player.elo)}  {player.elo}";
+            menuLevel.text = $"Cấp {player.level}\n{EloPolicy.Rank(player.elo)} {player.elo}";
             wallet.text = $"<color=#8FE9D8>TOKENPAD</color>  {player.coins:N0}    <color=#E8CD9E>ELITE TOKEN</color>  {player.gems:N0}";
             if (!opened)
                 return;

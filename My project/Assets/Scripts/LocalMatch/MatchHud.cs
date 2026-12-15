@@ -26,6 +26,13 @@ namespace PickleVerse.LocalMatch
         int modalPointsA = -1, modalPointsB = -1, modalGamesA = -1, modalGamesB = -1;
         float nextHint;
         string rallyHint = "", driveKey, shownKeys, shownSelection;
+        void Start()
+        {
+            UiInteractionVfx.BindNavigation(this, continueButton);
+            UiInteractionVfx.BindNavigation(this, restartButton);
+            UiInteractionVfx.BindNavigation(this, modeButton);
+        }
+
         /// <summary>Bind the owner.</summary>
         public void Bind(BotMatch owner)
         {
@@ -125,6 +132,7 @@ namespace PickleVerse.LocalMatch
                 difficultyLabel.text = "Bot: " + match.BotLabel;
             bool show = !SettingsOverlay.IsOpen && (match.Paused || match.Phase == MatchPhase.Intro);
             modal.SetActive(show);
+            if (layout) layout.SetDialog(show ? (RectTransform)modal.transform : null);
             if (!show)
             {
                 modalPhase = (MatchPhase)(-1);
@@ -144,7 +152,11 @@ namespace PickleVerse.LocalMatch
             modalBody.rectTransform.sizeDelta = new Vector2(710, 235);
             modalBody.fontSize = 19;
             modalTitle.text = match.Paused ? "TẠM DỪNG" : intro ? "PICKLEVERSE / ĐẤU VỚI MÁY" : "KẾT THÚC GAME";
-            modalBody.text = intro ? "WASD di chuyển • Shift chạy\nGiữ J / K / L để chọn; thả để đánh. Ghép 2 phím để dùng combo.\n\nGiao chéo bằng J • Hai cú đầu phải nảy\nVolley ngoài vùng cấm vô lê • 11 điểm, cách 2 • Thắng 2/3 ván\n\nNhấn Vào sân / Enter để bắt đầu." : match.Paused ? "Esc / Enter để tiếp tục\nF1 hướng dẫn" : match.Phase == MatchPhase.MatchOver ? "Ván thắng: " + rules.Games[0] + "–" + rules.Games[1] + "\nSố pha bóng: " + match.TotalRallies + " • Pha bóng dài nhất: " + match.LongestRally + " cú\nChơi lại cùng độ khó và bối cảnh đã chọn." : "Điểm: " + rules.Points[0] + "–" + rules.Points[1] + "\nEnter để tiếp tục sớm; máy đồng ý.\nĐổi sân giữa các ván và tại 6 điểm trong ván quyết định.";
+            modalBody.text = intro
+                ? "<b>WASD</b> di chuyển   •   <b>Shift</b> chạy\nGiữ J, K hoặc L để chọn cú đánh. Thả phím để đánh bóng.\nGiữ hai phím cùng lúc để đánh combo.\n\nGiao chéo sân bằng J. Hai cú đầu phải nảy.\nChỉ volley ngoài vùng cấm. Đạt 11 điểm và dẫn 2 điểm để thắng ván.\nThắng 2 trong 3 ván để thắng trận."
+                : match.Paused ? "Esc / Enter để tiếp tục\nF1 hướng dẫn"
+                : match.Phase == MatchPhase.MatchOver ? "Ván thắng: " + rules.Games[0] + "–" + rules.Games[1] + "\nSố pha bóng: " + match.TotalRallies + " • Pha bóng dài nhất: " + match.LongestRally + " cú\nChơi lại cùng độ khó và bối cảnh đã chọn."
+                : "Điểm: " + rules.Points[0] + "–" + rules.Points[1] + "\nEnter để tiếp tục sớm khi máy đồng ý.\nĐổi sân giữa các ván và tại 6 điểm trong ván quyết định.";
             continueButton.GetComponentInChildren<TMP_Text>().text = intro ? "Vào sân / Enter" : "Enter / Tiếp tục";
             ((RectTransform)continueButton.transform).anchoredPosition = new Vector2(-245, 20);
             ((RectTransform)restartButton.transform).anchoredPosition = new Vector2(0, 20);

@@ -37,7 +37,7 @@ namespace PickleVerse.FrontEnd
         Rect previousSafeArea;
         Vector2 previousScreen;
         Coroutine reveal;
-        static readonly Color Accent = new Color(.79f, .96f, .45f);
+        static readonly Color Accent = ScreenUiTheme.Gold;
         static readonly Color Border = new Color(.22f, .34f, .39f);
 #if !UNITY_SERVER
         GameObject onlineLock, roomLock, adaptiveLock;
@@ -47,6 +47,8 @@ namespace PickleVerse.FrontEnd
         /// <summary>Start the mode selection menu after Unity has initialized the scene and register a UI event listener.</summary>
         void Start()
         {
+            foreach (var button in safeArea.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
             SelectedDifficulty = BotMatchLaunchSettings.Difficulty;
             if (SelectedDifficulty == 3 && !Member) SelectedDifficulty = 1;
             SelectedNight = BotMatchLaunchSettings.Night;
@@ -149,8 +151,8 @@ namespace PickleVerse.FrontEnd
             if (tutorialButton)
                 tutorialButton.gameObject.SetActive(true);
             breadcrumb.text = "CHƠI  /  CHỌN CHẾ ĐỘ";
-            title.text = "Chọn cách bạn vào sân";
-            subtitle.text = "Một trận đấu mới bắt đầu từ đây.";
+            title.text = "Chọn chế độ";
+            subtitle.text = "Đấu đơn, đấu đôi hoặc tập kỹ thuật theo bài.";
             Reveal(modePage);
             Focus(botButton);
         }
@@ -276,11 +278,14 @@ namespace PickleVerse.FrontEnd
         {
             if (!group)
                 yield break;
-            for (float t = 0; t < .18f; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < .21f; t += Time.unscaledDeltaTime)
             {
-                group.alpha = Mathf.Clamp01(t / .18f);
+                float ease = 1 - Mathf.Pow(1 - t / .21f, 3);
+                group.alpha = ease;
+                group.transform.localScale = Vector3.one * Mathf.Lerp(.976f, 1, ease);
                 yield return null;
             }
+            group.transform.localScale = Vector3.one;
             group.alpha = 1;
             reveal = null;
         }

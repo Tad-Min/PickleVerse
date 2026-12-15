@@ -176,6 +176,10 @@ namespace PickleVerse.FrontEnd
         void Update()
         {
             if (!view || !view.gameObject.activeInHierarchy) return;
+            bool showLogin = !ModerationOverlay.IsOpen;
+            if (view.card.gameObject.activeSelf != showLogin)
+                view.card.gameObject.SetActive(showLogin);
+            if (!showLogin) return;
             if (!busy && Keyboard.current?.tabKey.wasPressedThisFrame == true && EventSystem.current)
             {
                 var choices = view.navigation;

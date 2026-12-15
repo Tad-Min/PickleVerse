@@ -59,6 +59,7 @@ namespace PickleVerse.Settings
             float t = Mathf.Clamp01(elapsed / Duration), ease = 1 - Mathf.Pow(1 - t, 3);
             current.rectTransform.anchoredPosition = new Vector2(0, -Travel * direction * (1 - ease));
             previous.rectTransform.anchoredPosition = new Vector2(0, Travel * direction * ease);
+            current.rectTransform.localScale = Vector3.one * (1 + .085f * Mathf.Sin(Mathf.PI * t));
             currentOpacity.alpha = ease;
             previousOpacity.alpha = 1 - ease;
             if (flash)
@@ -76,6 +77,7 @@ namespace PickleVerse.Settings
             rolling = false;
             current.rectTransform.anchoredPosition = Vector2.zero;
             previous.rectTransform.anchoredPosition = Vector2.zero;
+            current.rectTransform.localScale = Vector3.one;
             currentOpacity.alpha = 1;
             previousOpacity.alpha = 0;
             if (flash)
