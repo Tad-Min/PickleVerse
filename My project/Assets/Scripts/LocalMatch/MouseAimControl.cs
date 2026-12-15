@@ -3,6 +3,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PickleVerse.Rules;
+using PickleVerse.Settings;
 
 namespace PickleVerse.LocalMatch
 {
@@ -291,14 +292,19 @@ namespace PickleVerse.LocalMatch
     /// <summary>
     /// Shows the mouse reticle on an authored ShotAim disc: moves it to the target, sizes it to the landing error and
     /// tints it without creating a material instance. A green "+" marks its centre at one size on the screen, over the
-    /// net and the players. <see cref="Restore"/> returns the disc to its authored look, without the "+".
+    /// net and the players, in the size and colour of the settings. <see cref="Restore"/> returns the disc to its authored look, without the "+".
     /// </summary>
     public sealed class AimMarkerView
     {
         /// <summary>The "+" at the centre of the aim (its shader keeps it one size on the screen).</summary>
         public const string CrossPath = "Match/AimCross";
         readonly Transform marker;
+        static readonly int CrossSize = Shader.PropertyToID("_Size"), CrossColor = Shader.PropertyToID("_Color");
         GameObject cross;
+        Renderer crossRenderer;
+        MaterialPropertyBlock crossBlock;
+        float shownSize = -1;
+        Color shownColor;
         bool captured;
         Vector3 authoredScale;
         float diameter = 1;
@@ -316,6 +322,7 @@ namespace PickleVerse.LocalMatch
             if (!marker)
                 return;
             Capture();
+            StyleCross();
             marker.gameObject.SetActive(true);
             target.y = .022f;
             marker.position = target;
@@ -328,6 +335,24 @@ namespace PickleVerse.LocalMatch
             block.SetColor("_BaseColor", color);
             block.SetColor("_Color", color);
             renderer.SetPropertyBlock(block);
+        }
+
+        /// <summary>Give the "+" the size and colour of the settings; a change in the pause menu shows on the next frame.</summary>
+        void StyleCross()
+        {
+            if (!crossRenderer)
+                return;
+            var settings = GameSettings.Current;
+            float size = Crosshair.HalfHeight(settings);
+            var color = Crosshair.ColorOf(settings);
+            if (size == shownSize && color == shownColor)
+                return;
+            shownSize = size;
+            shownColor = color;
+            crossBlock ??= new MaterialPropertyBlock();
+            crossBlock.SetFloat(CrossSize, size);
+            crossBlock.SetVector(CrossColor, color.linear);
+            crossRenderer.SetPropertyBlock(crossBlock);
         }
 
         /// <summary>Hide the disc.</summary>
@@ -366,6 +391,7 @@ namespace PickleVerse.LocalMatch
                     // a child of the disc: moved, hidden and destroyed with it
                     cross = Object.Instantiate(prefab, marker, false);
                     cross.name = prefab.name;
+                    crossRenderer = cross.GetComponent<Renderer>();
                 }
             }
             if (cross)
