@@ -5,11 +5,14 @@ using UnityEngine;
 
 namespace PickleVerse.Settings
 {
-    /// <summary>Keep stadium rendering inside the 60 FPS budget without scaling Overlay HUDs or the simulation.</summary>
+    /// <summary>
+    /// Render budget of the court. On PC the 3D view keeps the sharpness the player chose for the whole match; a PC that
+    /// cannot hold it is told so by <see cref="GraphicsNotice"/>. Phones scale the 3D view to the 60 FPS budget, without
+    /// scaling Overlay HUDs or the simulation.
+    /// </summary>
     [DefaultExecutionOrder(-250)]
     public sealed class MatchRenderBudget : MonoBehaviour
     {
-        public float minimumScale = .6f;
         // Zero preserves the match budget. Guided practice can prefer a higher
         // presentation rate without changing the user's saved graphics settings.
         public int preferredFrameRate;
@@ -19,7 +22,6 @@ namespace PickleVerse.Settings
             var budget = host.GetComponent<MatchRenderBudget>();
             if (!budget)
                 budget = host.AddComponent<MatchRenderBudget>();
-            budget.minimumScale = .5f;
             budget.preferredFrameRate = 120;
         }
         public float Scale { get; private set; }
@@ -34,21 +36,22 @@ namespace PickleVerse.Settings
             if (!renderCamera)
                 renderCamera = Camera.main ? Camera.main : FindAnyObjectByType<Camera>();
             int width = renderCamera ? renderCamera.pixelWidth : Screen.width, height = renderCamera ? renderCamera.pixelHeight : Screen.height;
-            if (MobileRenderPolicy.Enabled)
-                return MobileRenderPolicy.ScaleCeiling(width, height);
-            return Mathf.Min(1, Mathf.Sqrt(1920f * 1080 / Mathf.Max(1, (float)width * height)));
+            return MobileRenderPolicy.ScaleCeiling(width, height);
         }
         /// <summary>Activate the match render budget when Unity enables the component and update the count.</summary>
         void OnEnable()
         {
             count = index = fastChecks = 0;
-            Scale = Mathf.Min((MobileRenderPolicy.Enabled ? 1 : .75f) * DisplayScale(), GameSettings.Current.renderScale);
+            Scale = MobileRenderPolicy.Enabled ? Mathf.Min(DisplayScale(), GameSettings.Current.renderScale) : SettingsData.MaximumRenderScale;
             nextCheck = Time.realtimeSinceStartupAsDouble + 1;
             SettingsRuntime.SetPresentationScale(this, Scale, 2);
         }
         /// <summary>Update the match render budget once per rendered frame and update the count.</summary>
         void Update()
         {
+            // Lowering the scale here blurred the court, and the settings opened over it, against the player's choice.
+            if (!MobileRenderPolicy.Enabled)
+                return;
             samples[index] = Time.unscaledDeltaTime * 1000;
             index = (index + 1) % samples.Length;
             count = Mathf.Min(count + 1, samples.Length);
@@ -59,7 +62,7 @@ namespace PickleVerse.Settings
             Array.Copy(samples, sorted, count);
             Array.Sort(sorted, 0, count);
             FrameP95 = sorted[Mathf.Min(count - 1, (int)(count * .95f))];
-            float display = DisplayScale(), maximum = Mathf.Min(display, GameSettings.Current.renderScale), minimum = Mathf.Min((MobileRenderPolicy.Enabled ? .7f : minimumScale) * display, maximum);
+            float display = DisplayScale(), maximum = Mathf.Min(display, GameSettings.Current.renderScale), minimum = Mathf.Min(.7f * display, maximum);
             float next = Mathf.Clamp(Scale, minimum, maximum);
             // A user-selected 30 FPS cap is intentional. Keep headroom below 16.67 ms otherwise.
             int frameRate = MobileRenderPolicy.FrameRate(GameSettings.Current.fps);

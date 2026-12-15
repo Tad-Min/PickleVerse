@@ -16,6 +16,7 @@ namespace PickleVerse.Settings
     [Serializable]
     public sealed class SettingsData
     {
+        public const float MinimumRenderScale = .5f, LowRenderScale = .7f, MaximumRenderScale = 1.25f;
         public int version = 5;
         public float master = 1, music = .8f, effects = 1;
         public int graphics = 2, fps = 60, msaa = 4;
@@ -49,7 +50,7 @@ namespace PickleVerse.Settings
         public void SetPreset(int preset)
         {
             graphics = Mathf.Clamp(preset, 0, 2);
-            renderScale = new[] { .7f, .85f, 1f }[graphics];
+            renderScale = new[] { LowRenderScale, .85f, 1f }[graphics];
             msaa = new[] { 1, 2, 4 }[graphics];
         }
         /// <summary>Validate the settings data.</summary>
@@ -82,7 +83,7 @@ namespace PickleVerse.Settings
             music = Mathf.Clamp01(music);
             effects = Mathf.Clamp01(effects);
             graphics = Mathf.Clamp(graphics, 0, 2);
-            renderScale = Mathf.Clamp(renderScale, .5f, 1.25f);
+            renderScale = Mathf.Clamp(renderScale, MinimumRenderScale, MaximumRenderScale);
             if (msaa != 1 && msaa != 2 && msaa != 4)
                 msaa = 4;
             if (fps != 30 && fps != 60 && fps != 120)
