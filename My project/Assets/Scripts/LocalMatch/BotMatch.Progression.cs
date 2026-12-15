@@ -131,6 +131,7 @@ namespace PickleVerse.LocalMatch
         /// <summary>Show a pending quick coaching tip after the frame's normal match update.</summary>
         void LateUpdate()
         {
+            UpdateMarker();
             if (string.IsNullOrEmpty(pendingQuickTip)) return;
             CoachingQuickToast.Show(gameObject, pendingQuickTip);
             pendingQuickTip = null;

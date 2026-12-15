@@ -28,6 +28,9 @@ namespace PickleVerse.Settings
         public int windowWidth, windowHeight;
         // Keyboard (J/K/L shot keys) is the default; Mouse aims with the cursor and hits with the mouse buttons.
         public int controlScheme = (int)ControlScheme.Keyboard;
+        // The "+" at the centre of the mouse aim. The colour is kept as hue, saturation and brightness, so a slider keeps its
+        // place when another one reaches white or black.
+        public float crosshairSize = 1, crosshairHue = .34f, crosshairSaturation = .96f, crosshairBrightness = 1;
         public int[] keys;
         public Vector2[] touchPositions;
 
@@ -74,6 +77,7 @@ namespace PickleVerse.Settings
             version = 5;
             if (controlScheme != (int)ControlScheme.Mouse)
                 controlScheme = (int)ControlScheme.Keyboard;
+            Crosshair.Validate(this);
             int settingsIndex = (int)GameAction.Settings;
             keys[settingsIndex] = (int)Key.Escape;
             if (keys.Distinct().Count() != keys.Length || keys.Any(key => !Enum.IsDefined(typeof(Key), key) || key == (int)Key.None))
@@ -97,6 +101,58 @@ namespace PickleVerse.Settings
             sprintThreshold = Mathf.Clamp(sprintThreshold, .7f, .98f);
             for (int i = 0; i < touchPositions.Length; i++)
                 touchPositions[i] = new Vector2(Mathf.Clamp(touchPositions[i].x, .04f, .96f), Mathf.Clamp(touchPositions[i].y, .05f, .8f));
+        }
+    }
+
+    /// <summary>The size and colour of the "+" at the centre of the mouse aim, shared by the match and the settings preview.</summary>
+    public static class Crosshair
+    {
+        public const float MinSize = .5f, MaxSize = 3;
+        /// <summary>Half the height of the "+" quad at 100%, as a share of the screen height (the authored size of its material).</summary>
+        public const float HalfSize = .020f;
+        /// <summary>Colours to pick with one click, as hue, saturation and brightness. The first one is the default.</summary>
+        public static readonly Vector3[] Presets =
+        {
+            new Vector3(.34f, .96f, 1), new Vector3(.16f, .95f, 1), new Vector3(.08f, 1, 1), new Vector3(0, .92f, 1),
+            new Vector3(.90f, .70f, 1), new Vector3(.77f, .75f, 1), new Vector3(.51f, .90f, 1), new Vector3(0, 0, 1)
+        };
+
+        /// <summary>The colour the player chose.</summary>
+        public static Color ColorOf(SettingsData settings) =>
+            Color.HSVToRGB(settings.crosshairHue, settings.crosshairSaturation, settings.crosshairBrightness);
+        /// <summary>Half the height of the "+" quad as a share of the screen height.</summary>
+        public static float HalfHeight(SettingsData settings) => HalfSize * settings.crosshairSize;
+
+        /// <summary>Copy the size and colour from one set of settings to another.</summary>
+        public static void Copy(SettingsData from, SettingsData to)
+        {
+            to.crosshairSize = from.crosshairSize;
+            SetColor(to, new Vector3(from.crosshairHue, from.crosshairSaturation, from.crosshairBrightness));
+        }
+        /// <summary>Store a colour given as hue, saturation and brightness.</summary>
+        public static void SetColor(SettingsData settings, Vector3 hsv)
+        {
+            settings.crosshairHue = hsv.x;
+            settings.crosshairSaturation = hsv.y;
+            settings.crosshairBrightness = hsv.z;
+        }
+        /// <summary>The preset the settings hold, or -1 for a colour of the player's own.</summary>
+        public static int PresetOf(SettingsData settings)
+        {
+            var hsv = new Vector3(settings.crosshairHue, settings.crosshairSaturation, settings.crosshairBrightness);
+            for (int i = 0; i < Presets.Length; i++)
+                if ((Presets[i] - hsv).sqrMagnitude < .00002f)
+                    return i;
+            return -1;
+        }
+        /// <summary>Keep the size and colour in range; saved text that is not a number returns to the default.</summary>
+        public static void Validate(SettingsData settings)
+        {
+            settings.crosshairSize = float.IsNaN(settings.crosshairSize) ? 1 : Mathf.Clamp(settings.crosshairSize, MinSize, MaxSize);
+            var hsv = new Vector3(settings.crosshairHue, settings.crosshairSaturation, settings.crosshairBrightness);
+            if (float.IsNaN(hsv.x) || float.IsNaN(hsv.y) || float.IsNaN(hsv.z))
+                hsv = Presets[0];
+            SetColor(settings, new Vector3(Mathf.Clamp01(hsv.x), Mathf.Clamp01(hsv.y), Mathf.Clamp01(hsv.z)));
         }
     }
 

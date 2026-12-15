@@ -175,6 +175,7 @@ namespace PickleVerse.Multiplayer
                 Destroy(landingMarker.gameObject);
             if (aimMarker)
                 Destroy(aimMarker.gameObject);
+            RemoveMarkers();
         }
         /// <summary>Set the roster.</summary>
         public void SetRoster(MatchRoster roster)
@@ -759,6 +760,7 @@ namespace PickleVerse.Multiplayer
         void LateUpdate()
         {
             if (!IsSpawned) return;
+            UpdateMarkers();
             EnsureReplay();
             EnsureCoaching();
             FlushNetworkCoaching();

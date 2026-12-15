@@ -726,7 +726,10 @@ namespace PickleVerse.LocalMatch
                         PreparePoint();
                 }
                 if (Phase == MatchPhase.PreServe)
+                {
+                    introducePlayer = true;
                     StadiumCrowdAudio.SetAmbience(gameObject.scene, true);
+                }
             }
             finally
             {
@@ -763,6 +766,7 @@ namespace PickleVerse.LocalMatch
 
         void BeginPlay()
         {
+            introducePlayer = true;
             PreparePoint();
             StadiumCrowdAudio.SetAmbience(gameObject.scene, true);
         }
