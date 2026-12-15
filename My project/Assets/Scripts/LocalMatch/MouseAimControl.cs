@@ -290,11 +290,15 @@ namespace PickleVerse.LocalMatch
 
     /// <summary>
     /// Shows the mouse reticle on an authored ShotAim disc: moves it to the target, sizes it to the landing error and
-    /// tints it without creating a material instance. <see cref="Restore"/> returns the disc to its authored look.
+    /// tints it without creating a material instance. A green "+" marks its centre at one size on the screen, over the
+    /// net and the players. <see cref="Restore"/> returns the disc to its authored look, without the "+".
     /// </summary>
     public sealed class AimMarkerView
     {
+        /// <summary>The "+" at the centre of the aim (its shader keeps it one size on the screen).</summary>
+        public const string CrossPath = "Match/AimCross";
         readonly Transform marker;
+        GameObject cross;
         bool captured;
         Vector3 authoredScale;
         float diameter = 1;
@@ -303,6 +307,8 @@ namespace PickleVerse.LocalMatch
         /// <summary>Wrap a ShotAim disc. A null marker shows nothing.</summary>
         public AimMarkerView(Transform marker) => this.marker = marker;
         public Transform Marker => marker;
+        /// <summary>True while the "+" shows at the centre of the aim.</summary>
+        public bool CrossVisible => cross && cross.activeInHierarchy;
 
         /// <summary>Show the disc at <paramref name="target"/> with a radius in metres and a colour.</summary>
         public void Show(Vector3 target, float radius, Color color)
@@ -337,6 +343,8 @@ namespace PickleVerse.LocalMatch
             if (!captured || !marker)
                 return;
             captured = false;
+            if (cross)
+                cross.SetActive(false);
             marker.localScale = authoredScale;
             if (marker.TryGetComponent<Renderer>(out var renderer))
                 renderer.SetPropertyBlock(null);
@@ -350,6 +358,18 @@ namespace PickleVerse.LocalMatch
             captured = true;
             authoredScale = marker.localScale;
             diameter = Mathf.Max(.01f, marker.lossyScale.x);
+            if (!cross)
+            {
+                var prefab = Resources.Load<GameObject>(CrossPath);
+                if (prefab)
+                {
+                    // a child of the disc: moved, hidden and destroyed with it
+                    cross = Object.Instantiate(prefab, marker, false);
+                    cross.name = prefab.name;
+                }
+            }
+            if (cross)
+                cross.SetActive(true);
         }
     }
 }
