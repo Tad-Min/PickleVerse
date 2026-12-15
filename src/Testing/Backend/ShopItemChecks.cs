@@ -11,9 +11,9 @@ using Services.Implementations;
 /// <summary>Trang quản trị đăng bán, sửa giá và ngừng bán vật phẩm; game phải hiện và bán đúng như vậy.</summary>
 static class ShopItemChecks
 {
-    const string Dragon = "paddle.dragonruby", Phoenix = "paddle.bluephoenix", Sakura = "paddle.sakura";
+    const string Dragon = "paddle.dragonruby", Phoenix = "paddle.bluephoenix", Sakura = "paddle.sakura", K18 = "paddle.k18";
     /// <summary>Skins that have a model in the game but are not in Database.sql: an administrator publishes them.</summary>
-    static readonly string[] Unpublished = [Phoenix, Sakura];
+    static readonly string[] Unpublished = [Phoenix, Sakura, K18];
     static SaveShopItemRequest Request(string code = Dragon, int tokenpad = 0, int elite = 800, string title = "DRAGON RUBY", string description = "Rồng phương Đông.",
         string collection = "BỘ SƯU TẬP TINH ANH") => new()
         { Code = code, Title = title, Description = description, Collection = collection, TokenpadPrice = tokenpad, ElitePrice = elite, Premium = true };
@@ -113,19 +113,22 @@ static class ShopItemChecks
             "every seeded skin is on sale and its shown price equals its purchase price");
         check(seeded.Items.Single(i => i.Code == PaddleSkins.Default) is { State: ShopItemState.Default, CanEdit: false, CanDelete: false }, "default paddle is listed read-only");
         check(seeded.AvailableSkins.Select(s => s.Code).SequenceEqual(Unpublished) && seeded.Items.All(i => !Unpublished.Contains(i.Code)),
-            "on a fresh database only the Blue Phoenix and the Sakura wait for an administrator to publish them");
+            "on a fresh database only the Blue Phoenix, the Sakura and the K18 wait for an administrator to publish them");
         check(seeded.AvailableSkins.Single(s => s.Code == Phoenix) is { Title: "BLUE PHOENIX", Premium: true } phoenixSkin && phoenixSkin.Description.Contains("Phượng hoàng"),
             "the publishing form is filled in with the Blue Phoenix text");
         check(await InGame(Phoenix) == null, "the game does not sell the Blue Phoenix before it is published");
         check(seeded.AvailableSkins.Single(s => s.Code == Sakura) is { Title: "SAKURA", Premium: true } sakuraSkin && sakuraSkin.Description.Contains("anh đào"),
             "the publishing form is filled in with the Sakura text");
         check(await InGame(Sakura) == null, "the game does not sell the Sakura before it is published");
+        check(seeded.AvailableSkins.Single(s => s.Code == K18) is { Title: "K18", Premium: true } k18Skin && k18Skin.Description.Contains("Tri ân bốn năm đại học") && k18Skin.Description.Contains("K18"),
+            "the publishing form is filled in with the K18 text, a tribute to the four university years of the K18 class at FPT University");
+        check(await InGame(K18) == null, "the game does not sell the K18 before it is published");
         await Reject(() => Shop(s => s.Create(Request())), HttpStatusCode.Conflict, "an item cannot be published twice");
 
         // A database that existed before the skin (staging): the administrator publishes it on the web page.
         using (var db = new PickleVerseContext(options))
             await db.Cosmetics.Where(c => c.Itemcode == Dragon).ExecuteDeleteAsync();
-        check((await Shop(s => s.List())).AvailableSkins.Select(s => s.Code).Order().SequenceEqual(new[] { Dragon, Phoenix, Sakura }.Order()) && await InGame(Dragon) == null,
+        check((await Shop(s => s.List())).AvailableSkins.Select(s => s.Code).Order().SequenceEqual(new[] { Dragon, Phoenix, Sakura, K18 }.Order()) && await InGame(Dragon) == null,
             "a skin missing from the shop is offered for publishing");
         foreach (var bad in new[] { Request("paddle.unknown"), Request("PADDLE_CYBER_2026"), Request(PaddleSkins.Default), Request(elite: -5), Request(elite: 0), Request(title: "") })
             await Reject(() => Shop(s => s.Create(bad)), HttpStatusCode.BadRequest, "invalid item is not published: " + bad.Code + " " + bad.Title + " " + bad.ElitePrice);
@@ -176,7 +179,7 @@ static class ShopItemChecks
         check(owned.inventory.owned.Contains(Phoenix) && owned.player.gems == 100, "a player buys the Blue Phoenix for 900 ELITE TOKEN");
         check((await Game(s => s.Equip(fan, Buy("EliteToken", Phoenix)))).inventory.equippedPaddle == Phoenix, "and plays with it");
 
-        // Then the Sakura, the newest skin, the same way.
+        // Then the Sakura the same way.
         var blossomSkin = PaddleSkins.Find(Sakura)!;
         var sakura = await Shop(s => s.Create(Request(Sakura, 0, 850, blossomSkin.Title, blossomSkin.Description, blossomSkin.Collection)));
         check(sakura is { Code: Sakura, State: ShopItemState.OnSale, Issue: null, ElitePrice: 850, TokenpadPrice: 0, Premium: true }
@@ -187,6 +190,18 @@ static class ShopItemChecks
         var blossom = await Game(s => s.Purchase(admirer, Buy("EliteToken", Sakura)));
         check(blossom.inventory.owned.Contains(Sakura) && blossom.player.gems == 150, "a player buys the Sakura for 850 ELITE TOKEN");
         check((await Game(s => s.Equip(admirer, Buy("EliteToken", Sakura)))).inventory.equippedPaddle == Sakura, "and plays with it");
+
+        // Then the K18, the newest skin, the same way.
+        var k18Text = PaddleSkins.Find(K18)!;
+        var k18 = await Shop(s => s.Create(Request(K18, 0, 900, k18Text.Title, k18Text.Description, k18Text.Collection)));
+        check(k18 is { Code: K18, State: ShopItemState.OnSale, Issue: null, ElitePrice: 900, TokenpadPrice: 0, Premium: true }
+            && k18.ReleaseOrder > sakura.ReleaseOrder, "the K18 is published and leads the shop");
+        check(await InGame(K18) is { title: "K18", elitePrice: 900, tokenpadPrice: 0, gemstone: true } && (await Prices(K18))["ELITE TOKEN"] == 900,
+            "the game receives the K18 with the price that is charged");
+        var graduate = await Player(0, 1000);
+        var tribute = await Game(s => s.Purchase(graduate, Buy("EliteToken", K18)));
+        check(tribute.inventory.owned.Contains(K18) && tribute.player.gems == 100, "a player buys the K18 for 900 ELITE TOKEN");
+        check((await Game(s => s.Equip(graduate, Buy("EliteToken", K18)))).inventory.equippedPaddle == K18, "and plays with it");
         check(!(await Shop(s => s.List())).AvailableSkins.Any(), "nothing is left to publish");
 
         // Rows of the old form: neither game configuration nor purchase prices.

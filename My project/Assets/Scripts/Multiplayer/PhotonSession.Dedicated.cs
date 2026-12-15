@@ -33,14 +33,19 @@ namespace PickleVerse.Multiplayer
             return scenes;
         }
 
-        /// <summary>Start the dedicated.</summary>
-        public async Task StartDedicatedAsync(string session, string region, MatchRoster roster, ushort port, Func<byte[], bool> admission)
+        /// <summary>
+        /// Start the dedicated server on <paramref name="port"/>. A <paramref name="publicAddress"/> (IPv4 and published
+        /// port) is announced to Photon so clients connect directly; without it Fusion discovers the address itself.
+        /// </summary>
+        public async Task StartDedicatedAsync(string session, string region, MatchRoster roster, ushort port, Func<byte[], bool> admission,
+            (string ip, ushort port)? publicAddress = null)
         {
             PrepareDedicated(roster);
             Callbacks.Admission = admission;
             var result = await Runner.StartGame(new StartGameArgs { GameMode = GameMode.Server,
                 // Leave transport seats for authenticated takeovers while the previous peers are still connected.
                 SessionName = session, PlayerCount = roster.HumanCount * 2, IsVisible = false, Address = NetAddress.Any(port),
+                CustomPublicAddress = publicAddress.HasValue ? NetAddress.CreateFromIpPort(publicAddress.Value.ip, publicAddress.Value.port) : (NetAddress?)null,
                 Config = ConfigForSession(true),
                 CustomPhotonAppSettings = Settings(region), SceneManager = Runner.gameObject.AddComponent<PhotonSceneManager>(), Scene = DedicatedCourtScene() });
             if (!result.Ok) throw new InvalidOperationException("Không khởi động được máy chủ Fusion: " + result.ShutdownReason);
@@ -99,8 +104,20 @@ namespace PickleVerse.Multiplayer
             {
                 config.Simulation.InputDataWordCount = Math.Max(config.Simulation.InputDataWordCount, 8);
                 config.InvokeRenderMode = NetworkProjectConfig.InvokeRenderModes.Always;
+                config.Simulation.TickRateSelection = DedicatedTickRate;
             }
             return config;
         }
+        /// <summary>
+        /// Dedicated matches tick and send at 64 Hz both ways (Fusion's default sends at 32 Hz): every packet wait and the
+        /// clients' interpolation buffer are halved. The server's runtime configuration carries these rates to clients.
+        /// </summary>
+        public static TickRate.Selection DedicatedTickRate => new TickRate.Selection
+        {
+            Client = 64,
+            ClientSendInterval = 1,
+            ServerTickInterval = 1,
+            ServerSendInterval = 1
+        };
     }
 }

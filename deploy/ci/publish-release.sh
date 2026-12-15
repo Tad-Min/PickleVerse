@@ -62,7 +62,9 @@ printf 'S3_ACCESS_KEY=%s\nS3_SECRET_KEY=%s\n' "$s3_access" "$s3_secret" >> "$run
 for key in JWT_KEY AI_SERVICE_KEY PKV_GAME_SERVER_KEY; do
   printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$runtime"
 done
-printf 'PKV_DATA_ROOT=%s\nPKV_GAME_REPLICAS=2\n' "$scratch" >> "$runtime"
+# Two game servers on the host network: each must claim its own UDP port from PKV_GAME_UDP_RANGE.
+game_replicas=2
+printf 'PKV_DATA_ROOT=%s\nPKV_GAME_REPLICAS=%s\n' "$scratch" "$game_replicas" >> "$runtime"
 compose=(docker compose --project-name pkv-ci --env-file "$runtime" -f docker-compose.linux.yml)
 cleanup() {
   local status=$?
@@ -88,13 +90,18 @@ if [[ $status != 401 ]]; then
   exit 1
 fi
 api_protocol=$("${compose[@]}" exec -T backend-api cat /app/appsettings.json | jq -er '.DedicatedServer.Protocol')
-for index in 1 2; do
+for ((index = 1; index <= game_replicas; index++)); do
   server_protocol=$("${compose[@]}" exec -T --index "$index" game-server cat /app/build-info.json | jq -er '.protocol')
   if [[ $api_protocol != "$PKV_PROTOCOL" || $server_protocol != "$PKV_PROTOCOL" ]]; then
     echo "Dedicated protocol mismatch: release=$PKV_PROTOCOL API=$api_protocol worker-$index=$server_protocol" >&2
     exit 1
   fi
 done
+ports=$("${compose[@]}" logs --no-color game-server 2>&1 | sed -n 's/.*\[Dedicated\] Worker UDP port \([0-9][0-9]*\) .*/\1/p' | sort -u | wc -l)
+if ((ports != game_replicas)); then
+  echo "Each game server must claim its own UDP port: $ports distinct ports for $game_replicas workers." >&2
+  exit 1
+fi
 "${compose[@]}" exec -T ai-service python -c 'import json, urllib.request; data=json.load(urllib.request.urlopen("http://localhost:8000/ready", timeout=5)); assert data["model"] == "unavailable", data'
 manifest=$(jq -cn --arg commit "$GITHUB_SHA" --argjson protocol "$PKV_PROTOCOL" \
   --arg api "${images[api]}" --arg ai "${images[ai]}" --arg web "${images[web]}" --arg server "${images[server]}" \

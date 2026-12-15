@@ -12,6 +12,7 @@ namespace PickleVerse.VFX
         DragonRuby,
         BluePhoenix,
         Sakura,
+        K18,
     }
 
     /// <summary>
@@ -52,6 +53,51 @@ namespace PickleVerse.VFX
             petalMaterial, ribbonMaterial;
         [Tooltip("Grass blades round the rock and in the meadow in front.")]
         public int grassAroundRock = 9000, grassInFront = 15000;
+    }
+
+    /// <summary>
+    /// What only the K18 reveal needs ("Lăng Cóc Thức Giấc", ArtSource/VFX/K18/Reveal): the moments of its story, the hall it plays in (the
+    /// torches, the lights, the statue's 64 shards), the meshes, the toad's rig and animation and the materials. Stage space as in
+    /// <see cref="SkinRevealData"/>; the camera, the paddle and every eased value come as channels.
+    /// </summary>
+    [Serializable]
+    public sealed class K18Stage
+    {
+        [Header("Story (s)")]
+        public float[] torchTimes = Array.Empty<float>();
+        public float flyTime = 4.3f, eyesTime = 5.55f, backTime = 6.95f, circuitTime = 7.9f, streamTime = 9f, coreInTime = 10.75f, mediumTime = 11.2f,
+            breakTime = 12f, forgeTime = 14.45f, feedTime = 15.4f, closeTime = 16.3f, gripTime = 20.35f, fTime = 21.75f, pTime = 22.1f, tTime = 22.45f,
+            coverTime = 22.95f, swapTime = 23.8f;
+        [Tooltip("Blender metres per stage metre (the demo's hall was built eight times the paddle's size).")]
+        public float pk = 8;
+        public float yaw = .2618f;
+
+        [Header("Hall (stage m)")]
+        public Vector3 seat, chest, core, eyeLeft, eyeRight, keyLight, keyTarget, warmLight, toadKeyLight;
+        public float toadScale = .2375f, eyeRadius = .06f, gravity = 1.2f;
+        public Vector3[] torches = Array.Empty<Vector3>(), torchLights = Array.Empty<Vector3>(), triLights = Array.Empty<Vector3>(), eyeLights = Array.Empty<Vector3>(),
+            padLights = Array.Empty<Vector3>();
+        public int[] torchPair = Array.Empty<int>(), torchSide = Array.Empty<int>();
+        public Color[] padColors = Array.Empty<Color>();
+        public float[] padPower = Array.Empty<float>();
+        [Tooltip("The floor under the flying shards: (z, y) pairs.")]
+        public Vector4 floorA, floorB;
+        public Vector4[] shardCentre = Array.Empty<Vector4>(), shardVelocity = Array.Empty<Vector4>(), shardAxis = Array.Empty<Vector4>();
+
+        [Header("Meshes")]
+        public Mesh floorMesh, masonryMesh, rockMesh, mossMesh, leafMesh, ironMesh, circuitMesh, statueMesh, toadMesh;
+        public string[] boneNames = Array.Empty<string>();
+        public int[] boneParents = Array.Empty<int>();
+        public Vector3[] boneRest = Array.Empty<Vector3>();
+        [Tooltip("The toad's animation from the break to the close-up (generic, played by an Animator through a manual playable graph).")]
+        public AnimationClip toadClip;
+        public float toadClipStart;
+
+        [Header("Materials")]
+        public Material floorMaterial, masonryMaterial, rockMaterial, mossMaterial, leafMaterial, ironMaterial, statueMaterial, circuitMaterial,
+            spriteMaterial, flameMaterial, energyMaterial, coverMaterial;
+        [Tooltip("Body, eyes, headband lettering, shirt logo.")]
+        public Material[] toadMaterials = Array.Empty<Material>();
     }
 
     /// <summary>
@@ -134,6 +180,9 @@ namespace PickleVerse.VFX
 
         [Header("Sakura")]
         public SakuraStage sakura = new SakuraStage();
+
+        [Header("K18")]
+        public K18Stage k18 = new K18Stage();
 
         /// <summary>The curve of a channel, or null.</summary>
         public AnimationCurve Curve(string name)

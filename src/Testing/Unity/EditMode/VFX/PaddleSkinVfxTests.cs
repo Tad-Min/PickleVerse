@@ -223,6 +223,78 @@ namespace PickleVerse.Tests.VFX
                 Assert.IsFalse(r.sharedMaterial.shader.name.StartsWith("Hidden/"), r.name + " uses a shader that did not compile or was not found");
         }
 
+        /// <summary>The K18's ball weaves three ribbons in the FPT colours that break into sparks at their ends; a white flash and three-colour sparks at contact.</summary>
+        [Test]
+        public void ShippedLibraryGivesTheK18PaddleItsThreeRibbons()
+        {
+            var shipped = Resources.Load<PaddleSkinVfxLibrary>(PaddleSkinVfxLibrary.ResourcePath);
+            var k18 = shipped.Find("paddle.k18");
+            Assert.IsNotNull(k18);
+            Assert.That(k18.trailMaterial.shader.name, Is.EqualTo("PickleVerse/VFX/Skin Trail"));
+            Assert.IsNotNull(k18.ballEffect);
+            Assert.IsNotNull(k18.impactEffect);
+            var ribbons = k18.ballEffect.GetComponent<K18BallRibbons>();
+            Assert.IsNotNull(ribbons, "the ribbons follow the ball's own path");
+            Assert.IsNotNull(ribbons.meshFilter);
+            Assert.IsNotNull(ribbons.sparks);
+            Assert.IsNotNull(ribbons.dust);
+            var materials = ribbons.meshFilter.GetComponent<MeshRenderer>().sharedMaterials;
+            Assert.That(materials.Length, Is.EqualTo(2), "ribbons and glows");
+            Assert.That(materials[0].shader.name, Is.EqualTo("PickleVerse/VFX/K18 Ribbon"));
+            Assert.That(K18BallRibbons.Colors, Is.EqualTo(new[] { new Color(1f, .1779f, .0086f), new Color(.0561f, .6724f, .0273f), new Color(.0080f, .2582f, 1f) }),
+                "#FF7518, #43D62C, #168BFF");
+            Assert.That(ribbons.sparks.main.simulationSpace, Is.EqualTo(ParticleSystemSimulationSpace.World), "the sparks stay where the ribbons shed them");
+            Assert.That(k18.impactEffect.GetComponentsInChildren<ParticleSystem>(true).Length, Is.EqualTo(3), "flash, ring, spark burst");
+            foreach (var ps in k18.ballEffect.GetComponentsInChildren<ParticleSystem>(true).Concat(k18.impactEffect.GetComponentsInChildren<ParticleSystem>(true)))
+                Assert.That(ps.main.maxParticles, Is.LessThanOrEqualTo(400), ps.name);
+            foreach (var r in k18.ballEffect.GetComponentsInChildren<Renderer>(true).Concat(k18.impactEffect.GetComponentsInChildren<Renderer>(true)))
+                foreach (var m in r.sharedMaterials)
+                    Assert.IsFalse(m.shader.name.StartsWith("Hidden/"), r.name + " uses a shader that did not compile or was not found");
+        }
+
+        /// <summary>The ribbons trail the ball, open into waves with age, end in sparks, fade when hidden, and allocate nothing per frame.</summary>
+        [Test]
+        public void TheK18RibbonsFollowTheBallAndFade()
+        {
+            var shipped = Resources.Load<PaddleSkinVfxLibrary>(PaddleSkinVfxLibrary.ResourcePath);
+            var fx = Object.Instantiate(shipped.Find("paddle.k18").ballEffect);
+            try
+            {
+                var ribbons = fx.GetComponent<K18BallRibbons>();
+                var renderer = ribbons.meshFilter.GetComponent<Renderer>();
+                var eye = new Vector3(0, 2, -8);
+                ribbons.Restart(Vector3.zero);
+                ribbons.SetShown(true);
+                Vector3 Ball(float t) => new Vector3(t * 12, 1 + 4 * t - 4.9f * t * t, t * 2);
+                for (int i = 1; i <= 30; i++)
+                    ribbons.Step(1 / 60f, Ball(i / 60f), eye);
+                Assert.That(ribbons.Fade, Is.EqualTo(1), "shown at once");
+                Assert.That(ribbons.Count, Is.InRange(20, K18BallRibbons.History));
+                Assert.IsTrue(renderer.enabled);
+                var mesh = ribbons.meshFilter.sharedMesh;
+                Assert.That(mesh.subMeshCount, Is.EqualTo(2));
+                Assert.That(mesh.GetIndexCount(0) / 6, Is.EqualTo(K18BallRibbons.Ribbons * 2 * (K18BallRibbons.Points - 1)), "three ribbons and three hairlines");
+                // the waves open with age: tight at the ball, wide a third of a second behind it
+                Assert.That(K18BallRibbons.Weave(0, .5f, .5f).magnitude, Is.GreaterThan(K18BallRibbons.Weave(0, .5f, 0).magnitude * 3));
+                Assert.That(K18BallRibbons.Weave(0, .3f, .4f), Is.Not.EqualTo(K18BallRibbons.Weave(1, .3f, .4f)), "the three ribbons weave apart");
+                long before = System.GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 31; i <= 90; i++)
+                    ribbons.Step(1 / 60f, Ball(i / 60f), eye);
+                Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThan(1024), "nothing is allocated per frame");
+                Assert.That(ribbons.SparksEmitted, Is.GreaterThan(100), "once the ribbons are long, sparks break off their ends");
+                Assert.That(ribbons.DustEmitted, Is.GreaterThan(100), "fine dust along them");
+                ribbons.SetShown(false);
+                for (int i = 0; i < 30; i++)
+                    ribbons.Step(1 / 60f, Ball(1.5f), eye);
+                Assert.That(ribbons.Fade, Is.EqualTo(0), "gone after a quarter second once the opponent hits");
+                Assert.IsFalse(renderer.enabled);
+            }
+            finally
+            {
+                Object.DestroyImmediate(fx);
+            }
+        }
+
         /// <summary>Verify that the phoenix mesh keeps its spine layout.</summary>
         [Test]
         public void ThePhoenixMeshKeepsItsSpineLayout()

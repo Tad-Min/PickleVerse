@@ -222,7 +222,7 @@ def deployment(path_png):
     # elements on top of the paths
     artifact(c, 18, 116 + Y, 155, 40, "PickleVerse.exe", ["Windows 10+, Unity 6000.6.4f1, Mono"])
     artifact(c, 18, 162 + Y, 155, 40, "PickleVerse.apk", ["Android 8.0+ (API 26), ARM64, IL2CPP"])
-    container(c, 224, 120 + Y, 130, 50, "game-server × PKV_GAME_REPLICAS", ["Unity Linux Dedicated Server", "UDP 3669–4168 → :3669"])
+    container(c, 224, 120 + Y, 130, 50, "game-server × PKV_GAME_REPLICAS", ["Unity Linux Dedicated Server", "host network, own UDP port 3669–4168"])
     container(c, 390, 120 + Y, 112, 44, "web", ["nginx + React build", "127.0.0.1:3000"])
     container(c, 300, 210 + Y, 202, 58, "backend-api", ["ASP.NET Core 10, SignalR hub,", "background workers, ffprobe", "127.0.0.1:8080"])
     container(c, 224, 300 + Y, 54, 58, "ai-service", ["Python 3.12", "FastAPI", ":8000 (internal)"])

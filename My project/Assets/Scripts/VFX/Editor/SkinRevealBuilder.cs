@@ -43,10 +43,15 @@ namespace PickleVerse.VFX.Editor
 
         public static string Source(RevealKind kind) => Path.GetFullPath(Path.Combine(Application.dataPath, kind == RevealKind.BluePhoenix
             ? "../../ArtSource/VFX/BluePhoenix/Reveal/bluephoenix_reveal.json" : kind == RevealKind.Sakura ? "../../ArtSource/VFX/Sakura/Reveal/sakura_reveal.json"
+            : kind == RevealKind.K18 ? "../../ArtSource/VFX/K18/Reveal/k18_reveal.json"
             : "../../ArtSource/VFX/DragonRuby/Reveal/dragonruby_reveal.json"));
 
         [MenuItem("PickleVerse/VFX/Build skin reveals")]
-        public static string BuildAll() => Build(RevealKind.DragonRuby) + "\n" + Build(RevealKind.BluePhoenix) + "\n" + Build(RevealKind.Sakura);
+        public static string BuildAll() => Build(RevealKind.DragonRuby) + "\n" + Build(RevealKind.BluePhoenix) + "\n" + Build(RevealKind.Sakura) + "\n" + Build(RevealKind.K18);
+
+        /// <summary>Builds only the K18 reveal (batch: -executeMethod PickleVerse.VFX.Editor.SkinRevealBuilder.BuildK18Reveal).</summary>
+        [MenuItem("PickleVerse/VFX/Build K18 reveal")]
+        public static void BuildK18Reveal() => Debug.Log("[K18Reveal] " + Build(RevealKind.K18));
 
         /// <summary>Builds only the Sakura reveal (batch: -executeMethod PickleVerse.VFX.Editor.SkinRevealBuilder.BuildSakuraReveal).</summary>
         [MenuItem("PickleVerse/VFX/Build Sakura reveal")]
@@ -59,6 +64,8 @@ namespace PickleVerse.VFX.Editor
                 throw new FileNotFoundException("Blender export missing", source);
             if (kind == RevealKind.Sakura)
                 return SakuraRevealBuilder.Build(source, Reveals + "paddle.sakura.asset", Shared, Sakura, Intro, Petals);
+            if (kind == RevealKind.K18)
+                return K18RevealBuilder.Build(source, Reveals + "paddle.k18.asset", Shared, Skins + "K18/Reveal");
             var bake = JsonUtility.FromJson<Bake>(File.ReadAllText(source));
             ImportSettings();
             var path = Reveals + bake.skinId + ".asset";

@@ -118,8 +118,12 @@ namespace PickleVerse.LocalMatch
             return Mathf.Clamp01(-Vector3.Dot(a, d) / Mathf.Max(.000001f, d.sqrMagnitude));
         }
 
-        /// <summary>Calculate the paddle contact anticipation used when predicting a shot.</summary>
-        public static float Anticipation(MatchActor actor, ShotIntent shot, Vector3 ball, Vector3 velocity, out Vector3 predicted)
+        /// <summary>
+        /// Calculate the time until the paddle of <paramref name="shot"/> best meets the ball. Contacts sooner than
+        /// <paramref name="minimum"/> are not considered: a swing needs 0.10 s, unless the online authority starts it
+        /// already in progress to cover the player's network delay.
+        /// </summary>
+        public static float Anticipation(MatchActor actor, ShotIntent shot, Vector3 ball, Vector3 velocity, out Vector3 predicted, float minimum = .10f)
         {
             predicted = ball;
             if (shot.kind == ShotKind.Serve)
@@ -138,7 +142,7 @@ namespace PickleVerse.LocalMatch
                 MatchMovement.Step(ref body, ref bodyVelocity, actor.MovementIntent, actor.MovementRun, true, actor.end, step, actor.walkSpeed, actor.runSpeed, actor.MovementBounds);
                 Vector3 movement = body - start;
                 float error = Mathf.Min((p - forehand - movement).sqrMagnitude, (p - backhand - movement).sqrMagnitude);
-                if (t >= .10f && error < best)
+                if (t >= minimum - .00001f && error < best)
                 {
                     best = error;
                     time = t;
@@ -147,7 +151,7 @@ namespace PickleVerse.LocalMatch
             }
             // Do not schedule a swing against a distant or out-of-reach future ball.
             if (best <= .85f * .85f)
-                return Mathf.Clamp(time, .10f, shot.ContactDelay + .08f);
+                return Mathf.Clamp(time, minimum, shot.ContactDelay + .08f);
             predicted = ball + velocity * shot.ContactDelay + Vector3.down * (.5f * BallFlight.Gravity * shot.ContactDelay * shot.ContactDelay);
             return shot.ContactDelay;
         }
