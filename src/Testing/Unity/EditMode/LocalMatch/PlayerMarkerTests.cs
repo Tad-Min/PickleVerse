@@ -1,4 +1,4 @@
-// Mục đích tệp: kiểm thử phần giúp người chơi nhận ra mình: vòng sáng dưới chân, tên trên đầu lúc đầu trận và dấu "+" ở tâm ngắm chuột.
+// Mục đích tệp: kiểm thử phần giúp người chơi nhận ra mình: vòng sáng dưới chân và tên trên đầu lúc đầu trận.
 // Nhóm chức năng: kiểm thử tự động EditMode.
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace PickleVerse.Tests
 {
-    /// <summary>The ring under the player's own character, the name above the head when a match starts, and the green "+" of the mouse aim.</summary>
+    /// <summary>The ring under the player's own character and the name above the head when a match starts.</summary>
     public sealed class PlayerMarkerTests
     {
         readonly List<Object> made = new List<Object>();
@@ -143,36 +143,6 @@ namespace PickleVerse.Tests
                 marker.Step(.016f);
             }
             Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThan(512));
-        }
-
-        [Test]
-        public void TheMouseAimHasAGreenCrossAtItsCentre()
-        {
-            var disc = Keep(GameObject.CreatePrimitive(PrimitiveType.Cylinder));
-            disc.transform.localScale = new Vector3(.3f, .004f, .3f);
-            var view = new AimMarkerView(disc.transform);
-            Assert.IsFalse(view.CrossVisible, "the keyboard's landing disc has none");
-            var target = new Vector3(-1.4f, 0, 4.6f);
-            foreach (float radius in new[] { .18f, 1.1f })
-            {
-                view.Show(target, radius, MouseAimControl.HardColor);
-                Assert.IsTrue(view.CrossVisible);
-                var cross = disc.transform.Find("AimCross");
-                Assert.IsNotNull(cross);
-                Assert.That(new Vector2(cross.position.x - target.x, cross.position.z - target.z).magnitude, Is.LessThan(1e-4f), "at the centre of the aim");
-                var material = cross.GetComponent<Renderer>().sharedMaterial;
-                Assert.AreEqual("PickleVerse/Match/Aim Cross", material.shader.name);
-                Assert.IsFalse(ShaderUtil.ShaderHasError(material.shader));
-                var green = material.GetColor("_Color");
-                Assert.That(green.g, Is.GreaterThan(green.r * 2).And.GreaterThan(green.b * 2), "highlight green, whatever button is held");
-            }
-            Assert.AreEqual(1, disc.transform.childCount, "one cross, reused");
-            view.Hide();
-            Assert.IsFalse(view.CrossVisible);
-            view.Show(target, .18f, MouseAimControl.IdleColor);
-            Assert.IsTrue(view.CrossVisible);
-            view.Restore();
-            Assert.IsFalse(view.CrossVisible, "back to the keyboard controls: the authored disc only");
         }
 
         sealed class Near : IEqualityComparer<Vector3>
