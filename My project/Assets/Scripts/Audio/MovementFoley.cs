@@ -16,8 +16,13 @@ namespace PickleVerse.Audio
             initialized = moving = wasRunning = false;
             distance = 0;
         }
-        /// <summary>Advance the movement foley state.</summary>
-        public void Step(Vector3 position, bool running, float dt, bool canMove = true)
+        /// <summary>
+        /// Advance the footsteps to <paramref name="position"/>. Without a <paramref name="speed"/> the distance covered
+        /// in <paramref name="dt"/> tells whether the actor moves, which needs a new position on every call. Online the
+        /// position changes on a network tick and this runs on every frame: pass the simulated speed, or each frame
+        /// between two ticks counts as a stop and the first step sounds again on the next tick.
+        /// </summary>
+        public void Step(Vector3 position, bool running, float dt, bool canMove = true, float speed = -1)
         {
             if (!initialized)
             {
@@ -27,7 +32,7 @@ namespace PickleVerse.Audio
             }
             float travelled = Vector3.Distance(position, previous);
             previous = position;
-            if (!canMove || dt <= 0 || travelled > 1 || travelled / dt < .2f)
+            if (!canMove || dt <= 0 || travelled > 1 || (speed >= 0 ? speed : travelled / dt) < .2f)
             {
                 distance = 0;
                 moving = wasRunning = false;

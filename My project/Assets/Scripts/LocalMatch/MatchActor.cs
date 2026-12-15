@@ -171,10 +171,13 @@ namespace PickleVerse.LocalMatch
             clipName = clip.name;
             clip.SampleAnimation(visual.gameObject, Mathf.Clamp(time, 0, clip.length));
         }
-        /// <summary>Advance footstep audio for the actor's entrance animation.</summary>
-        public void EntranceFootsteps(float dt)
+        /// <summary>
+        /// Advance footstep audio for the actor's entrance animation. <paramref name="speed"/> is the walking speed when
+        /// the entrance follows the network clock (see <see cref="MovementFoley.Step"/>).
+        /// </summary>
+        public void EntranceFootsteps(float dt, float speed = -1)
         {
-            foley.Step(transform.position, false, dt);
+            foley.Step(transform.position, false, dt, true, speed);
         }
         /// <summary>Reset the at.</summary>
         public void ResetAt(Vector3 p, int newEnd)
@@ -416,7 +419,7 @@ namespace PickleVerse.LocalMatch
             MovementRun = run;
             Velocity = velocity;
             AdvancePose(dt, run, canMove);
-            foley.Step(transform.position, run, dt, canMove);
+            foley.Step(transform.position, run, dt, canMove, velocity.magnitude);
             if (paddleFace)
                 PaddleVelocity = (paddleFace.position - previousFace) / Mathf.Max(.0001f, dt);
         }
