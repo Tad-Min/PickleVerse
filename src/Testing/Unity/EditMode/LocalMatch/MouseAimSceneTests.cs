@@ -22,18 +22,18 @@ namespace PickleVerse.Tests
             WithScene("Assets/Scenes/UI/Settings.unity", scene =>
             {
                 var screen = Single<SettingsScreen>(scene);
-                Assert.IsNotNull(screen.schemeRow, "schemeRow");
-                Assert.AreEqual(2, screen.schemeChoices.Length);
-                Assert.IsTrue(screen.schemeChoices.All(b => b), "Both choices are wired.");
-                string Label(int i) => screen.schemeChoices[i].GetComponentInChildren<TMP_Text>(true).text;
-                Assert.AreEqual(GameControls.SchemeName(ControlScheme.Keyboard), Label((int)ControlScheme.Keyboard));
-                Assert.AreEqual(GameControls.SchemeName(ControlScheme.Mouse), Label((int)ControlScheme.Mouse));
-                Assert.AreEqual(screen.keyboardPage.transform, screen.schemeRow.transform.parent, "The choice sits on the keyboard page.");
-                Assert.IsTrue(screen.schemeChoices.All(b => b.transform.IsChildOf(screen.schemeRow.transform)));
-                var row = (RectTransform)screen.schemeRow.transform;
-                var bindings = (RectTransform)screen.keyboardPage.transform.Find("BindingsScroll");
-                Assert.IsNotNull(bindings);
-                Assert.LessOrEqual(bindings.anchorMax.y, row.anchorMin.y, "The bindings list stays below the choice.");
+                var panel = screen.safeArea.GetComponent<UiParts>();
+                string Label(int i) => panel.Press("Scheme " + (i + 1)).GetComponentInChildren<TMP_Text>(true).text;
+                Assert.That(Label((int)ControlScheme.Keyboard), Is.EqualTo(GameControls.SchemeName(ControlScheme.Keyboard)).IgnoreCase);
+                Assert.That(Label((int)ControlScheme.Mouse), Is.EqualTo(GameControls.SchemeName(ControlScheme.Mouse)).IgnoreCase);
+                var page = panel.Find("Page 4");
+                var bindings = (RectTransform)panel.Find("Key List");
+                for (int i = 0; i < 2; i++)
+                {
+                    var choice = (RectTransform)panel.Press("Scheme " + (i + 1)).transform;
+                    Assert.AreEqual(page, choice.parent, "The choice sits on the controls page.");
+                    Assert.Greater(choice.anchoredPosition.y - choice.rect.height / 2, bindings.anchoredPosition.y + bindings.rect.height / 2, "The bindings list stays below the choice.");
+                }
             });
         }
 

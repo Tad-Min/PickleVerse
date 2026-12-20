@@ -611,33 +611,7 @@ namespace PickleVerse.VFX
             hud = screen.safeArea.GetComponent<CanvasGroup>();
             if (!hud)
                 hud = screen.safeArea.gameObject.AddComponent<CanvasGroup>();
-            var parentCanvas = screen.safeArea.GetComponentInParent<Canvas>();
-            var canvas = parentCanvas ? parentCanvas.rootCanvas : null;
-            if (!canvas || !screen.status)
-                return;
-            var existing = canvas.transform.Find("Reveal Skip Hint");
-            if (existing)
-            {
-                hint = existing.GetComponent<TMP_Text>();
-                return;
-            }
-            var go = new GameObject("Reveal Skip Hint", typeof(RectTransform));
-            go.layer = canvas.gameObject.layer;
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(canvas.transform, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0);
-            rect.pivot = new Vector2(.5f, 0);
-            rect.anchoredPosition = new Vector2(0, 28);
-            rect.sizeDelta = new Vector2(600, 40);
-            var text = go.AddComponent<TextMeshProUGUI>();
-            text.font = screen.status.font;
-            text.fontSize = 18;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = new Color(1, .93f, .82f);
-            text.text = "Chạm để bỏ qua";
-            text.raycastTarget = false;
-            text.alpha = 0;
-            hint = text;
+            hint = screen.SkipHint;
         }
 
         void SetHud(float alpha)

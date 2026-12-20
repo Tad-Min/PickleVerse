@@ -110,7 +110,7 @@ namespace PickleVerse.Multiplayer
                         var history=PickleVerse.Progression.ProgressionRuntime.Instance.Player.history;
                         if(history.Count==0 || history[0].kind!=PickleVerse.Progression.MatchKind.RankedBot || history[0].localForfeit || !history[0].scores.Any(s=>s.completed) || match.BotReturns==0) throw new InvalidOperationException("Máy xếp hạng chưa hoàn tất trận bằng gameplay thật.");
                         await OpenSummaryForSmoke(); var summary=MultiplayerCourtUI.Instance.resultScreen;
-                        if(!summary.IsVisible || summary.RenderedMatchId!=history[0].id || !summary.delta.text.Contains(history[0].eloDelta.ToString()) || !summary.rank.text.Contains(PickleVerse.Progression.EloPolicy.Rank(PickleVerse.Progression.ProgressionRuntime.Instance.Player.elo).ToUpperInvariant())) throw new InvalidOperationException("Trang tổng kết máy thiếu Elo/xếp hạng đã lưu.");
+                        if(!summary.IsVisible || summary.RenderedMatchId!=history[0].id || !summary.EloText.Contains(history[0].eloDelta.ToString()) || !summary.Panel.Label("Rank").text.Contains(PickleVerse.Progression.EloPolicy.Rank(PickleVerse.Progression.ProgressionRuntime.Instance.Player.elo))) throw new InvalidOperationException("Trang tổng kết máy thiếu Elo/xếp hạng đã lưu.");
                         File.WriteAllText(file+"."+profile+".history.json",JsonUtility.ToJson(PickleVerse.Progression.ProgressionRuntime.Instance.Player,true));
                     }
                     string fallbackResult="PASS "+test+" "+profile+": elapsed="+(Time.realtimeSinceStartupAsDouble-began).ToString("0.000")+" state="+app.State+" scene="+UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -161,8 +161,8 @@ namespace PickleVerse.Multiplayer
                     await OpenSummaryForSmoke();
                     var saved=PickleVerse.Progression.ProgressionRuntime.Instance.Player.history.Find(h=>h.id==app.Roster.matchId);
                     var summary=MultiplayerCourtUI.Instance.resultScreen;
-                    if(saved==null || !summary.IsVisible || summary.RenderedMatchId!=saved.id || !summary.delta.text.Contains(saved.eloDelta.ToString()) || !summary.rank.text.Contains(PickleVerse.Progression.EloPolicy.Rank(PickleVerse.Progression.ProgressionRuntime.Instance.Player.elo).ToUpperInvariant())) throw new InvalidOperationException("Trang tổng kết multiplayer thiếu Elo/xếp hạng đã lưu.");
-                    result+="; summary="+summary.delta.text+" rank="+PickleVerse.Progression.EloPolicy.Rank(PickleVerse.Progression.ProgressionRuntime.Instance.Player.elo);
+                    if(saved==null || !summary.IsVisible || summary.RenderedMatchId!=saved.id || !summary.EloText.Contains(saved.eloDelta.ToString()) || !summary.Panel.Label("Rank").text.Contains(PickleVerse.Progression.EloPolicy.Rank(PickleVerse.Progression.ProgressionRuntime.Instance.Player.elo))) throw new InvalidOperationException("Trang tổng kết multiplayer thiếu Elo/xếp hạng đã lưu.");
+                    result+="; summary="+summary.EloText+" rank="+PickleVerse.Progression.EloPolicy.Rank(PickleVerse.Progression.ProgressionRuntime.Instance.Player.elo);
                     await app.ReturnToRoomAsync("Smoke ván đã kết thúc.");
                     if(app.State!=FlowState.WaitingRoom || (app.Custom && app.Members().Any(m=>m.ready))) throw new InvalidOperationException("Không trở về phòng đúng.");
                     result+="; lifecycle PASS games="+games+" score="+score+" room="+app.Mode+" members="+app.Members().Count;

@@ -23,7 +23,7 @@ namespace PickleVerse.FrontEnd
         {
             public MatchResult Match;
             public Button Watch;
-            public TMP_Text Label;
+            public TMP_Text Label, Note;
             public bool LoadFailed;
         }
 
@@ -46,11 +46,12 @@ namespace PickleVerse.FrontEnd
         }
 
         /// <summary>Bind the history replay.</summary>
-        void BindHistoryReplay(MatchResult match, Button watch, TMP_Text label)
+        void BindHistoryReplay(MatchResult match, Button watch, TMP_Text label, TMP_Text note = null)
         {
-            var row = new HistoryReplayRow { Match = match, Watch = watch, Label = label };
+            var row = new HistoryReplayRow { Match = match, Watch = watch, Label = label, Note = note };
             historyReplayRows.Add(row);
             UpdateHistoryReplayButton(row);
+            watch.onClick.RemoveAllListeners();
             watch.onClick.AddListener(() =>
             {
                 var state = GetHistoryReplayState(row);
@@ -96,13 +97,26 @@ namespace PickleVerse.FrontEnd
             row.Watch.interactable = state != HistoryReplayState.Missing && state != HistoryReplayState.Loading;
             row.Label.text = state switch
             {
-                HistoryReplayState.Loading => "Đang tải replay…",
-                HistoryReplayState.Finishing => ExpectReplaySoon(row.Match) ? "Đang hoàn thiện replay…" : "Replay chưa sẵn sàng · Làm mới",
-                HistoryReplayState.Ready => "Xem replay",
-                HistoryReplayState.Failed => "Tải replay thất bại · Thử lại",
-                HistoryReplayState.RecordingFailed => "Lưu replay thất bại · Kiểm tra lại",
-                _ => "Chưa có replay"
+                HistoryReplayState.Loading => "ĐANG TẢI",
+                HistoryReplayState.Finishing => ExpectReplaySoon(row.Match) ? "ĐANG LƯU" : "LÀM MỚI",
+                HistoryReplayState.Ready => "XEM LẠI",
+                HistoryReplayState.Failed => "THỬ LẠI",
+                HistoryReplayState.RecordingFailed => "THỬ LẠI",
+                _ => "CHƯA CÓ"
             };
+            // The sheet says in words why there is nothing to watch.
+            if (row.Note)
+                row.Watch.gameObject.SetActive(state != HistoryReplayState.Missing);
+            if (row.Note)
+                row.Note.text = state switch
+                {
+                    HistoryReplayState.Loading => "Đang tải danh sách bản ghi…",
+                    HistoryReplayState.Finishing => "Máy chủ đang hoàn thiện bản ghi của trận này.",
+                    HistoryReplayState.Failed => "Chưa tải được bản ghi. Bấm để thử lại.",
+                    HistoryReplayState.RecordingFailed => "Trận này chưa lưu được bản ghi.",
+                    HistoryReplayState.Missing => "Trận này không có bản ghi để xem lại.",
+                    _ => ""
+                };
         }
 
         /// <summary>Check the pending history replays.</summary>

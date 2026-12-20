@@ -69,7 +69,7 @@ namespace PickleVerse.Shop
             uiCamera.fieldOfView = originalFov;
             uiCamera.cullingMask = originalMask;
             uiCamera.backgroundColor = originalBackground;
-            uiCamera.enabled = true;
+            uiCamera.enabled = false;
             showing = false;
         }
     }

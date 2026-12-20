@@ -1,5 +1,5 @@
-// Mục đích tệp: dựng giao diện cài đặt và áp dụng các lựa chọn của người chơi.
-// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Mục đích tệp: điều khiển màn cài đặt.
+// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Giao diện dựng sẵn trong Prefabs/UI/Settings Panel.prefab; mã ở đây đổ dữ liệu và nhận thao tác.
 using System;
 using System.Linq;
 using TMPro;
@@ -7,39 +7,39 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 namespace PickleVerse.Settings
 {
     public sealed class SettingsScreen : MonoBehaviour
     {
-        public RectTransform safeArea, touchBoard;
-        public GameObject[] pages;
-        public UnityEngine.UI.Button[] tabs, presets, fpsChoices, aaChoices, bindingButtons;
-        // Keyboard / Mouse hitting choice in the controls page, authored in the Settings scene (index = ControlScheme).
-        public UnityEngine.UI.Button[] schemeChoices;
-        public GameObject schemeRow;
-        public UnityEngine.UI.Slider[] sliders;
-        public TMP_Text[] sliderValues, bindingLabels;
-        public UnityEngine.UI.Toggle shadowToggle, vsyncToggle, leftToggle;
-        public GameObject keyboardPage, touchPage, captureOverlay, confirmOverlay;
-        public TMP_Text contextLabel, status, comboHint, captureText, confirmText;
-        public UnityEngine.UI.Button applyButton, resumeButton, leaveButton, signOutButton, confirmButton;
-        public TouchLayoutHandle[] touchHandles;
+        [Tooltip("The SafeArea object of the Settings Panel prefab.")]
+        public RectTransform safeArea;
         public Camera previewCamera;
+
+        const int TabCount = 5, DisplayTab = 4;
+        static readonly int[] Rates = { 30, 60, 120 }, Samples = { 1, 2, 4 };
+        // Power and Cross are holds of the touch layout; they have no key of their own on this page.
+        static readonly GameAction[] Keys = { GameAction.Forward, GameAction.Backward, GameAction.Left, GameAction.Right, GameAction.Run, GameAction.Drive,
+            GameAction.Dink, GameAction.Volley, GameAction.Power, GameAction.Cross, GameAction.CancelShot, GameAction.Help, GameAction.Continue, GameAction.Settings };
+
         public SettingsData Draft { get; private set; }
         public bool Dirty { get; private set; }
         public bool Capturing => bindingAction >= 0;
+        /// <summary>The named pieces of the panel.</summary>
+        public UiParts Panel => panel ? panel : panel = safeArea.GetComponent<UiParts>();
+        public RectTransform TouchBoard { get; private set; }
+        public bool Confirming => Panel.Find("Confirm").gameObject.activeSelf;
+
+        UiParts panel;
+        UiRows keyRows;
+        TouchLayoutHandle[] handles;
         SettingsData baseline;
         int bindingAction = -1, captureFrame;
         bool refreshing, operation;
         Action confirmed;
-        Rect lastSafeArea;
-        Vector2 lastResolution;
-        UnityEngine.UI.Button quitButton;
-        UnityEngine.UI.Button[] displayChoices = Array.Empty<UnityEngine.UI.Button>(), sizeChoices = Array.Empty<UnityEngine.UI.Button>();
         Vector2Int[] windowSizes = Array.Empty<Vector2Int>();
 
-        /// <summary>Initialize the settings screen when Unity loads the component and resolve its Unity component references.</summary>
         void Awake()
         {
             SettingsOverlay.AttachStandalone();
@@ -61,128 +61,134 @@ namespace PickleVerse.Settings
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(events, gameObject.scene);
                 events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
-            AddDisplayTab();
-            for (int i = 0; i < sliders.Length; i++)
-            {
-                int index = i;
-                sliders[i].onValueChanged.AddListener(v => SetSlider(index, v));
-            }
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                int index = i;
-                tabs[i].onClick.AddListener(() => ShowTab(index));
-            }
-            for (int i = 0; i < presets.Length; i++)
-            {
-                int index = i;
-                presets[i].onClick.AddListener(() => SetPreset(index));
-            }
-            for (int i = 0; i < fpsChoices.Length; i++)
-            {
-                int rate = new[] { 30, 60, 120 }[i];
-                fpsChoices[i].onClick.AddListener(() => SetFps(rate));
-            }
-            for (int i = 0; i < aaChoices.Length; i++)
-            {
-                int samples = new[] { 1, 2, 4 }[i];
-                aaChoices[i].onClick.AddListener(() => SetAa(samples));
-            }
-            for (int i = 0; i < bindingButtons.Length; i++)
-            {
-                int index = i;
-                bindingButtons[i].onClick.AddListener(() => BeginBinding(index));
-            }
-            for (int i = 0; schemeChoices != null && i < schemeChoices.Length; i++)
-            {
-                int scheme = i;
-                schemeChoices[i].onClick.AddListener(() => SetControlScheme(scheme));
-            }
-            // Phones and tablets play with touch; the hitting choice only applies with a mouse.
-            if (schemeRow)
-                schemeRow.SetActive(!Application.isMobilePlatform);
-            shadowToggle.onValueChanged.AddListener(v =>
-            {
-                if (!refreshing)
-                {
-                    Draft.shadows = v;
-                    Changed(true);
-                }
-            });
-            vsyncToggle.onValueChanged.AddListener(v =>
-            {
-                if (!refreshing)
-                {
-                    Draft.vsync = v;
-                    Changed(true);
-                }
-            });
-            leftToggle.onValueChanged.AddListener(v =>
-            {
-                if (!refreshing)
-                {
-                    Draft.leftHanded = v;
-                    Changed(false);
-                }
-            });
-            bool game = SettingsOverlay.Host?.IsGameplay ?? false;
-            resumeButton.gameObject.SetActive(game);
-            leaveButton.gameObject.SetActive(game);
-            signOutButton.gameObject.SetActive(SettingsOverlay.Host?.CanSignOut ?? false);
-            contextLabel.text = game ? "TRẬN ĐẤU MÁY ĐANG TẠM DỪNG" : "THIẾT LẬP TRẢI NGHIỆM CỦA BẠN";
-            AddQuitButton();
-            var hint = pages[0].transform.Find("PauseHint").GetComponent<TMP_Text>();
-            if (!game)
-                hint.text = "Tùy chỉnh trước khi vào sân. Nút đăng xuất áp dụng cho phiên hiện tại.";
-            captureOverlay.SetActive(false);
-            confirmOverlay.SetActive(false);
-            ConfigureTouchControls();
+            TouchBoard = (RectTransform)Panel.Find("Touch Board");
+            handles = TouchBoard.GetComponentsInChildren<TouchLayoutHandle>(true);
+            foreach (var handle in handles)
+                handle.screen = this;
+            keyRows = new UiRows(Panel.Part("Key Row"));
+            var monitor = DesktopWindow.MonitorSize;
+            windowSizes = WindowSizes.Choices(monitor.x, monitor.y);
+            Bind();
+            ShowHost();
             Refresh();
             ShowTab(0);
-            ShowKeyboard(!Application.isMobilePlatform);
-            ApplySafeArea();
         }
-
-        /// <summary>Configure the touch controls.</summary>
-        void ConfigureTouchControls()
+        void Bind()
         {
-            string[] names = { "DI CHUYỂN", "DRIVE", "DINK", "VOLLEY", "CHẠY" };
-            for (int i = 0; i < touchHandles.Length; i++)
+            for (int i = 0; i < TabCount; i++)
             {
-                touchHandles[i].gameObject.SetActive(i < names.Length);
-                if (i < names.Length)
-                {
-                    var label = touchHandles[i].GetComponentInChildren<TMP_Text>(true);
-                    if (label)
-                        label.text = names[i];
-                }
+                int tab = i;
+                Panel.Click("Tab " + (i + 1), () => ShowTab(tab));
             }
-            // Sprint is a dedicated hold button; its old joystick threshold no longer applies.
-            if (sliders.Length > 7)
-                sliders[7].gameObject.SetActive(false);
-            if (sliderValues.Length > 7)
-                sliderValues[7].gameObject.SetActive(false);
-            foreach (var label in touchPage.GetComponentsInChildren<TMP_Text>(true))
+            Panel.Show("Tab " + (DisplayTab + 1), DesktopWindow.Supported || Application.isEditor);
+            Panel.Click("Close", RequestClose);
+            Panel.Click("Restore", RestoreDefaults);
+            Panel.Click("Undo", Discard);
+            Panel.Click("Apply", Apply);
+            Panel.Click("Resume", Resume);
+            Panel.Click("Leave", LeaveMatch);
+            Panel.Click("Account", SignOut);
+            Panel.Click("Quit", QuitGame);
+            Panel.Click("Confirm Yes", AcceptConfirm);
+            Panel.Click("Confirm No", CancelConfirm);
+            Panel.Click("Capture Cancel", CancelBinding);
+            Panel.Click("Reset Controls", RestoreControls);
+            Panel.Click("Touch Reset", RestoreControls);
+            Panel.Click("Touch Back", () => Panel.Show("Touch Page", false));
+
+            Slide("Master", (data, value) => data.master = value, true);
+            Slide("Music", (data, value) => data.music = value, true);
+            Slide("Effects", (data, value) => data.effects = value, true);
+            Slide("Sharpness", (data, value) => data.renderScale = value, true);
+            Slide("Touch Size", (data, value) => data.touchScale = value, false);
+            Slide("Touch Clarity", (data, value) => data.touchOpacity = value, false);
+            Slide("Touch Deadzone", (data, value) => data.deadzone = value, false);
+            Choose("Preset", 3, (data, i) => data.SetPreset(i), true);
+            Choose("Rate", 3, (data, i) => data.fps = Rates[i], true);
+            Choose("Smoothing", 3, (data, i) => data.msaa = Samples[i], true);
+            Choose("Mode", 3, (data, i) => data.displayMode = i, true);
+            Choose("Size", 3, (data, i) =>
             {
-                if (label.text == "Ngưỡng chạy")
-                    label.gameObject.SetActive(false);
-                if (label.name == "TouchNote")
-                    label.text = "Kéo nút để đổi vị trí. Giữ CHẠY để tăng tốc.\nGiữ kỹ thuật rồi kéo: ↑ combo • ← Chéo • → Lực • ↓ Hủy.";
+                data.windowWidth = windowSizes[i].x;
+                data.windowHeight = windowSizes[i].y;
+                data.displayMode = (int)DisplayMode.Windowed;
+            }, true);
+            Toggle("Shadows", data => data.shadows = !data.shadows, true);
+            Toggle("VSync", data => data.vsync = !data.vsync, true);
+            Toggle("Left Handed", data => data.leftHanded = !data.leftHanded, false);
+
+            Panel.Press("Scheme 1").GetComponentInChildren<TMP_Text>(true).text = GameControls.SchemeName(ControlScheme.Keyboard);
+            Panel.Press("Scheme 2").GetComponentInChildren<TMP_Text>(true).text = GameControls.SchemeName(ControlScheme.Mouse);
+            Panel.Click("Scheme 1", () => SetControlScheme((int)ControlScheme.Keyboard));
+            Panel.Click("Scheme 2", () => SetControlScheme((int)ControlScheme.Mouse));
+            Panel.Click("Scheme 3", () => Panel.Show("Touch Page", true));
+            // Phones and tablets play with touch; the hitting choice only applies with a mouse.
+            Panel.Show("Scheme 1", !Application.isMobilePlatform);
+            Panel.Show("Scheme 2", !Application.isMobilePlatform);
+            foreach (var action in Keys)
+            {
+                var row = keyRows.Add("Key " + action);
+                int index = (int)action;
+                row.Text("Action", GameSettings.ActionName(action));
+                row.Click("Key", () => BeginBinding(index)).interactable = action != GameAction.Settings;
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Panel.Show("Size " + (i + 1), i < windowSizes.Length);
+                if (i < windowSizes.Length)
+                    Panel.Press("Size " + (i + 1)).GetComponentInChildren<TMP_Text>(true).text = WindowSizes.Label(windowSizes[i]);
+            }
+            if (!DesktopWindow.Supported)
+                Panel.Text("Window Note", "Trong Unity Editor, lựa chọn chỉ được lưu, cửa sổ không đổi.");
+        }
+        void Slide(string key, Action<SettingsData, float> write, bool preview) =>
+            Panel.Get<Slider>(key).onValueChanged.AddListener(value =>
+            {
+                if (refreshing)
+                    return;
+                write(Draft, value);
+                Changed(preview);
+            });
+        void Choose(string key, int count, Action<SettingsData, int> write, bool preview)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                int choice = i;
+                Panel.Click($"{key} {i + 1}", () =>
+                {
+                    write(Draft, choice);
+                    Changed(preview);
+                });
             }
         }
-
-        /// <summary>Start the settings screen after Unity has initialized the scene.</summary>
+        void Toggle(string key, Action<SettingsData> flip, bool preview) =>
+            Panel.Click(key, () =>
+            {
+                flip(Draft);
+                Changed(preview);
+            });
+        /// <summary>The first page depends on where the settings were opened: in the lobby or over a running match.</summary>
+        void ShowHost()
+        {
+            var host = SettingsOverlay.Host;
+            bool game = host?.IsGameplay ?? false, signOut = host?.CanSignOut ?? false;
+            Panel.Show("Resume Row", game);
+            Panel.Show("Leave Row", game);
+            Panel.Show("Account Row", signOut);
+            Panel.Show("Quit Row", GameExit.Supported);
+            Panel.Text("Account Title", host is ISettingsAccount account && !string.IsNullOrEmpty(account.PlayerName) ? account.PlayerName : "Tài khoản");
+            Panel.Text("Context", game ? "Trận đang tạm dừng" : "");
+        }
         void Start()
         {
-            foreach (var button in GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            foreach (var button in GetComponentsInChildren<Button>(true))
                 UiInteractionVfx.BindNavigation(this, button);
             if (EventSystem.current)
-                EventSystem.current.SetSelectedGameObject(tabs[0].gameObject);
+                EventSystem.current.SetSelectedGameObject(Panel.Press("Tab 1").gameObject);
         }
-        /// <summary>Update the settings screen once per rendered frame and apply the safe area.</summary>
         void Update()
         {
-            ApplySafeArea();
-            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            var keyboard = Keyboard.current;
             // The quit confirmation above Settings owns Esc while it is open.
             if (keyboard == null || GameExit.PromptOpen)
                 return;
@@ -200,12 +206,13 @@ namespace PickleVerse.Settings
                     TryAssignKey(key.keyCode);
                 return;
             }
-            if (keyboard.escapeKey.wasPressedThisFrame)
-            {
-                if (confirmOverlay.activeSelf)
-                    CancelConfirm();
-                else RequestClose();
-            }
+            if (!keyboard.escapeKey.wasPressedThisFrame)
+                return;
+            if (Confirming)
+                CancelConfirm();
+            else if (Panel.Find("Touch Page").gameObject.activeSelf)
+                Panel.Show("Touch Page", false);
+            else RequestClose();
         }
 
         /// <summary>Show the tab.</summary>
@@ -213,45 +220,14 @@ namespace PickleVerse.Settings
         {
             if (operation || Capturing)
                 return;
-            for (int i = 0; i < pages.Length; i++)
+            for (int i = 0; i < TabCount; i++)
             {
-                pages[i].SetActive(i == tab);
-                Tint(tabs[i], i == tab);
+                Panel.Show("Page " + (i + 1), i == tab);
+                var button = Panel.Press("Tab " + (i + 1)).transform;
+                button.GetComponentInChildren<PaddleButton>(true).chosen = i == tab;
+                button.Find("Tape").gameObject.SetActive(i != tab);
+                button.Find("Tape On").gameObject.SetActive(i == tab);
             }
-        }
-        /// <summary>Show the keyboard.</summary>
-        public void ShowKeyboard(bool keyboard)
-        {
-            keyboardPage.SetActive(keyboard);
-            touchPage.SetActive(!keyboard);
-        }
-        /// <summary>Show the keyboard control settings.</summary>
-        public void Keyboard()
-        {
-            ShowKeyboard(true);
-        }
-        /// <summary>Show the touch control settings.</summary>
-        public void Touch()
-        {
-            ShowKeyboard(false);
-        }
-        /// <summary>Set the preset.</summary>
-        public void SetPreset(int preset)
-        {
-            Draft.SetPreset(preset);
-            Changed(true);
-        }
-        /// <summary>Set the FPS.</summary>
-        public void SetFps(int fps)
-        {
-            Draft.fps = fps;
-            Changed(true);
-        }
-        /// <summary>Set the aa.</summary>
-        public void SetAa(int aa)
-        {
-            Draft.msaa = aa;
-            Changed(true);
         }
         /// <summary>Choose how the player hits: the shot keys or the mouse.</summary>
         public void SetControlScheme(int scheme)
@@ -259,44 +235,18 @@ namespace PickleVerse.Settings
             Draft.controlScheme = scheme == (int)ControlScheme.Mouse ? (int)ControlScheme.Mouse : (int)ControlScheme.Keyboard;
             Changed(false);
         }
-        /// <summary>Set the disPlay Mode.</summary>
-        public void SetDisplayMode(int mode)
-        {
-            Draft.displayMode = mode;
-            Changed(true);
-        }
-        /// <summary>Set the window size.</summary>
-        public void SetWindowSize(int index)
-        {
-            if (index < 0 || index >= windowSizes.Length)
-                return;
-            Draft.windowWidth = windowSizes[index].x;
-            Draft.windowHeight = windowSizes[index].y;
-            if (Draft.Display != DisplayMode.Windowed)
-                Draft.displayMode = (int)DisplayMode.Windowed;
-            Changed(true);
-        }
         /// <summary>Show the appropriate quit confirmation for the lobby or active game.</summary>
         public void QuitGame()
         {
             bool game = SettingsOverlay.Host?.IsGameplay ?? false;
-            Confirm("Thoát PickleVerse?" + (game ? " Bạn sẽ rời trận đang chơi." : "") + (Dirty ? " Các thay đổi chưa áp dụng sẽ không được lưu." : ""), GameExit.Quit);
+            Confirm("Thoát PickleVerse?", (game ? "Bạn sẽ rời trận đang chơi. " : "") + (Dirty ? "Các thay đổi chưa áp dụng sẽ không được lưu." : "Tiến trình của bạn đã được lưu."), "THOÁT GAME", GameExit.Quit);
         }
-        /// <summary>Set the slider.</summary>
-        public void SetSlider(int index, float value)
-        {
-            if (refreshing)
-                return;
-            switch (index) { case 0: Draft.master = value; break; case 1: Draft.music = value; break; case 2: Draft.effects = value; break; case 3: Draft.renderScale = value; break; case 4: Draft.touchScale = value; break; case 5: Draft.touchOpacity = value; break; case 6: Draft.deadzone = value; break; case 7: Draft.sprintThreshold = value; break; }
-            Changed(index < 4);
-        }
-        /// <summary>Refresh the displayed state for settings screen.</summary>
         void Changed(bool preview)
         {
             Dirty = true;
             if (preview)
                 SettingsRuntime.Apply(Draft);
-            status.text = "Chưa lưu thay đổi";
+            Panel.Text("Status", "Chưa lưu thay đổi");
             Refresh();
         }
 
@@ -307,9 +257,9 @@ namespace PickleVerse.Settings
                 return;
             bindingAction = action;
             captureFrame = Time.frameCount;
-            captureText.text = "Nhấn phím mới cho: " + GameSettings.ActionName((GameAction)action) + "\nEsc để hủy";
-            captureOverlay.SetActive(true);
-            captureOverlay.transform.SetAsLastSibling();
+            Panel.Text("Capture Title", "Nhấn phím mới");
+            Panel.Text("Capture Message", GameSettings.ActionName((GameAction)action) + " đang dùng phím " + GameSettings.KeyName((Key)Draft.keys[action]) + ".\nEsc để hủy.");
+            Panel.Show("Capture", true);
             if (EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(null);
         }
@@ -320,7 +270,7 @@ namespace PickleVerse.Settings
                 return false;
             if (!GameSettings.TryBind(Draft, (GameAction)bindingAction, key, out var error))
             {
-                captureText.text = error + "\nChọn phím khác hoặc Esc để hủy";
+                Panel.Text("Capture Message", error + "\nChọn phím khác, hoặc Esc để hủy.");
                 return false;
             }
             CancelBinding();
@@ -331,7 +281,7 @@ namespace PickleVerse.Settings
         public void CancelBinding()
         {
             bindingAction = -1;
-            captureOverlay.SetActive(false);
+            Panel.Show("Capture", false);
         }
         /// <summary>Move the touch.</summary>
         public void MoveTouch(int index, Vector2 position)
@@ -349,13 +299,13 @@ namespace PickleVerse.Settings
             baseline = GameSettings.Current.Copy();
             Draft = baseline.Copy();
             Dirty = false;
-            status.text = "Đã áp dụng và lưu";
+            Panel.Text("Status", "Đã áp dụng và lưu");
             Refresh();
         }
         /// <summary>Restore the defaults.</summary>
         public void RestoreDefaults()
         {
-            Confirm("Khôi phục toàn bộ cài đặt mặc định? Bạn có thể kiểm tra lại trước khi Áp dụng.", () =>
+            Confirm("Khôi phục mặc định?", "Mọi cài đặt trở về như lúc mới cài game. Bạn vẫn xem lại được trước khi áp dụng.", "KHÔI PHỤC", () =>
             {
                 Draft = SettingsData.Defaults();
                 Changed(true);
@@ -375,12 +325,13 @@ namespace PickleVerse.Settings
             Draft.controlScheme = d.controlScheme;
             Changed(false);
         }
-        /// <summary>Refresh the displayed state for settings screen.</summary>
+        /// <summary>Go back to the saved settings.</summary>
         public void Discard()
         {
             Draft = baseline.Copy();
             SettingsRuntime.Apply(baseline);
             Dirty = false;
+            Panel.Text("Status", "");
             Refresh();
         }
         /// <summary>Request the close.</summary>
@@ -389,7 +340,7 @@ namespace PickleVerse.Settings
             if (operation)
                 return;
             if (Dirty)
-                Confirm("Bỏ các thay đổi chưa áp dụng và đóng cài đặt?", () =>
+                Confirm("Bỏ các thay đổi?", "Bạn đã đổi cài đặt nhưng chưa áp dụng.", "BỎ VÀ ĐÓNG", () =>
                 {
                     Discard();
                     SettingsOverlay.Close();
@@ -400,7 +351,7 @@ namespace PickleVerse.Settings
         public void Resume()
         {
             if (Dirty)
-                Confirm("Áp dụng thay đổi và tiếp tục trận?", () =>
+                Confirm("Áp dụng rồi chơi tiếp?", "Các thay đổi sẽ được lưu trước khi quay lại trận.", "ÁP DỤNG", () =>
                 {
                     Apply();
                     SettingsOverlay.Close(true);
@@ -410,8 +361,8 @@ namespace PickleVerse.Settings
         /// <summary>Leave the match.</summary>
         public void LeaveMatch()
         {
-            var message = SettingsOverlay.Host is ISettingsLeaveConfirmation context ? context.LeaveConfirmation : "Rời trận đấu máy? Trận đang chơi sẽ kết thúc và bạn trở về đại sảnh.";
-            Confirm(message, () =>
+            var message = SettingsOverlay.Host is ISettingsLeaveConfirmation context ? context.LeaveConfirmation : "Trận đang chơi sẽ kết thúc và bạn trở về đại sảnh.";
+            Confirm("Rời trận?", message, "RỜI TRẬN", () =>
             {
                 Discard();
                 SettingsOverlay.Host?.LeaveToMenu();
@@ -420,223 +371,95 @@ namespace PickleVerse.Settings
         /// <summary>Sign out of the active account through the current scene's session flow.</summary>
         public void SignOut()
         {
-            Confirm("Đăng xuất tài khoản và trở về màn hình đăng nhập?", SignOutConfirmed);
+            Confirm("Đăng xuất?", "Bạn sẽ trở về màn hình đăng nhập.", "ĐĂNG XUẤT", SignOutConfirmed);
         }
-        /// <summary>Process sign out confirmed and update the operation.</summary>
         async void SignOutConfirmed()
         {
             operation = true;
-            status.text = "Đang đăng xuất…";
+            Panel.Text("Status", "Đang đăng xuất…");
             try
             {
                 await (SettingsOverlay.Host?.SignOutAsync() ?? System.Threading.Tasks.Task.CompletedTask);
-                if (status) status.text = "Đã đăng xuất.";
+                if (this) Panel.Text("Status", "Đã đăng xuất.");
             }
-            catch (Exception e)
+            catch (Exception error)
             {
-                status.text = e.Message;
+                if (this) Panel.Text("Status", error.Message);
             }
             finally
             {
                 operation = false;
             }
         }
-        /// <summary>Confirm the message.</summary>
-        void Confirm(string message, Action action)
+        void Confirm(string question, string message, string yes, Action action)
         {
             CancelBinding();
             confirmed = action;
-            confirmText.text = message;
-            confirmOverlay.SetActive(true);
-            confirmOverlay.transform.SetAsLastSibling();
+            Panel.Text("Confirm Title", question);
+            Panel.Text("Confirm Message", message);
+            Panel.Press("Confirm Yes").GetComponentInChildren<TMP_Text>(true).text = yes;
+            Panel.Show("Confirm", true);
+            if (EventSystem.current)
+                EventSystem.current.SetSelectedGameObject(Panel.Press("Confirm No").gameObject);
         }
         /// <summary>Accept the confirm.</summary>
         public void AcceptConfirm()
         {
             var action = confirmed;
             confirmed = null;
-            confirmOverlay.SetActive(false);
+            Panel.Show("Confirm", false);
             action?.Invoke();
         }
         /// <summary>Cancel the confirm.</summary>
         public void CancelConfirm()
         {
             confirmed = null;
-            confirmOverlay.SetActive(false);
+            Panel.Show("Confirm", false);
         }
 
-        /// <summary>Refresh the settings screen state and refresh the displayed state.</summary>
+        /// <summary>Write every value of the draft onto the panel.</summary>
         void Refresh()
         {
             refreshing = true;
-            float[] values = { Draft.master, Draft.music, Draft.effects, Draft.renderScale, Draft.touchScale, Draft.touchOpacity, Draft.deadzone, Draft.sprintThreshold };
-            for (int i = 0; i < sliders.Length; i++)
+            foreach (var (key, value) in new[] { ("Master", Draft.master), ("Music", Draft.music), ("Effects", Draft.effects), ("Sharpness", Draft.renderScale),
+                         ("Touch Size", Draft.touchScale), ("Touch Clarity", Draft.touchOpacity), ("Touch Deadzone", Draft.deadzone) })
             {
-                sliders[i].SetValueWithoutNotify(values[i]);
-                sliderValues[i].text = (values[i] * 100).ToString("0") + "%";
+                Panel.Get<Slider>(key).SetValueWithoutNotify(value);
+                Panel.Text(key + " Value", $"{value * 100:0}%");
             }
-            shadowToggle.SetIsOnWithoutNotify(Draft.shadows);
-            vsyncToggle.SetIsOnWithoutNotify(Draft.vsync);
-            leftToggle.SetIsOnWithoutNotify(Draft.leftHanded);
-            for (int i = 0; i < presets.Length; i++)
-                Tint(presets[i], i == Draft.graphics);
-            for (int i = 0; i < fpsChoices.Length; i++)
-                Tint(fpsChoices[i], new[] { 30, 60, 120 }[i] == Draft.fps);
-            for (int i = 0; i < aaChoices.Length; i++)
-                Tint(aaChoices[i], new[] { 1, 2, 4 }[i] == Draft.msaa);
-            for (int i = 0; i < displayChoices.Length; i++)
-                Tint(displayChoices[i], i == Draft.displayMode);
-            if (sizeChoices.Length > 0)
-            {
-                var monitor = DesktopWindow.MonitorSize;
-                var size = WindowSizes.Resolve(Draft.windowWidth, Draft.windowHeight, monitor.x, monitor.y);
-                for (int i = 0; i < sizeChoices.Length; i++)
-                    Tint(sizeChoices[i], Draft.Display == DisplayMode.Windowed && windowSizes[i] == size);
-            }
-            for (int i = 0; i < bindingLabels.Length; i++)
-                bindingLabels[i].text = GameSettings.KeyName((Key)Draft.keys[i]);
-            for (int i = 0; schemeChoices != null && i < schemeChoices.Length; i++)
-                Tint(schemeChoices[i], i == Draft.controlScheme);
-            if (GameControls.MouseAimFor(Draft, Application.isMobilePlatform))
-                comboHint.text = "Chuột trái: đánh mạnh   |   Chuột phải: đánh mềm   |   Giữ để nạp lực";
-            else comboHint.text = "Drop: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Dink)) + "   |   Smash: " + GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)) + " + " + GameSettings.KeyName(Draft.KeyFor(GameAction.Volley));
-            foreach (var handle in touchHandles)
+            Switch("Shadows", Draft.shadows);
+            Switch("VSync", Draft.vsync);
+            Switch("Left Handed", Draft.leftHanded);
+            Mark("Preset", i => i == Draft.graphics);
+            Mark("Rate", i => Rates[i] == Draft.fps);
+            Mark("Smoothing", i => Samples[i] == Draft.msaa);
+            Mark("Mode", i => i == Draft.displayMode);
+            var monitor = DesktopWindow.MonitorSize;
+            var size = WindowSizes.Resolve(Draft.windowWidth, Draft.windowHeight, monitor.x, monitor.y);
+            Mark("Size", i => Draft.Display == DisplayMode.Windowed && i < windowSizes.Length && windowSizes[i] == size);
+            Mark("Scheme", i => i == Draft.controlScheme);
+            for (int i = 0; i < Keys.Length; i++)
+                keyRows[i].Press("Key").GetComponentInChildren<TMP_Text>(true).text = GameSettings.KeyName((Key)Draft.keys[(int)Keys[i]]);
+            string drive = GameSettings.KeyName(Draft.KeyFor(GameAction.Drive)), dink = GameSettings.KeyName(Draft.KeyFor(GameAction.Dink)), volley = GameSettings.KeyName(Draft.KeyFor(GameAction.Volley));
+            Panel.Text("Combo Hint", GameControls.MouseAimFor(Draft, Application.isMobilePlatform)
+                ? "Chuột trái đánh mạnh, chuột phải đánh mềm, giữ để nạp lực."
+                : $"Bấm vào một phím để đổi. Bỏ nhỏ: {drive} + {dink}. Đập bóng: {drive} + {volley}.");
+            foreach (var handle in handles)
                 handle.Refresh();
-            applyButton.interactable = Dirty;
+            Panel.Press("Apply").interactable = Panel.Press("Undo").interactable = Dirty;
             refreshing = false;
         }
-        // Desktop-only "Khung hình" tab built from the graphics page so it inherits the scene's styling.
-        /// <summary>Add the display tab.</summary>
-        void AddDisplayTab()
+        void Mark(string key, Func<int, bool> chosen)
         {
-            if (!(DesktopWindow.Supported || Application.isEditor) || tabs.Length != 4 || pages.Length != 4)
-                return;
-            var tab = Instantiate(tabs[2], tabs[2].transform.parent);
-            tab.name = "Tab4";
-            tab.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
-            var tabLabel = tab.transform.Find("Label")?.GetComponent<TMP_Text>();
-            if (tabLabel)
-                tabLabel.text = "Khung hình";
-            var tabIcon = tab.GetComponentsInChildren<UnityEngine.UI.Image>(true).FirstOrDefault(image => image.name == "Tab Icon");
-            if (tabIcon)
-            {
-                tabIcon.sprite = Resources.Load<Sprite>("UiSprites/Display");
-                tabIcon.preserveAspect = true;
-            }
-
-            var page = Instantiate(pages[2], pages[2].transform.parent);
-            page.name = "Page4";
-            page.SetActive(false);
-            var heading = page.transform.Find("Heading");
-            var label = page.transform.Find("FpsLabel");
-            var choice = page.transform.Find("Fps0")?.GetComponent<UnityEngine.UI.Button>();
-            var hintSource = pages[0].transform.Find("Intro");
-            if (!heading || !label || !choice || !hintSource)
-            {
-                Destroy(page);
-                Destroy(tab.gameObject);
-                return;
-            }
-            foreach (Transform child in page.transform)
-                if (child != heading && child != label && child != choice.transform)
-                    Destroy(child.gameObject);
-            tabs = tabs.Append(tab).ToArray();
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                float top = .97f - i * .1925f;
-                Place((RectTransform)tabs[i].transform, 0, top - .17f, 1, top);
-            }
-            heading.GetComponent<TMP_Text>().text = "Khung hình và cửa sổ";
-            label.name = "DisplayModeLabel";
-            label.GetComponent<TMP_Text>().text = "Chế độ hiển thị";
-            Place((RectTransform)label, 0, .74f, 1, .82f);
-            string[] modes = { "Cửa sổ", "Toàn màn hình", "Không viền" };
-            displayChoices = new UnityEngine.UI.Button[modes.Length];
-            for (int i = 0; i < modes.Length; i++)
-            {
-                int mode = i;
-                displayChoices[i] = ChoiceButton(choice, page.transform, "DisplayMode" + i, modes[i], i, .6f, .72f);
-                displayChoices[i].onClick.AddListener(() => SetDisplayMode(mode));
-            }
-            var sizeLabel = Instantiate(label, page.transform);
-            sizeLabel.name = "WindowSizeLabel";
-            sizeLabel.GetComponent<TMP_Text>().text = "Kích thước cửa sổ";
-            Place((RectTransform)sizeLabel, 0, .44f, 1, .52f);
-            var monitor = DesktopWindow.MonitorSize;
-            windowSizes = WindowSizes.Choices(monitor.x, monitor.y);
-            sizeChoices = new UnityEngine.UI.Button[windowSizes.Length];
-            for (int i = 0; i < windowSizes.Length; i++)
-            {
-                int index = i;
-                sizeChoices[i] = ChoiceButton(choice, page.transform, "WindowSize" + i, WindowSizes.Label(windowSizes[i]), i, .3f, .42f);
-                sizeChoices[i].onClick.AddListener(() => SetWindowSize(index));
-            }
-            Destroy(choice.gameObject);
-            var hint = Instantiate(hintSource, page.transform).GetComponent<TMP_Text>();
-            hint.name = "WindowHint";
-            hint.text = "Chế độ cửa sổ dùng khung PickleVerse: kéo thanh tiêu đề để di chuyển, nút \u2013 để thu nhỏ, nút \u00D7 để thoát game. Chọn kích thước sẽ chuyển sang chế độ cửa sổ."
-                + (DesktopWindow.Supported ? "" : " Trong Unity Editor, lựa chọn chỉ được lưu, cửa sổ không đổi.");
-            hint.fontSize *= .82f;
-            hint.color = ScreenUiTheme.Muted;
-            Place(hint.rectTransform, 0, .02f, 1, .26f);
-            pages = pages.Append(page).ToArray();
+            for (int i = 0; i < 3; i++)
+                ScreenUiTheme.Selection(Panel.Press($"{key} {i + 1}"), chosen(i));
         }
-        /// <summary>Create the choice button for settings screen.</summary>
-        static UnityEngine.UI.Button ChoiceButton(UnityEngine.UI.Button prototype, Transform parent, string name, string text, int column, float bottom, float top)
+        void Switch(string key, bool on)
         {
-            var button = Instantiate(prototype, parent);
-            button.name = name;
-            button.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
-            var label = button.GetComponentInChildren<TMP_Text>(true);
-            if (label)
-                label.text = text;
-            Place((RectTransform)button.transform, column * .34f, bottom, column * .34f + .32f, top);
-            return button;
+            var button = Panel.Press(key).transform;
+            button.Find("Ball On").gameObject.SetActive(on);
+            button.Find("Ball Off").gameObject.SetActive(!on);
         }
-        /// <summary>Add the quit button.</summary>
-        void AddQuitButton()
-        {
-            if (!GameExit.Supported || !signOutButton)
-                return;
-            quitButton = Instantiate(signOutButton, signOutButton.transform.parent);
-            quitButton.name = "QuitGame";
-            quitButton.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
-            quitButton.onClick.AddListener(QuitGame);
-            quitButton.gameObject.SetActive(true);
-            var label = quitButton.GetComponentInChildren<TMP_Text>(true);
-            if (label)
-                label.text = "Thoát game";
-            bool paired = signOutButton.gameObject.activeSelf || leaveButton.gameObject.activeSelf;
-            Place((RectTransform)quitButton.transform, paired ? .67f : 0, .1f, paired ? 1 : .64f, .25f);
-        }
-        /// <summary>Place the rect.</summary>
-        static void Place(RectTransform rect, float left, float bottom, float right, float top)
-        {
-            rect.anchorMin = new Vector2(left, bottom);
-            rect.anchorMax = new Vector2(right, top);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-        }
-        /// <summary>Tint the button.</summary>
-        static void Tint(UnityEngine.UI.Button button, bool selected)
-        {
-            if (ScreenUiTheme.Current)
-                ScreenUiTheme.Selection(button, selected);
-            else button.GetComponent<UnityEngine.UI.Image>().color = selected ? new Color(.10f, .32f, .33f) : new Color(.06f, .14f, .19f);
-        }
-        /// <summary>Apply the safe area.</summary>
-        void ApplySafeArea()
-        {
-            var area = UiSafeArea.Area;
-            var size = new Vector2(Screen.width, Screen.height);
-            if (area == lastSafeArea && size == lastResolution)
-                return;
-            lastSafeArea = area;
-            lastResolution = size;
-            safeArea.anchorMin = new Vector2(area.xMin / size.x, area.yMin / size.y);
-            safeArea.anchorMax = new Vector2(area.xMax / size.x, area.yMax / size.y);
-            safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
-        }
-        /// <summary>Clean up the settings screen when Unity destroys the component.</summary>
         void OnDestroy()
         {
             if (Dirty)
@@ -644,5 +467,4 @@ namespace PickleVerse.Settings
             SettingsOverlay.NotifyDestroyed();
         }
     }
-
 }

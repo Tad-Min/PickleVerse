@@ -26,13 +26,8 @@ namespace PickleVerse.LocalMatch.Tests
             eventObject=new GameObject("Touch test event system",typeof(EventSystem));
             canvasObject=new GameObject("Touch test canvas",typeof(Canvas),typeof(UnityEngine.UI.GraphicRaycaster));
             canvasObject.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;
-            var root=new GameObject("TouchControls",typeof(RectTransform));root.transform.SetParent(canvasObject.transform,false);
-            var r=(RectTransform)root.transform;r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=r.offsetMax=Vector2.zero;
-            foreach(int mask in new[]{0,1,2,4,3,5,6,8,16})
-            {
-                var go=new GameObject("Control "+mask,typeof(RectTransform),typeof(UnityEngine.UI.Image));go.transform.SetParent(root.transform,false);
-                var c=go.AddComponent<TouchControl>();c.joystick=mask==0;c.shotMask=mask;c.modifier=mask>=8;
-            }
+            var root=Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Touch Controls.prefab"),canvasObject.transform);
+            root.name="TouchControls";
             receiver=new Receiver();pad=MobileTouchPad.Install(root,receiver);
             Canvas.ForceUpdateCanvases();pad.Layout();
         }

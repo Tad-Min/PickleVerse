@@ -22,8 +22,8 @@ namespace PickleVerse.LocalMatch
             arcSprite = Resources.Load<Sprite>("UiSprites/SwipeArc");
             focusedArcSprite = Resources.Load<Sprite>("UiSprites/SwipeArcFocused");
             for (int i = 0; i < arcs.Length; i++)
-                arcs[i] = UiImageFactory.Create("Arc " + (i + 1), transform, arcSprite);
-            echo = UiImageFactory.Create("Focused Arc Echo", transform, Resources.Load<Sprite>("UiSprites/SwipeArcEcho"));
+                arcs[i] = transform.Find("Arc " + (i + 1)).GetComponent<Image>();
+            echo = transform.Find("Focused Arc Echo").GetComponent<Image>();
         }
 
         public void Show(TouchShotDirection selectedDirection, float selectedProgress, bool isServing)

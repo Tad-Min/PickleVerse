@@ -115,12 +115,17 @@ namespace PickleVerse.Settings
         /// <summary>Apply the data.</summary>
         public static void Apply(SettingsData data)
         {
-            AudioListener.volume = data.master;
-            EffectsVolume = data.effects;
-            AudioLevelsChanged?.Invoke(data.master, data.music, data.effects);
+            PreviewAudio(data);
             ApplyFrameRate(data);
             ApplyGraphics(data);
             DesktopWindow.Apply(data);
+        }
+        /// <summary>Apply only the volumes, for a slider that is being dragged.</summary>
+        public static void PreviewAudio(SettingsData data)
+        {
+            AudioListener.volume = data.master;
+            EffectsVolume = data.effects;
+            AudioLevelsChanged?.Invoke(data.master, data.music, data.effects);
         }
         /// <summary>Apply the frame rate.</summary>
         public static void ApplyFrameRate(SettingsData data)

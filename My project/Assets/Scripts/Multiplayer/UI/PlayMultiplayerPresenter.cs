@@ -1,110 +1,78 @@
-// Mục đích tệp: thành phần Play nhiều người chơi Presenter.
-// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Mục đích tệp: màn phòng chờ: đấu đơn, đấu đôi và phòng riêng.
+// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Giao diện dựng sẵn trong Prefabs/UI/Room Panel.prefab; mã ở đây đổ dữ liệu và nhận thao tác.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using PickleVerse.Multiplayer.Services;
+using PickleVerse.Progression;
+using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace PickleVerse.Multiplayer.UI
 {
-    [Serializable]
-    public sealed class RoomPlayerSlot
-    {
-        public TMP_Text name;
-        public UnityEngine.UI.Button kick;
-        [NonSerialized]
-        public UnityEngine.UI.Button positionSwap;
-        [NonSerialized]
-        public string playerId;
-    }
-
-    /// <summary>Serialized bindings to the user's Canvas. All room operations use services.</summary>
+    /// <summary>Shows the room the player is in. All room operations go through the services.</summary>
     public sealed partial class PlayMultiplayerPresenter : MonoBehaviour
     {
-        public TMP_InputField joinCode;
-        public UnityEngine.UI.Button back;
-        public TMP_Text navigationError;
-        bool returningToModes;
-        public TMP_Text roomType, matchTime, roomCode;
-        public UnityEngine.UI.Button join, singles, doubles, custom, copy, play;
-        public GameObject singlesPanel, doublesPanel, customPanel;
-        public RoomPlayerSlot singleSlot;
-        public RoomPlayerSlot[] duoSlots, customSlots;
-        public PlayMode customMode = PlayMode.Doubles;
-        public TMP_Text roomHint, memberCount, inviteCode;
-        public GameObject inviteDialog;
-        public UnityEngine.UI.Button invite, inviteCopy, inviteClose, retry;
-        RoomLaunchAction launchAction;
-        string launchCode;
-        string launchRegion;
-        LobbyFriendsSidebar friends;
+        [Tooltip("The SafeArea object of the Room Panel prefab.")]
+        public RectTransform safeArea;
+        public Sprite malePortrait, femalePortrait;
+
+        static readonly string[] Stages = { "Solo", "Duo", "Duel", "Squad" };
+        const int CodeLength = 8;
+        /// <summary>The named pieces of the panel.</summary>
+        public UiParts Panel => panel ? panel : panel = safeArea.GetComponent<UiParts>();
         /// <summary>True while the room can accept friends: a doubles or private room with a code and no pending operation.</summary>
         public bool CanInviteFriends { get; private set; }
-        bool initializing;
+        /// <summary>True in the queue for one, which has no room to invite anyone into.</summary>
+        public bool IsSolo => state == null || !state.Custom && state.Mode == PlayMode.Singles;
         public bool IsInitializing => initializing;
+        UiParts panel;
+        TMP_InputField joinCode;
+        LobbyFriendsSidebar friends;
+        RoomLaunchAction launchAction;
+        string launchCode, launchRegion;
+        bool initializing, returningToModes;
         float nextClockUpdate;
-        int arrangedSeats;
         IRoomService rooms;
         IMatchmakingService matchmaking;
         IMultiplayerState state;
-        IPlayerIdentityService identity;
-        readonly List<(UnityEngine.UI.Button button, UnityAction action)> listeners = new List<(UnityEngine.UI.Button, UnityAction)>();
 
-        /// <summary>
-        /// Start the play multiplayer presenter after Unity has initialized the scene and resolve its Unity
-        /// component references.
-        /// </summary>
         async void Start()
         {
             var app = MultiplayerApp.Ensure();
             app.RoomSceneName = gameObject.scene.name;
-            rooms = app.RoomService;
-            matchmaking = app.MatchmakingService;
-            state = rooms.State;
-            identity = app.IdentityService;
-            state.Changed += Refresh;
-            friends = LobbyFriendsSidebar.Attach(this);
-            Bind(back, Back);
-            Bind(singles, () => Run(rooms.SelectSinglesAsync));
-            Bind(doubles, () => Run(rooms.SelectDoublesAsync));
-            Bind(custom, () => Run(() => rooms.SelectCustomAsync(customMode)));
-            Bind(join, () => Run(() => rooms.JoinAsync(joinCode.text)));
-            Bind(copy, () =>
-            {
-                GUIUtility.systemCopyBuffer = state.RoomCode;
-                app.SetNotice("Đã sao chép mã phòng.");
-            });
-            Bind(play, () => Run(PlayAsync));
-            Bind(invite, ShowInvite);
-            Bind(inviteClose, CloseInvite);
-            Bind(retry, () => Run(InitializeRoom));
-            foreach (var slot in customSlots)
-            {
-                AddPositionButton(slot);
-                Bind(slot.kick, () =>
-                {
-                    if (!string.IsNullOrEmpty(slot.playerId))
-                        Run(() => rooms.KickAsync(slot.playerId));
-                });
-            }
-            foreach (var slot in duoSlots.Concat(customSlots).Where(slot => slot != null))
-            {
-                var button = slot.name ? slot.name.transform.parent.Find("BtnInvite")?.GetComponent<UnityEngine.UI.Button>() : null;
-                Bind(button, ShowInvite);
-            }
+            Bind(app.RoomService, app.MatchmakingService);
             launchAction = RoomLaunchRequest.Consume(out launchCode, out launchRegion);
             if (!Environment.GetCommandLineArgs().Contains("-pkvCase"))
                 await InitializeRoom();
             if (this)
                 Refresh();
         }
-        /// <summary>Initialize the room.</summary>
+        void Bind(IRoomService roomService, IMatchmakingService matchmakingService)
+        {
+            rooms = roomService;
+            matchmaking = matchmakingService;
+            state = rooms.State;
+            state.Changed += Refresh;
+            friends = GetComponentInChildren<LobbyFriendsSidebar>(true);
+            joinCode = Panel.Get<TMP_InputField>("Join Code");
+            joinCode.onSubmit.AddListener(_ => JoinTypedRoom());
+            Panel.Click("Back", Back);
+            Panel.Click("Singles Tab", () => Run(rooms.SelectSinglesAsync));
+            Panel.Click("Doubles Tab", () => Run(rooms.SelectDoublesAsync));
+            Panel.Click("Join", JoinTypedRoom);
+            foreach (string play in new[] { "Find", "Cancel Search", "Start" })
+                Panel.Click(play, () => Run(PlayAsync));
+            foreach (string retry in new[] { "Retry", "Retry Private" })
+                Panel.Click(retry, () => Run(InitializeRoom));
+            foreach (string code in new[] { "Private Code", "Duo Code" })
+                Panel.Part(code).Click("Copy", CopyCode);
+            foreach (var button in safeArea.GetComponentsInChildren<Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
+        }
         async Task InitializeRoom()
         {
             if (initializing || returningToModes)
@@ -113,7 +81,7 @@ namespace PickleVerse.Multiplayer.UI
             Refresh();
             try
             {
-                var localPlayer = PickleVerse.Progression.ProgressionRuntime.Instance.Player;
+                var localPlayer = ProgressionRuntime.Instance.Player;
                 string profile = localPlayer.id;
                 var args = Environment.GetCommandLineArgs();
                 for (int i = 0; i < args.Length - 1; i++)
@@ -146,33 +114,16 @@ namespace PickleVerse.Multiplayer.UI
                     Refresh();
             }
         }
-        /// <summary>Show the invite.</summary>
-        public void ShowInvite()
+        void JoinTypedRoom()
         {
-            if (!friends || string.IsNullOrEmpty(state?.RoomCode))
-                return;
-            friends.Open(true);
-            Refresh();
+            if (joinCode.interactable)
+                Run(() => rooms.JoinAsync(joinCode.text));
         }
-        /// <summary>Close the invite.</summary>
-        public void CloseInvite()
+        void CopyCode()
         {
-            if (!inviteDialog)
-                return;
-            inviteDialog.SetActive(false);
-            Refresh();
-            if (EventSystem.current && invite && invite.gameObject.activeInHierarchy)
-                EventSystem.current.SetSelectedGameObject(invite.gameObject);
+            GUIUtility.systemCopyBuffer = state.RoomCode;
+            MultiplayerApp.Instance.SetNotice("Đã sao chép mã phòng.");
         }
-        /// <summary>Bind the button.</summary>
-        void Bind(UnityEngine.UI.Button button, UnityAction action)
-        {
-            if (!button)
-                return;
-            button.onClick.AddListener(action);
-            listeners.Add((button, action));
-        }
-        /// <summary>Run the action.</summary>
         async void Run(Func<Task> action)
         {
             try
@@ -186,24 +137,20 @@ namespace PickleVerse.Multiplayer.UI
             if (this)
                 Refresh();
         }
-        /// <summary>Refresh the displayed state for play multiplayer presenter.</summary>
+        /// <summary>Leave the room and return to the mode list.</summary>
         async void Back()
         {
             if (returningToModes)
                 return;
             returningToModes = true;
             Refresh();
-            if (navigationError)
-                navigationError.text = "";
             try
             {
                 await MultiplayerApp.Instance.ReturnToModeSelectionAsync();
             }
             catch (Exception e)
             {
-                if (navigationError)
-                    navigationError.text = "Không thể rời phòng: " + e.Message;
-                MultiplayerApp.Instance.SetNotice(e.Message);
+                MultiplayerApp.Instance.SetNotice("Không thể rời phòng: " + e.Message);
             }
             finally
             {
@@ -214,7 +161,7 @@ namespace PickleVerse.Multiplayer.UI
                 }
             }
         }
-        /// <summary>Play the play multiplayer presenter.</summary>
+        /// <summary>The main button searches, cancels a search or starts a private match, depending on the room.</summary>
         async Task PlayAsync()
         {
             if (state.Searching)
@@ -227,166 +174,152 @@ namespace PickleVerse.Multiplayer.UI
             else if (RoomViewModel.CanStartCustom(state))
                 await rooms.StartCustomAsync();
         }
-        /// <summary>Update the play multiplayer presenter once per rendered frame and update the position dialog.</summary>
+
         void Update()
         {
             UpdatePositionDialog();
-            if (state != null && matchTime.gameObject.activeSelf && Time.unscaledTime >= nextClockUpdate)
-            {
-                nextClockUpdate = Time.unscaledTime + .2f;
-                var elapsed = state.Elapsed;
-                if (matchTime.text != elapsed)
-                    matchTime.text = elapsed;
-            }
-            if (inviteDialog && inviteDialog.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                CloseInvite();
+            if (state == null || !state.Searching)
+                return;
+            BounceTrail();
+            if (Time.unscaledTime < nextClockUpdate)
+                return;
+            nextClockUpdate = Time.unscaledTime + .2f;
+            ShowClock();
         }
-        /// <summary>Refresh the play multiplayer presenter state and update object visibility.</summary>
+        void ShowClock()
+        {
+            var parts = state.Elapsed.Split(':');
+            Panel.Text("Minutes", parts[0]);
+            Panel.Text("Seconds", parts.Length > 1 ? parts[1] : "00");
+        }
+        /// <summary>The balls beside the clock hop one after another while the search runs.</summary>
+        void BounceTrail()
+        {
+            var trail = Panel.Find("Hop");
+            for (int i = 0; i < trail.childCount; i++)
+            {
+                float phase = Mathf.Repeat(Time.unscaledTime / 1.1f - i * .14f, 1);
+                trail.GetChild(i).localScale = Vector3.one * (1 + .4f * Mathf.Sin(Mathf.Clamp01(phase * 2.2f) * Mathf.PI));
+            }
+        }
+
+        /// <summary>Write the state of the room onto the panel.</summary>
         void Refresh()
         {
             if (state == null || !this)
                 return;
             var members = state.Members();
             RefreshPositionDialog(members);
-            bool modal = inviteDialog && inviteDialog.activeSelf || positionDialog && positionDialog.activeSelf;
-            bool roomStarting = state.Custom && MultiplayerApp.Instance?.Room?.Data.phase != "idle";
-            bool idle = state.State == FlowState.WaitingRoom && !state.Busy && !initializing && !modal && !roomStarting;
-            bool isDoubles = !state.Custom && state.Mode == PlayMode.Doubles;
-            singlesPanel.SetActive(!state.Custom && state.Mode == PlayMode.Singles);
-            doublesPanel.SetActive(isDoubles);
-            customPanel.SetActive(state.Custom);
-            roomType.text = state.Custom ? "PHÒNG RIÊNG  /  " + (state.Mode == PlayMode.Singles ? "1v1" : "2v2") : isDoubles ? "ĐẤU ĐÔI  /  2v2" : "ĐẤU ĐƠN  /  1v1";
-            SelectMode(singles, !state.Custom && !isDoubles);
-            SelectMode(doubles, isDoubles);
-            SelectMode(custom, state.Custom);
-            bool showCode = isDoubles || state.Custom;
-            roomCode.gameObject.SetActive(showCode);
-            copy.gameObject.SetActive(showCode);
-            roomCode.text = "MÃ PHÒNG ID:\n" + state.RoomCode;
-            copy.interactable = !modal && state.RoomCode.Length > 0;
-            idle = idle && !returningToModes;
-            singles.interactable = doubles.interactable = join.interactable = idle;
-            singles.gameObject.SetActive(!state.Custom);
-            doubles.gameObject.SetActive(!state.Custom);
+            bool modal = PositionBoard.gameObject.activeSelf;
+            bool doubles = state.Mode == PlayMode.Doubles, custom = state.Custom, searching = state.Searching && !custom;
+            var session = MultiplayerApp.Instance ? MultiplayerApp.Instance.Room : null;
+            bool roomStarting = custom && session != null && session.Data.phase != "idle";
+            bool idle = state.State == FlowState.WaitingRoom && !state.Busy && !initializing && !modal && !roomStarting && !returningToModes;
+            bool showCode = (doubles || custom) && !string.IsNullOrEmpty(state.RoomCode);
+            CanInviteFriends = idle && showCode;
+
+            string size = doubles ? "2V2" : "1V1", stage = custom ? doubles ? "Squad" : "Duel" : doubles ? "Duo" : "Solo";
+            Panel.Text("Heading", (custom ? "PHÒNG RIÊNG " : doubles ? "ĐẤU ĐÔI " : "ĐẤU ĐƠN ") + size);
+            Panel.Text("Room Info", custom ? $"{members.Count} / {2 * (int)state.Mode} người chơi" : doubles ? "Ghép theo Elo, đội hai người" : "Ghép theo Elo");
+            Panel.Show("Queue Tabs", !custom);
+            ScreenUiTheme.Selection(Panel.Press("Singles Tab"), !custom && !doubles);
+            ScreenUiTheme.Selection(Panel.Press("Doubles Tab"), !custom && doubles);
+            Panel.Press("Singles Tab").interactable = Panel.Press("Doubles Tab").interactable = idle;
+            Panel.Press("Back").interactable = !returningToModes && !modal;
+            ShowCode("Private Code", custom && showCode, modal);
+            ShowCode("Duo Code", !custom && showCode && !searching, modal);
+
+            string notice = initializing ? "Đang kết nối dịch vụ phòng…" : PositionSwapNotice ?? state.Notice;
+            bool retry = !modal && !initializing && !state.Busy && (state.State == FlowState.Menu || launchAction != RoomLaunchAction.None);
+            Panel.Show("Queue", !custom);
+            Panel.Show("Idle Bar", !searching);
+            Panel.Show("Search Bar", searching);
+            Panel.Text("Queue Notice", searching ? "" : notice);
+            joinCode.interactable = Panel.Press("Join").interactable = idle;
+            Panel.Show("Retry", retry);
+            var find = Panel.Press("Find");
+            Label(find, RoomViewModel.PlayLabel(state));
+            find.interactable = idle && state.IsCaptain;
+            if (searching)
+            {
+                Panel.Show("Clock", MultiplayerApp.Instance == null || MultiplayerApp.Instance.SearchClockVisible);
+                ShowClock();
+                Panel.Text("Search Title", state.State == FlowState.Connecting ? "ĐANG KẾT NỐI TRẬN ĐẤU" : "ĐANG TÌM ĐỐI THỦ CÙNG TRÌNH ĐỘ");
+                Panel.Text("Search Note", string.IsNullOrWhiteSpace(notice) ? "Vùng tìm sẽ nới rộng dần nếu chờ lâu." : notice);
+                Panel.Press("Cancel Search").interactable = !returningToModes;
+            }
+            Panel.Show("Private", custom);
+            Panel.Text("Private Notice", notice);
+            Panel.Show("Retry Private", retry);
+            var start = Panel.Press("Start");
+            Label(start, RoomViewModel.PlayLabel(state));
+            start.interactable = !returningToModes && !modal && (state.Searching || idle && RoomViewModel.CanStartCustom(state));
+
+            foreach (string name in Stages)
+                Panel.Show(name, name == stage);
+            var seats = Panel.Part(stage);
+            string captain = state.IsCaptain ? state.PlayerId : session?.HostPlayerId;
             if (custom)
-                custom.gameObject.SetActive(false);
-            joinCode.interactable = idle && !returningToModes;
-            if (back)
-                back.interactable = !returningToModes && !modal;
-            play.GetComponentInChildren<TMP_Text>(true).text = RoomViewModel.PlayLabel(state);
-            play.interactable = !returningToModes && !modal && (state.Searching || (idle && (state.Custom ? RoomViewModel.CanStartCustom(state) : state.IsCaptain)));
-            matchTime.gameObject.SetActive(state.Searching && (MultiplayerApp.Instance == null || MultiplayerApp.Instance.SearchClockVisible));
-            matchTime.text = state.Elapsed;
-            if (roomHint)
-                roomHint.text = initializing ? "Đang kết nối dịch vụ phòng…" : PositionSwapNotice ?? state.Notice;
-            if (memberCount)
-                memberCount.text = state.Custom ? members.Count + " / " + (2 * (int)state.Mode) + " NGƯỜI CHƠI" : "GHÉP TRẬN THEO ELO  •  " + (isDoubles ? "TỔ ĐỘI 2 NGƯỜI" : "ĐẤU ĐƠN");
-            CanInviteFriends = idle && showCode && !string.IsNullOrEmpty(state.RoomCode);
-            if (invite)
-            {
-                invite.gameObject.SetActive(showCode);
-                invite.interactable = CanInviteFriends;
-            }
-            if (retry)
-                retry.gameObject.SetActive(!modal && !initializing && !state.Busy && (state.State == FlowState.Menu || launchAction != RoomLaunchAction.None));
-            if (state.Custom)
-                ArrangeCustom((int)state.Mode);
-            Fill(singleSlot, members.FirstOrDefault(m => m.id == state.PlayerId), idle);
-            var duo = members.OrderBy(m => m.id == state.PlayerId ? 0 : 1).ToArray();
-            for (int i = 0; i < duoSlots.Length; i++)
-                Fill(duoSlots[i], i < duo.Length ? duo[i] : null, idle);
-            for (int team = 0; team < 2; team++)
-            {
-                var teamMembers = members.Where(m => m.team == team).ToArray();
-                for (int seat = 0; seat < 2; seat++)
-                    Fill(customSlots[team * 2 + seat], seat < teamMembers.Length ? teamMembers[seat] : null, idle);
-            }
-        }
-        /// <summary>Process arrange custom and update object visibility.</summary>
-        void ArrangeCustom(int seats)
-        {
-            if (arrangedSeats == seats)
-                return;
-            arrangedSeats = seats;
-            for (int team = 0; team < 2; team++)
-                for (int seat = 0; seat < 2; seat++)
+                for (int team = 0; team < 2; team++)
                 {
-                    var root = customSlots[team * 2 + seat].name.transform.parent as RectTransform;
-                    root.gameObject.SetActive(seat < seats);
-                    root.anchorMin = new Vector2(seats == 1 ? .16f : seat == 0 ? .02f : .52f, .13f);
-                    root.anchorMax = new Vector2(seats == 1 ? .84f : seat == 0 ? .48f : .98f, .86f);
-                    root.offsetMin = root.offsetMax = Vector2.zero;
+                    var side = members.Where(m => m.team == team).ToArray();
+                    for (int seat = 0; seat < (int)state.Mode; seat++)
+                        Fill(seats.Part("Seat " + (team * (int)state.Mode + seat + 1)), seat < side.Length ? side[seat] : null, captain, idle);
                 }
+            else
+            {
+                // The party shows the local player first.
+                var party = members.OrderBy(m => m.id == state.PlayerId ? 0 : 1).ToArray();
+                for (int seat = 0; seat < (int)state.Mode; seat++)
+                    Fill(seats.Part("Seat " + (seat + 1)), seat < party.Length ? party[seat] : null, doubles ? captain : null, idle);
+            }
         }
-        /// <summary>Populate the slot.</summary>
-        void Fill(RoomPlayerSlot slot, RoomMember member, bool idle)
+        void ShowCode(string group, bool visible, bool modal)
         {
-            if (slot == null)
+            Panel.Show(group, visible);
+            if (!visible)
                 return;
-            slot.playerId = member?.id;
-            if (slot.name)
+            var code = Panel.Part(group);
+            for (int i = 0; i < CodeLength; i++)
             {
-                slot.name.richText = false;
-                slot.name.text = member?.name ?? "Chờ người chơi";
+                code.Show("Code Card " + (i + 1), i < state.RoomCode.Length);
+                code.Text("Code " + (i + 1), i < state.RoomCode.Length ? state.RoomCode[i].ToString() : "");
             }
-            var portrait = slot.name ? slot.name.transform.parent.Find("ImgIcon/LocalPortrait") : null;
-            if (portrait)
-            {
-                bool local = member != null && member.id == state.PlayerId;
-                portrait.gameObject.SetActive(local);
-                var silhouette = portrait.parent.GetComponent<UnityEngine.UI.Image>();
-                if (silhouette)
-                    silhouette.color = local ? Color.clear : Color.white;
-            }
-            // Both doubles and custom empty seats open the room invitation dialog.
-            var invite = slot.name ? slot.name.transform.parent.Find("BtnInvite") : null;
-            if (invite)
-            {
-                invite.gameObject.SetActive(member == null);
-                var inviteButton = invite.GetComponent<UnityEngine.UI.Button>();
-                if (inviteButton)
-                    inviteButton.interactable = idle && !string.IsNullOrEmpty(state.RoomCode);
-            }
-            if (slot.kick)
-            {
-                slot.kick.gameObject.SetActive(state.Custom && state.IsCaptain && member != null && member.id != state.PlayerId);
-                slot.kick.interactable = idle;
-            }
-            if (slot.positionSwap)
-            {
-                slot.positionSwap.gameObject.SetActive(state.Custom && member != null && member.id != state.PlayerId);
-                slot.positionSwap.interactable = idle && positionRoom != null &&
-                    positionRoom.Data.positionSwap == null && positionRequestId == null;
-            }
+            code.Press("Copy").interactable = !modal;
         }
-        /// <summary>Select the mode.</summary>
-        static void SelectMode(UnityEngine.UI.Button button, bool selected)
+        static void Label(Button button, string text) => button.GetComponentInChildren<TMP_Text>(true).text = text;
+
+        void Fill(UiParts seat, RoomMember member, string captain, bool idle)
         {
-            if (!button)
+            seat.Show("Taken", member != null);
+            seat.Show("Empty", member == null);
+            if (member == null)
+            {
+                seat.Click("Invite", friends.FocusSearch).interactable = CanInviteFriends;
                 return;
-            var border = button.transform.Find("SelectedBorder");
-            if (border)
-                border.gameObject.SetActive(selected);
-            var label = button.GetComponentInChildren<TMP_Text>(true);
-            if (label)
-                label.color = selected ? new Color32(131, 213, 190, 255) : new Color32(174, 190, 197, 255);
+            }
+            bool own = member.id == state.PlayerId;
+            seat.Text("Name", own ? member.name + " (bạn)" : member.name);
+            seat.Show("Portrait", own);
+            seat.Show("Avatar", !own);
+            if (own)
+                seat.Picture("Portrait").sprite = member.gender == "Male" ? malePortrait : femalePortrait;
+            else
+                seat.Text("Letter", string.IsNullOrWhiteSpace(member.name) ? "P" : member.name.Trim().Substring(0, 1));
+            seat.Picture("Rank Ball").color = ScreenUiTheme.RankColor(EloPolicy.Rank(member.elo));
+            seat.Text("Elo", $"{member.elo:N0} Elo");
+            seat.Show("Host Tape", !string.IsNullOrEmpty(captain) && member.id == captain);
+            seat.Show("Kick", state.Custom && state.IsCaptain && !own);
+            seat.Click("Kick", () => Run(() => rooms.KickAsync(member.id))).interactable = idle;
+            seat.Show("Swap", state.Custom && !own);
+            seat.Click("Swap", () => AskForPosition(member.id)).interactable = idle && CanAskForPosition;
         }
-        /// <summary>
-        /// Clean up the play multiplayer presenter when Unity destroys the component and unregister a UI event
-        /// listener.
-        /// </summary>
+
         void OnDestroy()
         {
             if (state != null)
                 state.Changed -= Refresh;
-            foreach (var listener in listeners)
-                if (listener.button)
-                    listener.button.onClick.RemoveListener(listener.action);
         }
-        /// <summary>
-        /// Deactivate the play multiplayer presenter when Unity disables the component and reset the position
-        /// dialog.
-        /// </summary>
         void OnDisable() => ResetPositionDialog();
     }
 }

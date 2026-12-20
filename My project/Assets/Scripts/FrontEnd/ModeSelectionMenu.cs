@@ -1,7 +1,8 @@
-// Mục đích tệp: thành phần Mode Selection menu.
-// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Mục đích tệp: màn chọn chế độ, chuẩn bị trận với bot và mở phòng riêng.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Giao diện dựng sẵn trong Prefabs/UI/Mode Panel.prefab; mã ở đây đổ dữ liệu và nhận thao tác.
 using System.Collections;
 using PickleVerse.LocalMatch;
+using PickleVerse.Multiplayer.UI;
 using PickleVerse.Progression;
 using PickleVerse.Settings;
 using TMPro;
@@ -9,101 +10,100 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace PickleVerse.FrontEnd
 {
     public sealed class ModeSelectionMenu : MonoBehaviour
     {
+        [Tooltip("The SafeArea object of the Mode Panel prefab.")]
         public RectTransform safeArea;
-        public GameObject modePage, botPage, roomPage;
-        public TMP_InputField roomJoinCode;
-        public bool IsRoomSetup { get; private set; }
-        public TMP_Text breadcrumb, title, subtitle, summary, difficultyDescription, loadingLabel;
-        public GameObject loadingOverlay;
-        public UnityEngine.UI.Button botButton, startButton;
-        public UnityEngine.UI.Button tutorialButton;
-        public UnityEngine.UI.Button[] difficultyButtons, environmentButtons;
-        public TMP_Text[] difficultySelected, environmentSelected;
-        public UnityEngine.UI.RawImage courtPreview;
-        public Texture2D dayPreview, nightPreview;
-        public UnityEngine.UI.Button[] venueButtons;
-        public TMP_Text[] venueSelected;
+        [Tooltip("Court pictures in CourtVenue order.")]
         public Texture2D[] venueDayPreviews, venueNightPreviews;
-        public CourtVenue SelectedVenue { get; private set; }
+
+        public const int CodeLength = 8;
+        const int Adaptive = 3;
+        static readonly string[] Pages = { "Modes Page", "Bot Page", "Rooms Page" };
+        static readonly string[] Levels =
+        {
+            "Máy phản ứng chậm, hợp để làm quen.",
+            "Máy có nhịp đánh cân bằng, hợp để luyện combo.",
+            "Máy phản ứng nhanh và đánh chính xác hơn.",
+            "Máy tự chỉnh lối đánh và độ khó theo Elo của bạn."
+        };
+        /// <summary>The named pieces of the panel.</summary>
+        public UiParts Panel => panel ? panel : panel = safeArea.GetComponent<UiParts>();
+        public bool IsRoomSetup { get; private set; }
         public bool IsBotSetup { get; private set; }
+        public CourtVenue SelectedVenue { get; private set; }
         public int SelectedDifficulty { get; private set; }
         public bool SelectedNight { get; private set; }
         public bool Loading { get; private set; }
-        Rect previousSafeArea;
-        Vector2 previousScreen;
-        Coroutine reveal;
-        static readonly Color Accent = ScreenUiTheme.Gold;
-        static readonly Color Border = new Color(.22f, .34f, .39f);
-#if !UNITY_SERVER
-        GameObject onlineLock, roomLock, adaptiveLock;
-#endif
+        UiParts panel;
+        TMP_InputField code;
+        string modesNote, roomsNote;
         static bool Member => ProgressionRuntime.Instance?.HasMembership == true;
 
-        /// <summary>Start the mode selection menu after Unity has initialized the scene and register a UI event listener.</summary>
         void Start()
         {
-            foreach (var button in safeArea.GetComponentsInChildren<UnityEngine.UI.Button>(true))
-                UiInteractionVfx.BindNavigation(this, button);
             SelectedDifficulty = BotMatchLaunchSettings.Difficulty;
-            if (SelectedDifficulty == 3 && !Member) SelectedDifficulty = 1;
+            if (SelectedDifficulty == Adaptive && !Member) SelectedDifficulty = 1;
             SelectedNight = BotMatchLaunchSettings.Night;
             SelectedVenue = BotMatchLaunchSettings.Venue;
-            if (roomJoinCode)
-                roomJoinCode.onSubmit.AddListener(_ => JoinPrivateRoom());
-            ApplySafeArea();
-#if !UNITY_SERVER
-            foreach (var button in modePage.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            modesNote = Panel.Label("Modes Note").text;
+            roomsNote = Panel.Label("Rooms Note").text;
+            Panel.Click("Back", Back);
+            Panel.Click("Bot Mode", OpenBot);
+            Panel.Click("Online Mode", OpenMultiplayer);
+            Panel.Click("Training Mode", OpenTraining);
+            Panel.Click("Rooms Mode", OpenRooms);
+            Panel.Click("Tutorial", OpenTutorial);
+            for (int i = 0; i < Levels.Length; i++)
             {
-                if (button.name == "MultiplayerMode") onlineLock = LockBadge((RectTransform)button.transform, 48);
-                if (button.name == "PrivateRoomMode") roomLock = LockBadge((RectTransform)button.transform, 48);
+                int level = i;
+                Panel.Click("Difficulty " + (i + 1), () => SetDifficulty(level));
             }
-            if (difficultyButtons.Length > 3 && difficultyButtons[3])
-                adaptiveLock = LockBadge((RectTransform)difficultyButtons[3].transform, 32);
-#endif
+            Panel.Click("Time 1", SelectDay);
+            Panel.Click("Time 2", SelectNight);
+            Panel.Click("Court 1", SelectProfessional);
+            Panel.Click("Court 2", SelectLowPoly);
+            Panel.Click("Start", StartBot);
+            Panel.Click("Cancel Bot", Back);
+            Panel.Click("Create Singles", CreateSinglesRoom);
+            Panel.Click("Create Doubles", CreateDoublesRoom);
+            Panel.Click("Join Room", JoinPrivateRoom);
+            code = Panel.Get<TMP_InputField>("Room Code");
+            code.onValidateInput = (text, index, letter) => char.IsLetterOrDigit(letter) ? char.ToUpperInvariant(letter) : '\0';
+            code.onValueChanged.AddListener(_ => ShowCode());
+            code.onSubmit.AddListener(_ => JoinPrivateRoom());
+            foreach (var button in safeArea.GetComponentsInChildren<Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
+            ShowCode();
             ProgressionRuntime.Changed += RefreshMembership;
             RefreshMembership();
             ShowModes();
         }
-
-        /// <summary>Clean up the mode selection menu when Unity destroys the component and update the changed.</summary>
         void OnDestroy() => ProgressionRuntime.Changed -= RefreshMembership;
 
-#if !UNITY_SERVER
-        /// <summary>Lock the badge.</summary>
-        static GameObject LockBadge(RectTransform parent, float size)
-        {
-            var badge = ArenaForms.Inset("Membership Lock", parent);
-            ArenaForms.Pin(badge, Vector2.one, Vector2.one, new Vector2(-10, -10), Vector2.one * size);
-            var icon = ArenaForms.Icon("Lock", badge, Resources.Load<Sprite>("UiSprites/Lock"), ScreenUiTheme.Gold);
-            ArenaForms.Fill(icon.rectTransform, Vector2.zero, Vector2.one, 7, 7, 7, 7);
-            foreach (var graphic in badge.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                graphic.raycastTarget = false;
-            return badge.gameObject;
-        }
-#endif
-
-        /// <summary>Refresh the membership.</summary>
+        /// <summary>Online play, private rooms and the adaptive bot belong to the membership.</summary>
         void RefreshMembership()
         {
             bool locked = !Member;
-#if !UNITY_SERVER
-            if (onlineLock) onlineLock.SetActive(locked);
-            if (roomLock) roomLock.SetActive(locked);
-            if (adaptiveLock) adaptiveLock.SetActive(locked);
-#endif
-            if (locked && SelectedDifficulty == 3)
-            {
+            ShowLock("Online", locked, "TÌM TRẬN");
+            ShowLock("Rooms", locked, "VÀO PHÒNG");
+            Panel.Show("Adaptive Lock", locked);
+            if (locked && SelectedDifficulty == Adaptive)
                 SelectedDifficulty = 1;
-                if (IsBotSetup) RefreshChoices();
-            }
+            if (IsBotSetup)
+                RefreshChoices();
         }
-
-        /// <summary>Check the require membership condition for the mode selection menu.</summary>
+        void ShowLock(string mode, bool locked, string open)
+        {
+            Panel.Show(mode + " Lock", locked);
+            Panel.Text(mode + " Action", locked ? "MỞ KHÓA" : open);
+            Panel.Text(mode + " Action Lit", locked ? "MỞ KHÓA" : open);
+        }
+        /// <summary>Ask for the membership when the account has none.</summary>
         bool RequireMembership()
         {
             if (Member) return true;
@@ -113,144 +113,106 @@ namespace PickleVerse.FrontEnd
             return false;
         }
 
-        /// <summary>Update the mode selection menu once per rendered frame and apply the safe area.</summary>
         void Update()
         {
-            ApplySafeArea();
-            if (!PickleVerse.Settings.FrontEndModalInput.IsOpen && !Loading && !PickleVerse.Settings.SceneLoading.IsBlocking && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (IsRoomSetup)
+                MarkNextDigit();
+            if (!FrontEndModalInput.IsOpen && !Loading && !SceneLoading.IsBlocking && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 Back();
         }
 
-        /// <summary>Apply the safe area.</summary>
-        void ApplySafeArea()
+        void Show(string page)
         {
-            if (!safeArea)
-                return;
-            Rect area = PickleVerse.Settings.UiSafeArea.Area;
-            Vector2 screen = new Vector2(Screen.width, Screen.height);
-            if (area == previousSafeArea && screen == previousScreen)
-                return;
-            previousSafeArea = area;
-            previousScreen = screen;
-            safeArea.anchorMin = new Vector2(area.xMin / screen.x, area.yMin / screen.y);
-            safeArea.anchorMax = new Vector2(area.xMax / screen.x, area.yMax / screen.y);
-            safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
+            foreach (string name in Pages)
+                Panel.Show(name, name == page);
+            IsBotSetup = page == Pages[1];
+            IsRoomSetup = page == Pages[2];
+            Panel.Show("Back Lobby", page == Pages[0]);
+            Panel.Show("Back Modes", page != Pages[0]);
         }
-
-        /// <summary>Show the modes.</summary>
+        /// <summary>Show the four modes.</summary>
         public void ShowModes()
         {
             if (Loading)
                 return;
-            IsBotSetup = false;
-            IsRoomSetup = false;
-            if (roomPage)
-                roomPage.SetActive(false);
-            modePage.SetActive(true);
-            botPage.SetActive(false);
-            if (tutorialButton)
-                tutorialButton.gameObject.SetActive(true);
-            breadcrumb.text = "CHƠI  /  CHỌN CHẾ ĐỘ";
-            title.text = "Chọn chế độ";
-            subtitle.text = "Đấu đơn, đấu đôi hoặc tập kỹ thuật theo bài.";
-            Reveal(modePage);
-            Focus(botButton);
+            Show(Pages[0]);
+            Panel.Text("Modes Note", modesNote);
+            Focus(Member ? "Online Mode" : "Bot Mode");
         }
-
-        /// <summary>Open the bot.</summary>
+        /// <summary>Open the settings of a match against the bot.</summary>
         public void OpenBot()
         {
             if (Loading)
                 return;
-            IsBotSetup = true;
-            IsRoomSetup = false;
-            if (roomPage)
-                roomPage.SetActive(false);
-            modePage.SetActive(false);
-            botPage.SetActive(true);
-            if (tutorialButton)
-                tutorialButton.gameObject.SetActive(false);
-            breadcrumb.text = "CHƠI  /  ĐẤU VỚI MÁY";
-            title.text = "Chuẩn bị trận đấu";
-            subtitle.text = "Chọn đối thủ và bối cảnh phù hợp với bạn.";
+            Show(Pages[1]);
             RefreshChoices();
-            Reveal(botPage);
-            Focus(startButton);
+            Focus("Start");
         }
-
         /// <summary>Open the multiplayer.</summary>
         public void OpenMultiplayer()
         {
             if (Loading || !RequireMembership()) return;
-            PickleVerse.Multiplayer.UI.RoomLaunchRequest.Clear();
-            OpenRoomScene("Đang mở phòng multiplayer…");
+            RoomLaunchRequest.Clear();
+            OpenRoomScene("ĐANG MỞ PHÒNG CHỜ");
         }
-
-        /// <summary>Open the rooms.</summary>
+        /// <summary>Open the page that creates or joins a private room.</summary>
         public void OpenRooms()
         {
-            if (Loading || !roomPage || !RequireMembership())
+            if (Loading || !RequireMembership())
                 return;
-            IsBotSetup = false;
-            IsRoomSetup = true;
-            modePage.SetActive(false);
-            botPage.SetActive(false);
-            roomPage.SetActive(true);
-            if (tutorialButton)
-                tutorialButton.gameObject.SetActive(false);
-            breadcrumb.text = "CHƠI  /  PHÒNG RIÊNG";
-            title.text = "Lập đội. Hẹn đối thủ.";
-            subtitle.text = "Tạo phòng riêng hoặc nhập mã để tham gia cùng bạn bè.";
-            Reveal(roomPage);
-            Focus(roomPage.GetComponentInChildren<UnityEngine.UI.Button>());
+            Show(Pages[2]);
+            Panel.Text("Rooms Note", roomsNote);
+            Focus("Create Singles");
         }
         /// <summary>Create the singles room.</summary>
-        public void CreateSinglesRoom()
-        {
-            CreateRoom(PickleVerse.Multiplayer.PlayMode.Singles);
-        }
+        public void CreateSinglesRoom() => CreateRoom(PickleVerse.Multiplayer.PlayMode.Singles);
         /// <summary>Create the doubles room.</summary>
-        public void CreateDoublesRoom()
-        {
-            CreateRoom(PickleVerse.Multiplayer.PlayMode.Doubles);
-        }
-        /// <summary>Create the room.</summary>
+        public void CreateDoublesRoom() => CreateRoom(PickleVerse.Multiplayer.PlayMode.Doubles);
         void CreateRoom(PickleVerse.Multiplayer.PlayMode mode)
         {
             if (Loading || !RequireMembership())
                 return;
-            PickleVerse.Multiplayer.UI.RoomLaunchRequest.Create(mode);
-            OpenRoomScene("Đang tạo phòng " + (mode == PickleVerse.Multiplayer.PlayMode.Singles ? "1v1" : "2v2") + "…");
+            RoomLaunchRequest.Create(mode);
+            OpenRoomScene("ĐANG TẠO PHÒNG " + (mode == PickleVerse.Multiplayer.PlayMode.Singles ? "1V1" : "2V2"));
         }
-        /// <summary>Join the private room.</summary>
+        /// <summary>Join the room whose code was typed.</summary>
         public void JoinPrivateRoom()
         {
             if (Loading || !RequireMembership())
                 return;
-            if (!roomJoinCode || string.IsNullOrWhiteSpace(roomJoinCode.text))
+            if (string.IsNullOrWhiteSpace(code.text))
             {
-                subtitle.text = "Nhập mã phòng mà bạn bè đã chia sẻ.";
-                roomJoinCode?.ActivateInputField();
+                Panel.Text("Rooms Note", "Nhập mã phòng mà bạn bè đã chia sẻ.");
+                code.ActivateInputField();
                 return;
             }
-            PickleVerse.Multiplayer.UI.RoomLaunchRequest.Join(roomJoinCode.text);
-            OpenRoomScene("Đang tham gia phòng…");
+            RoomLaunchRequest.Join(code.text);
+            OpenRoomScene("ĐANG VÀO PHÒNG " + code.text);
         }
-        /// <summary>Open the room scene.</summary>
+        /// <summary>The code is typed into an invisible field; each letter shows on its own flip card.</summary>
+        void ShowCode()
+        {
+            for (int i = 0; i < CodeLength; i++)
+                Panel.Text("Digit " + (i + 1), i < code.text.Length ? code.text[i].ToString() : "");
+        }
+        void MarkNextDigit()
+        {
+            for (int i = 0; i < CodeLength; i++)
+                Panel.Picture("Digit Card " + (i + 1)).color = code.isFocused && i == code.text.Length ? ScreenUiTheme.Gold : Color.white;
+        }
         void OpenRoomScene(string message)
         {
             if (Loading)
                 return;
             if (!Application.CanStreamedLevelBeLoaded("PlayMultiplayer"))
             {
-                subtitle.text = "Chưa tìm thấy phòng PlayMultiplayer trong bản ván.";
+                Panel.Text(IsRoomSetup ? "Rooms Note" : "Modes Note", "Bản game này chưa có màn phòng chờ.");
                 return;
             }
             Loading = true;
             PickleVerse.Multiplayer.MultiplayerApp.OpenDefaultRoomOnLoad = true;
             StartCoroutine(LoadScene("PlayMultiplayer", message));
         }
-
         /// <summary>Open the training.</summary>
         public void OpenTraining()
         {
@@ -258,36 +220,17 @@ namespace PickleVerse.FrontEnd
                 return;
             if (!Application.CanStreamedLevelBeLoaded("Training"))
             {
-                subtitle.text = "Chưa tìm thấy sân luyện tập.";
+                Panel.Text("Modes Note", "Bản game này chưa có sân luyện tập.");
                 return;
             }
             Loading = true;
             PickleVerse.Shop.LobbyNavigation.OpenTraining();
         }
-
-        /// <summary>Reveal the page.</summary>
-        void Reveal(GameObject page)
+        /// <summary>Play the basic tutorial again.</summary>
+        public void OpenTutorial()
         {
-            if (reveal != null)
-                StopCoroutine(reveal);
-            reveal = StartCoroutine(RevealPage(page.GetComponent<CanvasGroup>()));
-        }
-
-        /// <summary>Reveal the page.</summary>
-        IEnumerator RevealPage(CanvasGroup group)
-        {
-            if (!group)
-                yield break;
-            for (float t = 0; t < .21f; t += Time.unscaledDeltaTime)
-            {
-                float ease = 1 - Mathf.Pow(1 - t / .21f, 3);
-                group.alpha = ease;
-                group.transform.localScale = Vector3.one * Mathf.Lerp(.976f, 1, ease);
-                yield return null;
-            }
-            group.transform.localScale = Vector3.one;
-            group.alpha = 1;
-            reveal = null;
+            if (!Loading)
+                SceneLoading.Load("Tutorial");
         }
 
         /// <summary>Set the difficulty.</summary>
@@ -295,33 +238,19 @@ namespace PickleVerse.FrontEnd
         {
             if (Loading)
                 return;
-            int difficulty = Mathf.Clamp(level, 0, 3);
-            if (difficulty == 3 && !RequireMembership()) return;
+            int difficulty = Mathf.Clamp(level, 0, Adaptive);
+            if (difficulty == Adaptive && !RequireMembership()) return;
             SelectedDifficulty = difficulty;
             RefreshChoices();
         }
-
         /// <summary>Select the day.</summary>
-        public void SelectDay()
-        {
-            SetEnvironment(false);
-        }
+        public void SelectDay() => SetEnvironment(false);
         /// <summary>Select the night.</summary>
-        public void SelectNight()
-        {
-            SetEnvironment(true);
-        }
-        /// <summary>Select the professional.</summary>
-        public void SelectProfessional()
-        {
-            SetVenue(CourtVenue.Professional);
-        }
-        /// <summary>Select the low poly.</summary>
-        public void SelectLowPoly()
-        {
-            SetVenue(CourtVenue.LowPoly);
-        }
-        /// <summary>Set the venue.</summary>
+        public void SelectNight() => SetEnvironment(true);
+        /// <summary>Select the professional court.</summary>
+        public void SelectProfessional() => SetVenue(CourtVenue.Professional);
+        /// <summary>Select the outdoor court.</summary>
+        public void SelectLowPoly() => SetVenue(CourtVenue.LowPoly);
         void SetVenue(CourtVenue venue)
         {
             if (Loading)
@@ -329,7 +258,6 @@ namespace PickleVerse.FrontEnd
             SelectedVenue = CourtVenueSelection.Normalize(venue);
             RefreshChoices();
         }
-        /// <summary>Set the environment flag.</summary>
         void SetEnvironment(bool night)
         {
             if (Loading)
@@ -337,54 +265,22 @@ namespace PickleVerse.FrontEnd
             SelectedNight = night;
             RefreshChoices();
         }
-
-        /// <summary>Refresh the choices.</summary>
         void RefreshChoices()
         {
-            // The fourth level is the adaptive behaviour-tree bot; players see it as "Tự động".
-            if (difficultyButtons != null && difficultyButtons.Length > 3 && difficultyButtons[3])
-                foreach (var label in difficultyButtons[3].GetComponentsInChildren<TMP_Text>(true))
-                    if (label.text.Trim() == "BhTree")
-                        label.text = "Tự động";
-            for (int i = 0; i < difficultyButtons.Length; i++)
-                MarkChoice(difficultyButtons[i], difficultySelected[i], i == SelectedDifficulty);
-            for (int i = 0; i < environmentButtons.Length; i++)
-                MarkChoice(environmentButtons[i], environmentSelected[i], i == (SelectedNight ? 1 : 0));
-            if (venueButtons != null)
-                for (int i = 0; i < venueButtons.Length; i++)
-                {
-                    bool selected = i == (int)SelectedVenue;
-                    PickleVerse.Settings.ScreenUiTheme.Selection(venueButtons[i], selected);
-                    if (venueSelected != null && i < venueSelected.Length && venueSelected[i])
-                        venueSelected[i].gameObject.SetActive(selected);
-                }
-            difficultyDescription.text = new[]
-            {
-                "Dễ  ·  Máy phản ứng chậm hơn, phù hợp để làm quen.",
-                "Vừa  ·  Nhịp đấu cân bằng, phù hợp để luyện combo.",
-                "Khó  ·  Máy phản ứng nhanh và đánh chính xác hơn.",
-                "Tự động  ·  Máy tự điều chỉnh lối đánh và độ khó theo Elo của bạn."
-            }[SelectedDifficulty];
-            summary.text = "BOT " + new[] { "DỄ", "VỪA", "KHÓ", "TỰ ĐỘNG" }[SelectedDifficulty] + "   /   " + (SelectedNight ? "BAN ĐÊM" : "BAN NGÀY");
-            summary.text += "   /   " + CourtVenueSelection.DisplayName(SelectedVenue);
-            var previews = SelectedNight ? venueNightPreviews : venueDayPreviews;
-            courtPreview.texture = previews != null && previews.Length > (int)SelectedVenue ? previews[(int)SelectedVenue] : (SelectedNight ? nightPreview : dayPreview);
+            for (int i = 0; i < Levels.Length; i++)
+                ScreenUiTheme.Selection(Panel.Press("Difficulty " + (i + 1)), i == SelectedDifficulty);
+            ScreenUiTheme.Selection(Panel.Press("Time 1"), !SelectedNight);
+            ScreenUiTheme.Selection(Panel.Press("Time 2"), SelectedNight);
+            ScreenUiTheme.Selection(Panel.Press("Court 1"), SelectedVenue == CourtVenue.Professional);
+            ScreenUiTheme.Selection(Panel.Press("Court 2"), SelectedVenue == CourtVenue.LowPoly);
+            Panel.Text("Difficulty Note", Levels[SelectedDifficulty]);
+            Panel.Text("Court Name", CourtVenueSelection.DisplayName(SelectedVenue) + (SelectedNight ? ", ban đêm" : ", ban ngày"));
+            Panel.Get<RawImage>("Court Photo").texture = (SelectedNight ? venueNightPreviews : venueDayPreviews)[(int)SelectedVenue];
         }
-
-        /// <summary>Mark the choice.</summary>
-        static void MarkChoice(UnityEngine.UI.Button button, TMP_Text marker, bool selected)
+        void Focus(string button)
         {
-            var outline = button.GetComponent<UnityEngine.UI.Outline>();
-            if (outline)
-                outline.effectColor = selected ? Accent : Border;
-            marker.gameObject.SetActive(selected);
-        }
-
-        /// <summary>Focus the button.</summary>
-        static void Focus(UnityEngine.UI.Button button)
-        {
-            if (EventSystem.current && button)
-                EventSystem.current.SetSelectedGameObject(button.gameObject);
+            if (EventSystem.current)
+                EventSystem.current.SetSelectedGameObject(Panel.Press(button).gameObject);
         }
 
         /// <summary>Return to mode selection from setup, or return to the lobby from the mode list.</summary>
@@ -396,32 +292,28 @@ namespace PickleVerse.FrontEnd
                 ShowModes();
             else PickleVerse.Shop.LobbyNavigation.ReturnToLobby();
         }
-
-        /// <summary>Start the bot.</summary>
+        /// <summary>Start the match against the bot.</summary>
         public void StartBot()
         {
             if (Loading || !IsBotSetup)
                 return;
-            if (SelectedDifficulty == 3 && !RequireMembership()) return;
+            if (SelectedDifficulty == Adaptive && !RequireMembership()) return;
             if (!Application.CanStreamedLevelBeLoaded("BotMatch"))
             {
-                subtitle.text = "Chưa tìm thấy sân BotMatch trong bản ván.";
+                Panel.Text("Bot Note", "Bản game này chưa có sân đấu với bot.");
                 return;
             }
             Loading = true;
             BotMatchLaunchSettings.Prepare(SelectedDifficulty, SelectedNight, SelectedVenue);
-            PickleVerse.Settings.SceneLoading.Load("BotMatch");
+            SceneLoading.Load("BotMatch");
         }
-
-        /// <summary>Load the scene.</summary>
         IEnumerator LoadScene(string sceneName, string message)
         {
-            loadingOverlay.SetActive(true);
-            loadingLabel.text = message;
+            Panel.Text("Loading Text", message);
+            Panel.Show("Loading", true);
             EventSystem.current?.SetSelectedGameObject(null);
             yield return null;
             yield return SceneManager.LoadSceneAsync(sceneName);
         }
     }
 }
-

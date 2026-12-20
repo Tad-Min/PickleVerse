@@ -25,7 +25,7 @@ namespace PickleVerse.LocalMatch
         public const int FirstShot = 8, ShotCount = 9;
         public static readonly TutorialLesson[] Lessons = {
             new TutorialLesson(TutorialKind.Court, "Làm quen sân đấu", "Sân dài 13,41 m và rộng 6,10 m. Lưới chia sân thành hai nửa. Bóng chạm vạch biên vẫn ở trong sân.", 4),
-            new TutorialLesson(TutorialKind.Kitchen, "vùng cấm vô lê • Vùng không vô lê", "Mỗi bên lưới có vùng sâu 2,13 m, gồm cả vạch vùng cấm vô lê. Bạn được vào đây để đánh bóng đã nảy; không được vô lê khi chạm vùng này.", 4),
+            new TutorialLesson(TutorialKind.Kitchen, "Vùng cấm vô lê", "Mỗi bên lưới có vùng sâu 2,13 m, gồm cả vạch vùng cấm vô lê. Bạn được vào đây để đánh bóng đã nảy; không được vô lê khi chạm vùng này.", 4),
             new TutorialLesson(TutorialKind.Serve, "Giao bóng và hai lần nảy", "Giao dưới tay từ sau đường cuối sân, vào ô chéo và vượt vùng cấm vô lê. Bóng phải nảy bên nhận, rồi nảy bên giao. Sau đó mới được vô lê.", 6),
             new TutorialLesson(TutorialKind.Net, "Lỗi • Bóng không qua lưới", "Bóng mắc lưới và rơi lại phía bạn sẽ kết thúc pha bóng. Chạm lưới rồi vẫn qua sân hợp lệ không tự động là lỗi.", 3),
             new TutorialLesson(TutorialKind.Out, "Lỗi • Bóng ra ngoài", "Bóng chạm đất ngoài đường biên là out. Bóng chạm vạch biên vẫn trong sân. Riêng khi giao bóng, vạch vùng cấm vô lê thuộc vùng không được rơi vào.", 3),

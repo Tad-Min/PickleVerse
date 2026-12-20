@@ -29,7 +29,8 @@ namespace PickleVerse.EditorTools
     /// <summary>Explicit local UI verification. HTTP fixtures never contact production or send email.</summary>
     public static class LoginVerification
     {
-        static string Output => LoginSceneInstaller.Output;
+        const string ScenePath = "Assets/Scenes/UI/Login.unity";
+        static string Output => Path.GetFullPath(Path.Combine(Application.dataPath, "../../artifacts/login-20261101"));
         static readonly List<string> checks = new List<string>();
         static readonly BindingFlags Private = BindingFlags.Instance|BindingFlags.NonPublic;
         /// <summary>Check the ok.</summary>
@@ -53,16 +54,16 @@ namespace PickleVerse.EditorTools
         public static object VerifyAssets()
         {
             checks.Clear(); Directory.CreateDirectory(Output);
-            Check(EditorBuildSettings.scenes[0].path==LoginSceneInstaller.ScenePath&&EditorBuildSettings.scenes[0].enabled,"Login is enabled startup scene");
+            Check(EditorBuildSettings.scenes[0].path==ScenePath&&EditorBuildSettings.scenes[0].enabled,"Login is enabled startup scene");
             var original=SceneManager.GetActiveScene();
-            var scene=EditorSceneManager.OpenScene(LoginSceneInstaller.ScenePath,OpenSceneMode.Additive);
+            var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);
             try
             {
                 var v=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<AccountPanelView>(true)).Single();
                 Check(v.email&&v.password&&v.confirmPassword&&v.otp&&v.submit&&v.switchPage&&v.verifyLink&&v.resend&&v.forgot&&v.back,"Login contains all existing auth actions");
                 Check(v.password.contentType==TMP_InputField.ContentType.Password&&v.confirmPassword.contentType==TMP_InputField.ContentType.Password,"Passwords masked by default");
-                Check(!v.playerName&&!v.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="Male"||t.name=="Female"||t.name=="Character"),"Login/register have no gender selector");
-                Check(v.card.anchorMin==new Vector2(.5f,.5f)&&v.card.anchorMax==v.card.anchorMin,"Auth card centered");
+                Check(!v.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="Male"||t.name=="Female"||t.name=="Character"),"Login/register have no gender selector");
+                Check(v.card.anchorMin==new Vector2(1,.5f)&&v.card.anchorMax==v.card.anchorMin,"Auth sheet hangs from the right edge");
                 Check(scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<RawImage>(true)).Single().texture,"Cinematic background assigned");
                 Check(scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Renderer>(true)).Count()==0,"Login has no 3D renderers");
             }
@@ -75,7 +76,7 @@ namespace PickleVerse.EditorTools
         public static object Render(string page="Login",int width=1920,int height=1080)
         {
             var original=SceneManager.GetActiveScene();
-            var scene=EditorSceneManager.OpenScene(LoginSceneInstaller.ScenePath,OpenSceneMode.Additive);
+            var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);
             RenderTexture rt=null; Texture2D image=null;
             try
             {
@@ -87,16 +88,15 @@ namespace PickleVerse.EditorTools
                 v.verifyLink.gameObject.SetActive(!register&&!verify); v.resend.gameObject.SetActive(verify);
                 v.title.text=register?"Khởi đầu hành trình":verify?"Xác thực email":"Chào mừng trở lại";
                 v.subtitle.text=register?"Tạo tài khoản để lưu tiến trình và cùng bạn bè thi đấu.":verify?"Nhập mã 6 chữ số được gửi đến email của bạn. Mã có hiệu lực 10 phút.":"Đăng nhập để tiếp tục hành trình PickleVerse.";
-                v.switchHint.text=register?"Đã có tài khoản?":"Chưa có tài khoản?"; v.switchLabel.text=register?"Đăng nhập":"Đăng ký";
+                v.switchLabel.text=register?"Đã có tài khoản? Đăng nhập":"Chưa có tài khoản? Đăng ký";
                 v.submitLabel.text=register?"TẠO TÀI KHOẢN":verify?"XÁC THỰC":"ĐĂNG NHẬP";
                 var canvas=roots.SelectMany(g=>g.GetComponentsInChildren<Canvas>(true)).First(c=>c.isRootCanvas);
-                canvas.GetComponent<CanvasScaler>().enabled=false; canvas.scaleFactor=height/800f;
-                var cam=roots.SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Single(); cam.cullingMask=1<<5; cam.orthographic=true; cam.orthographicSize=400; cam.transform.position=new Vector3(0,0,-10);
+                canvas.GetComponent<CanvasScaler>().enabled=false; canvas.scaleFactor=height/720f;
+                var cam=roots.SelectMany(g=>g.GetComponentsInChildren<Camera>(true)).Single(); cam.cullingMask=1<<5; cam.orthographic=true; cam.orthographicSize=360; cam.transform.position=new Vector3(0,0,-10);
                 cam.overrideSceneCullingMask=EditorSceneManager.GetSceneCullingMask(scene);
                 rt=new RenderTexture(width,height,24); cam.targetTexture=rt; canvas.renderMode=RenderMode.ScreenSpaceCamera; canvas.worldCamera=cam; canvas.planeDistance=1;
                 Canvas.ForceUpdateCanvases();
-                LayoutRebuilder.ForceRebuildLayoutImmediate(v.card);
-                v.card.sizeDelta=new Vector2(Mathf.Min(444,width/(height/800f)-32),LayoutUtility.GetPreferredHeight(v.card)); v.card.localScale=Vector3.one;
+                v.FitContent();
                 LayoutRebuilder.ForceRebuildLayoutImmediate(v.card); Canvas.ForceUpdateCanvases(); cam.Render();
                 var prior=RenderTexture.active; RenderTexture.active=rt;
                 image=new Texture2D(width,height,TextureFormat.RGB24,false); image.ReadPixels(new Rect(0,0,width,height),0,0); image.Apply(); RenderTexture.active=prior;
@@ -110,7 +110,7 @@ namespace PickleVerse.EditorTools
         }
         [Serializable] sealed class Setup { public SceneSetup[] scenes; }
         /// <summary>Prepare the play.</summary>
-        public static object PreparePlay(string initialScenePath=LoginSceneInstaller.ScenePath)
+        public static object PreparePlay(string initialScenePath=ScenePath)
         {
             if(EditorSceneManager.GetSceneManagerSetup().Any(s=>SceneManager.GetSceneByPath(s.path).isDirty)) throw new Exception("Save user scene changes first.");
             SessionState.SetString("PKV.Login.Setup",JsonUtility.ToJson(new Setup{scenes=EditorSceneManager.GetSceneManagerSetup()}));
@@ -186,12 +186,12 @@ namespace PickleVerse.EditorTools
                 home.SelectFemale(); await Wait(()=>!home.CharacterChangePending); Check(!AccountRuntime.Instance.Account.Profile.IsMale&&!home.IsMaleSelected,"Menu female selection persists through profile API");
                 home.SelectMale(); await Wait(()=>!home.CharacterChangePending); Check(AccountRuntime.Instance.Account.Profile.IsMale&&home.IsMaleSelected,"Menu male selection persists through profile API");
                 var progression=Object.FindAnyObjectByType<PlayerProgressionMenu>(); progression.OpenProfile();
-                progression.GetComponentsInChildren<Button>(true).Single(b=>b.name=="EditPlayerName").onClick.Invoke();
+                progression.GetComponentsInChildren<Button>(true).Single(b=>b.name=="Edit Name").onClick.Invoke();
                 var nameInput=(TMP_InputField)typeof(PlayerProgressionMenu).GetField("renameInput",Private).GetValue(progression);
                 Check(nameInput.text=="UiProbe","Progression rename pre-fills current name");
                 nameInput.text="UiProbeRenamed";
                 var dialog=(RectTransform)typeof(PlayerProgressionMenu).GetField("renameDialog",Private).GetValue(progression);
-                dialog.Find("Save").GetComponent<Button>().onClick.Invoke();
+                dialog.GetComponent<UiParts>().Press("Save").onClick.Invoke();
                 await Wait(()=>!dialog.gameObject.activeSelf);
                 Check(AccountRuntime.Instance.Account.Profile.PlayerName=="UiProbeRenamed"&&AccountRuntime.Instance.Account.Profile.IsMale,"Progression rename preserves character selection");
                 progression.Close(); await SignOutFromSettings();
@@ -213,9 +213,9 @@ namespace PickleVerse.EditorTools
         {
             SettingsOverlay.Open(Object.FindAnyObjectByType<HomeLobbyPresentation>());
             await Wait(()=>Object.FindAnyObjectByType<SettingsScreen>() && !SettingsOverlay.Loading);
-            var settings=Object.FindAnyObjectByType<SettingsScreen>(); settings.signOutButton.onClick.Invoke();
-            Check(settings.confirmOverlay.activeSelf,"Settings logout asks for confirmation");
-            settings.confirmButton.onClick.Invoke();
+            var settings=Object.FindAnyObjectByType<SettingsScreen>(); settings.Panel.Press("Account").onClick.Invoke();
+            Check(settings.Confirming,"Settings logout asks for confirmation");
+            settings.Panel.Press("Confirm Yes").onClick.Invoke();
             await Wait(()=>SceneManager.GetActiveScene().name==AccountScreen.LoginScene && View && !Busy);
         }
         /// <summary>Sample the login verification and release its resources.</summary>

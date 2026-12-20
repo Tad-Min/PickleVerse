@@ -30,29 +30,28 @@ namespace PickleVerse.Tests
         }
 
         /// <summary>Verify that card shows only the currencies that have a price.</summary>
-        [TestCase(900, 250, "900 TOKENPAD  /  250 ELITE TOKEN")]
-        [TestCase(0, 250, "250 ELITE TOKEN")]
-        [TestCase(900, 0, "900 TOKENPAD")]
-        [TestCase(0, 0, "NGỪNG BÁN")]
-        public void CardShowsOnlyTheCurrenciesThatHaveAPrice(int tokenpad, int elite, string expected)
+        [TestCase(900, 250, ShopPrice.Kind.Both)]
+        [TestCase(0, 250, ShopPrice.Kind.Elite)]
+        [TestCase(900, 0, ShopPrice.Kind.Token)]
+        [TestCase(0, 0, ShopPrice.Kind.None)]
+        public void CardShowsOnlyTheCurrenciesThatHaveAPrice(int tokenpad, int elite, ShopPrice.Kind expected)
         {
-            Assert.That(ShopProductCard.Price(Offer(tokenpad, elite)), Is.EqualTo(expected));
+            Assert.That(ShopPrice.Of(Offer(tokenpad, elite)), Is.EqualTo(expected));
         }
 
         /// <summary>Verify behavior for details show a buy button per currency in the shop sale.</summary>
-        [TestCase(900, 250, true, true, "MUA • 250 ELITE TOKEN")]
-        [TestCase(0, 250, false, true, "MUA • 250 ELITE TOKEN")]
-        [TestCase(900, 0, true, false, "")]
-        [TestCase(0, 0, false, true, "NGỪNG BÁN")]
-        public void DetailsShowABuyButtonPerCurrency(int tokenpad, int elite, bool tokenpadShown, bool eliteShown, string eliteLabel)
+        [TestCase(900, 250, false, "")]
+        [TestCase(0, 250, true, "MUA VỢT NÀY")]
+        [TestCase(900, 0, true, "MUA VỢT NÀY")]
+        [TestCase(0, 0, true, "NGỪNG BÁN")]
+        public void DetailsShowABuyButtonPerCurrency(int tokenpad, int elite, bool single, string label)
         {
             var buttons = new ShopBuyButtons(Offer(tokenpad, elite), false);
-            Assert.That(buttons.tokenpad, Is.EqualTo(tokenpadShown));
-            Assert.That(buttons.elite, Is.EqualTo(eliteShown));
-            if (tokenpadShown)
-                Assert.That(buttons.tokenpadLabel, Is.EqualTo("MUA • 900 TOKENPAD"));
-            if (eliteShown)
-                Assert.That(buttons.eliteLabel, Is.EqualTo(eliteLabel));
+            Assert.That(buttons.single, Is.EqualTo(single));
+            Assert.That(buttons.tokenpad && buttons.elite, Is.EqualTo(!single));
+            if (single)
+                Assert.That(buttons.label, Is.EqualTo(label));
+            Assert.That(ShopBuyButtons.Only(Offer(tokenpad, elite)), Is.EqualTo(elite > 0 ? ShopCurrency.Elite : ShopCurrency.Tokenpad));
         }
 
         /// <summary>Verify behavior for an owned skin offers no purchase in the shop sale.</summary>
@@ -64,9 +63,8 @@ namespace PickleVerse.Tests
             var offer = Offer(tokenpad, elite);
             var wallet = Wallet(5000, 5000, offer.id);
             var buttons = new ShopBuyButtons(offer, true);
-            Assert.IsFalse(buttons.tokenpad);
-            Assert.IsTrue(buttons.elite);
-            Assert.That(buttons.eliteLabel, Is.EqualTo("ĐÃ SỞ HỮU"));
+            Assert.IsTrue(buttons.single);
+            Assert.That(buttons.label, Is.EqualTo("ĐÃ SỞ HỮU"));
             Assert.IsFalse(ShopBuyButtons.CanBuy(offer, wallet, ShopCurrency.Tokenpad));
             Assert.IsFalse(ShopBuyButtons.CanBuy(offer, wallet, ShopCurrency.Elite));
             Assert.IsNull(ShopBuyButtons.Problem(offer, wallet));

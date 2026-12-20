@@ -1,7 +1,8 @@
 // Mục đích tệp: thành phần bot trận đấu Intro.
 // Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
-using TMPro;
+using PickleVerse.Progression;
+using PickleVerse.Settings;
 using UnityEngine;
 
 namespace PickleVerse.LocalMatch
@@ -11,10 +12,6 @@ namespace PickleVerse.LocalMatch
         public BotMatch match;
         public MatchCamera followCamera;
         public AnimationClip femaleWalk, maleWalk;
-        public GameObject overlay;
-        public RectTransform announcement;
-        public TMP_Text caption;
-        public UnityEngine.UI.Image topBar, bottomBar;
         public float establishingSeconds = .85f, entranceSeconds = 4f, returnSeconds = 1f, announcementSeconds = 1.1f;
         public float femaleGroundOffset = .0153f, maleGroundOffset = .0298f;
         public Transform playerEntrance, opponentEntrance;
@@ -24,8 +21,9 @@ namespace PickleVerse.LocalMatch
         public string Stage { get; private set; } = "";
         Camera view;
         bool followWasEnabled;
-        bool[] hudActive;
-        GameObject[] hudObjects;
+        MatchHudView hud;
+        bool touchWasActive;
+        Vector2 tapeRest;
         PoseCache humanPose, botPose;
 
         sealed class PoseCache
@@ -84,7 +82,7 @@ namespace PickleVerse.LocalMatch
         /// <summary>Play the bot match intro and cancel its pending work.</summary>
         public bool Play()
         {
-            if (!match || !followCamera || !femaleWalk || !maleWalk || !overlay)
+            if (!match || !followCamera || !femaleWalk || !maleWalk || !match.hud || !match.hud.view)
                 return false;
             if (IsPlaying)
                 Cancel();
@@ -93,19 +91,14 @@ namespace PickleVerse.LocalMatch
             followCamera.enabled = false;
             humanPose = new PoseCache(match.human, match.human.IsFemale ? femaleWalk : maleWalk, match.human.IsFemale ? femaleGroundOffset : maleGroundOffset, playerEntrance);
             botPose = new PoseCache(match.bot, match.bot.IsFemale ? femaleWalk : maleWalk, match.bot.IsFemale ? femaleGroundOffset : maleGroundOffset, opponentEntrance);
-            int count = match.hud.transform.childCount - 1;
-            hudObjects = new GameObject[count];
-            hudActive = new bool[count];
-            int index = 0;
-            foreach (Transform child in match.hud.transform)
-            {
-                if (child.gameObject == overlay)
-                    continue;
-                hudObjects[index] = child.gameObject;
-                hudActive[index] = child.gameObject.activeSelf;
-                child.gameObject.SetActive(false);
-                index++;
-            }
+            hud = match.hud.view;
+            hud.Panel.Show("Hud", false);
+            touchWasActive = match.hud.touchControls && match.hud.touchControls.activeSelf;
+            if (match.hud.touchControls)
+                match.hud.touchControls.SetActive(false);
+            var tape = (RectTransform)hud.Panel.Find("Start Tape");
+            if (tapeRest == default)
+                tapeRest = tape.anchoredPosition;
             if (match.ball)
                 match.ball.gameObject.SetActive(false);
             if (match.landingMarker)
@@ -121,8 +114,7 @@ namespace PickleVerse.LocalMatch
             PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(true);
             IsPlaying = true;
             Elapsed = 0;
-            overlay.SetActive(true);
-            overlay.transform.SetAsLastSibling();
+            Stage = "";
             Evaluate(0);
             return true;
         }
@@ -158,13 +150,10 @@ namespace PickleVerse.LocalMatch
         {
             // Depth of field frames the two entrance close-ups; the wide court shots stay sharp.
             PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(true, time >= establishingSeconds && time < establishingSeconds + entranceSeconds * 2);
-            announcement.gameObject.SetActive(false);
-            topBar.gameObject.SetActive(true);
-            bottomBar.gameObject.SetActive(true);
             if (time < establishingSeconds)
             {
-                Stage = "Establishing";
-                caption.text = "PICKLEVERSE";
+                if (Enter("Establishing"))
+                    hud.ShowEntrance(null);
                 humanPose.IdleAt(humanPose.start);
                 botPose.IdleAt(botPose.start);
                 float t = Mathf.SmoothStep(0, 1, time / establishingSeconds);
@@ -176,8 +165,12 @@ namespace PickleVerse.LocalMatch
             time -= establishingSeconds;
             if (time < entranceSeconds)
             {
-                Stage = "Player entrance";
-                caption.text = "BẠN";
+                if (Enter("Player entrance"))
+                {
+                    var player = ProgressionRuntime.Exists ? ProgressionRuntime.Instance.Player : null;
+                    string rank = EloPolicy.Rank(player?.elo ?? 100);
+                    hud.ShowEntrance("BẠN", (string.IsNullOrWhiteSpace(player?.playerName) ? "BẠN" : player.playerName, $"{rank} {player?.elo ?? 100:N0}, cấp {player?.level ?? 1}", ScreenUiTheme.RankColor(rank)));
+                }
                 humanPose.Walk(time, entranceSeconds);
                 botPose.IdleAt(botPose.start);
                 humanPose.actor.EntranceFootsteps(Mathf.Min(Time.unscaledDeltaTime, .1f));
@@ -188,8 +181,8 @@ namespace PickleVerse.LocalMatch
             humanPose.IdleAt(humanPose.end);
             if (time < entranceSeconds)
             {
-                Stage = "Opponent entrance";
-                caption.text = "ĐỐI THỦ";
+                if (Enter("Opponent entrance"))
+                    hud.ShowEntrance("ĐỐI THỦ", ("BOT", "Độ khó " + MatchHud.LevelName(match.botDifficulty), ScreenUiTheme.Text));
                 botPose.Walk(time, entranceSeconds);
                 botPose.actor.EntranceFootsteps(Mathf.Min(Time.unscaledDeltaTime, .1f));
                 EntranceCamera(botPose.actor, time / entranceSeconds);
@@ -197,10 +190,10 @@ namespace PickleVerse.LocalMatch
             }
             time -= entranceSeconds;
             botPose.IdleAt(botPose.end);
-            caption.text = "";
             if (time < returnSeconds)
             {
-                Stage = "Return to gameplay";
+                if (Enter("Return to gameplay"))
+                    hud.ShowEntrance(null);
                 var actor = botPose.actor;
                 Vector3 origin = actor.transform.TransformPoint(EntranceOffset(1));
                 Quaternion rotation = Quaternion.LookRotation(actor.transform.position + Vector3.up * .92f - origin, Vector3.up);
@@ -210,15 +203,21 @@ namespace PickleVerse.LocalMatch
                 return;
             }
             time -= returnSeconds;
-            Stage = "Match announcement";
+            if (Enter("Match announcement"))
+                hud.Panel.Show("Start", true);
             view.transform.SetPositionAndRotation(followCamera.DesiredPosition, followCamera.DesiredRotation);
             view.fieldOfView = followCamera.fieldOfView;
-            topBar.gameObject.SetActive(false);
-            bottomBar.gameObject.SetActive(false);
-            announcement.gameObject.SetActive(true);
-            float distance = ((RectTransform)overlay.transform).rect.width * .5f + announcement.rect.width * .5f + 40;
-            float x = time < .22f ? Mathf.Lerp(-distance, 0, Mathf.SmoothStep(0, 1, time / .22f)) : time > announcementSeconds - .28f ? Mathf.Lerp(0, distance, Mathf.SmoothStep(0, 1, (time - announcementSeconds + .28f) / .28f)) : 0;
-            announcement.anchoredPosition = new Vector2(x, 0);
+            float distance = hud.safeArea.rect.width * .5f + 480, leave = Mathf.Clamp01((time - announcementSeconds + .24f) / .24f);
+            float x = leave > 0 ? distance * leave * leave : -distance * (1 - UiEntrance.Progress(UiEntrance.Style.Slide, time / .24f));
+            ((RectTransform)hud.Panel.Find("Start Tape")).anchoredPosition = tapeRest + new Vector2(x, 0);
+        }
+        /// <summary>True on the first frame of a stage.</summary>
+        bool Enter(string stage)
+        {
+            if (Stage == stage)
+                return false;
+            Stage = stage;
+            return true;
         }
         /// <summary>Process entrance camera and resolve its Unity component references.</summary>
         void EntranceCamera(MatchActor actor, float phase)
@@ -259,11 +258,14 @@ namespace PickleVerse.LocalMatch
             Stage = "";
             humanPose.IdleAt(humanPose.end);
             botPose.IdleAt(botPose.end);
-            if (overlay)
-                overlay.SetActive(false);
-            for (int i = 0; i < hudObjects.Length; i++)
-                if (hudObjects[i])
-                    hudObjects[i].SetActive(hudActive[i]);
+            if (hud)
+            {
+                hud.Panel.Show("Intro", false);
+                hud.Panel.Show("Start", false);
+                hud.Panel.Show("Hud", true);
+                if (match && match.hud.touchControls)
+                    match.hud.touchControls.SetActive(touchWasActive);
+            }
             if (match && match.ball)
                 match.ball.gameObject.SetActive(true);
             if (followCamera)

@@ -6,16 +6,18 @@ namespace PickleVerse.Shop
     public readonly struct ShopBuyButtons
     {
         public const string NotSold = "NGỪNG BÁN";
-        public readonly bool tokenpad, elite;
-        public readonly string tokenpadLabel, eliteLabel;
-        /// <summary>Create the shop buy buttons from the supplied offer, owned.</summary>
+        /// <summary>Which of the three buttons the details show: one button for a single price, or one per currency.</summary>
+        public readonly bool single, tokenpad, elite;
+        public readonly string label;
         public ShopBuyButtons(PaddleOffer offer, bool owned)
         {
-            tokenpad = !owned && offer.tokenpadPrice > 0;
-            elite = !tokenpad || offer.elitePrice > 0;
-            tokenpadLabel = "MUA • " + offer.tokenpadPrice.ToString("N0") + " TOKENPAD";
-            eliteLabel = owned ? "ĐÃ SỞ HỮU" : offer.ForSale ? "MUA • " + offer.elitePrice.ToString("N0") + " ELITE TOKEN" : NotSold;
+            bool both = !owned && offer.tokenpadPrice > 0 && offer.elitePrice > 0;
+            single = !both;
+            tokenpad = elite = both;
+            label = owned ? "ĐÃ SỞ HỮU" : offer.ForSale ? "MUA VỢT NÀY" : NotSold;
         }
+        /// <summary>The currency of the single button.</summary>
+        public static ShopCurrency Only(PaddleOffer offer) => offer.elitePrice > 0 ? ShopCurrency.Elite : ShopCurrency.Tokenpad;
         /// <summary>Check whether the offer allows buy.</summary>
         public static bool CanBuy(PaddleOffer offer, PlayerEconomyState wallet, ShopCurrency currency) =>
             !wallet.Owns(offer.id) && offer.Price(currency) > 0 && wallet.Balance(currency) >= offer.Price(currency);

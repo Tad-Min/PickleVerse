@@ -4,7 +4,6 @@ using System.Linq;
 using NUnit.Framework;
 using PickleVerse.Multiplayer;
 using PickleVerse.Progression;
-using TMPro;
 using UnityEngine;
 using PlayMode = PickleVerse.Multiplayer.PlayMode;
 
@@ -57,7 +56,7 @@ namespace PickleVerse.Tests.Multiplayer
                 foreach (var member in members.Where(m => !m.bot))
                 {
                     clients[member.id] = new Client(this, member.id);
-                    var panel = SurrenderPanel.Create(canvas.transform, null, TMP_Settings.defaultFontAsset);
+                    var panel = UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Surrender.prefab"), canvas.transform).GetComponent<SurrenderPanel>();
                     panel.Clock = () => now;
                     panels[member.id] = panel;
                 }
@@ -214,7 +213,7 @@ namespace PickleVerse.Tests.Multiplayer
             c.No("a");
             Assert.That(c.loser, Is.EqualTo(-1));
             Assert.That(c.View("b"), Is.EqualTo(SurrenderPanel.View.Notice));
-            Assert.That(c.Panel("b").AcceptButton.gameObject.activeSelf, Is.False);
+            Assert.That(c.Panel("b").Card.GetComponentsInChildren<UnityEngine.UI.Button>(), Is.Empty, "nothing to answer any more");
         }
 
         /// <summary>Verify that request expires for both partners.</summary>

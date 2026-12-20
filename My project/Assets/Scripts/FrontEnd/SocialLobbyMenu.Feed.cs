@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using PickleVerse.Replays;
 using PickleVerse.Services;
 using PickleVerse.Services.Api;
+using PickleVerse.Settings;
 using PickleVerse.Shop;
 using TMPro;
 using UnityEngine;
@@ -24,200 +25,212 @@ namespace PickleVerse.FrontEnd
         static readonly string[] Audiences = { "community", "private", "friends", "friends_except" };
         static readonly string[] AudienceNames = { "Cộng đồng", "Chỉ mình tôi", "Bạn bè", "Bạn bè ngoại trừ" };
         readonly HashSet<Guid> exclusions = new HashSet<Guid>();
-        TMP_InputField caption;
-        TMP_Text mediaLabel, replayLabel;
+        TMP_InputField caption, commentText;
         Guid? mediaId, replayId;
         int audience;
+
+        void BindFeed()
+        {
+            caption = panel.Get<TMP_InputField>("Post Text");
+            caption.onValueChanged.AddListener(text => panel.Text("Post Length", $"{text.Length} / 2000"));
+            commentText = panel.Get<TMP_InputField>("Comment Text");
+            commentText.onSubmit.AddListener(_ => SendComment());
+            panel.Click("Write", () => Compose(null));
+            panel.Click("Refresh Feed", OpenFeed);
+            panel.Click("Back To Feed", OpenFeed);
+            panel.Click("Send Comment", SendComment);
+            for (int i = 0; i < Audiences.Length; i++)
+            {
+                int choice = i;
+                panel.Click("Audience " + (i + 1), () => SetAudience(choice));
+            }
+            panel.Click("Exclude", () => _ = Run(ChooseExclusions));
+            panel.Click("Pick Video", PickVideo);
+            panel.Click("Remove Video", () =>
+            {
+                if (submitting) return;
+                SetVideo(null);
+            });
+            panel.Click("Pick Replay", () => _ = Run(ChooseReplay));
+            panel.Click("Remove Replay", () => SetReplay(null));
+            panel.Click("Publish", () => _ = Run(SavePost));
+            panel.Click("Cancel Post", OpenFeed);
+            picker.Click("Picker Done", () => picker.gameObject.SetActive(false));
+            confirm.Click("Delete No", () => confirm.gameObject.SetActive(false));
+            screen.Click("Play Pause", () =>
+            {
+                if (!player) return;
+                if (player.isPlaying) player.Pause(); else player.Play();
+            });
+            screen.Click("Close Video", StopVideo);
+        }
 
         /// <summary>Open the feed.</summary>
         public void OpenFeed()
         {
-            if (!Open(ScreenView.Feed, "Bảng tin")) return;
-            Action("CreatePost", editor, "Viết bài", () => Compose(null), 0,0,.19f,1, true);
-            Action("RefreshFeed", editor, "Làm mới", OpenFeed, .21f,0,.39f,1);
+            if (!Open(ScreenView.Feed, "Bảng tin", "Cộng đồng PickleVerse")) return;
+            posts.Clear();
+            Tail("Đang tải bảng tin…");
             _ = LoadFeed(true);
         }
         /// <summary>Load the feed.</summary>
         Task LoadFeed(bool reset) => Run(async token =>
         {
-            if (reset) { Clear(rows); next = null; }
+            if (reset) next = null;
             var page = await Get<Page<Post>>("posts" + Cursor(next), token);
+            token.ThrowIfCancellationRequested();
+            if (reset) posts.Clear();
             foreach (var post in page.items) AddPost(post);
-            if (reset && page.items.Length == 0) Info("Bảng tin chưa có bài đăng.");
             next = page.nextBefore;
-            if (next.HasValue) More(() => _ = LoadFeed(false));
-            if (reset) Top();
+            Tail(posts.Count == 0 ? "Bảng tin chưa có bài đăng." : null, next.HasValue ? () => _ = LoadFeed(false) : null);
+            if (reset) List("Feed List").verticalNormalizedPosition = 1;
         });
         /// <summary>Add the post.</summary>
         void AddPost(Post post)
         {
-            string visibility = AudienceNames[Math.Max(0, Array.IndexOf(Audiences, post.audience))];
-            var row = Row("Post" + post.postId, BodyHeight(post.body, 120) + 132);
-            Label("Author", row, post.author, 23, White, .02f,.80f,.63f,.99f);
-            Label("Audience", row, visibility + "  ·  " + post.createdAt.ToUniversalTime().AddHours(7).ToString("dd/MM HH:mm"), 16, Muted,
-                .60f,.80f,.98f,.99f).alignment = TextAlignmentOptions.MidlineRight;
-            Label("Body", row, post.body, 19, White, .02f,.29f,.98f,.80f);
-            var like = Action("Like", row, LikeLabel(post), () => _ = Run(async token =>
+            var row = posts.Add("Post" + post.postId);
+            row.Text("Author", post.author);
+            ScreenUiTheme.Avatar(row.Find("Avatar"), post.author, post.authorId == Self);
+            row.Text("Info", post.createdAt.ToUniversalTime().AddHours(7).ToString("dd/MM HH:mm") + ", " + AudienceNames[Math.Max(0, Array.IndexOf(Audiences, post.audience))]);
+            row.Text("Post Body", post.body);
+            row.Show("Post Body", !string.IsNullOrEmpty(post.body));
+            row.Show("Replay", post.replayMatchId.HasValue);
+            row.Click("Watch Replay", () => PlayReplay(post));
+            row.Show("Video", post.hasVideo);
+            row.Click("Watch Video", () => _ = Run(token => PlayVideo(post, token)));
+            ShowLike(row, post);
+            row.Click("Like", () => _ = Run(async token =>
             {
                 var updated = await Send<Post>("PUT", $"posts/{post.postId}/like", new { Liked = !post.liked }, token);
                 post.liked = updated.liked;
                 post.likes = updated.likes;
-                row.Find("Like").GetComponentInChildren<TMP_Text>().text = LikeLabel(post);
-            }), .02f,.04f,.16f,.26f);
-            Action("Comments", row, $"Bình luận · {post.comments}", () => OpenComments(post), .17f,.04f,.35f,.26f);
-            if (post.hasVideo)
-                Action("Video", row, "Xem video", () => _ = Run(token => PlayVideo(post, token)), .36f,.04f,.49f,.26f);
-            if (post.replayMatchId.HasValue)
-                Action("Replay", row, "Xem replay", () => PlayReplay(post), .50f,.04f,.64f,.26f);
-            if (post.authorId == Self)
-            {
-                Action("Edit", row, "Sửa", () => Compose(post), .72f,.04f,.83f,.26f);
-                Action("Delete", row, "Xóa", () => ConfirmDelete(post), .84f,.04f,.98f,.26f);
-            }
+                ShowLike(row, post);
+            }));
+            row.Click("Comments", () => OpenComments(post)).GetComponentInChildren<TMP_Text>().text = $"Bình luận {post.comments}";
+            bool own = post.authorId == Self;
+            row.Show("Edit", own);
+            row.Show("Delete", own);
+            row.Click("Edit", () => Compose(post));
+            row.Click("Delete", () => ConfirmDelete(post));
         }
-        /// <summary>Calculate the like label from the supplied state.</summary>
-        static string LikeLabel(Post post) => (post.liked ? "Đã thích" : "Thích") + " · " + post.likes;
-        /// <summary>Calculate the body height from the supplied state.</summary>
-        static float BodyHeight(string value, int columns) =>
-            23 * Math.Max(1, (value ?? "").Split('\n').Sum(line => Math.Max(1, (line.Length + columns - 1) / columns)));
+        static void ShowLike(UiParts row, Post post)
+        {
+            var like = row.Press("Like").transform;
+            like.Find("Label").GetComponent<TMP_Text>().text = $"Thích {post.likes}";
+            like.Find("Label").GetComponent<TMP_Text>().color = post.liked ? ScreenUiTheme.Coral : ScreenUiTheme.Faded;
+            like.Find("Icon").GetComponent<Image>().color = post.liked ? ScreenUiTheme.Coral : ScreenUiTheme.Faded;
+        }
         /// <summary>Confirm the delete.</summary>
         void ConfirmDelete(Post post)
         {
-            Clear(editor);
-            Label("ConfirmDelete", editor, "Xóa bài đăng này?", 20, Gold, 0,0,.49f,1);
-            Action("Delete", editor, "Xóa bài", () => _ = Run(async token =>
+            confirm.gameObject.SetActive(true);
+            confirm.Click("Delete Yes", () => _ = Run(async token =>
             {
                 await Send<ApiMessage>("DELETE", $"posts/{post.postId}", null, token);
                 OpenFeed();
-            }), .56f,0,.76f,1, true);
-            Action("Keep", editor, "Giữ bài", OpenFeed, .78f,0,.98f,1);
+            }));
         }
 
-        /// <summary>Update object visibility for social lobby menu.</summary>
+        /// <summary>Open the writing page, empty or with an existing post.</summary>
         void Compose(Post post)
         {
-            if (!Open(ScreenView.Compose, post == null ? "Viết bài" : "Sửa bài")) return;
+            if (!Open(ScreenView.Compose, post == null ? "Viết bài" : "Sửa bài", "Nội dung, người xem và tệp đính kèm")) return;
             selected = post;
-            mediaId = post?.mediaId;
-            replayId = post?.replayMatchId;
-            audience = post == null ? 0 : Math.Max(0, Array.IndexOf(Audiences, post.audience));
             exclusions.Clear();
             exclusions.UnionWith(post?.exclude ?? Array.Empty<Guid>());
-            var writing = Row("Writing", 230);
-            caption = RuntimeForms.Input(writing, "Nội dung bài đăng", new Vector2(.02f,.08f), new Vector2(.98f,.93f), 2000);
-            var visibility = Row("Visibility", 82);
-            Label("Label", visibility, "Ai có thể xem", 20, White, .02f,0,.22f,1);
-            var audienceButton = Action("Audience", visibility, AudienceNames[audience], () => { }, .23f,.12f,.52f,.88f);
-            var exceptButton = Action("Exclusions", visibility, "Chọn người ngoại trừ", () => _ = Run(ChooseExclusions), .54f,.12f,.84f,.88f);
-            exceptButton.gameObject.SetActive(audience == 3);
-            audienceButton.onClick.AddListener(() =>
-            {
-                audience = (audience + 1) % Audiences.Length;
-                audienceButton.GetComponentInChildren<TMP_Text>().text = AudienceNames[audience];
-                exceptButton.gameObject.SetActive(audience == 3);
-            });
-            if (post != null) caption.text = post.body;
-            var media = Row("Media", 83);
-            mediaLabel = Label("MediaStatus", media, mediaId.HasValue ? "Đã đính kèm MP4" : "MP4 tối đa 250 MB · 15 phút", 19, Muted, .02f,.07f,.47f,.93f);
-            mediaLabel.richText = false;
-            Action("PickVideo", media, "Chọn MP4", PickVideo, .48f,.12f,.72f,.88f);
-            Action("RemoveVideo", media, "Bỏ video", () =>
-            {
-                if (submitting) return;
-                mediaId = null;
-                mediaLabel.text = "MP4 tối đa 250 MB · 15 phút";
-            }, .74f,.12f,.98f,.88f);
-            var replay = Row("Replay", 83);
-            replayLabel = Label("ReplayStatus", replay, replayId.HasValue ? "Đã đính kèm replay" : "Replay trận đã hoàn tất", 19, Muted, .02f,.07f,.47f,.93f);
-            Action("PickReplay", replay, "Chọn replay", () => _ = Run(ChooseReplay), .48f,.12f,.72f,.88f);
-            Action("RemoveReplay", replay, "Bỏ replay", () => { replayId = null; replayLabel.text = "Replay trận đã hoàn tất"; }, .74f,.12f,.98f,.88f);
-            Action("SavePost", editor, post == null ? "Đăng bài" : "Lưu bài", () => _ = Run(SavePost), 0,0,.20f,1, true);
-            Action("Back", editor, "Quay lại", OpenFeed, .22f,0,.40f,1);
-            Top();
+            caption.text = post?.body ?? "";
+            SetAudience(post == null ? 0 : Math.Max(0, Array.IndexOf(Audiences, post.audience)));
+            SetVideo(post?.mediaId);
+            SetReplay(post?.replayMatchId);
+            panel.Press("Publish").GetComponentInChildren<TMP_Text>().text = post == null ? "ĐĂNG BÀI" : "LƯU BÀI";
+        }
+        void SetAudience(int choice)
+        {
+            audience = choice;
+            for (int i = 0; i < Audiences.Length; i++)
+                ScreenUiTheme.Selection(panel.Press("Audience " + (i + 1)), i == choice);
+            panel.Show("Exclude", choice == 3);
+            ShowExclusions();
+        }
+        void ShowExclusions() =>
+            panel.Press("Exclude").GetComponentInChildren<TMP_Text>().text = exclusions.Count == 0 ? "CHỌN NGƯỜI KHÔNG ĐƯỢC XEM" : $"KHÔNG CHO {exclusions.Count} NGƯỜI XEM";
+        void SetVideo(Guid? media, string name = null)
+        {
+            mediaId = media;
+            panel.Text("Video Status", !media.HasValue ? "Tối đa 250 MB, 15 phút" : name ?? "Đã đính kèm video");
+            panel.Show("Pick Video", !media.HasValue);
+            panel.Show("Remove Video", media.HasValue);
+        }
+        void SetReplay(Guid? match, string name = null)
+        {
+            replayId = match;
+            panel.Text("Replay Status", !match.HasValue ? "Trận đã hoàn tất của bạn" : name ?? "Đã đính kèm bản ghi");
+            panel.Show("Pick Replay", !match.HasValue);
+            panel.Show("Remove Replay", match.HasValue);
         }
 
         /// <summary>Choose the replay.</summary>
-        Task ChooseReplay(CancellationToken token) => ShowPicker(async (list, done) =>
+        async Task ChooseReplay(CancellationToken token)
         {
+            OpenPicker("Chọn trận đấu");
             var replays = await Account.SendAuthorizedAsync<ReplayMetadata[]>("GET", "api/Game/replays", cancellation: token);
+            token.ThrowIfCancellationRequested();
+            choices.Clear();
             foreach (var replay in replays.Where(replay => replay.complete).OrderByDescending(replay => replay.startedUtcTicks).Take(50))
             {
                 string date = new DateTime(replay.startedUtcTicks, DateTimeKind.Utc).AddHours(7).ToString("dd/MM/yyyy HH:mm");
-                string names = string.Join(" · ", replay.actors.Select(actor => actor.name));
-                PickerItem(list, date + "  •  " + names, () =>
+                AddChoice(date + ", " + string.Join(", ", replay.actors.Select(actor => actor.name)), false, _ =>
                 {
-                    replayId = Guid.Parse(replay.matchId);
-                    replayLabel.text = "Replay · " + date;
-                    done();
+                    SetReplay(Guid.Parse(replay.matchId), date);
+                    picker.gameObject.SetActive(false);
                 });
             }
-            if (!replays.Any(replay => replay.complete)) PickerItem(list, "Chưa có replay hoàn tất", () => { });
-        }, "Chọn replay của bạn");
+            if (choices.Count == 0) AddChoice("Chưa có trận nào có bản ghi.", false, null);
+        }
 
         /// <summary>Choose the exclusions.</summary>
-        Task ChooseExclusions(CancellationToken token) => ShowPicker(async (list, _) =>
+        async Task ChooseExclusions(CancellationToken token)
         {
+            OpenPicker("Ẩn bài với ai?");
+            choices.Clear();
             int skip = 0;
             bool more;
             do
             {
                 var page = await Account.SendAuthorizedAsync<FriendPage>("GET", $"api/Game/social?view=friends&offset={skip}", cancellation: token);
+                token.ThrowIfCancellationRequested();
                 foreach (var friend in page.players.Where(friend => friend.relationship == "friend"))
-                    PickerItem(list, friend.name, () => { }, friend.id);
+                    AddChoice(friend.name, exclusions.Contains(friend.id), row =>
+                    {
+                        if (!exclusions.Remove(friend.id))
+                        {
+                            if (exclusions.Count >= 200) return;
+                            exclusions.Add(friend.id);
+                        }
+                        row.Show("Picked", exclusions.Contains(friend.id));
+                        ShowExclusions();
+                    });
                 skip += page.players.Length;
                 more = page.hasMore;
             } while (more && skip > 0);
-            if (list.childCount == 0) PickerItem(list, "Danh sách bạn bè trống", () => { });
-        }, "Ẩn bài với những người đã chọn");
-
-        /// <summary>Show the picker.</summary>
-        async Task ShowPicker(Func<RectTransform, Action, Task> fill, string title)
-        {
-            var backdrop = ui.Panel("Picker", window, new Color(0,0,0,.65f));
-            backdrop.GetComponent<Image>().raycastTarget = true;
-            var overlay = ui.Panel("PickerPanel", backdrop, Ink, new Vector2(.16f,.17f), new Vector2(.84f,.83f));
-            Label("Title", overlay, title, 25, White, .04f,.87f,.80f,.98f);
-            // Release its Unity objects for social lobby menu.
-            void Done() { if (backdrop) Destroy(backdrop.gameObject); }
-            Action("Done", overlay, "Xong", Done, .82f,.87f,.97f,.98f, true);
-            var viewport = ui.Panel("Viewport", overlay, Surface, new Vector2(.035f,.045f), new Vector2(.965f,.85f));
-            viewport.GetComponent<Image>().raycastTarget = true;
-            viewport.gameObject.AddComponent<RectMask2D>();
-            var list = ui.Rect("Content", viewport, new Vector2(0,1), Vector2.one);
-            list.pivot = new Vector2(.5f,1);
-            var layout = list.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-            layout.spacing = 4;
-            list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var control = overlay.gameObject.AddComponent<ScrollRect>();
-            control.content = list;
-            control.viewport = viewport;
-            control.horizontal = false;
-            control.movementType = ScrollRect.MovementType.Clamped;
-            try { await fill(list, Done); }
-            catch { Done(); throw; }
+            if (choices.Count == 0) AddChoice("Danh sách bạn bè trống.", false, null);
         }
-        /// <summary>Process picker item and resolve its child components.</summary>
-        void PickerItem(RectTransform list, string name, Action select, Guid? friend = null)
+        void OpenPicker(string title)
         {
-            if (!list) return;
-            var button = Action("Choice" + list.childCount, list, friend.HasValue && exclusions.Contains(friend.Value) ? "✓ " + name : name, () => select(), 0,0,1,1);
-            button.GetComponentInChildren<TMP_Text>().richText = false;
-            button.gameObject.AddComponent<LayoutElement>().preferredHeight = 57;
-            if (friend.HasValue)
-            {
-                button.onClick.AddListener(() =>
-                {
-                    if (!exclusions.Remove(friend.Value))
-                    {
-                        if (exclusions.Count >= 200) return;
-                        exclusions.Add(friend.Value);
-                    }
-                    button.GetComponentInChildren<TMP_Text>().text = exclusions.Contains(friend.Value) ? "✓ " + name : name;
-                });
-            }
+            choices.Clear();
+            picker.Text("Picker Title", title);
+            picker.gameObject.SetActive(true);
+        }
+        void AddChoice(string name, bool picked, Action<UiParts> choose)
+        {
+            var row = choices.Add();
+            row.Text("Choice", name);
+            row.Show("Picked", picked);
+            row.Show("Box", choose != null);
+            var press = row.GetComponent<Button>();
+            press.onClick.RemoveAllListeners();
+            press.interactable = choose != null;
+            if (choose != null) press.onClick.AddListener(() => choose(row));
         }
 
         /// <summary>Open the platform's video picker if the social post editor can accept an upload.</summary>
@@ -234,7 +247,7 @@ namespace PickleVerse.FrontEnd
 #elif UNITY_ANDROID
             _ = Run(PickAndroidVideo);
 #else
-            feedback.text = "Tải video hiện có trên bản Windows và Android.";
+            friends.Notice("Tải video hiện có trên bản Windows và Android.");
 #endif
         }
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
@@ -284,7 +297,7 @@ namespace PickleVerse.FrontEnd
             if (new FileInfo(path).Length > MaxVideoBytes)
                 throw new InvalidOperationException("Video vượt quá 250 MB.");
 
-            var label = mediaLabel;
+            var label = panel.Label("Video Status");
             string previousText = label.text;
             bool uploading = true;
             var progress = new Progress<float>(value =>
@@ -297,8 +310,7 @@ namespace PickleVerse.FrontEnd
             {
                 Guid uploaded = await SocialTransport.UploadVideo(path, progress, token);
                 token.ThrowIfCancellationRequested();
-                mediaId = uploaded;
-                label.text = name;
+                SetVideo(uploaded, name);
             }
             catch
             {
@@ -321,44 +333,53 @@ namespace PickleVerse.FrontEnd
         /// <summary>Open the comments.</summary>
         void OpenComments(Post post)
         {
-            if (!Open(ScreenView.Comments, "Bình luận")) return;
+            if (!Open(ScreenView.Comments, "Bình luận", "Bài đăng của " + post.author)) return;
             selected = post;
-            entry = RuntimeForms.Input(editor, "Viết bình luận", new Vector2(0,0), new Vector2(.68f,1), 1000);
-            Action("Send", editor, "Gửi", () => _ = Run(async token =>
-            {
-                await Send<Comment>("POST", $"posts/{post.postId}/comments", new { Body = entry.text }, token);
-                OpenComments(post);
-            }), .70f,0,.83f,1,true);
-            Action("Back", editor, "Quay lại", OpenFeed, .85f,0,1,1);
+            commentText.text = "";
+            comments.Clear();
+            Tail("Đang tải bình luận…");
             _ = LoadComments(true);
+        }
+        void SendComment()
+        {
+            var post = selected;
+            string text = commentText.text.Trim();
+            if (text.Length == 0) return;
+            _ = Run(async token =>
+            {
+                await Send<Comment>("POST", $"posts/{post.postId}/comments", new { Body = text }, token);
+                OpenComments(post);
+            });
         }
         /// <summary>Load the comments.</summary>
         Task LoadComments(bool reset) => Run(async token =>
         {
             var post = selected;
             var page = await Get<Page<Comment>>($"posts/{post.postId}/comments" + Cursor(next), token);
+            token.ThrowIfCancellationRequested();
+            if (reset) comments.Clear();
             foreach (var item in page.items)
             {
-                var row = Row("Comment", BodyHeight(item.body, 110) + 63);
-                Label("Author", row, item.author, 20, Mint, .02f,.55f,.78f,.99f);
-                Label("Body", row, item.body, 17, White, .02f,.05f,.93f,.56f);
-                if (item.authorId == Self || post.authorId == Self)
-                    Action("Delete", row, "Xóa", () => _ = Run(async ct =>
-                    {
-                        await Send<ApiMessage>("DELETE", $"posts/{post.postId}/comments/{item.commentId}", null, ct);
-                        OpenComments(post);
-                    }), .86f,.62f,.98f,.94f);
+                var row = comments.Add("Comment");
+                row.Text("Author", item.author);
+                row.Text("Comment Body", item.body);
+                ScreenUiTheme.Avatar(row.Find("Avatar"), item.author, item.authorId == Self);
+                row.Show("Delete Comment", item.authorId == Self || post.authorId == Self);
+                row.Click("Delete Comment", () => _ = Run(async ct =>
+                {
+                    await Send<ApiMessage>("DELETE", $"posts/{post.postId}/comments/{item.commentId}", null, ct);
+                    OpenComments(post);
+                }));
             }
             next = page.nextBefore;
-            if (next.HasValue) More(() => _ = LoadComments(false));
-            if (reset && page.items.Length == 0) Info("Chưa có bình luận.");
-            if (reset) Top();
+            Tail(comments.Count == 0 ? "Chưa có bình luận." : null, next.HasValue ? () => _ = LoadComments(false) : null);
+            if (reset) List("Comment List").verticalNormalizedPosition = 1;
         });
 
         /// <summary>Play the replay.</summary>
         void PlayReplay(Post post)
         {
-            Close();
+            friends.Close();
             ReplayLaunch.Select(Self.ToString("N"), post.replayMatchId.Value.ToString("N"), () =>
             {
                 LobbyNavigation.ReturnToLobby();
@@ -378,14 +399,11 @@ namespace PickleVerse.FrontEnd
         {
             var grant = await Send<Playback>("POST", $"posts/{post.postId}/video-playback", null, token);
             StopVideo();
-            mediaPanel = ui.Panel("Video", window, new Color(0,0,0,.76f));
-            mediaPanel.GetComponent<Image>().raycastTarget = true;
-            var view = ui.Panel("Player", mediaPanel, Ink, new Vector2(.14f,.15f), new Vector2(.86f,.86f));
-            var surface = ui.Rect("Surface", view, new Vector2(.03f,.12f), new Vector2(.97f,.93f));
-            surface.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            token.ThrowIfCancellationRequested();
             videoSurface = new RenderTexture(1280, 720, 0);
-            surface.gameObject.AddComponent<RawImage>().texture = videoSurface;
-            player = mediaPanel.gameObject.AddComponent<VideoPlayer>();
+            screen.Get<RawImage>("Surface").texture = videoSurface;
+            screen.gameObject.SetActive(true);
+            player = screen.gameObject.AddComponent<VideoPlayer>();
             player.source = VideoSource.Url;
             player.url = SocialTransport.Url(grant.path);
             player.renderMode = VideoRenderMode.RenderTexture;
@@ -393,25 +411,22 @@ namespace PickleVerse.FrontEnd
             player.audioOutputMode = VideoAudioOutputMode.Direct;
             player.aspectRatio = VideoAspectRatio.FitInside;
             player.playOnAwake = false;
-            player.errorReceived += (_, __) => { StopVideo(); if (feedback) feedback.text = "Không phát được video. Bài có thể đã đổi quyền xem."; };
+            player.errorReceived += (_, __) => { StopVideo(); friends.Notice("Không phát được video. Bài có thể đã đổi quyền xem."); };
             player.prepareCompleted += source => source.Play();
-            Action("PlayPause", view, "Phát / Dừng", () => { if (player.isPlaying) player.Pause(); else player.Play(); }, .04f,.015f,.28f,.09f);
-            Action("CloseVideo", view, "Đóng video", StopVideo, .72f,.015f,.96f,.09f);
             player.Prepare();
         }
         /// <summary>Stop the video.</summary>
         void StopVideo()
         {
-            if (player) player.Stop();
-            if (mediaPanel)
+            screen.gameObject.SetActive(false);
+            if (player) { player.Stop(); Destroy(player); }
+            if (videoSurface)
             {
-                mediaPanel.gameObject.SetActive(false);
-                mediaPanel.SetParent(null, false);
-                Destroy(mediaPanel.gameObject);
+                screen.Get<RawImage>("Surface").texture = null;
+                videoSurface.Release();
+                Destroy(videoSurface);
             }
-            if (videoSurface) { videoSurface.Release(); Destroy(videoSurface); }
             player = null;
-            mediaPanel = null;
             videoSurface = null;
         }
     }

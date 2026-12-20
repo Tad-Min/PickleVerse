@@ -35,13 +35,19 @@ namespace PickleVerse.Settings
             var target = button.transform;
             var scale = target.localScale;
             bool animating = false;
+            // A paddle plays its own swing and answers at the hit; every other control dips for a moment first.
+            var paddle = button.GetComponentInChildren<PaddleButton>(true);
+            float wait = paddle ? PaddleButton.ContactTime : Duration;
             IEnumerator Activate()
             {
                 animating = true;
-                for (float time = 0; time < Duration; time += AnimationStep)
+                if (paddle)
+                    paddle.Answer();
+                for (float time = 0; time < wait; time += AnimationStep)
                 {
                     if (!button || !button.isActiveAndEnabled) break;
-                    target.localScale = scale * PressScale(time);
+                    if (!paddle)
+                        target.localScale = scale * PressScale(time);
                     yield return null;
                 }
                 animating = false;

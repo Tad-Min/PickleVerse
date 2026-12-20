@@ -2,7 +2,6 @@
 // Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using PickleVerse.CharacterMotion;
 using PickleVerse.Settings;
-using TMPro;
 using UnityEngine;
 
 namespace PickleVerse.LocalMatch
@@ -14,13 +13,7 @@ namespace PickleVerse.LocalMatch
         public BotMatch match;
         public MatchCamera followCamera;
         public AnimationClip femaleWin, maleSuperSaiyan, maleClap;
-        public CanvasGroup resultOpacity;
-        public TMP_Text winnerTitle;
-        public Material winTitleMaterial, lossTitleMaterial;
-        public UnityEngine.UI.Image defeatShade;
-        public RectTransform sheenMask, sheenText;
         public Light portraitLight;
-        public GameObject[] gameplayHud = System.Array.Empty<GameObject>();
         public float cameraSeconds = 1.25f;
         public Transform nearPresentation, farPresentation;
         public bool Active { get; private set; }
@@ -34,7 +27,7 @@ namespace PickleVerse.LocalMatch
 
         Camera view;
         bool female, followWasEnabled, ballWasActive, paddleWasActive;
-        bool[] hudWasActive;
+        bool touchWasActive;
         Vector3 actorPosition, visualPosition, visualScale, cameraPosition, stagePosition;
         Quaternion actorRotation, visualRotation, cameraRotation;
         float cameraFov, elapsed;
@@ -103,12 +96,6 @@ namespace PickleVerse.LocalMatch
             Ready = TransitionStarted = false;
             elapsed = DanceElapsed = 0;
             CurrentClip = null;
-            if (resultOpacity)
-            {
-                resultOpacity.alpha = 0;
-                resultOpacity.blocksRaycasts = false;
-                resultOpacity.interactable = false;
-            }
             if (match.ballTrail)
             {
                 match.ballTrail.emitting = false;
@@ -122,13 +109,13 @@ namespace PickleVerse.LocalMatch
         void StartTransition()
         {
             TransitionStarted = true;
-            hudWasActive = new bool[gameplayHud.Length];
-            for (int i = 0; i < gameplayHud.Length; i++)
-                if (gameplayHud[i])
-                {
-                    hudWasActive[i] = gameplayHud[i].activeSelf;
-                    gameplayHud[i].SetActive(false);
-                }
+            var touch = match.hud.touchControls;
+            touchWasActive = touch && touch.activeSelf;
+            if (touch)
+                touch.SetActive(false);
+            match.hud.view.Panel.Show("Hud", false);
+            if (match.hud.view.RulesOpen)
+                match.hud.view.ShowRules(false, false);
             ballWasActive = match.ball && match.ball.gameObject.activeSelf;
             if (match.ball)
                 match.ball.gameObject.SetActive(false);
@@ -149,30 +136,6 @@ namespace PickleVerse.LocalMatch
                 portraitLight.enabled = true;
                 portraitLight.intensity = PlayerWon ? 3.5f : .8f;
             }
-            SetResultStyle();
-        }
-
-        /// <summary>Set the result style.</summary>
-        void SetResultStyle()
-        {
-            if (winnerTitle)
-            {
-                winnerTitle.text = PlayerWon ? "Thắng" : "Thua";
-                var material = PlayerWon ? winTitleMaterial : lossTitleMaterial;
-                if (material)
-                    winnerTitle.fontSharedMaterial = material;
-                winnerTitle.color = Color.white;
-                winnerTitle.enableVertexGradient = true;
-                var top = PlayerWon ? new Color(1, .97f, .82f) : new Color(.57f, .59f, .62f);
-                var bottom = PlayerWon ? new Color(.87f, .59f, .23f) : new Color(.25f, .28f, .32f);
-                winnerTitle.colorGradient = new VertexGradient(top, top, bottom, bottom);
-            }
-            if (sheenText)
-                sheenText.GetComponent<TMP_Text>().text = "Thắng";
-            if (sheenMask)
-                sheenMask.gameObject.SetActive(PlayerWon);
-            if (defeatShade)
-                defeatShade.gameObject.SetActive(!PlayerWon);
         }
 
         /// <summary>Advance the bot match victory state.</summary>
@@ -211,11 +174,6 @@ namespace PickleVerse.LocalMatch
                 Ready = true;
                 DanceElapsed = 0;
                 startedThisFrame = true;
-                if (resultOpacity)
-                {
-                    resultOpacity.blocksRaycasts = true;
-                    resultOpacity.interactable = true;
-                }
                 var secondary = PresentedActor.visual.GetComponent<CharacterSecondaryMotion>();
                 if (secondary)
                     secondary.ResetMotion();
@@ -258,12 +216,6 @@ namespace PickleVerse.LocalMatch
             }
             Sample(clip, time, next);
             CurrentClip = clip;
-            if (resultOpacity)
-                resultOpacity.alpha = Mathf.SmoothStep(0, 1, Mathf.Clamp01(DanceElapsed / .35f));
-            if (PlayerWon)
-                AnimateSheen(DanceElapsed);
-            else if (defeatShade)
-                defeatShade.color = new Color(.018f, .024f, .036f, .24f + .025f * Mathf.Sin(DanceElapsed * .8f));
         }
 
         /// <summary>Sample the clip.</summary>
@@ -294,20 +246,6 @@ namespace PickleVerse.LocalMatch
             PresentedActor.visual.localScale = visualScale;
         }
 
-        /// <summary>Animate the sheen.</summary>
-        void AnimateSheen(float seconds)
-        {
-            if (!winnerTitle || !sheenMask || !sheenText)
-                return;
-            float width = winnerTitle.rectTransform.rect.width;
-            float phase = Mathf.Repeat(seconds, 2.4f);
-            sheenMask.gameObject.SetActive(phase < .8f);
-            float x = Mathf.Lerp(-width * .5f - 70, width * .5f + 70, Mathf.Clamp01(phase / .8f));
-            sheenMask.anchoredPosition = new Vector2(x, 0);
-            sheenText.sizeDelta = winnerTitle.rectTransform.rect.size;
-            sheenText.anchoredPosition = new Vector2(-x, 0);
-        }
-
         /// <summary>Cancel the bot match victory and apply the position and rotation.</summary>
         public void Cancel()
         {
@@ -325,20 +263,15 @@ namespace PickleVerse.LocalMatch
             }
             if (TransitionStarted && match && match.ball)
                 match.ball.gameObject.SetActive(ballWasActive);
-            if (TransitionStarted)
-                for (int i = 0; i < gameplayHud.Length; i++)
-                    if (gameplayHud[i])
-                        gameplayHud[i].SetActive(hudWasActive[i]);
+            if (match && match.hud && match.hud.view)
+            {
+                match.hud.view.Panel.Show("Bot Result", false);
+                match.hud.view.Panel.Show("Hud", true);
+                if (TransitionStarted && match.hud.touchControls)
+                    match.hud.touchControls.SetActive(touchWasActive);
+            }
             if (portraitLight)
                 portraitLight.enabled = false;
-            if (resultOpacity)
-            {
-                resultOpacity.alpha = 0;
-                resultOpacity.blocksRaycasts = false;
-                resultOpacity.interactable = false;
-            }
-            if (match && match.hud && match.hud.resultActions)
-                match.hud.resultActions.SetActive(false);
             if (followCamera)
             {
                 followCamera.enabled = followWasEnabled;

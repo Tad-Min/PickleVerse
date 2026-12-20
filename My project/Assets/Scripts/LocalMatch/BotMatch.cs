@@ -561,7 +561,7 @@ namespace PickleVerse.LocalMatch
                 Phase = MatchPhase.MatchOver;
                 Message = Rules.Winner == 0 ? "Bạn thắng trận!" : "Máy thắng trận";
                 CompleteProgressionMatch(false);
-                Announcements?.Enqueue("KẾT THÚC TRẬN", (Rules.Winner == 0 ? "BẠN THẮNG TRẬN" : "MÁY THẮNG TRẬN") + " • " + Rules.Games[0] + " - " + Rules.Games[1] + "\nGame " + endedGame + ": " + Rules.Points[0] + " - " + Rules.Points[1], Rules.Winner == 0 ? AnnouncementTone.Success : AnnouncementTone.Fault, 2.1f);
+                Announcements?.Enqueue("KẾT THÚC TRẬN", (Rules.Winner == 0 ? "BẠN THẮNG TRẬN" : "MÁY THẮNG TRẬN") + " • " + Rules.Games[0] + " - " + Rules.Games[1] + "\nVán " + endedGame + ": " + Rules.Points[0] + " - " + Rules.Points[1], Rules.Winner == 0 ? AnnouncementTone.Success : AnnouncementTone.Fault, 2.1f);
                 if (victory)
                     victory.Begin();
             }
@@ -570,7 +570,13 @@ namespace PickleVerse.LocalMatch
                 SfxPlayer.Play(GameSfx.GameWhistle);
                 Phase = MatchPhase.BetweenGames;
                 Message = "";
-                Announcements?.Enqueue("VÁN " + endedGame + " KẾT THÚC", (loser == 1 ? "Bạn thắng ván" : "Máy thắng ván") + " • " + Rules.Points[0] + " - " + Rules.Points[1] + "\nSố ván thắng " + Rules.Games[0] + " - " + Rules.Games[1], loser == 1 ? AnnouncementTone.Success : AnnouncementTone.Neutral, 1.6f);
+                Announcements?.EnqueueBreak(new GameBreak
+                {
+                    won = loser == 1, title = (loser == 1 ? "BẠN THẮNG VÁN " : "BOT THẮNG VÁN ") + endedGame,
+                    own = ProgressionRuntime.Instance?.Player?.playerName ?? "Bạn", rival = "Bot " + MatchHud.LevelName(botDifficulty),
+                    ownPoints = Rules.Points[0], rivalPoints = Rules.Points[1],
+                    next = "ĐỔI SÂN, CHUẨN BỊ VÁN " + (endedGame + 1), games = "Số ván thắng " + Rules.Games[0] + " : " + Rules.Games[1], skippable = true
+                }, BreakSeconds);
                 Announcements?.Enqueue("ĐỔI BÊN", "ĐỔI BÊN • Chuẩn bị ván " + (endedGame + 1), AnnouncementTone.ChangeEnds, 1.4f, () => StageEndChange(true), FinishEndChange);
             }
             else
@@ -584,6 +590,8 @@ namespace PickleVerse.LocalMatch
                 }
             }
         }
+        /// <summary>The break after a game; Enter or the button ends it early.</summary>
+        const float BreakSeconds = 8;
         MatchAnnouncements Announcements => hud ? hud.announcements : null;
         bool AnnouncementBusy => Announcements && Announcements.Busy;
         /// <summary>Prepare both actors and the presentation for a change of court ends.</summary>
@@ -621,7 +629,7 @@ namespace PickleVerse.LocalMatch
         void PreparePoint()
         {
             pendingQuickTip = null;
-            CoachingQuickToast.Show(gameObject, "");
+            if (hud) hud.view.ShowTip("");
             progressStrokes.NewRally();
             rankedBotContact.Reset();
             int lane = (Rules.Points[Rules.Server] % 2 == 0 ? 1 : -1) * -Actor(Rules.Server).end;
@@ -670,6 +678,8 @@ namespace PickleVerse.LocalMatch
                 if (!opening || !opening.Play())
                     BeginPlay();
             }
+            else if (Announcements && Announcements.OnBreak)
+                Announcements.SkipBreak();
             else if (Phase == MatchPhase.BetweenGames && !Announcements)
             {
                 StageEndChange(true);

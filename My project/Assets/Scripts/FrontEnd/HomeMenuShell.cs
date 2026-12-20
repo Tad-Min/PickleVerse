@@ -19,7 +19,9 @@ namespace PickleVerse.FrontEnd
         public TMP_Text playTitle, playHint;
         public UnityEngine.UI.Button playButton;
         public UnityEngine.UI.GridLayoutGroup navigation;
-        public OfflineSocialMenu social;
+        [Tooltip("Net tape with the names of the dock buttons, drawn in front of the paddles.")]
+        public RectTransform dockTape;
+        public ServeButton serve;
         public bool IsPlayingAnimation => playing;
         public float AnimationTime => animationTime;
 #if UNITY_EDITOR
@@ -63,17 +65,12 @@ namespace PickleVerse.FrontEnd
                 membershipButton.onClick.AddListener(() => MembershipPanel.Show());
             }
 #endif
-            var progression = GetComponent<PlayerProgressionMenu>();
-            if (progression && progression.editButton)
-                progression.editButton.gameObject.SetActive(false);
-            // Keep the reference pose stable during hover/focus; the card still
-            // responds with its accent/shine and the paddle keeps its strike.
-            var feedback = playButton.GetComponent<LobbyUiFeedback>();
-            if (feedback && feedback.symbol == paddle)
-                feedback.symbol = null;
-            paddle.localScale = Vector3.one;
-            basePaddle = paddle.anchoredPosition;
-            baseBall = ball.anchoredPosition;
+            if (!serve)
+            {
+                paddle.localScale = Vector3.one;
+                basePaddle = paddle.anchoredPosition;
+                baseBall = ball.anchoredPosition;
+            }
             ApplyLayout(true);
         }
         void Start()
@@ -129,6 +126,8 @@ namespace PickleVerse.FrontEnd
             playing = true;
             animationTime = 0;
             playButton.interactable = false;
+            if (serve)
+                serve.Serve();
         }
         /// <summary>Advance the play.</summary>
         public void AdvancePlay(float dt)
@@ -136,6 +135,12 @@ namespace PickleVerse.FrontEnd
             if (!playing)
                 return;
             animationTime += dt;
+            if (serve)
+            {
+                if (animationTime >= ServeButton.ServeTime)
+                    LeaveLobby();
+                return;
+            }
             paddle.localRotation = Quaternion.Euler(0, 0, theme.paddleAngle.Evaluate(animationTime) - theme.paddleAngle.Evaluate(0));
             paddle.anchoredPosition = basePaddle + Vector2.right * (theme.paddleX.Evaluate(animationTime) * play.rect.width);
             float travel = play.rect.width * .38f;
@@ -147,13 +152,20 @@ namespace PickleVerse.FrontEnd
             flash.color = tint;
             flash.rectTransform.localScale = Vector3.one * Mathf.Lerp(.4f, 1.15f, hit);
             if (animationTime >= theme.strikeDuration)
-            {
+                LeaveLobby();
+        }
+        /// <summary>Open the next screen once the ball is on its way.</summary>
+        void LeaveLobby()
+        {
+            playing = false;
+            if (playButton)
+                playButton.interactable = true;
+            if (!serve)
                 ResetPlay();
-                if (ProgressionRuntime.Instance?.IsOffline == true)
-                    LobbyNavigation.OpenTraining();
-                else
-                    LobbyNavigation.OpenModes();
-            }
+            if (ProgressionRuntime.Instance?.IsOffline == true)
+                LobbyNavigation.OpenTraining();
+            else
+                LobbyNavigation.OpenModes();
         }
         /// <summary>Reset the play.</summary>
         void ResetPlay()
@@ -162,6 +174,8 @@ namespace PickleVerse.FrontEnd
             animationTime = 0;
             if (playButton)
                 playButton.interactable = true;
+            if (serve)
+                return;
             if (paddle)
             {
                 paddle.anchoredPosition = basePaddle;
@@ -176,6 +190,8 @@ namespace PickleVerse.FrontEnd
                 flash.color = c;
             }
         }
+        /// <summary>Width of one paddle in the dock, in canvas units.</summary>
+        const float DockTile = 82.7f;
         /// <summary>Return the dp units for home menu shell.</summary>
         public static float DpUnits(float dpi, float pixelHeight, float canvasScale)
         {
@@ -201,7 +217,7 @@ namespace PickleVerse.FrontEnd
 #endif
             Vector2 size = safe.rect.size;
             bool touch = Application.isMobilePlatform || Touchscreen.current != null;
-            // Tiles can be added at runtime (the signed-in "!" appeals tile), so lay out what is visible.
+            // Lay out the tiles that are visible.
             int tiles = 0;
             for (int i = 0; i < nav.childCount; i++)
                 if (nav.GetChild(i).gameObject.activeSelf)
@@ -214,45 +230,51 @@ namespace PickleVerse.FrontEnd
             lastTouch = touch;
             lastPortrait = portrait;
             lastDpi = Dpi;
-            // The bottom strip shares a baseline with the record on its own canvas.
+            // Sizes are the Blender layout (1920 x 1080) in this canvas' 1280 x 720 units. Below 1080 pixels of
+            // height the dock grows a little so its names stay readable.
             float scale = Mathf.Min(1f, Mathf.Min(size.y / 720f, size.x / 1000f));
             float target = touch ? Mathf.Clamp(44 * DpUnits(Dpi, Mathf.Min(Screen.width, Screen.height), canvas.scaleFactor), 58, 80) : 58;
-            float height = 87 * scale;
-            float gap = 2 * scale;
-            float playWidth = 355 * scale;
-            float navWidth = Mathf.Min(81 * tiles * scale, size.x - playWidth - 156 * scale);
-            Place(nav, Vector2.right, Vector2.right, Vector2.zero, new Vector2(navWidth, height));
+            float playWidth = 417 * scale;
+            float room = Mathf.Max(200, size.x - playWidth - 12 * scale);
+            float tile = DockTile * scale * Mathf.Clamp(1080f / Mathf.Max(1, canvas.pixelRect.height), 1, 1.2f);
+            tile = Mathf.Min(tile, room / (tiles + 1.4f));
+            float dock = tile / DockTile;
+            Place(nav, Vector2.right, Vector2.right, new Vector2(-12 * dock, 0), new Vector2(tile * tiles, 117 * dock));
             navigation.constraintCount = tiles;
-            navigation.spacing = new Vector2(gap, 0);
-            navigation.cellSize = new Vector2((navWidth - (tiles - 1) * gap) / tiles, height);
-            Place(profile, Vector2.up, Vector2.up, Vector2.zero, new Vector2(260, 72) * scale);
-            Place(wallet, Vector2.one, Vector2.one, new Vector2(-7, -7) * scale, new Vector2(116, 59) * scale);
+            navigation.spacing = Vector2.zero;
+            navigation.cellSize = new Vector2(DockTile, 117);
+            nav.sizeDelta = new Vector2(DockTile * tiles, 117);
+            nav.localScale = Vector3.one * dock;
+            if (dockTape)
+            {
+                Place(dockTape, Vector2.right, Vector2.right, Vector2.zero, new Vector2(DockTile * tiles + 12, 60));
+                dockTape.localScale = Vector3.one * dock;
+            }
+            Place(profile, Vector2.up, Vector2.up, Vector2.zero, new Vector2(287, 87));
+            profile.localScale = Vector3.one * scale;
+            Place(wallet, Vector2.one, Vector2.one, Vector2.zero, new Vector2(306, 60));
+            wallet.localScale = Vector3.one * scale;
 #if !UNITY_SERVER
             if (showMembership)
             {
                 Vector2 top = new Vector2(.5f, 1);
-                Place((RectTransform)membershipButton.transform, top, top, Vector2.zero, new Vector2(270 * scale, touch ? target : 44 * scale));
+                var banner = (RectTransform)membershipButton.transform;
+                Place(banner, top, top, Vector2.zero, new Vector2(230, 70));
+                banner.localScale = Vector3.one * scale;
             }
 #endif
-            Place(play, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(playWidth, 134 * scale));
-            float artwork = 136 * scale;
-            Vector2 paddleAnchor = new Vector2(.225f, .51f);
-            Vector2 ballAnchor = new Vector2(.385f, .78f);
-            Place(paddle, paddleAnchor, Vector2.one * .5f, Vector2.zero, Vector2.one * artwork);
-            Place(ball, ballAnchor, Vector2.one * .5f, Vector2.zero, Vector2.one * (artwork * .34f));
-            // The ball approaches this contact point during the wind-up, then
-            // follows the existing outgoing curve after the 0.15s strike.
-            Vector2 contact = new Vector2(.42f, .30f) * (artwork / 2.2f);
-            ballContactOffset = Vector2.Scale(paddleAnchor - ballAnchor, play.rect.size)
-                + Vector2.right * (theme.paddleX.Evaluate(theme.impactTime) * playWidth) + contact;
-            flash.rectTransform.anchorMin = flash.rectTransform.anchorMax = ballAnchor;
-            flash.rectTransform.anchoredPosition = ballContactOffset;
-            Place(drawerHandle, new Vector2(0, .58f), new Vector2(0, .5f), Vector2.zero, new Vector2(target, 118 * scale));
+            Place(play, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(417, 140));
+            play.localScale = Vector3.one * scale;
+            float side = Mathf.Max(1, target / 66) * scale;
+            Place(drawerHandle, new Vector2(0, .607f), new Vector2(0, .5f), Vector2.zero, new Vector2(66, 70));
+            drawerHandle.localScale = Vector3.one * side;
             if (character)
-                Place(character, new Vector2(1, .54f), new Vector2(1, .5f), Vector2.zero, new Vector2(target, 2 * target));
+            {
+                Place(character, new Vector2(1, .558f), new Vector2(1, .5f), Vector2.zero, new Vector2(66, 141));
+                character.localScale = Vector3.one * side;
+            }
             if (music)
                 ArrangeMusicWidget(music);
-            social?.ConfigureDrawerLayout();
         }
         /// <summary>Process arrange music widget and update the music.</summary>
         public void ArrangeMusicWidget(PickleVerse.Audio.MusicUI widget)
@@ -264,9 +286,10 @@ namespace PickleVerse.FrontEnd
             var area = widget.safeArea;
             var corner = area.InverseTransformPoint(nav.TransformPoint(nav.rect.min));
             var right = area.InverseTransformPoint(nav.TransformPoint(nav.rect.max));
+            // The music paddle is the first one of the dock, with the net post beside it; the tape continues without a seam.
             float height = right.y - corner.y;
-            Place(widget.mini, Vector2.zero, Vector2.right, (Vector2)corner - area.rect.min - Vector2.right * (height * 2 / 87),
-                new Vector2(height * 147 / 87, height));
+            Place(widget.mini, Vector2.zero, Vector2.right, (Vector2)corner - area.rect.min, new Vector2(104.4f, 117));
+            widget.mini.localScale = Vector3.one * (height / 117);
         }
         /// <summary>Place the r.</summary>
         static void Place(RectTransform r, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)

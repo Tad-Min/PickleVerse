@@ -8,7 +8,7 @@ using NUnit.Framework;
 using PickleVerse.FrontEnd;
 using PickleVerse.Services;
 using PickleVerse.Services.Api;
-using TMPro;
+using PickleVerse.Settings;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -35,12 +35,12 @@ namespace PickleVerse.Tests.PlayMode
             {
                 var roots = menu.GetRootGameObjects();
                 Assert.That(roots.Any(root => root.name == "Moderation"), Is.False);
-                var overlay = roots.Single(root => root.name == "PlayerReportOverlay");
-                Assert.That(overlay.GetComponent<ModerationOverlay>(), Is.Not.Null);
-                Assert.That(overlay.transform.Find("Scrim/Window/Report"), Is.Not.Null);
-                Assert.That(overlay.transform.Find("Entry"), Is.Null);
-                Assert.That(overlay.transform.Find("Scrim/Window/Decision"), Is.Null);
-                Assert.That(overlay.transform.Find("Scrim/Window/Navigation/Rows"), Is.Null);
+                var overlay = roots.Single(root => root.GetComponent<ModerationOverlay>());
+                Assert.That(overlay.name, Is.EqualTo("PlayerReportOverlay"));
+                var window = overlay.transform.Find("Scrim/Window").GetComponent<UiParts>();
+                Assert.That(window.Find("Report Page"), Is.Not.Null);
+                var entry = overlay.transform.Find("Entry");
+                Assert.That(!entry || !entry.gameObject.activeSelf, "The lobby opens a report from the match detail only.");
             }
             finally
             {
@@ -69,37 +69,36 @@ namespace PickleVerse.Tests.PlayMode
                 var login = account.LoginAsync("moderation@example.invalid", "Fixture1!");
                 yield return new WaitUntil(() => login.IsCompleted);
                 Assert.That(login.IsCompletedSuccessfully, Is.True, login.Exception?.ToString());
-                var type = overlay.transform.Find("Scrim/Window/Decision/Type").GetComponent<TMP_Text>();
+                var window = overlay.transform.Find("Scrim/Window").GetComponent<UiParts>();
+                UiParts Row(int number) => window.GetComponentsInChildren<UiParts>().SingleOrDefault(part => part.name == "Decision " + number);
                 var deadline = Time.realtimeSinceStartupAsDouble + 5;
-                while ((!ModerationOverlay.IsOpen || type.text != "Khóa tài khoản") && Time.realtimeSinceStartupAsDouble < deadline)
+                while ((!ModerationOverlay.IsOpen || !Row(1)) && Time.realtimeSinceStartupAsDouble < deadline)
                     yield return null;
                 Assert.That(ModerationOverlay.IsOpen, Is.True);
+                Assert.That(Row(1), Is.Not.Null, "The decisions were not listed.");
+                Assert.That(Row(1).Label("Type").text, Is.EqualTo("Khóa tài khoản").IgnoreCase);
+                Assert.That(Row(1).Label("Row Status").text, Is.EqualTo("Đang hiệu lực"));
+                Assert.That(Row(6), Is.Not.Null, "Every decision has its own row.");
 
-                var window = overlay.transform.Find("Scrim/Window");
-                var decision = window.Find("Decision");
-                var reason = decision.Find("Details/Viewport/Content/Reason").GetComponent<TMP_Text>();
+                var reason = window.Label("Reason");
                 Assert.That(reason.text, Does.Contain("Quyết định mới nhất"));
-                Assert.That(decision.Find("Status").GetComponent<TMP_Text>().text, Is.EqualTo("Đang hiệu lực"));
-                var scroll = decision.Find("Details").GetComponent<ScrollRect>();
+                var scroll = window.Get<ScrollRect>("Reason List");
                 Canvas.ForceUpdateCanvases();
                 Assert.That(scroll.content.rect.height, Is.GreaterThan(scroll.viewport.rect.height));
 
-                Click(window.Find("Navigation/Rows/Row2").GetComponent<Button>());
-                Assert.That(type.text, Is.EqualTo("Tạm ngưng"));
-                Assert.That(decision.Find("Status").GetComponent<TMP_Text>().text, Is.EqualTo("Đã thu hồi"));
-                Assert.That(decision.Find("Details/Viewport/Content/Appeal").GetComponent<TMP_Text>().text,
-                    Does.Contain("Được chấp nhận").And.Contain("Đã kiểm tra lại bằng chứng"));
+                Click(Row(2).GetComponent<Button>());
+                Assert.That(Row(2).Label("Type").text, Is.EqualTo("Tạm ngưng").IgnoreCase);
+                Assert.That(Row(2).Label("Row Status").text, Is.EqualTo("Đã thu hồi"));
+                Assert.That(window.Label("Appeal").text, Does.Contain("Được chấp nhận").And.Contain("Đã kiểm tra lại bằng chứng"));
+                Assert.That(window.Find("Appeal Form").gameObject.activeSelf, Is.False, "One decision takes one appeal.");
 
-                Click(window.Find("Footer/Refresh").GetComponent<Button>());
+                Click(window.Press("Refresh"));
                 yield return null;
                 Assert.That(reason.text, Does.Contain("Quyết định cũ"));
-                Click(window.Find("Navigation/Next").GetComponent<Button>());
-                Assert.That(window.Find("Navigation/PageLabel").GetComponent<TMP_Text>().text, Is.EqualTo("2 / 2"));
+                Click(Row(6).GetComponent<Button>());
                 Assert.That(reason.text, Does.Contain("Quyết định đã hết hạn"));
 
-                var close = window.Find("Footer/Close").GetComponent<Button>();
-                Assert.That(close.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Đăng xuất"));
-                Click(close);
+                Click(window.Press("Sign Out"));
                 yield return null;
                 Assert.That(ModerationOverlay.IsOpen, Is.False);
                 Assert.That(account.IsSignedIn, Is.False);

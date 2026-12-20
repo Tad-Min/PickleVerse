@@ -10,7 +10,7 @@ using PickleVerse.LocalMatch;
 
 namespace PickleVerse.FrontEnd
 {
-    public sealed class HomeLobbyPresentation : MonoBehaviour, ISettingsHost
+    public sealed class HomeLobbyPresentation : MonoBehaviour, ISettingsHost, ISettingsAccount
     {
         public Transform femaleVisual;
         public AnimationClip dance;
@@ -223,6 +223,9 @@ namespace PickleVerse.FrontEnd
             var motion = button.GetComponent<UiButtonMotion>();
             if (motion)
                 motion.keepFocus = selected;
+            var paddle = button.GetComponentInChildren<PaddleButton>(true);
+            if (paddle)
+                paddle.chosen = selected;
         }
 
         /// <summary>Apply the view.</summary>
@@ -402,6 +405,7 @@ namespace PickleVerse.FrontEnd
         public bool IsGameplay => false;
         public bool IsPaused => false;
         public bool CanSignOut => true;
+        public string PlayerName => PickleVerse.Progression.ProgressionRuntime.Instance?.Player?.playerName;
         /// <summary>Provide the set paused hook without additional work in this home lobby presentation.</summary>
         public void SetPaused(bool paused) { }
         /// <summary>Provide the leave to menu hook without additional work in this home lobby presentation.</summary>

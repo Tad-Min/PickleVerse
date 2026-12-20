@@ -127,7 +127,7 @@ namespace PickleVerse.EditorTools
                 }
             }
             var v=View;
-            if(v&&!v.profileOnly)
+            if(v)
                 sawWaitingBox|=v.title.text.Contains("Sẵn sàng vào sân")||v.title.text.Contains("Chờ vào sân");
         }
         /// <summary>Update the render frame for login loading verification.</summary>

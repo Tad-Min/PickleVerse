@@ -1,6 +1,5 @@
 // Mục đích tệp: hiển thị giao diện thi đấu trực tuyến và cập nhật thông tin trận.
 // Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
-using TMPro;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,34 +13,27 @@ namespace PickleVerse.Multiplayer
     public sealed class MultiplayerCourtUI : MonoBehaviour, ISettingsHost, ISettingsLeaveConfirmation, IMatchTouchShotReceiver
     {
         public static MultiplayerCourtUI Instance { get; private set; }
-        public TMP_Text score, status, server;
-        public TMP_Text selection, timing, modeLabel, modalTitle, modalBody, resultSummary, introCaption;
-        public GameObject shotPanel, help, touchControls, modal, resultActions, intro;
-        public MatchAnnouncements announcements;
+        public MatchHudView view;
+        public GameObject touchControls;
         public MultiplayerCinematic cinematic;
+        [SerializeField] SurrenderPanel surrender;
+        public MultiplayerResultScreen resultScreen { get; set; }
+        /// <summary>The HUD of a running match is on screen, with its buttons in the top right corner.</summary>
+        public static bool HudShown => Instance && Instance.view && Instance.view.Panel.Find("Hud").gameObject.activeInHierarchy;
+        public MatchAnnouncements announcements => view ? view.Announcements : null;
+        public MatchScoreboard broadcast => view ? view.Scoreboard : null;
         public bool EndAnnouncementReceived { get; private set; }
         public bool EndAnnouncementFinished { get; private set; }
-        public UnityEngine.UI.Button restartButton, modeButton;
-        public UnityEngine.UI.Button leave, returnToRoom;
-        public MultiplayerResultScreen resultScreen;
-        public MatchScoreboard broadcast;
-        public MatchHudLayout layout;
-        TMP_Text leaveLabel, returnLabel;
-        SurrenderPanel surrender;
         public SurrenderPanel Surrender => surrender;
         /// <summary>An answer box is open, so mouse controls give the cursor back for its buttons.</summary>
-        public bool PointerWanted => surrender && surrender.NeedsPointer;
+        public bool PointerWanted => surrender && surrender.NeedsPointer || announcements && announcements.OnBreak;
         NetworkPlayer localOwner;
         NetworkMatch displayedMatch;
-        int displayedTeam = -1, serviceTeam = -1, serviceIndex = -1, serviceNumber = -1, resultA = -1, resultB = -1;
-        string serviceText = "", matchType = "Multiplayer", shownKeys, shownSelection, matchStatus = "";
+        int displayedTeam = -1;
+        string matchType = "Trực tuyến", matchStatus = "";
         Unity.Collections.FixedString512Bytes statusValue;
-        bool modalVisible;
-        string modalReason;
-        struct Notice { public string text; public float duration; public Action started; }
-        readonly System.Collections.Generic.Queue<Notice> notices = new System.Collections.Generic.Queue<Notice>();
-        string announcement;
-        float announcementUntil;
+        float pausedSince = -1;
+        const float ReconnectSeconds = 30;
         bool localInputPaused;
         public int TouchShotMask { get; set; }
         public bool TouchShotsEnabled => !InputBlocked && localOwner && localOwner.TouchShotsEnabled;
@@ -54,7 +46,7 @@ namespace PickleVerse.Multiplayer
         }
         public Vector2 TouchMovement { get; set; }
         public bool TouchRun { get; set; }
-        public bool InputBlocked => PickleVerse.Settings.SceneLoading.IsBlocking || cinematic && (cinematic.OwnsPose || cinematic.HasOutcome) || localInputPaused || help && help.activeSelf || resultScreen && resultScreen.IsVisible;
+        public bool InputBlocked => PickleVerse.Settings.SceneLoading.IsBlocking || cinematic && (cinematic.OwnsPose || cinematic.HasOutcome) || localInputPaused || view && view.RulesOpen || resultScreen && resultScreen.IsVisible;
         public bool IsGameplay => true;
         public bool IsPaused => localInputPaused;
         public bool CanSignOut => false;
@@ -78,10 +70,28 @@ namespace PickleVerse.Multiplayer
                 return;
             if (ending)
                 EndAnnouncementReceived = true;
-            if (announcements)
-                announcements.Enqueue(title, detail, tone, duration, started: started,
-                    finished: ending ? () => EndAnnouncementFinished = true : (Action)null);
-            else notices.Enqueue(new Notice { text = title + "\n" + detail, duration = duration, started = started });
+            if (GameEnd.IsMatch(title) && NetworkMatch.Instance && NetworkMatch.Instance.IsSpawned)
+            {
+                announcements.EnqueueBreak(BreakOf(NetworkMatch.Instance, GameEnd.Match(title).Groups[1].Value), BreakSeconds);
+                return;
+            }
+            announcements.Enqueue(title, detail, tone, duration, started: started,
+                finished: ending ? () => EndAnnouncementFinished = true : (Action)null);
+        }
+        // The server goes on 4.2 s after a game; the call before this card takes 1.9 s of them.
+        const float BreakSeconds = 2;
+        static readonly System.Text.RegularExpressions.Regex GameEnd = new System.Text.RegularExpressions.Regex(@"^(?:GAME|VÁN) (\d) KẾT THÚC$");
+        GameBreak BreakOf(NetworkMatch match, string game)
+        {
+            bool first = displayedTeam != 1;
+            int own = first ? match.ScoreA : match.ScoreB, rival = first ? match.ScoreB : match.ScoreA;
+            bool team = match.Roster != null && match.Roster.mode == PlayMode.Doubles;
+            return new GameBreak
+            {
+                won = own > rival, title = (own > rival ? team ? "ĐỘI BẠN THẮNG VÁN " : "BẠN THẮNG VÁN " : "ĐỐI THỦ THẮNG VÁN ") + game,
+                own = team ? "Đội bạn" : SideName(match, displayedTeam), rival = team ? "Đối thủ" : SideName(match, 1 - displayedTeam), ownPoints = own, rivalPoints = rival,
+                next = "ĐỔI SÂN, CHUẨN BỊ VÁN TIẾP THEO", games = $"Số ván thắng {(first ? match.GamesA : match.GamesB)} : {(first ? match.GamesB : match.GamesA)}", skippable = match.IsServer
+            };
         }
         /// <summary>Ensure the end announcement is initialized for use.</summary>
         public void EnsureEndAnnouncement(string detail)
@@ -92,8 +102,21 @@ namespace PickleVerse.Multiplayer
         /// <summary>Start the multiplayer court UI after Unity has initialized the scene and update object visibility.</summary>
         void Start()
         {
-            GameSettings.Changed += RefreshBindings;
-            RefreshBindings();
+            var panel = view.Panel;
+            panel.Click("Settings", OpenSettings);
+            foreach (string help in new[] { "Help", "Close Rules", "Close Rules X" })
+                panel.Click(help, ToggleHelp);
+            panel.Click("Surrender", LeaveClicked);
+            panel.Click("Reconnect Leave", LeaveClicked);
+            panel.Click("Return", ReturnClicked);
+            panel.Click("Ready", ReturnClicked);
+            panel.Text("Ready Label", "VÁN TIẾP");
+            foreach (var button in view.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            {
+                UiInteractionVfx.BindNavigation(view, button);
+                // Enter and Space must not press a button again during a rally.
+                button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+            }
             foreach (var control in GetComponentsInChildren<TouchControl>(true))
             {
                 control.match = null;
@@ -104,30 +127,11 @@ namespace PickleVerse.Multiplayer
                 MobileTouchPad.Install(touchControls, this);
                 touchControls.SetActive(Application.isMobilePlatform);
             }
-            HudActorClearance.Attach(shotPanel, () =>
+            HudActorClearance.Attach(panel.Find("Shot Cue").gameObject, () =>
             {
                 var local = NetworkPlayer.All.FirstOrDefault(p => p && p.IsLocalHuman);
                 return local && local.Actor ? local.Actor.transform : null;
             });
-            if (help)
-                help.SetActive(false);
-            if (modal)
-                modal.SetActive(false);
-            if (resultActions)
-                resultActions.SetActive(false);
-            if (leave)
-            {
-                leaveLabel = leave.GetComponentInChildren<TMP_Text>(true);
-                leave.onClick.AddListener(LeaveClicked);
-                // Enter and Space must not press the button again during a rally.
-                leave.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
-            }
-            surrender = SurrenderPanel.Create(transform, leave ? (RectTransform)leave.transform : null, modalTitle ? modalTitle.font : null);
-            if (returnToRoom)
-            {
-                returnLabel = returnToRoom.GetComponentInChildren<TMP_Text>(true);
-                returnToRoom.onClick.AddListener(ReturnClicked);
-            }
         }
         /// <summary>Leave the clicked.</summary>
         void LeaveClicked()
@@ -177,12 +181,7 @@ namespace PickleVerse.Multiplayer
         {
             if (Instance == this)
                 Instance = null;
-            GameSettings.Changed -= RefreshBindings;
             ClearTouch();
-            if (leave)
-                leave.onClick.RemoveListener(LeaveClicked);
-            if (returnToRoom)
-                returnToRoom.onClick.RemoveListener(ReturnClicked);
         }
         /// <summary>Update the multiplayer court UI once per rendered frame and cancel its pending work.</summary>
         void Update()
@@ -201,31 +200,18 @@ namespace PickleVerse.Multiplayer
                 else if (GameControls.Pressed(GameAction.Help))
                     ToggleHelp();
             }
-            if (Time.unscaledTime >= announcementUntil && notices.Count > 0)
-            {
-                var notice = notices.Dequeue();
-                announcement = notice.text;
-                announcementUntil = Time.unscaledTime + notice.duration;
-                notice.started?.Invoke();
-            }
             var app = MultiplayerApp.Instance;
             var match = NetworkMatch.Instance;
             bool hasMatch = match && match.IsSpawned;
             if (hasMatch && match.Finished && !EndAnnouncementReceived)
                 EnsureEndAnnouncement(match.Status.ToString());
-            if (!announcements && EndAnnouncementReceived && Time.unscaledTime >= announcementUntil && notices.Count == 0)
-                EndAnnouncementFinished = true;
-            if (surrender)
-                surrender.Refresh(hasMatch ? match : null, SettingsOverlay.IsOpen || hasOutcome || cinematic && cinematic.OwnsPose
-                    || help && help.activeSelf || resultScreen && resultScreen.IsVisible);
+            var panel = view.Panel;
+            surrender.Refresh(hasMatch ? match : null, SettingsOverlay.IsOpen || hasOutcome || cinematic && cinematic.OwnsPose
+                || view.RulesOpen || resultScreen && resultScreen.IsVisible);
             if (cinematic && (cinematic.OwnsPose || hasOutcome && !hasMatch))
             {
-                if (intro)
-                    intro.SetActive(false);
-                if (modal)
-                    modal.SetActive(false);
-                if (shotPanel)
-                    shotPanel.SetActive(false);
+                view.SetCue(false, "", "");
+                panel.Show("Reconnect", false);
                 return;
             }
 
@@ -245,11 +231,9 @@ namespace PickleVerse.Multiplayer
                 displayedMatch = match;
                 displayedTeam = localOwner ? localOwner.Team : 0;
                 matchType = MatchType(match);
-                serviceTeam = serviceIndex = serviceNumber = -1;
                 statusValue = default;
                 matchStatus = "";
-                if (broadcast)
-                    broadcast.SetTeams(BroadcastName(match, displayedTeam, localOwner), BroadcastName(match, 1 - displayedTeam, null), matchType);
+                broadcast.SetTeams(BroadcastName(match, displayedTeam, localOwner), BroadcastName(match, 1 - displayedTeam, null), matchType);
             }
             if (hasMatch && !statusValue.Equals(match.Status))
             {
@@ -258,95 +242,45 @@ namespace PickleVerse.Multiplayer
             }
             // NGO can despawn the match before the court UI is unloaded.
             bool ended = hasMatch ? match.Finished : !app || (!app.Searching && app.State != FlowState.Reconnecting);
-            if (broadcast && hasMatch)
+            if (hasMatch)
             {
                 int game = Mathf.Clamp(match.GamesA + match.GamesB + (match.BetweenGames || match.Finished ? 0 : 1), 1, 3);
                 bool first = displayedTeam == 0;
                 broadcast.SetScores(first ? match.ScoreA : match.ScoreB, first ? match.ScoreB : match.ScoreA, first ? match.GamesA : match.GamesB, first ? match.GamesB : match.GamesA, game, match.ServerTeam == displayedTeam ? 0 : 1);
-                if (serviceTeam != match.ServerTeam || serviceIndex != match.ServerIndex || serviceNumber != match.ServerNumber)
-                {
-                    serviceTeam = match.ServerTeam;
-                    serviceIndex = match.ServerIndex;
-                    serviceNumber = match.ServerNumber;
-                    serviceText = (serviceTeam == displayedTeam ? "ĐỘI BẠN" : "ĐỐI THỦ") + " · NGƯỜI " + (serviceIndex + 1) + " · LƯỢT " + serviceNumber;
-                }
-                broadcast.SetClock(match.Finished ? CourtClockMode.Finished : match.BetweenGames ? CourtClockMode.Break : match.WaitingServe ? CourtClockMode.Serve : match.Ball.live ? CourtClockMode.Rally : CourtClockMode.Waiting, 10 - match.ServeElapsed, match.Bounces > 0, match.WaitingServe ? serviceText : "");
+                broadcast.SetServer(match.Roster != null && match.Roster.mode == PlayMode.Doubles ? match.ServerNumber : 0);
+                broadcast.SetClock(match.Finished ? CourtClockMode.Finished : match.BetweenGames ? CourtClockMode.Break : match.WaitingServe ? CourtClockMode.Serve : match.Ball.live ? CourtClockMode.Rally : CourtClockMode.Waiting, 10 - match.ServeElapsed, match.Bounces > 0);
             }
-            else if (score && hasMatch)
-            {
-                int game = Mathf.Clamp(match.GamesA + match.GamesB + (match.BetweenGames || match.Finished ? 0 : 1), 1, 3);
-                score.text = $"<color=#83E6CD>{TeamName(match, 0)}</color>  {match.ScoreA}   :   {match.ScoreB}  <color=#F9BC7A>{TeamName(match, 1)}</color>\n<size=17>GAME {game}    •    Số game thắng {match.GamesA}–{match.GamesB}    •    {MatchType(match)}</size>";
-            }
-            if (status)
-                status.text = !app ? "Chưa có phiên thi đấu." : app.Searching ? app.Notice + "  " + app.Elapsed :
-                                !hasMatch || app.State == FlowState.Reconnecting ? app.Notice : Time.unscaledTime < announcementUntil ? announcement : matchStatus;
-            if (status && announcements)
-                status.transform.parent.gameObject.SetActive(!hasMatch || match.Paused || !(announcements.Busy || match.BetweenPoints || match.BetweenGames || match.Finished));
-            if (leaveLabel)
-                leaveLabel.text = app && app.Searching ? "Hủy" : app && app.State == FlowState.Reconnecting ? SurrenderText.LeaveButton : SurrenderText.Button;
-            if (server && !broadcast)
-                server.text = !hasMatch ? "" : match.WaitingServe ? $"GIAO BÓNG  {Mathf.Max(0, 10 - match.ServeElapsed):0.0}s\n<size=16>Đội {(match.ServerTeam == 0 ? "A" : "B")} • Người {match.ServerIndex + 1} • Lượt {match.ServerNumber}</size>" : match.Ball.live ? match.Bounces == 0 ? "BÓNG CHƯA NẢY" : "BÓNG ĐÃ NẢY" : "";
-            if (returnLabel)
-                returnLabel.text = nextGame ? "Ván tiếp" : "Về phòng";
-            bool results = hasMatch && match.Finished && (!announcements || !announcements.Busy) && !SettingsOverlay.IsOpen;
-            if (resultActions)
-                resultActions.SetActive(results && !resultScreen);
-            if (resultSummary && results && (resultA != match.GamesA || resultB != match.GamesB))
-            {
-                resultA = match.GamesA;
-                resultB = match.GamesB;
-                resultSummary.text = $"SỐ GAME THẮNG  {resultA} - {resultB}";
-            }
-            if (returnToRoom)
-            {
-                returnToRoom.gameObject.SetActive(!hasOutcome && (nextGame || ended && !resultActions));
-                returnToRoom.interactable = !app || !app.Busy;
-            }
-            if (leave)
-                leave.gameObject.SetActive(!hasOutcome && !ended && !nextGame && (!hasMatch || match.Started));
+            string notice = !app ? "Chưa có phiên thi đấu." : app.Searching ? app.Notice + "  " + app.Elapsed : !hasMatch || app.State == FlowState.Reconnecting ? app.Notice : matchStatus;
+            view.SetNotice(notice, !hasMatch || !match.Paused && !(announcements.Busy || match.BetweenPoints || match.BetweenGames || match.Finished));
+
+            bool searching = app && app.Searching, reconnecting = app && app.State == FlowState.Reconnecting, playing = !hasOutcome && !ended && (!hasMatch || match.Started);
+            panel.Show("Surrender", playing);
+            panel.Show("Surrender Key", playing);
+            panel.Text("Surrender Key", searching ? "Hủy" : reconnecting ? SurrenderText.LeaveButton : SurrenderText.Button);
+            // The break card has its own button for the host; this one is for a match that ended without a result.
+            bool back = !hasOutcome && (nextGame && !announcements.Busy || ended && !(hasMatch && match.Finished && announcements.Busy));
+            panel.Show("Return", back);
+            panel.Press("Return").interactable = !app || !app.Busy;
+            panel.Text("Return Label", nextGame ? "VÁN TIẾP" : "VỀ PHÒNG");
+
             var owner = localOwner;
             bool choosing = owner && !string.IsNullOrEmpty(owner.SelectionKeys), swinging = owner && owner.Actor && owner.Actor.Swinging && !string.IsNullOrEmpty(owner.ActiveShotKeys);
-            string keys = choosing ? owner.SelectionKeys : swinging ? owner.ActiveShotKeys : "", description = choosing ? owner.Selection : swinging ? owner.Actor.Intent.ToString() : "";
-            if (selection && (keys != shownKeys || description != shownSelection))
+            view.SetCue(!(touchControls && touchControls.activeInHierarchy) && !InputBlocked && !SettingsOverlay.IsOpen && hasMatch && !match.Paused && !match.Finished && (choosing || swinging),
+                choosing ? owner.SelectionKeys : swinging ? owner.ActiveShotKeys : "", choosing ? owner.Selection : swinging ? owner.Actor.Intent.ToString() : "");
+
+            bool waiting = hasMatch && match.Paused;
+            if (!waiting)
+                pausedSince = -1;
+            else if (pausedSince < 0)
+                pausedSince = Time.unscaledTime;
+            panel.Show("Reconnect", waiting && !SettingsOverlay.IsOpen && !view.RulesOpen);
+            if (waiting)
             {
-                shownKeys = keys;
-                shownSelection = description;
-                selection.text = keys.Length > 0 ? "<b>" + keys + "</b>\n<size=14>" + description + "</size>" : "";
+                float left = Mathf.Max(0, ReconnectSeconds - (Time.unscaledTime - pausedSince));
+                panel.Text("Reconnect Note", matchStatus);
+                panel.Fill("Reconnect Time", left / ReconnectSeconds);
+                panel.Text("Reconnect Left", $"Còn {Mathf.CeilToInt(left)} giây");
             }
-            if (shotPanel)
-                shotPanel.SetActive(!(touchControls && touchControls.activeInHierarchy) && !InputBlocked && !SettingsOverlay.IsOpen && hasMatch && !match.Paused && !match.Finished && (choosing || swinging));
-            if (timing)
-                timing.gameObject.SetActive(false);
-            if (modeLabel && !broadcast)
-                modeLabel.text = hasMatch ? matchType : "Multiplayer";
-            bool showModal = hasMatch && !SettingsOverlay.IsOpen && match.Paused;
-            if (modal)
-                modal.SetActive(showModal);
-            bool refreshModal = showModal && (!modalVisible || modalReason != matchStatus);
-            modalVisible = showModal;
-            if (refreshModal)
-            {
-                modalReason = matchStatus;
-                ((RectTransform)modal.transform).sizeDelta = new Vector2(760, 370);
-                if (modalBody)
-                {
-                    modalBody.rectTransform.anchoredPosition = new Vector2(0, 6);
-                    modalBody.rectTransform.sizeDelta = new Vector2(710, 235);
-                    modalBody.fontSize = 19;
-                }
-                if (restartButton)
-                    ((RectTransform)restartButton.transform).anchoredPosition = new Vector2(0, 20);
-                if (modalTitle)
-                    modalTitle.text = "CHỜ KẾT NỐI LẠI";
-                if (modalBody)
-                    modalBody.text = matchStatus;
-                if (restartButton)
-                    restartButton.gameObject.SetActive(true);
-            }
-            if (intro)
-                intro.SetActive(!hasMatch || !match.Started);
-            if (introCaption)
-                introCaption.text = hasMatch ? "PICKLEVERSE / " + MatchType(match) : "ĐANG KẾT NỐI VÀO SÂN";
         }
         /// <summary>Broadcast the name.</summary>
         static string BroadcastName(NetworkMatch match, int team, NetworkPlayer local)
@@ -354,27 +288,18 @@ namespace PickleVerse.Multiplayer
             var members = match.Roster?.members.Where(m => m.team == team).ToArray();
             if (members == null || members.Length == 0)
                 return team == 0 ? "ĐỘI A" : "ĐỘI B";
-            return string.Join("\n", members.Select(m => (local && m.id == local.Identity.ToString() ? "BẠN · " : "") + (m.name ?? "Người chơi")));
+            return string.Join("\n", members.Select(m => (m.name ?? "Người chơi") + (local && m.id == local.Identity.ToString() && members.Length > 1 ? " (bạn)" : "")));
         }
-        /// <summary>Calculate the team name from the supplied state.</summary>
-        static string TeamName(NetworkMatch match, int team)
-        {
-            var members = match.Roster?.members.Where(m => m.team == team).ToArray();
-            if (members == null || members.Length != 1)
-                return team == 0 ? "ĐỘI A" : "ĐỘI B";
-            string name = members[0].name ?? "";
-            if (name.Length > 14)
-                name = name.Substring(0, 11) + "...";
-            return name.Replace("<", "‹").Replace(">", "›");
-        }
+        static string SideName(NetworkMatch match, int team) =>
+            match.Roster?.members.FirstOrDefault(m => m.team == team)?.name ?? (team == 0 ? "Đội A" : "Đội B");
         /// <summary>Return the match type for multiplayer court UI.</summary>
         static string MatchType(NetworkMatch match)
         {
             var roster = match.Roster;
             if (roster == null)
-                return "Multiplayer";
+                return "TRỰC TUYẾN";
             int a = roster.members.Count(m => m.team == 0), b = roster.members.Count(m => m.team == 1);
-            return roster.custom ? $"PHÒNG RIÊNG · {a}V{b}" : roster.mode == PlayMode.Doubles ? "TRỰC TUYẾN · 2V2" : "TRỰC TUYẾN · 1V1";
+            return roster.custom ? $"PHÒNG RIÊNG {a}V{b}" : roster.mode == PlayMode.Doubles ? "TRỰC TUYẾN 2V2" : "XẾP HẠNG 1V1";
         }
         /// <summary>Clear the touch.</summary>
         public void ClearTouch()
@@ -398,23 +323,14 @@ namespace PickleVerse.Multiplayer
         /// <summary>Toggle the help.</summary>
         public void ToggleHelp()
         {
-            if (!help)
-                return;
             ClearTouch();
-            help.SetActive(!help.activeSelf);
-            if (help.activeSelf)
-                help.transform.SetAsLastSibling();
+            view.ShowRules(!view.RulesOpen, true);
         }
+        public void CloseHelp() => view.ShowRules(false, true);
         /// <summary>Return to room.</summary>
         public void ReturnToRoom()
         {
             ReturnClicked();
-        }
-        /// <summary>Skip the intro.</summary>
-        public void SkipIntro()
-        {
-            if (intro)
-                intro.SetActive(false);
         }
         /// <summary>Choose the mode.</summary>
         public void ChooseMode()
@@ -453,27 +369,5 @@ namespace PickleVerse.Multiplayer
         }
         /// <summary>Complete the settings host callback. Account sign-out is handled outside the court.</summary>
         public Task SignOutAsync() => Task.CompletedTask;
-        /// <summary>Refresh the bindings.</summary>
-        void RefreshBindings()
-        {
-            // Return the k for multiplayer court UI.
-            string K(GameAction action) => GameSettings.KeyName(GameSettings.Current.KeyFor(action));
-            var text = help ? help.transform.Find("HelpText")?.GetComponent<TMP_Text>() : null;
-            if (text)
-                text.text = "<size=28><color=#83E6CD>ĐIỀU KHIỂN VÀ LUẬT</color></size>\n\n" +
-                                K(GameAction.Forward) + " / " + K(GameAction.Backward) + " / " + K(GameAction.Left) + " / " + K(GameAction.Right) + " di chuyển • " + K(GameAction.Run) + " chạy\n" +
-                                GameControls.ShotHelp() + "\n\nHai cú đầu phải nảy. Vô lê và đà vô lê vào vùng cấm vô lê là lỗi.\n11 điểm, cách biệt 2 • Chỉ đội giao ghi điểm • Thắng 2/3 ván\n" +
-"Esc cài đặt • " + K(GameAction.Help) + " hướng dẫn\nMở cài đặt/hướng dẫn chỉ khóa thao tác của bạn; trận trực tuyến tiếp tục.";
-            if (text && Application.isMobilePlatform)
-                text.text = TouchShotGesture.HelpText + "\nMở cài đặt/hướng dẫn chỉ khóa thao tác của bạn; trận trực tuyến tiếp tục.";
-            if (layout)
-                layout.RefreshKeys();
-            else
-            {
-                var helpButton = transform.Find("Help")?.GetComponentInChildren<TMP_Text>();
-                if (helpButton)
-                    helpButton.text = K(GameAction.Help) + " / Hướng dẫn";
-            }
-        }
     }
 }

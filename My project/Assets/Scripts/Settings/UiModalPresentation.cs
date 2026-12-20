@@ -35,6 +35,7 @@ namespace PickleVerse.Settings
             group.interactable = group.blocksRaycasts = true;
             elapsed = 0;
             group.alpha = 0;
+            UiEntrance.PlayAll(transform);
             if (opaque)
             {
                 suspended = Camera.main;

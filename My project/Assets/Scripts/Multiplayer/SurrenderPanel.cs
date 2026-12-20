@@ -38,9 +38,6 @@ namespace PickleVerse.Multiplayer
 
         /// <summary>Seconds without an answer of the server before the box says so.</summary>
         public const float AnswerSeconds = 6, NoticeSeconds = 3.5f;
-        static readonly Vector2 AskSize = new Vector2(500, 252), CardSize = new Vector2(392, 216), NoticeSize = new Vector2(392, 92);
-        static readonly Color Danger = new Color32(255, 160, 148, 255);
-        const float Bevel = 14;
 
         public View Current { get; private set; }
         /// <summary>Opened by this player and not answered yet: Esc closes it instead of opening the settings.</summary>
@@ -48,10 +45,8 @@ namespace PickleVerse.Multiplayer
         /// <summary>A box with buttons to answer is open, so mouse controls give the cursor back for it.</summary>
         public bool NeedsPointer => Current == View.Ask || Current == View.Partner || Current == View.Leave;
 
-        RectTransform card, anchor;
-        TMP_Text title, body, countdown, acceptLabel, refuseLabel;
-        Button accept, refuse;
-        RectTransform timer;
+        static readonly string[] Boxes = { "Question", "Card", "Notice" };
+        UiParts parts, box;
         ISurrenderCourt match;
         Action leave;
         bool answered;
@@ -61,21 +56,38 @@ namespace PickleVerse.Multiplayer
         /// <summary>The clock of <see cref="SurrenderRequest.ClosesAt"/>; tests replace it.</summary>
         public Func<double> Clock = () => Time.realtimeSinceStartupAsDouble;
 
-        public Button AcceptButton => accept;
-        public Button RefuseButton => refuse;
-        public string TitleText => title.text;
-        public string BodyText => body.text;
-        public string CountdownText => countdown.text;
-        public RectTransform Card => card;
-
-        /// <param name="button">The HUD button the card hangs under; it already respects the safe area.</param>
-        /// <summary>Create the canvas.</summary>
-        public static SurrenderPanel Create(Transform canvas, RectTransform button, TMP_FontAsset font)
+        public Button AcceptButton => Box.Press("Accept");
+        public Button RefuseButton => Box.Press("Refuse");
+        public string TitleText => Box.Find("Title") ? Box.Label("Title").text : "";
+        public string BodyText => Box.Label("Body").text;
+        public string CountdownText => Box.Find("Countdown") && Box.Find("Time").gameObject.activeSelf ? Box.Label("Countdown").text : "";
+        public RectTransform Card => (RectTransform)Box.transform;
+        UiParts Parts
         {
-            var rect = MatchPresentationUi.Rect("Surrender", canvas, Vector2.zero, Vector2.one);
-            var panel = rect.gameObject.AddComponent<SurrenderPanel>();
-            panel.Build(button, font);
-            return panel;
+            get
+            {
+                if (!parts)
+                {
+                    parts = GetComponent<UiParts>();
+                    BindAnswers();
+                }
+                return parts;
+            }
+        }
+        /// <summary>The paper in the middle, the card of the partner on the right, or the short note there.</summary>
+        UiParts Box => box ? box : box = Parts.Part(Boxes[0]);
+
+        void Awake() => Hide();
+        void BindAnswers()
+        {
+            foreach (string name in new[] { "Question", "Card" })
+            {
+                var answers = parts.Part(name);
+                answers.Click("Accept", Accept);
+                answers.Click("Refuse", Refuse);
+                // A shot key must never answer the question.
+                answers.Press("Accept").navigation = answers.Press("Refuse").navigation = new Navigation { mode = Navigation.Mode.None };
+            }
         }
 
         // ------------------------------------------------------------------------------------------ actions
@@ -182,10 +194,8 @@ namespace PickleVerse.Multiplayer
                 Step(current.Surrender);
             }
             bool visible = Current != View.Hidden && !hidden;
-            if (card.gameObject.activeSelf != visible)
-                card.gameObject.SetActive(visible);
-            if (visible && transform.GetSiblingIndex() != transform.parent.childCount - 1)
-                transform.SetAsLastSibling();
+            if (Box.gameObject.activeSelf != visible)
+                Box.gameObject.SetActive(visible);
         }
 
         /// <summary>Read the request.</summary>
@@ -234,23 +244,19 @@ namespace PickleVerse.Multiplayer
                 ShowNotice(SurrenderText.NoAnswer);
             }
             bool counting = request.Open && Current != View.Hidden && Current != View.Notice;
-            if (timer.parent.gameObject.activeSelf != counting)
-                timer.parent.gameObject.SetActive(counting);
+            if (Box.Find("Time"))
+                Box.Show("Time", counting);
             if (!counting)
             {
-                if (shownSecond != -1)
-                {
-                    shownSecond = -1;
-                    countdown.text = "";
-                }
+                shownSecond = -1;
                 return;
             }
-            timer.anchorMax = new Vector2(Mathf.Clamp01((float)(left / SurrenderDesk.Seconds)), 1);
+            Box.Fill("Time Bar", (float)(left / SurrenderDesk.Seconds));
             int second = Mathf.Max(0, Mathf.CeilToInt((float)left));
             if (second != shownSecond)
             {
                 shownSecond = second;
-                countdown.text = SurrenderText.Countdown(left);
+                Box.Text("Countdown", SurrenderText.Countdown(left));
             }
         }
 
@@ -262,23 +268,21 @@ namespace PickleVerse.Multiplayer
         }
 
         // ------------------------------------------------------------------------------------------ view
-        /// <summary>Hide the surrender panel and update object visibility.</summary>
         void Hide()
         {
             Current = View.Hidden;
             leave = null;
-            card.gameObject.SetActive(false);
+            foreach (string name in Boxes)
+                Parts.Show(name, false);
         }
 
-        /// <summary>Show the notice.</summary>
         void ShowNotice(string text)
         {
             noticeUntil = Clock() + NoticeSeconds;
             Show(View.Notice);
-            body.text = text;
+            Box.Text("Body", text);
         }
 
-        /// <summary>Show the view.</summary>
         void Show(View view)
         {
             Current = view;
@@ -287,7 +291,11 @@ namespace PickleVerse.Multiplayer
             bool rated = match?.Roster != null && !match.Roster.custom;
             bool team = match?.Roster != null && match.Roster.mode == PlayMode.Doubles;
             bool centred = view == View.Ask || view == View.Leave || view == View.Waiting && partner == null;
-            bool buttons = view == View.Ask || view == View.Partner || view == View.Leave || view == View.Waiting && partner != null;
+            string name = view == View.Notice ? "Notice" : centred ? "Question" : "Card";
+            foreach (string other in Boxes)
+                Parts.Show(other, other == name);
+            box = Parts.Part(name);
+            shownSecond = -1;
             switch (view)
             {
                 case View.Ask:
@@ -298,142 +306,26 @@ namespace PickleVerse.Multiplayer
                     break;
                 case View.Waiting:
                     Set(partner == null ? SurrenderText.AskTitle : SurrenderText.WaitTitle,
-                        partner == null ? SurrenderText.Sending : SurrenderText.WaitBody(partnerName), "", SurrenderText.Withdraw);
+                        partner == null ? SurrenderText.Sending : SurrenderText.WaitBody(partnerName), null, partner == null ? null : SurrenderText.Withdraw);
                     break;
                 case View.Leave:
                     Set(SurrenderText.LeaveTitle, SurrenderText.LeaveBody, "RỜI TRẬN", "Ở LẠI");
                     break;
-                case View.Notice:
-                    Set("", body.text, "", "");
-                    break;
             }
-            bool both = buttons && acceptLabel.text.Length > 0;
-            accept.gameObject.SetActive(both);
-            refuse.gameObject.SetActive(buttons);
-            ActionRect(refuse, both ? .5f : .25f, both ? 1 : .75f, both ? 5 : 0, both ? 16 : 0);
-            if (view == View.Notice)
-                Fill(body.rectTransform, 22, 10, 22, 10);
-            else
-                Fill(body.rectTransform, 22, buttons ? 92 : 40, 22, 62);
-            body.alignment = view == View.Notice ? TextAlignmentOptions.Center : TextAlignmentOptions.Top;
-            Place(centred, view == View.Notice ? NoticeSize : centred ? AskSize : CardSize);
-            card.gameObject.SetActive(true);
-            transform.SetAsLastSibling();
         }
 
-        /// <summary>Set the heading.</summary>
         void Set(string heading, string text, string yes, string no)
         {
-            title.text = heading;
-            body.text = text;
-            acceptLabel.text = yes;
-            refuseLabel.text = no;
+            Box.Text("Title", heading);
+            Box.Text("Body", text);
+            Answer("Accept", yes);
+            Answer("Refuse", no);
         }
-
-        /// <summary>Place the centred.</summary>
-        void Place(bool centred, Vector2 size)
+        void Answer(string button, string text)
         {
-            card.sizeDelta = size;
-            if (centred)
-            {
-                card.anchorMin = card.anchorMax = card.pivot = new Vector2(.5f, .5f);
-                card.anchoredPosition = Vector2.zero;
-                return;
-            }
-            // Right under the button of the court HUD, which already respects the safe area of the device.
-            card.anchorMin = card.anchorMax = card.pivot = Vector2.one;
-            card.anchoredPosition = anchor ? anchor.anchoredPosition + new Vector2(0, -anchor.rect.height - 10) : new Vector2(-18, -170);
-        }
-
-        /// <summary>Build the button.</summary>
-        void Build(RectTransform button, TMP_FontAsset font)
-        {
-            anchor = button;
-            if (!font)
-                font = ScreenUiTheme.Current && ScreenUiTheme.Current.font ? ScreenUiTheme.Current.font : TMP_Settings.defaultFontAsset;
-            card = MatchPresentationUi.Image("Card", transform, Vector2.one, Vector2.one, LobbyPanelStyle.Surface, true).rectTransform;
-            LobbyPanelStyle.SurfaceStyle(card);
-            card.gameObject.AddComponent<CanvasGroup>();
-            card.gameObject.AddComponent<UiPanelReveal>();
-            // The glass surface has bevelled corners, so the lines stop before them.
-            var accent = MatchPresentationUi.Image("Accent", card, new Vector2(0, 1), Vector2.one, Danger).rectTransform;
-            accent.offsetMin = new Vector2(Bevel, -3);
-            accent.offsetMax = new Vector2(-Bevel, 0);
-
-            title = Text("Title", font, 21, ScreenUiTheme.Text, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0, 1);
-            title.rectTransform.anchorMax = Vector2.one;
-            title.rectTransform.offsetMin = new Vector2(18, -56);
-            title.rectTransform.offsetMax = new Vector2(-18, -14);
-            title.textWrappingMode = TextWrappingModes.NoWrap;
-            title.enableAutoSizing = true;
-            title.fontSizeMin = 15;
-            title.fontSizeMax = 21;
-            body = Text("Body", font, 17, ScreenUiTheme.Text, FontStyles.Normal);
-            body.enableAutoSizing = true;
-            body.fontSizeMin = 13;
-            body.fontSizeMax = 17;
-            countdown = Text("Countdown", font, 14, ScreenUiTheme.Muted, FontStyles.Normal);
-            countdown.rectTransform.anchorMin = Vector2.zero;
-            countdown.rectTransform.anchorMax = new Vector2(1, 0);
-            countdown.rectTransform.offsetMin = new Vector2(18, 66);
-            countdown.rectTransform.offsetMax = new Vector2(-18, 88);
-            countdown.text = "";
-
-            accept = Action("Accept", font, false, Accept, out acceptLabel);
-            acceptLabel.color = Danger;
-            refuse = Action("Refuse", font, true, Refuse, out refuseLabel);
-            ActionRect(accept, 0, .5f, 16, 5);
-            ActionRect(refuse, .5f, 1, 5, 16);
-
-            var track = MatchPresentationUi.Image("Timer", card, Vector2.zero, new Vector2(1, 0), new Color(1, 1, 1, .08f));
-            track.rectTransform.offsetMin = new Vector2(Bevel, 0);
-            track.rectTransform.offsetMax = new Vector2(-Bevel, 4);
-            timer = MatchPresentationUi.Image("Fill", track.transform, Vector2.zero, Vector2.one, Danger).rectTransform;
-            track.gameObject.SetActive(false);
-            Hide();
-        }
-
-        /// <summary>Return the text label for surrender panel.</summary>
-        TMP_Text Text(string name, TMP_FontAsset font, float size, Color colour, FontStyles style)
-        {
-            var text = MatchPresentationUi.Label(name, card, font, "", size, Vector2.zero, Vector2.one, colour);
-            text.fontStyle = style;
-            text.richText = false;
-            return text;
-        }
-
-        /// <summary>Create the action for surrender panel.</summary>
-        Button Action(string name, TMP_FontAsset font, bool primary, UnityEngine.Events.UnityAction clicked, out TMP_Text label)
-        {
-            var button = MatchPresentationUi.Button(name, card, font, "", Vector2.zero, Vector2.zero, primary);
-            LobbyPanelStyle.Button(button, primary);
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            button.onClick.AddListener(clicked);
-            label = button.GetComponentInChildren<TMP_Text>(true);
-            label.fontSize = 16;
-            label.richText = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            return button;
-        }
-
-        /// <summary>Process action rect and update the anchor min.</summary>
-        static void ActionRect(Button button, float left, float right, float insetLeft, float insetRight)
-        {
-            var rect = (RectTransform)button.transform;
-            rect.anchorMin = new Vector2(left, 0);
-            rect.anchorMax = new Vector2(right, 0);
-            rect.offsetMin = new Vector2(insetLeft, 14);
-            rect.offsetMax = new Vector2(-insetRight, 60);
-        }
-
-        /// <summary>Populate the rect.</summary>
-        static void Fill(RectTransform rect, float left, float bottom, float right, float top)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, bottom);
-            rect.offsetMax = new Vector2(-right, -top);
+            Box.Show(button, text != null);
+            if (text != null)
+                Box.Press(button).GetComponentInChildren<TMP_Text>(true).text = text;
         }
     }
 }

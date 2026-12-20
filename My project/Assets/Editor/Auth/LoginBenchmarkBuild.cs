@@ -9,7 +9,8 @@ namespace PickleVerse.EditorTools
 {
     public static class LoginBenchmarkBuild
     {
-        static string Output => SessionState.GetString("PKV.Login.BenchmarkOutput", LoginSceneInstaller.Output);
+        const string ScenePath = "Assets/Scenes/UI/Login.unity";
+        static string Output => SessionState.GetString("PKV.Login.BenchmarkOutput", Path.GetFullPath(Path.Combine(Application.dataPath, "../../artifacts/login-20261101")));
         /// <summary>Schedule the output directory.</summary>
         public static object Schedule(string outputDirectory=null)
         {
@@ -35,7 +36,7 @@ namespace PickleVerse.EditorTools
             {
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
                 PlayerSettings.enableFrameTimingStats=true;
-                var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{LoginSceneInstaller.ScenePath},locationPathName=Path.Combine(output,"PickleVerseLogin.exe"),target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
+                var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=Path.Combine(output,"PickleVerseLogin.exe"),target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
                 File.WriteAllText(Path.Combine(Output,"player-build.json"),JsonUtility.ToJson(new Result{success=report.summary.result==BuildResult.Succeeded,result=report.summary.result.ToString(),errors=(int)report.summary.totalErrors,seconds=report.summary.totalTime.TotalSeconds},true));
             }
             catch(Exception e) { File.WriteAllText(Path.Combine(Output,"player-build.json"),e.ToString()); }
