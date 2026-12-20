@@ -21,3 +21,5 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 05e1462fe7073644ba6dbdddb03c7361, type: 3}
   - {fileID: 8300000, guid: 7f7b0a96a8de7e14cb194e82ed24a21e, type: 3}
   - {fileID: 8300000, guid: b6a3ac917a377c24a979b1453b04729e, type: 3}
+  uiPress: {fileID: 8300000, guid: f21295c51ddd7824e9885b774ef34477, type: 3}
+  uiCard: {fileID: 8300000, guid: 3b61f8c89fb24ba3a76b27e6b682960d, type: 3}

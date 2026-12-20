@@ -45,15 +45,17 @@ namespace PickleVerse.Settings
     }
 
     /// <summary>
-    /// The court keeps the graphics the player chose, so a PC that is too slow for them lags. This panel, authored in
-    /// Prefabs/UI and placed in the court scenes, then names the level to change to. It takes no input, shows once, and
-    /// again only after the settings changed.
+    /// The game keeps the graphics the player chose, so a PC that is too slow for them lags. This panel, authored in
+    /// Prefabs/UI and placed in the court scenes and the lobby, then names the level to change to. It takes no input,
+    /// shows once, and again only after the settings changed.
     /// </summary>
     public sealed class GraphicsNotice : MonoBehaviour
     {
         public RectTransform panel;
         public CanvasGroup opacity;
         public TMP_Text title, detail;
+        [Tooltip("How the graphics settings are reached from this scene.")]
+        public string way = "nhấn Esc, mở thẻ Đồ họa";
         // The first seconds of a scene still load and compile, which is not the fault of the graphics level.
         public float settleSeconds = 5, visibleSeconds = 10, fadeSeconds = .25f;
         readonly FrameRateWatch watch = new FrameRateWatch();
@@ -86,7 +88,7 @@ namespace PickleVerse.Settings
             if (panel)
                 panel.gameObject.SetActive(false);
         }
-        /// <summary>Measure the frames of the match, or fade the notice while it shows.</summary>
+        /// <summary>Measure the frames of the scene, or fade the notice while it shows.</summary>
         void Update()
         {
             // Phones lower the render scale on their own (see MatchRenderBudget).
@@ -99,7 +101,7 @@ namespace PickleVerse.Settings
             }
             Step(Time.unscaledDeltaTime);
         }
-        /// <summary>Advance the notice by one frame of the match.</summary>
+        /// <summary>Advance the notice by one frame.</summary>
         public void Step(float dt)
         {
             if (Visible)
@@ -126,7 +128,7 @@ namespace PickleVerse.Settings
             told = true;
             age = 0;
             title.text = "GAME ĐANG BỊ GIẬT";
-            detail.text = $"Khoảng {watch.FrameRate:0} khung hình/giây. Để chơi mượt hơn:\nnhấn Esc, mở thẻ Đồ họa và {advice}.";
+            detail.text = $"Khoảng {watch.FrameRate:0} khung hình/giây. Để chơi mượt hơn:\n{way} và {advice}.";
             opacity.alpha = 0;
             panel.gameObject.SetActive(true);
         }

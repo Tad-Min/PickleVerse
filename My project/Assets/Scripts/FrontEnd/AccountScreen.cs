@@ -232,6 +232,7 @@ namespace PickleVerse.FrontEnd
             view.submitLabel.text = reset ? "LƯU MẬT KHẨU MỚI" : next == Page.Forgot ? "GỬI MÃ" : next == Page.Verify ? "XÁC THỰC" : next == Page.Register ? "TẠO TÀI KHOẢN" : "ĐĂNG NHẬP";
             lastResendSeconds = -1;
             view.Say("", AccountPanelView.Good);
+            UiCues.Appear(view.card);
         }
         /// <summary>Update the color for account screen.</summary>
         void Message(string text, bool error = false)

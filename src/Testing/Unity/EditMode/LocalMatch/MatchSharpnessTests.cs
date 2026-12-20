@@ -1,4 +1,4 @@
-// Mục đích tệp: kiểm thử việc giữ độ nét đã chọn suốt trận trên PC và thông báo khi mức đồ họa làm game giật.
+// Mục đích tệp: kiểm thử việc giữ đồ họa đã chọn trên PC, ở sảnh cũng như trong trận, và thông báo khi mức đồ họa làm game giật.
 // Nhóm chức năng: kiểm thử tự động EditMode.
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace PickleVerse.Tests
 {
-    /// <summary>The court is drawn at the sharpness of the settings from start to end; a PC too slow for it gets a notice.</summary>
+    /// <summary>The court and the lobby are drawn as the settings say from start to end; a PC too slow for that gets a notice.</summary>
     public sealed class MatchSharpnessTests
     {
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic, PrivateStatic = BindingFlags.Static | BindingFlags.NonPublic;
@@ -49,10 +49,17 @@ namespace PickleVerse.Tests
         static void Use(SettingsData settings) => Current.SetValue(null, settings);
         static void Call(object target, string method) => target.GetType().GetMethod(method, Private).Invoke(target, null);
 
-        float RenderedScale()
+        static T Rendered<T>(string property)
         {
             var pipeline = QualitySettings.renderPipeline;
-            return (float)pipeline.GetType().GetProperty("renderScale").GetValue(pipeline);
+            return (T)pipeline.GetType().GetProperty(property).GetValue(pipeline);
+        }
+        static float RenderedScale() => Rendered<float>("renderScale");
+        void StartGraphics()
+        {
+            runtime = new GameObject("Settings runtime under test");
+            Call(runtime.AddComponent<SettingsRuntime>(), "Awake");
+            Assert.AreEqual("PickleVerse User Graphics", QualitySettings.renderPipeline.name);
         }
 
         [TestCase(.5f)] [TestCase(.7f)] [TestCase(.85f)] [TestCase(1f)] [TestCase(1.25f)]
@@ -61,9 +68,7 @@ namespace PickleVerse.Tests
             var settings = SettingsData.Defaults();
             settings.renderScale = chosen;
             Use(settings);
-            runtime = new GameObject("Settings runtime under test");
-            Call(runtime.AddComponent<SettingsRuntime>(), "Awake");
-            Assert.AreEqual("PickleVerse User Graphics", QualitySettings.renderPipeline.name);
+            StartGraphics();
             var budget = root.AddComponent<MatchRenderBudget>();
             Call(budget, "OnEnable");
             Assert.AreEqual(chosen, RenderedScale(), 1e-4f, "on entering the court");
@@ -72,6 +77,75 @@ namespace PickleVerse.Tests
             Assert.AreEqual(chosen, RenderedScale(), 1e-4f, "later in the match");
             Call(budget, "OnDisable");
             Assert.AreEqual(chosen, RenderedScale(), 1e-4f, "after the match");
+        }
+
+        [TestCase(.5f)] [TestCase(.7f)] [TestCase(.85f)] [TestCase(1f)] [TestCase(1.25f)]
+        public void TheLobbyKeepsTheChosenSharpness(float chosen)
+        {
+            var settings = SettingsData.Defaults();
+            settings.renderScale = chosen;
+            Use(settings);
+            StartGraphics();
+            var budget = root.AddComponent<LobbyRenderBudget>();
+            Call(budget, "OnEnable");
+            Assert.AreEqual(chosen, RenderedScale(), 1e-4f, "on entering the lobby");
+            // Minutes of slow frames, which used to lower the scale step by step.
+            var samples = (float[])typeof(LobbyRenderBudget).GetField("samples", Private).GetValue(budget);
+            for (int i = 0; i < samples.Length; i++)
+                samples[i] = 40;
+            typeof(LobbyRenderBudget).GetField("count", Private).SetValue(budget, samples.Length);
+            for (int check = 0; check < 40; check++)
+            {
+                typeof(LobbyRenderBudget).GetField("nextCheck", Private).SetValue(budget, 0d);
+                Call(budget, "Update");
+            }
+            Assert.AreEqual(chosen, RenderedScale(), 1e-4f, "after a long stay");
+            Call(budget, "OnDisable");
+            Assert.AreEqual(chosen, RenderedScale(), 1e-4f, "after leaving");
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        public void EverySceneIsDrawnAtTheChosenLevel(int level)
+        {
+            var settings = SettingsData.Defaults();
+            settings.SetPreset(level);
+            Use(settings);
+            StartGraphics();
+            var names = new[] { "shadowDistance", "renderScale" };
+            var sizes = new[] { "msaaSampleCount", "mainLightShadowmapResolution", "additionalLightsShadowmapResolution" };
+            var distances = System.Array.ConvertAll(names, Rendered<float>);
+            var counts = System.Array.ConvertAll(sizes, Rendered<int>);
+            Assert.AreEqual(settings.msaa, counts[0]);
+            foreach (var type in new[] { typeof(LobbyRenderBudget), typeof(MatchRenderBudget) })
+            {
+                var budget = root.AddComponent(type);
+                Call(budget, "OnEnable");
+                CollectionAssert.AreEqual(distances, System.Array.ConvertAll(names, Rendered<float>), type.Name);
+                CollectionAssert.AreEqual(counts, System.Array.ConvertAll(sizes, Rendered<int>), type.Name);
+                Call(budget, "OnDisable");
+            }
+        }
+
+        [Test]
+        public void APhoneStillHasABudget()
+        {
+            var settings = SettingsData.Defaults();
+            settings.renderScale = 1.25f;
+            Use(settings);
+            StartGraphics();
+            MobileRenderPolicy.Preview = true;
+            try
+            {
+                var budget = root.AddComponent<LobbyRenderBudget>();
+                Call(budget, "OnEnable");
+                Assert.That(RenderedScale(), Is.LessThanOrEqualTo(1).And.EqualTo(MobileRenderPolicy.ScaleCeiling(Screen.width, Screen.height)).Within(1e-4f));
+                Assert.That(Rendered<int>("msaaSampleCount"), Is.LessThanOrEqualTo(2));
+                Call(budget, "OnDisable");
+            }
+            finally
+            {
+                MobileRenderPolicy.Preview = false;
+            }
         }
 
         static bool Lags(float fps, int limit, float seconds)
@@ -186,6 +260,29 @@ namespace PickleVerse.Tests
                 Assert.IsFalse(graphic.raycastTarget, graphic.name);
             foreach (var scene in new[] { "BotMatch", "MultiplayerCourt", "Training", "Tutorial" })
                 CollectionAssert.Contains(AssetDatabase.GetDependencies("Assets/Scenes/" + scene + ".unity", false), PrefabPath, scene);
+        }
+
+        [Test]
+        public void TheLobbyHasTheNoticeAndSaysHowToReachTheSettingsThere()
+        {
+            CollectionAssert.Contains(AssetDatabase.GetDependencies("Assets/Scenes/UI/Menu.unity", false), PrefabPath);
+            StringAssert.StartsWith("nhấn Esc", AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath).GetComponent<GraphicsNotice>().way);
+            var setup = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene("Assets/Scenes/UI/Menu.unity");
+            try
+            {
+                GraphicsNotice notice = null;
+                foreach (var item in setup.GetRootGameObjects())
+                    if (item.TryGetComponent<GraphicsNotice>(out var found))
+                        notice = found;
+                Assert.IsNotNull(notice);
+                // Esc does nothing in the lobby.
+                StringAssert.Contains("CÀI ĐẶT", notice.way);
+                Assert.AreEqual(1, notice.panel.anchorMin.y, "away from the buttons at the bottom");
+            }
+            finally
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(setup);
+            }
         }
     }
 }
