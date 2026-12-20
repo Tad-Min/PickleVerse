@@ -7,10 +7,15 @@ namespace PickleVerse.Audio
     /// <summary>Distance-based steps: no footsteps while blocked, idle, paused or teleported.</summary>
     public sealed class MovementFoley
     {
+        // A stride at full speed lasts 0.28 s. Two steps closer than this are one step heard twice.
+        const float ShortestStep = .2f;
         Vector3 previous;
         bool initialized, moving, wasRunning;
-        float distance;
-        /// <summary>Reset the movement foley state.</summary>
+        float distance, sinceStep = ShortestStep;
+        /// <summary>
+        /// Reset the movement foley state. The time since the last step is kept: online a new point moves the actor a
+        /// few frames after the player may walk again, and the step already heard must not sound twice.
+        /// </summary>
         public void Reset()
         {
             initialized = moving = wasRunning = false;
@@ -24,6 +29,7 @@ namespace PickleVerse.Audio
         /// </summary>
         public void Step(Vector3 position, bool running, float dt, bool canMove = true, float speed = -1)
         {
+            sinceStep += Mathf.Max(0, dt);
             if (!initialized)
             {
                 previous = position;
@@ -38,19 +44,19 @@ namespace PickleVerse.Audio
                 moving = wasRunning = false;
                 return;
             }
-            if (running && !wasRunning)
-                SfxPlayer.Play(GameSfx.ShoeSkid, position);
-            if (!moving && !running)
-                SfxPlayer.Play(GameSfx.Footstep, position);
+            // Walking off and breaking into a run each count as a step: the next one is a whole stride away.
+            bool starts = running ? !wasRunning : !moving;
+            float stride = running ? 1.65f : 1.4f;
             moving = true;
             wasRunning = running;
-            distance += travelled;
-            float stride = running ? 1.65f : 1.4f;
-            if (distance >= stride)
-            {
-                distance %= stride;
-                SfxPlayer.Play(running ? GameSfx.ShoeSkid : GameSfx.Footstep, position);
-            }
+            distance = starts ? travelled : distance + travelled;
+            if (!starts && distance < stride)
+                return;
+            distance %= stride;
+            if (sinceStep < ShortestStep)
+                return;
+            sinceStep = 0;
+            SfxPlayer.Play(running ? GameSfx.ShoeSkid : GameSfx.Footstep, position);
         }
     }
 
