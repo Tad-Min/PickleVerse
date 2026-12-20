@@ -73,8 +73,8 @@ Material:
     - _RimPower: 4.5
     - _RimStrength: 0.06
     - _ShadowTintStrength: 1
-    - _Smoothness: 0.7857143
-    - _SpecularScale: 1
+    - _Smoothness: 0.46
+    - _SpecularScale: 0
     - _SunMask: 1
     - _Unlit: 0
     - _UseCourt: 1
@@ -91,7 +91,7 @@ Material:
     - _WindWeight: 0
     - _Wrap: 0.18
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 1.0528629, g: 1.1027179, b: 1.2451856, a: 1}
     - _CourtParams: {r: 0, g: 0, b: 3.05, a: 6.705}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GradientColor: {r: 0.54999995, g: 0.56, b: 0.6399999, a: 1}
@@ -100,6 +100,6 @@ Material:
     - _RimColor: {r: 1, g: 0.827451, b: 0.6117647, a: 1}
     - _SmoothnessRange: {r: 0.04, g: 0.88, b: 0, a: 0}
     - _SurroundExtent: {r: 9.25, g: 13.2, b: 0, a: 0}
-    - _SurroundTint: {r: 0.16862746, g: 0.37254903, b: 0.41960785, a: 1}
+    - _SurroundTint: {r: 0.15, g: 0.385, b: 0.47, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

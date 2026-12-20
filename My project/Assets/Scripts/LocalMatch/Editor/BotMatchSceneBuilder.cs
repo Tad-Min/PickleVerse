@@ -103,10 +103,8 @@ namespace PickleVerse.LocalMatch.Editor
             var follow = cameraObject.AddComponent<MatchCamera>();
             follow.player = match.human;
             follow.SnapToPlayer();
-            BuildHud(match);
+            PlaceHud(match);
             BallPresentationSetup.Configure(match);
-            BotMatchIntroSetup.Configure(match);
-            MatchAnnouncementsSetup.Configure(match);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("Failed saving BotMatch scene.");
             MatchEnvironmentSetup.Configure();
@@ -322,124 +320,20 @@ namespace PickleVerse.LocalMatch.Editor
             text.alignment = TextAlignmentOptions.Center;
             text.rectTransform.sizeDelta = new Vector2(7.5f, 1f);
         }
-        /// <summary>Create the layout RectTransform for bot match scene builder.</summary>
-        static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        /// <summary>The HUD is authored in Prefabs/UI; the builder only places it.</summary>
+        static void PlaceHud(BotMatch match)
         {
-            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = pivot;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            return rect;
-        }
-        /// <summary>Create the panel for bot match scene builder.</summary>
-        static RectTransform Panel(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, Color color)
-        {
-            var rect = Rect(name, parent, anchor, pivot, position, size);
-            var image = rect.gameObject.AddComponent<UnityEngine.UI.Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return rect;
-        }
-        /// <summary>Create the text label for bot match scene builder.</summary>
-        static TMP_Text Text(string name, Transform parent, string value, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, float sizeText = 20, TextAlignmentOptions align = TextAlignmentOptions.Center)
-        {
-            var rect = Rect(name, parent, anchor, pivot, position, size);
-            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = font;
-            text.text = value;
-            text.fontSize = sizeText;
-            text.color = Color.white;
-            text.alignment = align;
-            text.textWrappingMode = TextWrappingModes.Normal;
-            text.raycastTarget = false;
-            return text;
-        }
-        /// <summary>Create the button for bot match scene builder.</summary>
-        static Button Button(string name, Transform parent, string label, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction action)
-        {
-            var rect = Panel(name, parent, anchor, pivot, position, size, new Color(.10f, .29f, .32f, .98f));
-            var image = rect.GetComponent<UnityEngine.UI.Image>();
-            image.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>();
-            button.targetGraphic = image;
-            // Persist callbacks into the saved scene, rather than losing runtime-only listeners.
-            if (action != null)
-                UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick, action);
-            Text("Label", rect, label, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, size - Vector2.one * 8, 18);
-            return button;
-        }
-        /// <summary>Build the HUD.</summary>
-        static void BuildHud(BotMatch match)
-        {
-            var canvasObject = new GameObject("Match HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.worldCamera = null;
+            var canvasObject = new GameObject("Match HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.matchWidthOrHeight = .5f;
-            var hud = canvasObject.AddComponent<MatchHud>();
-            match.hud = hud;
-            var root = canvasObject.transform;
+            scaler.matchWidthOrHeight = 1;
+            var hud = match.hud = canvasObject.AddComponent<MatchHud>();
+            hud.touchControls = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Touch Controls.prefab"), canvasObject.transform);
+            hud.view = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Match Hud.prefab"), canvasObject.transform)).GetComponent<MatchHudView>();
             var eventSystem = new GameObject("Match EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventSystem.GetComponent<EventSystem>().sendNavigationEvents = false;
-            var scorePanel = Panel("Scoreboard", root, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -14), new Vector2(440, 79), ink);
-            hud.scoreboard = Text("Score", scorePanel, "BẠN  0 : 0  MÁY", new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(420, 72), 29);
-            var notice = Panel("RefereeNotice", root, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -100), new Vector2(760, 40), ink);
-            hud.status = Text("RefereeText", notice, "", new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(740, 36), 18);
-            hud.serveClock = Text("ServeClock", root, "", new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -20), new Vector2(260, 36), 20, TextAlignmentOptions.Left);
-            var bottom = Panel("TechniqueBar", root, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 15), new Vector2(600, 96), ink);
-            hud.selection = Text("Selection", bottom, "", new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -10), new Vector2(580, 47), 20);
-            hud.timing = Text("ContactFeedback", bottom, "", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 8), new Vector2(580, 25), 17);
-            Button("Settings", root, "Esc / Cài đặt", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -16), new Vector2(130, 36), hud.OpenSettings);
-            Button("Help", root, "F1 / Hướng dẫn", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -59), new Vector2(150, 36), hud.ToggleHelp);
-            hud.difficultyLabel = Text("Difficulty", root, "Máy: Vừa", new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -110), new Vector2(390, 78), 18, TextAlignmentOptions.TopLeft);
-            var touch = Rect("TouchControls", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            touch.anchorMax = Vector2.one;
-            touch.offsetMax = touch.offsetMin = Vector2.zero;
-            hud.touchControls = touch.gameObject;
-            var joystick = Panel("MoveJoystick", touch, new Vector2(0, 0), new Vector2(0, 0), new Vector2(24, 25), new Vector2(156, 156), new Color(.03f, .12f, .17f, .7f));
-            joystick.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            var knob = Panel("Knob", joystick, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(52, 52), mint);
-            var circle = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            joystick.GetComponent<UnityEngine.UI.Image>().sprite = circle;
-            knob.GetComponent<UnityEngine.UI.Image>().sprite = circle;
-            var control = joystick.gameObject.AddComponent<TouchControl>();
-            control.match = match;
-            control.joystick = true;
-            control.knob = knob;
-            Text("MoveLabel", touch, "DI CHUYỂN / VÀNH NGOÀI: CHẠY", Vector2.zero, Vector2.zero, new Vector2(22, 190), new Vector2(250, 22), 13, TextAlignmentOptions.Left);
-            string[] labels = { "J / Drive", "K / Dink", "L / Volley", "JK / Drop", "JL / Smash", "KL / Reset", "U / Lực", "I / Chéo" };
-            int[] masks = { 1, 2, 4, 3, 5, 6, 8, 16 };
-            for (int i = 0; i < labels.Length; i++)
-            {
-                int col = i % 3, row = i / 3;
-                var rect = Panel(labels[i], touch, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-20 - col * 110, 28 + row * 56), new Vector2(104, 48), new Color(.07f, .16f, .21f, .9f));
-                rect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-                var c = rect.gameObject.AddComponent<TouchControl>();
-                c.match = match;
-                c.shotMask = masks[i];
-                c.modifier = i >= 6;
-                Text("Label", rect, labels[i], new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(100, 44), 16);
-            }
-            touch.gameObject.SetActive(false);
-            var help = Panel("ControlsHelp", root, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(730, 370), ink);
-            hud.help = help.gameObject;
-            Text("HelpText", help, "<size=28><color=#83E6CD>ĐIỀU KHIỂN & LUẬT</color></size>\n\nWASD di chuyển • Shift chạy • Không có nhảy\nJ Đánh bạt sau nảy | K Bóng ngắn sau nảy | L Vô lê trước nảy\nJ+K Bỏ nhỏ | J+L Đập bóng bóng cao | K+L Hãm bóng vô lê\nJ/K/L + U tấn công | J/K/L + I chéo • Tối đa hai nút\n\nGiữ để chọn, thả phím gốc để swing; swing trễ có thể trượt.\nReturn và cú thứ ba phải nảy. Vô lê trong vùng cấm vô lê hoặc đà vào vùng cấm vô lê là lỗi.\nEsc mở cài đặt • Enter tiếp tục\nCảm ứng: cần điều khiển và giữ/thả nút; U/I bật tắt làm bổ trợ.", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 15), new Vector2(690, 310), 19);
-            Button("CloseHelp", help, "Đóng / F1", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 15), new Vector2(180, 36), hud.ToggleHelp);
-            help.gameObject.SetActive(false);
-            var modal = Panel("MatchDialog", root, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 5), new Vector2(760, 370), ink);
-            hud.modal = modal.gameObject;
-            modal.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            hud.modalTitle = Text("Title", modal, "PICKLEVERSE", new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -22), new Vector2(710, 42), 28);
-            hud.modalTitle.color = mint;
-            hud.modalBody = Text("Body", modal, "", new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 6), new Vector2(710, 235), 19);
-            hud.continueButton = Button("Continue", modal, "Enter / Tiếp tục", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-120, 20), new Vector2(210, 40), hud.Continue);
-            hud.restartButton = Button("Restart", modal, "Chơi lại", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(120, 20), new Vector2(210, 40), hud.Restart);
-            hud.modeButton = Button("ChooseMode", modal, "Chọn chế độ", new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(245, 20), new Vector2(210, 40), hud.ChooseMode);
         }
     }
     static class AnimationData

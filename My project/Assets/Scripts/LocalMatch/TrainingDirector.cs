@@ -53,6 +53,8 @@ namespace PickleVerse.LocalMatch
         public TrainingAttempt Session { get; private set; }
         public bool Paused { get; private set; }
         public string Feedback { get; private set; } = "Chọn một bài để bắt đầu.";
+        /// <summary>What happens between pressing Start and the first ball; empty before that.</summary>
+        public string StartNote { get; private set; } = "";
         public Vector3 ReceivePosition { get; private set; }
         public Vector3 RecoveryPosition { get; private set; }
         public Vector3 TargetPosition { get; private set; }
@@ -190,6 +192,7 @@ namespace PickleVerse.LocalMatch
             Phase = TrainingPhase.Briefing;
             elapsed = lastSave = renderTime = 0;
             Feedback = lesson.coaching;
+            StartNote = "";
             ResetFlight();
             ShowDoubles(lesson.Doubles);
             SetTouch(false);
@@ -207,7 +210,7 @@ namespace PickleVerse.LocalMatch
             if (Lesson == null || loadingAttempt || completing)
                 return;
             loadingAttempt = true;
-            Feedback = "Đang tải lượt tập từ máy chủ…";
+            Feedback = StartNote = "Đang tải lượt tập từ máy chủ…";
             try
             {
                 await saves;
@@ -234,7 +237,7 @@ namespace PickleVerse.LocalMatch
             catch (Exception error)
             {
                 if (this)
-                    Feedback = "Chưa bắt đầu được bài: " + error.Message;
+                    Feedback = StartNote = "Chưa bắt đầu được bài: " + error.Message;
             }
             finally
             {
@@ -380,7 +383,7 @@ namespace PickleVerse.LocalMatch
             ballPosition = Lesson.skill == TrainingSkill.Serve ? player.HeldBallPosition : feeder.HeldBallPosition;
             ball.position = ballPosition;
             ball.gameObject.SetActive(true);
-            Feedback = PartnerTurn ? "Bóng của đồng đội AI • giữ cùng hàng, không tranh bóng." : "Bóng " + (Session.trials + 1) + " / " + Lesson.trials + " • " + (Application.isMobilePlatform || touchRoot && touchRoot.activeSelf ? TouchShotGesture.Hint(ExpectedMask) : MouseAim ? MouseDrill.Hint(expected, ExpectedMask) : GameControls.ShotKeys(ExpectedMask));
+            Feedback = PartnerTurn ? "Bóng của đồng đội. Giữ cùng hàng, đừng tranh bóng." : Lesson.coaching;
             ResetMouseAim();
             if (!PartnerTurn) telemetry?.Trial(expected.kind.ToString(), Lesson.skill.ToString(), Lesson.referenceId);
         }
@@ -619,7 +622,7 @@ namespace PickleVerse.LocalMatch
             recoveryTime = 0;
             needsRecovery = Lesson.skill == TrainingSkill.Footwork || Lesson.skill == TrainingSkill.Approach || Lesson.Doubles || Lesson.requireRecovery;
             recoveryRing.gameObject.SetActive(needsRecovery);
-            Feedback = needsRecovery ? "Cú đánh đạt • di chuyển vào vòng hồi vị và giữ đội hình." : "Đúng kỹ thuật và vùng đích.";
+            Feedback = needsRecovery ? "Cú đánh đạt. Di chuyển vào vòng hồi vị và giữ đội hình." : "Đúng kỹ thuật và vùng đích.";
             if (!needsRecovery)
                 AnnounceOutcome();
         }
@@ -640,9 +643,9 @@ namespace PickleVerse.LocalMatch
             // Coaching errors (input, timing, aim, positioning) are not referee faults.
             if (refereeFault || error == TrainingError.Kitchen || error == TrainingError.Momentum || error == TrainingError.Net || error == TrainingError.Out || error == TrainingError.ServeFeet)
                 SfxPlayer.Play(GameSfx.FaultWhistle);
-            Feedback = TrainingCurriculum.ErrorName(error) + " • " + TrainingCurriculum.Tip(error);
+            Feedback = TrainingCurriculum.ErrorName(error) + ". " + TrainingCurriculum.Tip(error);
             string quickTip = QuickCoachingRules.Tip(coachingSession?.shots, Math.Max(0, (coachingSession?.shots.Count ?? 0) - 1));
-            if (!string.IsNullOrEmpty(quickTip)) Feedback = "HLV • " + quickTip;
+            if (!string.IsNullOrEmpty(quickTip)) Feedback = quickTip;
             AnnounceOutcome();
         }
         /// <summary>Display the evaluated result of the current practice trial.</summary>
@@ -653,8 +656,8 @@ namespace PickleVerse.LocalMatch
             outcomeAnnounced = true;
             if (PartnerTurn)
                 return;
-            hud.announcements.Enqueue(candidate ? "THÀNH CÔNG" : "CHƯA ĐÚNG • THỬ LẠI",
-                candidate ? "Tôi biết bạn làm được mà!" : TrainingCurriculum.ErrorName(lastError) + "\nKhông sao bạn ơi, rồi bạn cũng quen thôi.",
+            hud.announcements.Enqueue(candidate ? "ĐÚNG KỸ THUẬT" : "CHƯA ĐÚNG",
+                candidate ? "Bóng rơi đúng vùng đích\nTôi biết bạn làm được mà!" : TrainingCurriculum.ErrorName(lastError) + "\nKhông sao bạn ơi, rồi bạn cũng quen thôi.",
                 candidate ? AnnouncementTone.Success : AnnouncementTone.Fault, candidate ? 2.1f : 2.8f);
         }
         /// <summary>Evaluate the player's return toward the recovery position and finish the trial.</summary>

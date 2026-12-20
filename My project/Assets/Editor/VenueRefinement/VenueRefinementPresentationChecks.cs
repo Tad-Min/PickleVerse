@@ -116,7 +116,7 @@ public static class VenueRefinementPresentationChecks
                     Check(venue+" outcome starts "+winner,m.victory.Begin());m.victory.Advance(4);await Task.Delay(250);
                     var p=Camera.main.WorldToViewportPoint(m.human.transform.position+Vector3.up*.9f);
                     Check(venue+" local outcome actor framed "+winner,m.victory.Ready&&p.z>0&&p.x>.05f&&p.x<.95f&&p.y>.05f&&p.y<.95f);
-                    Check(venue+" Vietnamese outcome "+winner,m.victory.winnerTitle.text==(winner==0?"Thắng":"Thua"));await Picture(venue+(winner==0?"-Win":"-Loss"));m.victory.Cancel();
+                    Check(venue+" Vietnamese outcome "+winner,m.hud.view.Panel.Label("Result Banner Title").text==(winner==0?"THẮNG":"THUA"));await Picture(venue+(winner==0?"-Win":"-Loss"));m.victory.Cancel();
                 }
             }
             Check("No runtime errors in local presentation fixture",errors.Count==0);

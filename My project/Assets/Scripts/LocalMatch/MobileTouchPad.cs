@@ -54,7 +54,6 @@ namespace PickleVerse.LocalMatch
         readonly TMP_Text[] comboHints = new TMP_Text[5];
         readonly CanvasGroup[] groups = new CanvasGroup[5];
         Canvas canvas;
-        TMP_FontAsset font;
         TouchControl activeControl;
         Vector2 pressPoint;
         int joyPointer = TouchShotGesture.NoPointer;
@@ -64,9 +63,6 @@ namespace PickleVerse.LocalMatch
         bool configured, serving, dirty = true;
         bool previousReady, previousServe;
         float previousAlpha = -1;
-        MobileTouchHud presentation;
-        static Texture2D atlas;
-        static Sprite[] sprites;
 
         /// <summary>Install the touch root.</summary>
         public static MobileTouchPad Install(GameObject touchRoot, IMatchTouchShotReceiver receiver)
@@ -107,158 +103,37 @@ namespace PickleVerse.LocalMatch
                     Volley = c;
                 else c.gameObject.SetActive(false);
             }
-            if (!Joystick || !Drive || !Dink || !Volley)
+            if (!Joystick || !Drive || !Dink || !Volley || !Run)
             {
-                Debug.LogError("Touch pad needs a joystick and three technique controls.", this);
+                Debug.LogError("Touch pad needs a joystick, three technique controls and a run control.", this);
                 return;
             }
-            if (!Run)
-            {
-                var runRect = Rect("Sprint", root, new Vector2(94, 94));
-                runRect.gameObject.SetActive(false);
-                runRect.gameObject.AddComponent<UnityEngine.UI.Image>();
-                Run = runRect.gameObject.AddComponent<TouchControl>();
-                Run.sprint = true;
-                Run.Input = receiver;
-            }
-            var old = Drive.GetComponentInChildren<TMP_Text>(true);
-            font = old ? old.font : TMP_Settings.defaultFontAsset;
-            if (!font && canvas)
-                foreach (var text in canvas.GetComponentsInChildren<TMP_Text>(true))
-                    if (text.font)
-                    {
-                        font = text.font;
-                        break;
-                    }
-            LoadArt();
-            Prepare(Joystick, 0, 0);
-            Prepare(Drive, 1, 2);
-            Prepare(Dink, 2, 3);
-            Prepare(Volley, 3, 4);
-            Prepare(Run, 4, 1);
-            var runIcon = Rect("Run icon", Run.transform, new Vector2(48, 48));
-            var glyph = runIcon.gameObject.AddComponent<UnityEngine.UI.Image>();
-            glyph.sprite = Resources.Load<Sprite>("UiSprites/Run");
-            glyph.preserveAspect = true;
-            glyph.color = Color.white;
-            glyph.raycastTarget = false;
-            if (Joystick.knob)
-            {
-                var image = Joystick.knob.GetComponent<UnityEngine.UI.Image>();
-                if (image)
-                {
-                    image.sprite = sprites?[1];
-                    image.material = null;
-                    image.color = Color.white;
-                    image.raycastTarget = false;
-                }
-                Joystick.knob.anchorMin = Joystick.knob.anchorMax = Joystick.knob.pivot = new Vector2(.5f, .5f);
-                Joystick.knob.sizeDelta = new Vector2(48, 48);
-            }
-            var hint = root.Find("MoveLabel");
-            if (hint)
-                hint.gameObject.SetActive(false);
-            waveRoot = Rect("Swipe waves", root, new Vector2(200, 200));
-            wave = waveRoot.gameObject.AddComponent<TouchWaveGraphic>();
+            Prepare(Joystick, 0);
+            Prepare(Drive, 1);
+            Prepare(Dink, 2);
+            Prepare(Volley, 3);
+            Prepare(Run, 4);
+            waveRoot = (RectTransform)root.Find("Swipe Waves");
+            wave = waveRoot.GetComponent<TouchWaveGraphic>();
             wave.Initialize();
             for (int i = 0; i < 4; i++)
             {
-                var backing = Rect("Direction " + i, waveRoot, new Vector2(i == 0 ? 94 : 76, 28));
-                labelBackings[i] = backing.gameObject.AddComponent<UnityEngine.UI.Image>();
-                labelBackings[i].color = new Color(.025f, .06f, .10f, .96f);
-                labelBackings[i].raycastTarget = false;
-                waveLabels[i] = Label("Label", backing, 15);
-                var textRect = waveLabels[i].rectTransform;
-                textRect.anchorMin = Vector2.zero;
-                textRect.anchorMax = Vector2.one;
-                textRect.offsetMin = textRect.offsetMax = Vector2.zero;
+                labelBackings[i] = waveRoot.Find("Direction " + (i + 1)).GetComponent<UnityEngine.UI.Image>();
+                waveLabels[i] = labelBackings[i].GetComponentInChildren<TMP_Text>(true);
             }
-            waveLabels[1].text = "CHÉO";
-            waveLabels[2].text = "LỰC";
-            waveLabels[3].text = "HỦY";
             waveRoot.gameObject.SetActive(false);
-            presentation = new MobileTouchHud(receiver);
             configured = true;
             dirty = true;
             Layout();
         }
-        /// <summary>Load the art.</summary>
-        static void LoadArt()
+        void Prepare(TouchControl control, int index)
         {
-            if (atlas && sprites != null && sprites[0])
-                return;
-            atlas = Resources.Load<Texture2D>("Touch/ControlsAtlas");
-            if (!atlas)
-                return;
-            sprites = new Sprite[8];
-            for (int i = 0; i < 8; i++)
-                sprites[i] = Sprite.Create(atlas, new Rect((i % 4) * 256, 256 - (i / 4) * 256, 256, 256), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
-        }
-        /// <summary>Prepare the touch control.</summary>
-        void Prepare(TouchControl c, int index, int art)
-        {
-            c.Pad = this;
-            c.modifier = false;
-            c.gameObject.SetActive(true);
-            foreach (var text in c.GetComponentsInChildren<TMP_Text>(true))
-                text.gameObject.SetActive(false);
-            var rect = (RectTransform)c.transform;
-            rect.localScale = Vector3.one;
-            var image = c.GetComponent<UnityEngine.UI.Image>();
-            if (image)
-            {
-                image.sprite = sprites?[art];
-                image.material = null;
-                image.color = Color.white;
-                image.raycastTarget = true;
-                image.preserveAspect = true;
-                image.raycastPadding = Vector4.one * -4;
-            }
-            groups[index] = c.GetComponent<CanvasGroup>();
-            if (!groups[index])
-                groups[index] = c.gameObject.AddComponent<CanvasGroup>();
-            if (index == 0)
-                return;
-            var caption = Label("Technique caption", rect, 12);
-            caption.text = index == 1 ? "DRIVE" : index == 2 ? "DINK" : index == 3 ? "VOLLEY" : "CHẠY";
-            caption.rectTransform.anchoredPosition = new Vector2(0, -45);
-            if (index == 4)
-            {
-                caption.rectTransform.anchoredPosition = new Vector2(0, -59);
-                return;
-            }
-            var combo = Label("Combo hint", rect, 9);
-            comboHints[index] = combo;
-            combo.text = index == 1 ? "↑ SMASH" : index == 2 ? "↑ DROP" : "↑ RESET";
-            combo.color = new Color(.72f, .86f, 1, .85f);
-            combo.rectTransform.anchoredPosition = new Vector2(0, -59);
-        }
-        /// <summary>Create the layout RectTransform for mobile touch pad.</summary>
-        static RectTransform Rect(string name, Transform parent, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            var r = (RectTransform)go.transform;
-            r.SetParent(parent, false);
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
-            r.sizeDelta = size;
-            return r;
-        }
-        /// <summary>Create the text label for mobile touch pad.</summary>
-        TMP_Text Label(string name, Transform parent, float size)
-        {
-            var r = Rect(name, parent, new Vector2(108, 22));
-            var t = r.gameObject.AddComponent<TextMeshProUGUI>();
-            t.font = font;
-            t.fontSize = size;
-            t.fontStyle = FontStyles.Bold;
-            t.alignment = TextAlignmentOptions.Center;
-            t.color = Color.white;
-            t.raycastTarget = false;
-            if (font)
-                t.fontSharedMaterial = font.material;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            return t;
+            control.Pad = this;
+            control.modifier = false;
+            control.gameObject.SetActive(true);
+            control.transform.localScale = Vector3.one;
+            groups[index] = control.GetComponent<CanvasGroup>();
+            comboHints[index] = control.transform.Find("Hint Tape/Combo Hint")?.GetComponent<TMP_Text>();
         }
         /// <summary>Activate the mobile touch pad when Unity enables the component and update the changed.</summary>
         void OnEnable()
@@ -271,13 +146,14 @@ namespace PickleVerse.LocalMatch
         {
             GameSettings.Changed -= SettingsChanged;
             CancelAll();
-            presentation?.Restore();
+            StepAside(false);
         }
-        /// <summary>Update the mobile touch pad after the frame's regular updates.</summary>
-        void LateUpdate()
+        /// <summary>Left-handed buttons lie under the pieces of the left edge, so those pieces move.</summary>
+        void StepAside(bool away)
         {
-            if (configured)
-                presentation?.Poll();
+            if (canvas)
+                foreach (var piece in canvas.GetComponentsInChildren<TouchSidestep>(true))
+                    piece.Step(away);
         }
         /// <summary>Handle application focus changes for the mobile touch pad.</summary>
         void OnApplicationFocus(bool focused)
@@ -359,7 +235,7 @@ namespace PickleVerse.LocalMatch
             Position(Volley, layout.volley, 84);
             Position(Run, layout.run, 112);
             if (isActiveAndEnabled)
-                presentation?.Apply();
+                StepAside(settings.leftHanded);
             RefreshOpacity();
         }
         /// <summary>Return the customized for mobile touch pad.</summary>
@@ -499,19 +375,21 @@ namespace PickleVerse.LocalMatch
             waveRoot.anchoredPosition = center - root.rect.center;
             waveRoot.localScale = Vector3.one * Unit;
             wave.Show(Gesture.Direction, Gesture.Progress, serving);
-            waveLabels[0].text = Gesture.BaseMask == 1 ? "SMASH" : Gesture.BaseMask == 2 ? "DROP" : "RESET";
+            waveLabels[0].text = Combo(Gesture.BaseMask);
             for (int i = 0; i < 4; i++)
             {
                 bool selected = (int)Gesture.Direction == i + 1;
                 float r = selected ? 66 + Gesture.Progress * 20 : i == 3 ? 78 : 64;
                 Vector2 d = i == 0 ? Vector2.up : i == 1 ? Vector2.left : i == 2 ? Vector2.right : Vector2.down;
                 labelBackings[i].rectTransform.anchoredPosition = d * (r + 18);
-                labelBackings[i].color = selected ? new Color(.94f, .82f, .51f, 1) : new Color(.025f, .06f, .10f, .96f);
+                labelBackings[i].color = selected ? ScreenUiTheme.Gold : ScreenUiTheme.Ink;
                 waveLabels[i].fontSize = selected ? 17 : 15;
-                waveLabels[i].color = selected ? new Color(.04f, .07f, .10f, 1) : Color.white;
+                waveLabels[i].color = selected ? ScreenUiTheme.Ink : ScreenUiTheme.Text;
                 labelBackings[i].gameObject.SetActive(!(serving && i == 0));
             }
         }
+        /// <summary>The shot an upward swipe adds to a button.</summary>
+        static string Combo(int mask) => mask == 1 ? "SMASH" : mask == 2 ? "DROP" : "RESET";
         /// <summary>Refresh the opacity.</summary>
         void RefreshOpacity()
         {
@@ -521,10 +399,10 @@ namespace PickleVerse.LocalMatch
             bool ready = Receiver != null && Receiver.TouchShotsEnabled;
             bool serve = Receiver != null && Receiver.TouchServing;
             if (comboHints[1])
-                comboHints[1].text = serve ? "GIAO BÓNG" : "↑ SMASH";
+                comboHints[1].text = serve ? "GIAO BÓNG" : "↑ " + Combo(1);
             for (int i = 1; i < 4; i++)
                 if (comboHints[i])
-                    comboHints[i].gameObject.SetActive(!Gesture.Active || activeControl != (i == 1 ? Drive : i == 2 ? Dink : Volley));
+                    comboHints[i].transform.parent.gameObject.SetActive(!Gesture.Active || activeControl != (i == 1 ? Drive : i == 2 ? Dink : Volley));
             groups[0].alpha = alpha * .48f;
             groups[1].alpha = alpha * (!ready ? .45f : Gesture.Active && activeControl != Drive ? .24f : 1);
             groups[2].alpha = alpha * (!ready || serve ? .3f : Gesture.Active && activeControl != Dink ? .24f : 1);

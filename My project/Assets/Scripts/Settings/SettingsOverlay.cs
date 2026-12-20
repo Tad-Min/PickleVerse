@@ -26,6 +26,12 @@ namespace PickleVerse.Settings
         Task SignOutAsync();
     }
 
+    /// <summary>A host that can name the signed-in player on the first settings page.</summary>
+    public interface ISettingsAccount
+    {
+        string PlayerName { get; }
+    }
+
     public static class SettingsOverlay
     {
         public const string SceneName = "Settings";

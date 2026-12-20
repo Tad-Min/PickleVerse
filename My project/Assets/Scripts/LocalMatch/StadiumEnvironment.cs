@@ -27,6 +27,15 @@ namespace PickleVerse.LocalMatch
         public float sunMaskGroundY;
         [Tooltip("Metres covered by the mask, centred on the court.")]
         public float sunMaskSpan = 224;
+        [Header("Street with baked light")]
+        [Tooltip("Sky for day and night. When set, the venue stands in the street whose light was baked for both times of day.")]
+        public Material streetSky;
+        [Tooltip("What glass, puddles and the pond reflect.")]
+        public Texture2D streetPanoDay, streetPanoNight;
+        [Tooltip("Exposure of the baked street by day (x) and at night (y), before post-processing.")]
+        public Vector2 streetExposure = Vector2.one;
+        /// <summary>True when the surroundings carry baked light, so only the court, players and ball need realtime light.</summary>
+        public bool HasStreet => streetSky;
         // Night street lighting is baked (lamp pools in the mask, glare sprites, lit windows): no realtime
         // lights. Sodium-warm, slightly brighter than the pools' baked reference.
         public static readonly Color NightLampColor = new Color(1.0f, .70f, .40f) * 1.9f;
@@ -35,7 +44,9 @@ namespace PickleVerse.LocalMatch
         static readonly int SunMaskId = Shader.PropertyToID("_PV_SunMask"), SunMaskParamsId = Shader.PropertyToID("_PV_SunMaskParams"),
             SunMaskOnId = Shader.PropertyToID("_PV_SunMaskOn"), NightLightsOnId = Shader.PropertyToID("_PV_NightLightsOn"),
             LampColorId = Shader.PropertyToID("_PV_LampColor"), NightGlowId = Shader.PropertyToID("_PV_NightGlow"),
-            SkyZenithId = Shader.PropertyToID("_PV_SkyZenith"), SkyHorizonId = Shader.PropertyToID("_PV_SkyHorizon");
+            SkyZenithId = Shader.PropertyToID("_PV_SkyZenith"), SkyHorizonId = Shader.PropertyToID("_PV_SkyHorizon"),
+            StreetPanoDayId = Shader.PropertyToID("_PV_StreetPanoDay"), StreetPanoNightId = Shader.PropertyToID("_PV_StreetPanoNight"),
+            StreetGradeId = Shader.PropertyToID("_PV_StreetGrade");
 
         /// <summary>
         /// Publishes the globals of the PickleVerse/Environment shaders for a night weight (0 day, 1 night,
@@ -53,6 +64,12 @@ namespace PickleVerse.LocalMatch
                 var origin = stadium.transform.position;
                 Shader.SetGlobalTexture(SunMaskId, stadium.sunShadowMask);
                 Shader.SetGlobalVector(SunMaskParamsId, new Vector4(1f / Mathf.Max(1, stadium.sunMaskSpan), origin.y + stadium.sunMaskGroundY, origin.x, origin.z));
+            }
+            if (stadium && stadium.HasStreet)
+            {
+                if (stadium.streetPanoDay) Shader.SetGlobalTexture(StreetPanoDayId, stadium.streetPanoDay);
+                if (stadium.streetPanoNight) Shader.SetGlobalTexture(StreetPanoNightId, stadium.streetPanoNight);
+                Shader.SetGlobalVector(StreetGradeId, new Vector4(stadium.streetExposure.x, stadium.streetExposure.y));
             }
             Shader.SetGlobalFloat(NightGlowId, night);
             Shader.SetGlobalFloat(NightLightsOnId, mask ? night : 0);
@@ -159,8 +176,9 @@ namespace PickleVerse.LocalMatch
             foreach (var l in poles)
                 if (l)
                 {
-                    l.enabled = true;
-                    l.intensity = Mathf.Lerp(8f, poleNightIntensity, courtLight);
+                    // By day the street is lit by the sun alone; floodlights would only add glare and cost.
+                    l.enabled = !HasStreet || courtLight > .004f;
+                    l.intensity = Mathf.Lerp(HasStreet ? 0 : 8f, poleNightIntensity, courtLight);
                     l.color = Color.Lerp(Color.white, FloodlightColor, courtLight);
                 }
             foreach (var l in roofs)

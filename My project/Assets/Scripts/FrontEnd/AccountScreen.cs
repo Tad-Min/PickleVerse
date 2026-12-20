@@ -134,7 +134,6 @@ namespace PickleVerse.FrontEnd
                 if (!runtime.IsAuthenticated) social.Close();
                 social.enabled = runtime.IsAuthenticated;
                 if (social.friendsButton) social.friendsButton.interactable = runtime.IsAuthenticated;
-                if (social.leaderboardButton) social.leaderboardButton.interactable = runtime.IsAuthenticated;
             }
         }
         /// <summary>Handle the game changed callback and refresh the visibility.</summary>
@@ -199,7 +198,7 @@ namespace PickleVerse.FrontEnd
                 if (seconds != lastResendSeconds)
                 {
                     lastResendSeconds = seconds;
-                    view.resendLabel.text = seconds > 0 ? $"Gửi lại mã ({seconds}s)" : "Gửi lại mã xác thực";
+                    view.resendLabel.text = seconds > 0 ? $"Gửi lại mã sau {seconds} giây" : "Gửi lại mã";
                     view.resend.interactable = seconds == 0;
                 }
             }
@@ -215,7 +214,7 @@ namespace PickleVerse.FrontEnd
             page = next;
             bool reset = next == Page.ResetPassword;
             view.ConcealPasswords();
-            view.title.text = reset ? "Đặt lại mật khẩu" : next == Page.Forgot ? "Quên mật khẩu" : next == Page.Verify ? "Xác thực email" : next == Page.Register ? "Khởi đầu hành trình" : "Chào mừng trở lại";
+            view.title.text = reset ? "ĐẶT LẠI MẬT KHẨU" : next == Page.Forgot ? "QUÊN MẬT KHẨU" : next == Page.Verify ? "XÁC THỰC EMAIL" : next == Page.Register ? "KHỞI ĐẦU HÀNH TRÌNH" : "CHÀO MỪNG TRỞ LẠI";
             view.subtitle.text = reset ? "Nhập mã 6 chữ số trong email và mật khẩu mới. Mã có hiệu lực 10 phút."
                 : next == Page.Forgot ? "Nhập email đã xác thực để nhận mã đặt lại mật khẩu."
                 : next == Page.Verify ? $"Nhập mã 6 chữ số được gửi đến email của bạn.{(account.OtpLifetimeMinutes > 0 ? $" Mã có hiệu lực {account.OtpLifetimeMinutes} phút." : "")}"
@@ -223,25 +222,21 @@ namespace PickleVerse.FrontEnd
             FieldVisible(view.email, true);
             FieldVisible(view.password, next == Page.Login || next == Page.Register || reset);
             FieldVisible(view.confirmPassword, next == Page.Register || reset);
-            FieldVisible(view.playerName, false); FieldVisible(view.otp, next == Page.Verify || reset);
-            Visible(view.verifyLink, next == Page.Login || next == Page.Register);
+            FieldVisible(view.otp, next == Page.Verify || reset);
+            Visible(view.verifyLink, next == Page.Login);
             Visible(view.forgot, next == Page.Login); Visible(view.resend, next == Page.Verify || reset);
             Visible(view.back, next != Page.Login && next != Page.Register);
-            Visible(view.logout, account.IsSignedIn); Visible(view.close, false);
-            if (view.switchPage) view.switchPage.transform.parent.gameObject.SetActive(next == Page.Login || next == Page.Register);
-            if (view.switchHint) view.switchHint.text = next == Page.Login ? "Chưa có tài khoản?" : "Đã có tài khoản?";
-            if (view.switchLabel) view.switchLabel.text = next == Page.Login ? "Đăng ký" : "Đăng nhập";
+            Visible(view.logout, account.IsSignedIn);
+            Visible(view.switchPage, next == Page.Login || next == Page.Register);
+            view.switchLabel.text = next == Page.Login ? "Chưa có tài khoản? Đăng ký" : "Đã có tài khoản? Đăng nhập";
             view.submitLabel.text = reset ? "LƯU MẬT KHẨU MỚI" : next == Page.Forgot ? "GỬI MÃ" : next == Page.Verify ? "XÁC THỰC" : next == Page.Register ? "TẠO TÀI KHOẢN" : "ĐĂNG NHẬP";
             lastResendSeconds = -1;
-            view.feedback.text = "";
-            view.FitContent();
+            view.Say("", AccountPanelView.Good);
         }
         /// <summary>Update the color for account screen.</summary>
         void Message(string text, bool error = false)
         {
-            if (!view) return;
-            view.feedback.text = text ?? "";
-            view.feedback.color = error ? new Color32(255, 179, 167, 255) : ScreenUiTheme.Mint;
+            if (view) view.Say(text, error ? AccountPanelView.Wrong : AccountPanelView.Good, error ? focusAfterRun : null);
         }
         /// <summary>Focus the field.</summary>
         static void Focus(TMP_InputField field) { if (field) { field.Select(); field.ActivateInputField(); } }

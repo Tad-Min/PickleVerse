@@ -3,6 +3,9 @@
   "references": [
     "PickleVerse.FrontEnd",
     "PickleVerse.Settings",
+    "PickleVerse.Entites",
+    "PickleVerse.Progression",
+    "PickleVerse.LocalMatch",
     "Unity.TextMeshPro",
     "Unity.ugui",
     "UnityEngine.TestRunner",

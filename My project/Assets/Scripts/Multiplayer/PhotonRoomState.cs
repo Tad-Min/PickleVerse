@@ -12,7 +12,7 @@ namespace PickleVerse.Multiplayer
     public sealed class PhotonRoomState : NetworkBehaviour, IPhotonMessageTarget
     {
         public const int PositionRequestArrivalSeconds = 8;
-        const int PositionResponseSeconds = 20;
+        public const int PositionResponseSeconds = 20;
 
         [Networked]
         [Capacity(4096)]

@@ -1,9 +1,7 @@
-// Mục đích tệp: thành phần nhạc giao diện.
-// Nhóm chức năng: phát nhạc, hiệu ứng âm thanh và điều khiển âm lượng. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Mục đích tệp: màn nghe nhạc ở sảnh và cây vợt mở màn đó.
+// Nhóm chức năng: phát nhạc, hiệu ứng âm thanh và điều khiển âm lượng. Giao diện dựng sẵn trong Prefabs/UI/MusicUI/Music Player.prefab; mã ở đây đổ dữ liệu và nhận thao tác.
 using System;
-using System.Collections.Generic;
 using PickleVerse.Settings;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -17,138 +15,64 @@ namespace PickleVerse.Audio
     {
         public static event Action<MusicUI> MenuLayoutRequested;
         public Canvas canvas;
-        public RectTransform safeArea, mini, discTransform, playlistContent;
+        public RectTransform safeArea, mini;
+        public Button miniButton;
         public GameObject panel;
-        public Image miniDisc, disc, accent;
-        public TMP_Text title, artist, genre, status, elapsed, duration, playLabel, libraryCount, trackIndex;
-        public Button miniButton, closeButton, previousButton, playButton, nextButton, settingsButton;
-        public Slider progress;
-        public MusicTrackRow rowPrefab;
-        public UnityEngine.UI.Image playSymbol;
-        [SerializeField] Sprite playSprite, pauseSprite;
+        [Tooltip("The ball with headphones; it nods while music plays.")]
+        public RectTransform ball;
+
+        const float NodAngle = 4.5f, NodPeriod = 1.9f;
         public bool IsOpen => panel.activeSelf;
-        readonly List<MusicTrackRow> rows = new List<MusicTrackRow>();
+        UiParts parts;
+        UiRows rows;
         MusicPlayer player;
         GraphicRaycaster raycaster;
         GameObject previousSelection;
         string scene;
-        string displayedTrack;
-        float progressTick;
-        int previousSeconds = -1;
-        Rect lastSafeArea;
-        Vector2 lastResolution;
-        Vector2 lastRecordSize;
-        GameObject fullScreenBackdrop;
-        RectTransform playerContent;
+        float progressTick, nod;
+        int shownSeconds = -1;
         Camera suspendedCamera;
         bool suspendedCameraWasEnabled;
-        /// <summary>Initialize the music UI when Unity loads the component and update object visibility.</summary>
+        SettingsData volumeDraft;
+
         void Awake()
         {
-            if (playSymbol)
-            {
-                if (!playSprite)
-                    playSprite = Resources.Load<Sprite>("UiSprites/Play");
-                if (!pauseSprite)
-                    pauseSprite = Resources.Load<Sprite>("UiSprites/Pause");
-            }
             panel.SetActive(false);
-            // Background covers the cutout/gesture margins; content keeps the safe-area anchors.
-            var backdrop = new GameObject("Full Screen Music Background", typeof(RectTransform), typeof(UnityEngine.UI.Image));
-            var backdropRect = (RectTransform)backdrop.transform;
-            backdropRect.SetParent(canvas.transform, false);
-            backdropRect.SetAsFirstSibling();
-            backdropRect.anchorMin = Vector2.zero;
-            backdropRect.anchorMax = Vector2.one;
-            backdropRect.offsetMin = backdropRect.offsetMax = Vector2.zero;
-            var background = backdrop.GetComponent<UnityEngine.UI.Image>();
-            background.color = new Color(.035f, .06f, .105f, 1);
-            background.raycastTarget = true;
-            fullScreenBackdrop = backdrop;
-            fullScreenBackdrop.SetActive(false);
-            var panelRect = (RectTransform)panel.transform;
-            panelRect.SetParent(canvas.transform, false);
-            panelRect.anchorMin = Vector2.zero;
-            panelRect.anchorMax = Vector2.one;
-            panelRect.offsetMin = panelRect.offsetMax = Vector2.zero;
-            var content = new GameObject("Player Safe Content", typeof(RectTransform));
-            playerContent = (RectTransform)content.transform;
-            playerContent.SetParent(panelRect, false);
-            playerContent.anchorMin = Vector2.zero;
-            playerContent.anchorMax = Vector2.one;
-            playerContent.offsetMin = playerContent.offsetMax = Vector2.zero;
-            int childCount = panelRect.childCount - 1;
-            for (int i = 0; i < childCount; i++)
-                panelRect.GetChild(0).SetParent(playerContent, false);
-            // Record rotation must not rebuild the playlist's entire canvas every frame.
-            if (!discTransform.GetComponent<Canvas>())
-                discTransform.gameObject.AddComponent<Canvas>();
-            if (!miniDisc.GetComponent<Canvas>())
-                miniDisc.gameObject.AddComponent<Canvas>();
+            parts = panel.GetComponentInChildren<UiParts>(true);
+            rows = new UiRows(parts.Part("Track Row"));
             raycaster = canvas.GetComponent<GraphicRaycaster>();
+            // Front-end text stays at display resolution when the 3D lobby scales.
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.worldCamera = null;
             miniButton.onClick.AddListener(Open);
-            closeButton.onClick.AddListener(Close);
-            previousButton.onClick.AddListener(() => player.Previous());
-            nextButton.onClick.AddListener(() => player.Next());
-            playButton.onClick.AddListener(() => player.TogglePause());
-            settingsButton.onClick.AddListener(() =>
-            {
-                Close();
-                SettingsOverlay.Open();
-            });
-            progress.onValueChanged.AddListener(value => player?.Seek(value));
-            foreach (var button in new[] { miniButton, closeButton, previousButton, nextButton, playButton, settingsButton })
+            parts.Click("Close", Close);
+            parts.Click("Previous", () => player.Previous());
+            parts.Click("Next", () => player.Next());
+            parts.Click("Play Pause", () => player.TogglePause());
+            parts.Click("Resume", () => player.TogglePause());
+            parts.Click("Auto Next", () => player.AutoNext = !player.AutoNext);
+            parts.Get<Slider>("Progress").onValueChanged.AddListener(value => player?.Seek(value));
+            parts.Get<Slider>("Volume").onValueChanged.AddListener(SetVolume);
+            foreach (var button in GetComponentsInChildren<Button>(true))
                 UiInteractionVfx.BindNavigation(this, button);
-        }
-        // Every track of the library is NoCopyrightSounds music: mark the player as such in its top-right
-        // corner, next to the close button (same band as the button, prefab anchors .865–.95 / .916–.972).
-        /// <summary>Add the ncs badge.</summary>
-        void AddNcsBadge()
-        {
-            var parent = closeButton ? closeButton.transform.parent : panel.transform;
-            if (parent.Find("NCS Badge"))
-                return;
-            var badge = new GameObject("NCS Badge", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)badge.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = new Vector2(.775f, .922f);
-            rect.anchorMax = new Vector2(.852f, .966f);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var image = badge.GetComponent<Image>();
-            image.color = ScreenUiTheme.Ink;
-            image.raycastTarget = false;
-            var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            var labelRect = (RectTransform)label.transform;
-            labelRect.SetParent(rect, false);
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
-            var text = label.GetComponent<TextMeshProUGUI>();
-            text.font = title ? title.font : text.font;
-            text.text = "NCS";
-            text.fontStyle = FontStyles.Bold;
-            text.characterSpacing = 6;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 10;
-            text.fontSizeMax = 24;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = ScreenUiTheme.Gold;
-            text.raycastTarget = false;
         }
         /// <summary>Bind the music player.</summary>
         public void Bind(MusicPlayer value)
         {
-            AddNcsBadge();
             player = value;
             player.Changed += Refresh;
-            libraryCount.text = "THƯ VIỆN  /  " + player.Library.tracks.Length + " BÀI";
-            foreach (var track in player.Library.tracks)
+            var tracks = player.Library.tracks;
+            parts.Text("Count", $"DANH SÁCH  {tracks.Length} BÀI");
+            for (int i = 0; i < tracks.Length; i++)
             {
-                int index = rows.Count;
-                var row = Instantiate(rowPrefab, playlistContent);
-                row.gameObject.SetActive(true);
-                row.Bind(track, index, () => player.Select(index));
-                rows.Add(row);
+                int index = i;
+                var row = rows.Add("Track " + (i + 1));
+                row.Text("Name", tracks[i].title);
+                row.Text("By", tracks[i].artist);
+                row.Text("Length", tracks[i].clip ? TimeText(tracks[i].clip.length) : "");
+                var button = row.GetComponent<Button>();
+                button.onClick.AddListener(() => player.Select(index));
+                UiInteractionVfx.BindNavigation(this, button);
             }
             Refresh();
         }
@@ -160,11 +84,10 @@ namespace PickleVerse.Audio
             scene = name;
             mini.gameObject.SetActive(MusicScenePolicy.ShowsWidget(name));
             Visibility();
-            BindCamera();
             if (name == "Menu")
                 MenuLayoutRequested?.Invoke(this);
         }
-        /// <summary>Open the music UI and update object visibility.</summary>
+        /// <summary>Open the music page over the lobby.</summary>
         public void Open()
         {
             if (IsOpen)
@@ -172,31 +95,31 @@ namespace PickleVerse.Audio
             if (player == null || !player.Allowed || !MusicScenePolicy.ShowsWidget(scene) || SettingsOverlay.IsOpen || SettingsOverlay.Loading || !FrontEndModalInput.TryAcquire(this))
                 return;
             previousSelection = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-            fullScreenBackdrop.SetActive(true);
-            ApplySafeArea();
             panel.SetActive(true);
+            parts.Get<Slider>("Volume").SetValueWithoutNotify(GameSettings.Current.music);
+            progressTick = 1;
             Refresh();
-            Canvas.ForceUpdateCanvases();
+            // The page covers the whole lobby, so the 3D view rests while it is open.
             suspendedCamera = Camera.main;
             if (suspendedCamera)
             {
                 suspendedCameraWasEnabled = suspendedCamera.enabled;
                 suspendedCamera.enabled = false;
             }
-            FitRecord();
-            foreach (var text in panel.GetComponentsInChildren<TMP_Text>())
-                text.ForceMeshUpdate();
             if (EventSystem.current)
-                EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+                EventSystem.current.SetSelectedGameObject(parts.Press(player.UserPaused ? "Resume" : "Play Pause").gameObject);
         }
-        /// <summary>Close the music UI and update object visibility.</summary>
+        /// <summary>Close the music page and keep the volume that was chosen on it.</summary>
         public void Close()
         {
             if (panel)
                 panel.SetActive(false);
             FrontEndModalInput.Release(this);
-            if (fullScreenBackdrop)
-                fullScreenBackdrop.SetActive(false);
+            if (volumeDraft != null)
+            {
+                GameSettings.Commit(volumeDraft);
+                volumeDraft = null;
+            }
             if (suspendedCamera)
             {
                 suspendedCamera.enabled = suspendedCameraWasEnabled;
@@ -206,94 +129,72 @@ namespace PickleVerse.Audio
                 EventSystem.current.SetSelectedGameObject(previousSelection);
             previousSelection = null;
         }
+        void SetVolume(float value)
+        {
+            volumeDraft ??= GameSettings.Current.Copy();
+            volumeDraft.music = value;
+            SettingsRuntime.PreviewAudio(volumeDraft);
+        }
         /// <summary>Refresh the music UI state.</summary>
         void Refresh()
         {
             if (player == null || player.Track == null)
                 return;
             var track = player.Track;
-            if (displayedTrack != track.id)
-            {
-                displayedTrack = track.id;
-                miniDisc.sprite = disc.sprite = track.disc;
-                discTransform.localRotation = Quaternion.identity;
-                miniDisc.rectTransform.localRotation = Quaternion.identity;
-                lastRecordSize = Vector2.zero;
-            }
-            title.text = track.title;
-            artist.text = track.artist;
-            genre.text = track.genre.ToUpperInvariant();
-            accent.color = track.accent;
-            if (trackIndex)
-                trackIndex.text = (player.CurrentIndex + 1).ToString("00") + "  /  LOBBY RADIO";
-            playLabel.text = player.UserPaused ? "PHÁT" : "TẠM DỪNG";
-            if (playSymbol)
-                playSymbol.sprite = player.UserPaused ? playSprite : pauseSprite;
-
-            status.text = !string.IsNullOrEmpty(player.Error) ? player.Error : player.Loading ? "Đang chuẩn bị bài nhạc…" : player.UserPaused ? "Nhấn Phát để tiếp tục." : "Tự động phát tiếp • Nhạc dừng khi vào trận đấu";
-            duration.text = TimeText(player.Duration);
+            bool playing = !player.UserPaused;
+            parts.Text("Title", track.title);
+            parts.Text("Artist", track.artist);
+            parts.Text("Playing", playing ? "ĐANG PHÁT" : "TẠM DỪNG");
+            parts.Text("Duration", TimeText(player.Duration));
+            parts.Text("Status", !string.IsNullOrEmpty(player.Error) ? player.Error : player.Loading ? "Đang chuẩn bị bài nhạc…" : "");
+            parts.Show("Ball On", player.AutoNext);
+            parts.Show("Ball Off", !player.AutoNext);
+            // Keyboard focus follows the button that replaced the pressed one.
+            string now = playing ? "Play Pause" : "Resume", before = playing ? "Resume" : "Play Pause";
+            bool focused = EventSystem.current && EventSystem.current.currentSelectedGameObject == parts.Press(before).gameObject;
+            parts.Show(before, false);
+            parts.Show(now, true);
+            if (focused)
+                EventSystem.current.SetSelectedGameObject(parts.Press(now).gameObject);
             for (int i = 0; i < rows.Count; i++)
-                rows[i].Select(i == player.CurrentIndex, !player.UserPaused && !player.Loading);
-            previousSeconds = -1;
+            {
+                bool chosen = i == player.CurrentIndex;
+                rows[i].Show("Chosen", chosen);
+                rows[i].Show("Pause", chosen && playing);
+                rows[i].Show("Play", !(chosen && playing));
+                rows[i].Picture("Play").color = chosen ? ScreenUiTheme.Ink : ScreenUiTheme.Text;
+                rows[i].Label("Name").color = chosen ? ScreenUiTheme.Ink : ScreenUiTheme.Text;
+                rows[i].Label("By").color = rows[i].Label("Length").color = chosen ? ScreenUiTheme.Ink : ScreenUiTheme.Muted;
+            }
+            shownSeconds = -1;
         }
-        /// <summary>Fit the record.</summary>
-        public void FitRecord()
-        {
-            if (player?.Track?.disc == null || discTransform.parent is not RectTransform holder)
-                return;
-            Vector2 holderSize = holder.rect.size;
-            if (holderSize == lastRecordSize || holderSize.x <= 0 || holderSize.y <= 0)
-                return;
-            lastRecordSize = holderSize;
-            Rect bounds = player.Track.discBounds, source = player.Track.disc.rect;
-            float visibleDiameter = Mathf.Max(bounds.width * source.width, bounds.height * source.height);
-            if (visibleDiameter <= 0)
-                return;
-            Vector2 span = source.size * (.92f / visibleDiameter);
-            // The pivot is the artwork's center, so rotation never moves the disc inside its frame.
-            discTransform.pivot = bounds.center;
-            discTransform.anchorMin = new Vector2(.5f, .5f) - Vector2.Scale(span, bounds.center);
-            discTransform.anchorMax = discTransform.anchorMin + span;
-            discTransform.offsetMin = discTransform.offsetMax = Vector2.zero;
-        }
-        /// <summary>Update the music UI once per rendered frame and bind the camera.</summary>
         void Update()
         {
             if (player == null)
                 return;
             Visibility();
-            if (!canvas.enabled)
+            if (!IsOpen)
                 return;
-            BindCamera();
-            ApplySafeArea();
-            if (IsOpen && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 Close();
                 return;
             }
-            bool spinning = player.Playing && !player.Loading;
-            if (spinning)
-            {
-                float angle = -24 * Time.unscaledDeltaTime;
-                if (IsOpen)
-                    discTransform.Rotate(0, 0, angle);
-                else miniDisc.rectTransform.Rotate(0, 0, angle);
-            }
-
-            if (!IsOpen)
-                return;
-            FitRecord();
+            if (player.Playing && !player.Loading)
+                nod += Time.unscaledDeltaTime;
+            float swing = Mathf.Sin(nod / NodPeriod * Mathf.PI * 2);
+            ball.localRotation = Quaternion.Euler(0, 0, swing * NodAngle);
             progressTick += Time.unscaledDeltaTime;
             if (progressTick < .1f)
                 return;
             progressTick = 0;
             int seconds = (int)player.Position;
-            if (seconds != previousSeconds)
+            if (seconds != shownSeconds)
             {
-                previousSeconds = seconds;
-                elapsed.text = TimeText(player.Position);
+                shownSeconds = seconds;
+                parts.Text("Elapsed", TimeText(player.Position));
             }
-            progress.SetValueWithoutNotify(player.Duration > 0 ? player.Position / player.Duration : 0);
+            parts.Get<Slider>("Progress").SetValueWithoutNotify(player.Duration > 0 ? player.Position / player.Duration : 0);
         }
         /// <summary>Show the music widget and enable its input only when the current scene and modal state permit it.</summary>
         void Visibility()
@@ -306,42 +207,11 @@ namespace PickleVerse.Audio
             if (raycaster && raycaster.enabled != visible)
                 raycaster.enabled = visible;
         }
-        /// <summary>Bind the camera.</summary>
-        void BindCamera()
-        {
-            // Front-end text and disc artwork stay at display resolution when the 3D lobby scales.
-            if (canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-            {
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.worldCamera = null;
-            }
-        }
-        /// <summary>Apply the safe area.</summary>
-        void ApplySafeArea()
-        {
-            var resolution = new Vector2(Screen.width, Screen.height);
-            var area = UiSafeArea.Area;
-            if (resolution == lastResolution && area == lastSafeArea || resolution.x <= 0 || resolution.y <= 0)
-                return;
-            lastResolution = resolution;
-            lastSafeArea = area;
-            safeArea.anchorMin = new Vector2(area.xMin / resolution.x, area.yMin / resolution.y);
-            safeArea.anchorMax = new Vector2(area.xMax / resolution.x, area.yMax / resolution.y);
-            safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
-            if (playerContent)
-            {
-                playerContent.anchorMin = safeArea.anchorMin;
-                playerContent.anchorMax = safeArea.anchorMax;
-                playerContent.offsetMin = playerContent.offsetMax = Vector2.zero;
-            }
-        }
-        /// <summary>Return the time text for music UI.</summary>
         static string TimeText(float value)
         {
             int seconds = Mathf.Max(0, (int)value);
             return (seconds / 60) + ":" + (seconds % 60).ToString("00");
         }
-        /// <summary>Clean up the music UI when Unity destroys the component and update the changed.</summary>
         void OnDestroy()
         {
             Close();

@@ -167,7 +167,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.025, g: 0.075, b: 0.105, a: 0.94}
+  m_Color: {r: 0.1490196, g: 0.2117647, b: 0.227451, a: 0.94}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -254,7 +254,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.74, b: 0.32, a: 1}
+  m_Color: {r: 0.9529412, g: 0.9137255, b: 0.1882353, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -338,15 +338,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: "GAME \u0110ANG B\u1ECA GI\u1EACT"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 6cac2c8be1655774389c0d75780e1edd, type: 2}
-  m_sharedMaterial: {fileID: 1820510108309295100, guid: 6cac2c8be1655774389c0d75780e1edd, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}
+  m_sharedMaterial: {fileID: -1325940247101019260, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4283612671
-  m_fontColor: {r: 1, g: 0.74, b: 0.32, a: 1}
+    rgba: 4281395699
+  m_fontColor: {r: 0.9529412, g: 0.9137255, b: 0.1882353, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -363,13 +363,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 19
-  m_fontSizeBase: 19
+  m_fontSize: 22.0
+  m_fontSizeBase: 22.0
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 26
   m_fontSizeMax: 42
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -482,8 +482,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4293193972
+  m_fontColor: {r: 0.9568627, g: 0.9411765, b: 0.8941176, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

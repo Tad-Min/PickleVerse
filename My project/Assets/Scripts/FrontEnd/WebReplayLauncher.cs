@@ -174,17 +174,11 @@ namespace PickleVerse.FrontEnd
         void ShowError(string message)
         {
             if (notice) Destroy(notice);
-            notice = ArenaForms.Canvas("Replay launch message", 2200); DontDestroyOnLoad(notice);
-            var cover = ArenaForms.Cover("Cover", notice.transform);
-            var card = ArenaForms.Surface("Message", cover, true);
-            ArenaForms.Pin(card, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(760, 330));
-            var title = ArenaForms.Label("Title", card, "XEM REPLAY", 30, ScreenUiTheme.Gold);
-            ArenaForms.Pin(title.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -28), new Vector2(680, 44));
-            var text = ArenaForms.Label("Message", card, message, 23, ScreenUiTheme.Text);
-            ArenaForms.Pin(text.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(680, 140));
-            text.richText = false;
-            var close = ArenaForms.Action("Close", card, "Đóng", true, () => { if (notice) Destroy(notice); });
-            ArenaForms.Pin((RectTransform)close.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 24), new Vector2(220, 56));
+            notice = Instantiate(ScreenUiTheme.Current.notice);
+            DontDestroyOnLoad(notice);
+            var sheet = notice.GetComponentInChildren<UiParts>(true);
+            sheet.Text("Message", message);
+            sheet.Click("Close", () => { if (notice) Destroy(notice); });
         }
         /// <summary>Finalize the web replay launcher before the application exits and update the stopped.</summary>
         void OnApplicationQuit() { stopped = true; }

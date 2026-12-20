@@ -20,6 +20,17 @@ namespace PickleVerse.Audio
         public bool Loading { get; private set; }
         public bool Playing => Allowed && !UserPaused && !appPaused && sources != null && sources[primary].isPlaying;
         public string Error { get; private set; } = "";
+        const string AutoNextKey = "PickleVerse.Music.AutoNext";
+        /// <summary>Whether the next track starts by itself when one ends. Kept on this device.</summary>
+        public bool AutoNext
+        {
+            get => PlayerPrefs.GetInt(AutoNextKey, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(AutoNextKey, value ? 1 : 0);
+                Changed?.Invoke();
+            }
+        }
         public float Position => sources != null && sources[primary].clip == Track?.clip ? sources[primary].time : savedPosition;
         public float Duration => Track?.clip ? Track.clip.length : 0;
         public event Action Changed;
@@ -299,7 +310,20 @@ namespace PickleVerse.Audio
         {
             Hold();
             if (Allowed && !UserPaused && !appPaused && !holdPaused && !Loading && !fading && sources != null && sources[primary].clip && !sources[primary].isPlaying && AudioSettings.dspTime > scheduledAt + .2)
-                Next();
+            {
+                if (AutoNext)
+                    Next();
+                else Finish();
+            }
+        }
+        /// <summary>The track ended and the next one was not asked for: wait at its start.</summary>
+        void Finish()
+        {
+            sources[primary].Stop();
+            sources[primary].clip = null;
+            weights[primary] = savedPosition = 0;
+            UserPaused = true;
+            Changed?.Invoke();
         }
         /// <summary>
         /// While MusicHold is held (a skin's reveal plays its intro), fade out and pause the voices where they are; once released, resume

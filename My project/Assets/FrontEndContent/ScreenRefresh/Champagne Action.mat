@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: db94075c6a1b6fc4d9bde93413eea0f9, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _KIND_SLAB
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -23,16 +24,28 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _Art:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Weave:
+        m_Texture: {fileID: 2800000, guid: c5a8bf75dcfe4d816ad791983742e528, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _ColorMask: 15
-    - _Cut: 0.06
-    - _Paper: 0
-    - _Rail: 0
+    - _Depth: 8
+    - _Edge: 7
+    - _Kind: 3
+    - _Lines: 1
+    - _Pad: 16
+    - _Radius: 26
+    - _Shadow: 0.42
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
@@ -40,8 +53,8 @@ Material:
     - _StencilWriteMask: 255
     - _UseUIAlphaClip: 0
     m_Colors:
-    - _Border: {r: 1, g: 0.94509804, b: 0.7137255, a: 0.50980395}
-    - _Bottom: {r: 0.94509804, g: 0.7607843, b: 0.34509805, a: 1}
-    - _Top: {r: 1, g: 0.8666667, b: 0.5137255, a: 1}
+    - _Border: {r: 0.9568627, g: 0.9411765, b: 0.8941176, a: 1}
+    - _Bottom: {r: 0.1764706, g: 0.2431373, b: 0.2588235, a: 1}
+    - _Top: {r: 0.9529412, g: 0.9137255, b: 0.1882353, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

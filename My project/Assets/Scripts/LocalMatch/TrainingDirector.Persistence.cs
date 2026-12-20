@@ -35,7 +35,7 @@ namespace PickleVerse.LocalMatch
             catch (Exception error)
             {
                 if (this)
-                    Feedback = "Chưa lưu được kết quả: " + error.Message + " Bấm làm lại để gửi lại kết quả.";
+                    Feedback = "Chưa lưu được kết quả: " + error.Message + " Bấm Gửi lại để thử lần nữa.";
             }
             finally
             {

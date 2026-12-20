@@ -19,105 +19,64 @@ namespace PickleVerse.FrontEnd
 #if UNITY_SERVER
         void Awake() => gameObject.SetActive(false);
 #else
-        const int PageSize = 5;
         const int CategoryCount = 6;
 
         static ModerationOverlay instance;
-        readonly Button[] decisionRows = new Button[PageSize];
-        readonly UnityEngine.UI.Toggle[] categoryToggles = new UnityEngine.UI.Toggle[CategoryCount];
+        readonly bool[] picked = new bool[CategoryCount];
         List<SanctionDecision> decisions = new List<SanctionDecision>();
         List<PlayerAppeal> appeals = new List<PlayerAppeal>();
         List<ReportTarget> targets = new List<ReportTarget>();
         List<ReportCategoryOption> categories = new List<ReportCategoryOption>();
 
-        GameObject scrim, decisionPane, reportPane, decisionList, form;
-        RectTransform window, navigation, formRect, closeRect;
-        Vector2 windowSize, listPosition, closePosition;
-        float formWidth, decisionHeight, fullHeight, rowStep;
-        TMP_Text title, pageLabel, targetLabel, typeLabel, statusLabel, issuedLabel, expiryLabel, reasonLabel, appealLabel;
-        TMP_Text statementLabel, counter, feedback, empty;
-        TMP_InputField statement;
-        UnityEngine.UI.ScrollRect decisionScroll;
-        Button entry, previous, next, refresh, close, submit;
+        GameObject scrim;
+        UiParts window;
+        UiRows decisionRows;
+        TMP_InputField reportText, appealText;
+        Button entry;
         Guid? reportTarget;
-        string matchId;
-        int index, page, requestVersion, sessionVersion = -1;
+        string matchId, notice = "", reportHint, categoryHint = "";
+        int index, requestVersion, sessionVersion = -1;
         bool opened, reporting, busy, submitted, autoOpened;
         string sceneName;
 
         AccountService Account => AccountRuntime.Ensure().Account;
         public static bool IsOpen => instance && instance.opened;
+        TMP_InputField Statement => reporting ? reportText : appealText;
 
         void Awake()
         {
             sceneName = gameObject.scene.name;
             scrim = transform.Find("Scrim").gameObject;
-            window = (RectTransform)scrim.transform.Find("Window");
-            windowSize = window.sizeDelta;
-            empty = Find<TMP_Text>(window, "Empty");
-            decisionPane = window.Find("Decision")?.gameObject;
-            reportPane = window.Find("Report").gameObject;
-            form = window.Find("Form").gameObject;
-            navigation = (RectTransform)window.Find("Navigation");
-            listPosition = navigation.anchoredPosition;
-            formRect = (RectTransform)form.transform;
-            formWidth = formRect.sizeDelta.x;
-            title = Find<TMP_Text>(window, "Title");
-            pageLabel = Find<TMP_Text>(window, "Navigation/PageLabel");
-            if (decisionPane)
-            {
-                decisionHeight = ((RectTransform)decisionPane.transform).sizeDelta.y;
-                fullHeight = listPosition.y - formRect.anchoredPosition.y + formRect.sizeDelta.y;
-                decisionList = window.Find("Navigation/Rows").gameObject;
-                for (int slot = 0; slot < PageSize; slot++)
-                {
-                    int row = slot;
-                    decisionRows[slot] = Find<Button>(decisionList.transform, "Row" + (slot + 1));
-                    decisionRows[slot].onClick.AddListener(() => SelectDecision(page * PageSize + row));
-                }
-                rowStep = ((RectTransform)decisionRows[0].transform).anchoredPosition.y
-                    - ((RectTransform)decisionRows[1].transform).anchoredPosition.y;
-                typeLabel = Find<TMP_Text>(window, "Decision/Type");
-                statusLabel = Find<TMP_Text>(window, "Decision/Status");
-                issuedLabel = Find<TMP_Text>(window, "Decision/Issued");
-                expiryLabel = Find<TMP_Text>(window, "Decision/Expiry");
-                decisionScroll = Find<UnityEngine.UI.ScrollRect>(window, "Decision/Details");
-                reasonLabel = Find<TMP_Text>(decisionScroll.content, "Reason");
-                appealLabel = Find<TMP_Text>(decisionScroll.content, "Appeal");
-            }
-
-            targetLabel = Find<TMP_Text>(window, "Report/Target");
+            window = scrim.transform.Find("Window").GetComponent<UiParts>();
+            decisionRows = new UiRows(window.Part("Decision Row"));
+            reportHint = window.Label("Report Note").text;
+            reportText = window.Get<TMP_InputField>("Report Text");
+            appealText = window.Get<TMP_InputField>("Appeal Text");
+            reportText.onValueChanged.AddListener(_ => UpdateControls());
+            appealText.onValueChanged.AddListener(_ => UpdateControls());
             for (int slot = 0; slot < CategoryCount; slot++)
             {
-                categoryToggles[slot] = Find<UnityEngine.UI.Toggle>(window, "Report/Categories/Category" + (slot + 1));
-                categoryToggles[slot].onValueChanged.AddListener(_ => UpdateControls());
+                int choice = slot;
+                window.Click("Category " + (slot + 1), () =>
+                {
+                    picked[choice] = !picked[choice];
+                    ShowCategories(choice);
+                    UpdateControls();
+                });
             }
-
-            statementLabel = Find<TMP_Text>(window, "Form/Label");
-            statement = Find<TMP_InputField>(window, "Form/Statement");
-            counter = Find<TMP_Text>(window, "Form/Counter");
-            feedback = Find<TMP_Text>(window, "Footer/Feedback");
+            window.Click("Previous Player", () => ShowTarget(index - 1));
+            window.Click("Next Player", () => ShowTarget(index + 1));
+            window.Click("Send Report", () => _ = Send());
+            window.Click("Send Appeal", () => _ = Send());
+            window.Click("Refresh", () => _ = Reload());
+            foreach (string name in new[] { "Close Report", "Cancel Report", "Close Decisions", "Sign Out" })
+                window.Click(name, Close);
             entry = transform.Find("Entry")?.GetComponent<Button>();
-            previous = Find<Button>(window, "Navigation/Previous");
-            next = Find<Button>(window, "Navigation/Next");
-            refresh = Find<Button>(window, "Footer/Refresh");
-            close = Find<Button>(window, "Footer/Close");
-            closeRect = (RectTransform)close.transform;
-            closePosition = closeRect.anchoredPosition;
-            submit = Find<Button>(window, "Footer/Submit");
-
             if (entry)
             {
                 entry.onClick.AddListener(OpenEntry);
                 entry.gameObject.SetActive(false);
             }
-            previous.onClick.AddListener(() => Navigate(-1));
-            next.onClick.AddListener(() => Navigate(1));
-            refresh.onClick.AddListener(() => _ = Reload());
-            close.onClick.AddListener(Close);
-            submit.onClick.AddListener(() => _ = Send());
-            statement.onValueChanged.AddListener(_ => UpdateControls());
-
             scrim.SetActive(false);
         }
 
@@ -144,9 +103,6 @@ namespace PickleVerse.FrontEnd
             }
         }
 
-        static T Find<T>(Transform root, string path) where T : Component => root.Find(path).GetComponent<T>();
-        static TMP_Text Label(Selectable control) => control.GetComponentInChildren<TMP_Text>(true);
-
         void Update()
         {
             if (instance != this) return;
@@ -158,7 +114,7 @@ namespace PickleVerse.FrontEnd
 
             bool restrictedLogin = sceneName == "Login" && Account.IsRestricted;
             var match = NetworkMatch.Instance;
-            bool result = sceneName == "MultiplayerCourt" && match && match.Finished && match.Roster != null;
+            bool result = sceneName == "MultiplayerCourt" && match && match.Finished && match.Roster != null && !MultiplayerCourtUI.HudShown;
             bool canOpenFromEntry = restrictedLogin || result;
             bool available = Account.IsSignedIn && (sceneName == "Menu" || canOpenFromEntry) && !SceneLoading.IsBlocking;
             if (entry) entry.gameObject.SetActive(available && canOpenFromEntry && !opened);
@@ -174,19 +130,9 @@ namespace PickleVerse.FrontEnd
                 OpenDecisions();
             }
             if (!opened) return;
-            FitWindow();
             FrontEndModalInput.TryAcquire(this);
-            if (!busy && !Account.IsRestricted && !statement.isFocused && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (!busy && !Account.IsRestricted && !Statement.isFocused && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
                 CloseView();
-        }
-
-        void FitWindow()
-        {
-            var space = ((RectTransform)scrim.transform).rect.size;
-            var size = window.rect.size;
-            float scale = Mathf.Min(1f, .96f * Mathf.Min(space.x / size.x, space.y / size.y));
-            if (scale > 0 && !Mathf.Approximately(window.localScale.x, scale))
-                window.localScale = Vector3.one * scale;
         }
 
         void ResetSession()
@@ -226,7 +172,7 @@ namespace PickleVerse.FrontEnd
 
         void OpenDecisions()
         {
-            if (busy || !decisionPane) return;
+            if (busy) return;
             decisions.Clear();
             appeals.Clear();
             Open(false);
@@ -236,25 +182,21 @@ namespace PickleVerse.FrontEnd
         {
             opened = true;
             reporting = report;
-            index = page = 0;
+            index = 0;
             submitted = false;
+            notice = "";
+            window.Show("Report Page", report);
+            window.Show("Decision Page", !report);
             scrim.SetActive(true);
             ClearForm();
-            title.text = report ? "Tố cáo người chơi" : "Quyết định và khiếu nại";
-            statementLabel.text = report ? "Mô tả hành vi vi phạm (3–254 ký tự)" : "Nội dung khiếu nại (10–4000 ký tự)";
-            statement.characterLimit = report ? 254 : 4000;
-            ((TMP_Text)statement.placeholder).text = report
-                ? "Mô tả hành vi bạn gặp trong trận đấu…"
-                : "Giải thích vì sao bạn muốn xem xét lại quyết định này…";
-            Label(submit).text = report ? "Gửi tố cáo" : "Gửi khiếu nại";
-            Label(close).text = Account.IsRestricted ? "Đăng xuất" : "Đóng";
             _ = Reload();
         }
 
         void ClearForm()
         {
-            statement.SetTextWithoutNotify("");
-            foreach (var toggle in categoryToggles) toggle.SetIsOnWithoutNotify(false);
+            reportText.SetTextWithoutNotify("");
+            appealText.SetTextWithoutNotify("");
+            Array.Clear(picked, 0, picked.Length);
         }
 
         async Task Reload()
@@ -265,7 +207,7 @@ namespace PickleVerse.FrontEnd
             int session = Account.SessionVersion;
             Guid selected = !reporting && decisions.Count > 0 ? decisions[index].SanctionId : Guid.Empty;
             var selectedIds = SelectedCategoryIds();
-            feedback.text = reporting || decisions.Count > 0 ? "Đang tải…" : "";
+            notice = "Đang tải…";
             Render();
             try
             {
@@ -278,8 +220,8 @@ namespace PickleVerse.FrontEnd
                     targets = targetTask.Result.Where(target => !reportTarget.HasValue || target.PlayerId == reportTarget.Value).ToList();
                     categories = categoryTask.Result;
                     index = Mathf.Clamp(index, 0, Math.Max(0, targets.Count - 1));
-                    for (int i = 0; i < categoryToggles.Length; i++)
-                        categoryToggles[i].SetIsOnWithoutNotify(i < categories.Count && selectedIds.Contains(categories[i].Id));
+                    for (int i = 0; i < CategoryCount; i++)
+                        picked[i] = i < categories.Count && selectedIds.Contains(categories[i].Id);
                 }
                 else
                 {
@@ -290,13 +232,12 @@ namespace PickleVerse.FrontEnd
                     decisions = decisionTask.Result;
                     appeals = appealTask.Result;
                     index = Math.Max(0, decisions.FindIndex(decision => decision.SanctionId == selected));
-                    page = index / PageSize;
                 }
-                feedback.text = "";
+                notice = "";
             }
             catch (Exception error)
             {
-                if (Current(request, session)) feedback.text = error.Message;
+                if (Current(request, session)) notice = error.Message;
             }
             finally
             {
@@ -311,162 +252,137 @@ namespace PickleVerse.FrontEnd
         bool Current(int request, int session) =>
             this && opened && request == requestVersion && Account.SessionVersion == session;
 
-        void Navigate(int delta)
+        void ShowTarget(int position)
         {
-            if (busy) return;
-            if (reporting)
-            {
-                index = Mathf.Clamp(index + delta, 0, targets.Count - 1);
-                submitted = false;
-                ClearForm();
-                feedback.text = "";
-                Render();
-            }
-            else SelectDecision(Mathf.Clamp((page + delta) * PageSize, 0, decisions.Count - 1));
+            if (busy || position < 0 || position >= targets.Count) return;
+            index = position;
+            submitted = false;
+            notice = "";
+            ClearForm();
+            Render();
         }
 
         void SelectDecision(int position)
         {
             if (busy || position == index || position < 0 || position >= decisions.Count) return;
             index = position;
-            page = index / PageSize;
+            notice = "";
             ClearForm();
-            feedback.text = "";
             Render();
-        }
-
-        void LayoutNavigation()
-        {
-            // A single decision needs no list. Reports use the header for the player switcher.
-            bool compact = !reporting && decisions.Count <= 1;
-            bool noDecision = !reporting && decisions.Count == 0;
-            window.sizeDelta = compact
-                ? new Vector2(formWidth - 2 * formRect.anchoredPosition.x, noDecision ? 266 : windowSize.y)
-                : windowSize;
-            empty.gameObject.SetActive(noDecision);
-            if (noDecision)
-                empty.text = busy ? "Đang tải quyết định…" : string.IsNullOrEmpty(feedback.text)
-                    ? "Chưa có quyết định xử lý." : "Không thể tải quyết định.";
-
-            formRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                reporting ? ((RectTransform)reportPane.transform).rect.width : formWidth);
-            bool paging = reporting ? targets.Count > 1 : decisions.Count > PageSize;
-            previous.gameObject.SetActive(paging);
-            next.gameObject.SetActive(paging);
-            pageLabel.gameObject.SetActive(paging);
-            navigation.gameObject.SetActive(reporting ? paging : !compact);
-            if (!navigation.gameObject.activeSelf) return;
-            navigation.anchoredPosition = reporting
-                ? new Vector2(windowSize.x + formRect.anchoredPosition.x, -16) : listPosition;
-            int rows = Mathf.Min(PageSize, decisions.Count - page * PageSize);
-            float height = reporting ? 60 : fullHeight - (PageSize - rows) * rowStep - (paging ? 0 : 55);
-            navigation.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
         }
 
         void Render()
         {
-            bool usingDecisionRows = decisionPane && !reporting && decisions.Count > 0;
-            LayoutNavigation();
-            if (decisionPane)
-            {
-                decisionList.SetActive(usingDecisionRows);
-                decisionPane.SetActive(usingDecisionRows);
-            }
-            reportPane.SetActive(reporting);
-            if (reporting)
-            {
-                pageLabel.text = targets.Count > 0 ? $"{index + 1} / {targets.Count}" : "";
-                targetLabel.text = targets.Count > 0 ? "Người bị tố cáo • " + targets[index].PlayerName
-                    : busy ? "Đang tải người chơi…" : "Không có người chơi phù hợp để tố cáo.";
-                for (int i = 0; i < categoryToggles.Length; i++)
-                {
-                    var toggle = categoryToggles[i];
-                    bool available = i < categories.Count && targets.Count > 0;
-                    toggle.gameObject.SetActive(available);
-                    if (available) Label(toggle).text = categories[i].Name + "\n" + categories[i].Description;
-                }
-            }
-            else if (usingDecisionRows) RenderDecision();
-
+            if (reporting) RenderReport();
+            else RenderDecisions();
             UpdateControls();
-            if (usingDecisionRows)
-            {
-                Canvas.ForceUpdateCanvases();
-                decisionScroll.verticalNormalizedPosition = 1;
-            }
         }
 
-        void RenderDecision()
+        void RenderReport()
         {
-            int pageCount = (decisions.Count + PageSize - 1) / PageSize;
-            pageLabel.text = $"{page + 1} / {pageCount}";
-            for (int slot = 0; slot < decisionRows.Length; slot++)
+            bool known = targets.Count > 0;
+            window.Text("Target Name", known ? targets[index].PlayerName : busy ? "Đang tải người chơi…" : "Không có người chơi phù hợp");
+            window.Text("Target Info", known ? targets.Count > 1 ? $"Người chơi {index + 1} trên {targets.Count} trong trận này" : "Người chơi trong trận này" : "");
+            ScreenUiTheme.Avatar(window.Find("Avatar"), known ? targets[index].PlayerName : "?");
+            window.Show("Previous Player", targets.Count > 1);
+            window.Show("Next Player", targets.Count > 1);
+            ShowCategories(-1);
+        }
+        void ShowCategories(int last)
+        {
+            for (int i = 0; i < CategoryCount; i++)
             {
-                var row = decisionRows[slot];
-                int position = page * PageSize + slot;
-                row.gameObject.SetActive(position < decisions.Count);
-                if (position >= decisions.Count) continue;
-                var decision = decisions[position];
-                var label = Label(row);
-                label.text = Restriction(decision) + "\n<size=82%><color=#BBCCCC>" + Time(decision.CreatedAt) + "</color></size>";
-                label.color = position == index ? ScreenUiTheme.Gold : ScreenUiTheme.Text;
-                row.image.color = position == index ? Color.white : new Color(1f, 1f, 1f, .04f);
+                string key = "Category " + (i + 1);
+                window.Show(key, i < categories.Count && targets.Count > 0);
+                if (i >= categories.Count) continue;
+                window.Press(key).GetComponentInChildren<TMP_Text>(true).text = categories[i].Name;
+                ScreenUiTheme.Selection(window.Press(key), picked[i]);
             }
+            // The line under the form explains the category that was just chosen.
+            categoryHint = last >= 0 && last < categories.Count && picked[last] ? categories[last].Description : "";
+        }
+
+        void RenderDecisions()
+        {
+            decisionRows.Clear();
+            for (int i = 0; i < decisions.Count; i++)
+            {
+                int position = i;
+                var decision = decisions[i];
+                bool on = i == index;
+                var row = decisionRows.Add("Decision " + (i + 1));
+                row.GetComponent<Image>().color = on ? ScreenUiTheme.Gold : ScreenUiTheme.Carbon;
+                row.Text("Type", Restriction(decision), on ? ScreenUiTheme.Ink : ScreenUiTheme.Text);
+                row.Text("Date", Time(decision.CreatedAt), on ? ScreenUiTheme.Ink : ScreenUiTheme.Muted);
+                row.Text("Row Status", Status(decision), on ? ScreenUiTheme.Ink : ScreenUiTheme.Muted);
+                var press = row.GetComponent<Button>();
+                press.onClick.RemoveAllListeners();
+                press.onClick.AddListener(() => SelectDecision(position));
+                press.interactable = !busy;
+            }
+            bool known = decisions.Count > 0;
+            window.Show("Reason List", known);
+            window.Show("Decision Empty", !known);
+            window.Text("Decision Empty", busy ? "Đang tải quyết định…" : notice.Length > 0 ? "Chưa tải được quyết định." : "Chưa có quyết định xử lý.");
+            window.Show("Countdown Tape", known && decisions[index].Active && decisions[index].ExpiresAt.HasValue);
+            if (!known) return;
             var selected = decisions[index];
             var appeal = CurrentAppeal();
-            typeLabel.text = Restriction(selected);
-            statusLabel.text = selected.RevokedAt.HasValue ? "Đã thu hồi" : selected.Active ? "Đang hiệu lực" : "Đã hết hạn";
-            statusLabel.color = selected.Active ? ScreenUiTheme.Gold
-                : selected.RevokedAt.HasValue ? ScreenUiTheme.Mint : ScreenUiTheme.Muted;
-            issuedLabel.text = "Ban hành  " + Time(selected.CreatedAt);
-            expiryLabel.text = "Thời hạn  " + (selected.ExpiresAt.HasValue ? Time(selected.ExpiresAt.Value) : "Không thời hạn");
-            reasonLabel.text = Heading("LÝ DO XỬ LÝ") + PlainText(selected.Reason);
-            appealLabel.text = appeal == null
-                ? "<size=92%><color=#BBCCCC>Bạn có thể gửi một khiếu nại cho quyết định này.</color></size>"
-                : Heading("KHIẾU NẠI  •  " + AppealStatus(appeal.Status)) + PlainText(appeal.Statement)
-                    + "\n\n" + Heading("KẾT LUẬN") + PlainText(appeal.DecisionReason ?? "Đang chờ xem xét");
-            ((RectTransform)decisionPane.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-                appeal == null ? decisionHeight : fullHeight);
+            window.Text("Reason", selected.Reason);
+            window.Text("Issued", "Ban hành " + Time(selected.CreatedAt));
+            window.Text("Expiry", "Thời hạn " + (selected.ExpiresAt.HasValue ? Time(selected.ExpiresAt.Value) : "không giới hạn"));
+            if (selected.ExpiresAt.HasValue)
+            {
+                var left = selected.ExpiresAt.Value.ToUniversalTime() - DateTime.UtcNow;
+                window.Text("Countdown", $"Còn {Math.Max(0, (int)left.TotalDays)} ngày {Math.Max(0, left.Hours)} giờ {Math.Max(0, left.Minutes)} phút");
+            }
+            window.Text("Appeal", appeal == null ? "Bạn có thể gửi một khiếu nại cho quyết định này."
+                : $"Khiếu nại: {AppealStatus(appeal.Status)}\n{appeal.Statement}\nKết luận: {appeal.DecisionReason ?? "đang chờ xem xét"}");
+            window.Get<ScrollRect>("Reason List").verticalNormalizedPosition = 1;
         }
-
-        static string Heading(string title) => $"<size=85%><color=#F3D391>{title}</color></size>\n";
-        // Break TMP tags in player and moderator text while preserving visible angle brackets.
-        static string PlainText(string value) => value?.Replace("<", "<\u200B");
 
         PlayerAppeal CurrentAppeal() => decisions.Count == 0 ? null
             : appeals.FirstOrDefault(appeal => appeal.SanctionId == decisions[index].SanctionId);
-        int[] SelectedCategoryIds() => categories.Take(categoryToggles.Length)
-            .Where((category, i) => categoryToggles[i].isOn).Select(category => category.Id).ToArray();
+        int[] SelectedCategoryIds() => categories.Take(CategoryCount)
+            .Where((category, i) => picked[i]).Select(category => category.Id).ToArray();
+        bool CanWrite => reporting ? targets.Count > 0 && categories.Count > 0 && !submitted
+            : decisions.Count > 0 && CurrentAppeal() == null;
+        bool CanSend => CanWrite && !busy && Statement.text.Trim().Length >= (reporting ? 3 : 10) && (!reporting || picked.Any(choice => choice));
 
         void UpdateControls()
         {
-            bool showForm = reporting ? targets.Count > 0 && categories.Count > 0 && !submitted
-                : decisions.Count > 0 && CurrentAppeal() == null;
-
-            form.SetActive(showForm);
-            submit.gameObject.SetActive(showForm);
-            closeRect.anchoredPosition = showForm ? closePosition : Vector2.zero;
-            submit.interactable = !busy && statement.text.Trim().Length >= (reporting ? 3 : 10)
-                && (!reporting || categoryToggles.Any(toggle => toggle.gameObject.activeSelf && toggle.isOn));
-            statement.interactable = !busy;
-            refresh.interactable = !busy;
-            close.interactable = !busy;
-            previous.interactable = !busy && (reporting ? index > 0 : page > 0);
-            next.interactable = !busy && (reporting ? index + 1 < targets.Count : (page + 1) * PageSize < decisions.Count);
-            if (decisionPane)
-                foreach (var row in decisionRows) row.interactable = !busy;
-            foreach (var toggle in categoryToggles) toggle.interactable = !busy && !submitted;
-            counter.text = statement.text.Length + "/" + statement.characterLimit;
+            if (reporting)
+            {
+                window.Press("Send Report").interactable = CanSend;
+                window.Press("Cancel Report").GetComponentInChildren<TMP_Text>(true).text = submitted ? "ĐÓNG" : "HỦY";
+                for (int i = 0; i < CategoryCount; i++)
+                    window.Press("Category " + (i + 1)).interactable = !busy && !submitted;
+                window.Press("Previous Player").interactable = !busy && index > 0;
+                window.Press("Next Player").interactable = !busy && index + 1 < targets.Count;
+                window.Text("Report Count", $"{reportText.text.Length} / {reportText.characterLimit}");
+                window.Text("Report Note", notice.Length > 0 ? notice : string.IsNullOrEmpty(categoryHint) ? reportHint : categoryHint);
+            }
+            else
+            {
+                window.Show("Appeal Form", CanWrite);
+                window.Press("Send Appeal").interactable = CanSend;
+                window.Press("Refresh").interactable = !busy;
+                window.Show("Sign Out", Account.IsRestricted);
+                window.Show("Close Decisions", !Account.IsRestricted);
+                window.Text("Appeal Count", $"{appealText.text.Length} / {appealText.characterLimit}");
+                window.Text("Decision Note", notice);
+            }
+            Statement.interactable = !busy && CanWrite;
         }
 
         async Task Send()
         {
-            if (!opened || busy || !submit.interactable) return;
-            string text = statement.text.Trim();
+            if (!opened || !CanSend) return;
+            string text = Statement.text.Trim();
             int request = ++requestVersion;
             int session = Account.SessionVersion;
             busy = true;
-            feedback.text = "Đang gửi…";
+            notice = "Đang gửi…";
             UpdateControls();
             try
             {
@@ -476,7 +392,7 @@ namespace PickleVerse.FrontEnd
                         new { MatchId = matchId, ReportedPlayerId = targets[index].PlayerId, Reason = text, CategoryIds = SelectedCategoryIds() });
                     if (!Current(request, session)) return;
                     submitted = true;
-                    feedback.text = "Đã gửi tố cáo. Ban quản trị sẽ xem xét.";
+                    notice = "Đã gửi tố cáo. Ban quản trị sẽ xem xét.";
                 }
                 else
                 {
@@ -484,13 +400,13 @@ namespace PickleVerse.FrontEnd
                         new { SanctionId = decisions[index].SanctionId, Statement = text });
                     if (!Current(request, session)) return;
                     appeals.Add(appeal);
-                    feedback.text = "Đã gửi khiếu nại.";
+                    notice = "Đã gửi khiếu nại.";
                 }
                 ClearForm();
             }
             catch (Exception error)
             {
-                if (Current(request, session)) feedback.text = error.Message;
+                if (Current(request, session)) notice = error.Message;
             }
             finally
             {
@@ -522,6 +438,7 @@ namespace PickleVerse.FrontEnd
         }
 
         static string Time(DateTime value) => value.ToUniversalTime().AddHours(7).ToString("dd/MM/yyyy HH:mm");
+        static string Status(SanctionDecision decision) => decision.RevokedAt.HasValue ? "Đã thu hồi" : decision.Active ? "Đang hiệu lực" : "Đã hết hạn";
         static string Restriction(SanctionDecision decision) =>
             decision.Restriction == UserAccountStatus.Suspended ? "Tạm ngưng" : "Khóa tài khoản";
         static string AppealStatus(AppealReviewStatus status) => status switch

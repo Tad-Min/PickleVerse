@@ -3,14 +3,11 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using PickleVerse.FrontEnd;
 using PickleVerse.LocalMatch;
-using PickleVerse.Multiplayer.UI;
 using PickleVerse.Replays;
 using PickleVerse.Shop;
 using TMPro;
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -30,8 +27,6 @@ namespace PickleVerse.EditorTools
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Dừng Play Mode trước khi setup.");
             BuildGraph();
-            Edit("Assets/Scenes/UI/PlayMultiplayer.unity",ConfigureRoom);
-            Edit("Assets/Scenes/UI/ModeSelection.unity",ConfigureModes);
             Edit("Assets/Scenes/BotMatch.unity",BuildReplayAssets);
             foreach(var path in new[]{ReplayPath})
                 if(!EditorBuildSettings.globalScenes.Any(s=>s.path==path))EditorBuildSettings.globalScenes=EditorBuildSettings.globalScenes.Concat(new[]{new EditorBuildSettingsScene(path,true)}).ToArray();
@@ -39,7 +34,7 @@ namespace PickleVerse.EditorTools
             if(profile&&profile.overrideGlobalScenes&&!profile.scenes.Any(s=>s.path==ReplayPath))
             {profile.scenes=profile.scenes.Concat(new[]{new EditorBuildSettingsScene(ReplayPath,true)}).ToArray();EditorUtility.SetDirty(profile);}
             AssetDatabase.SaveAssets();
-            Debug.Log("Local features setup: BhTree graph, replay visuals, Replay scene, multiplayer back and fourth bot choice.");
+            Debug.Log("Local features setup: BhTree graph, replay visuals and Replay scene.");
         }
         /// <summary>Save the scene for local features setup.</summary>
         static void Edit(string path,Action<Scene> edit)
@@ -53,32 +48,6 @@ namespace PickleVerse.EditorTools
         }
         /// <summary>Return the component for local features setup.</summary>
         static T Component<T>(Scene scene) where T:Component => scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
-        /// <summary>Clear the local features setup state.</summary>
-        static void Clear(Button button){while(button.onClick.GetPersistentEventCount()>0)UnityEventTools.RemovePersistentListener(button.onClick,0);}
-        /// <summary>Configure the room.</summary>
-        public static void ConfigureRoom(Scene scene)
-        {
-            var p=Component<PlayMultiplayerPresenter>(scene);var canvas=p.GetComponentInParent<Canvas>()??Component<Canvas>(scene);
-            var old=canvas.transform.Find("TxtPlayerName");if(old)Object.DestroyImmediate(old.gameObject);
-            var existing=canvas.transform.Find("BtnBack");var back=existing?existing.GetComponent<Button>():Object.Instantiate(p.join,canvas.transform);
-            back.name="BtnBack";Clear(back);
-            var rect=(RectTransform)back.transform;rect.anchorMin=rect.anchorMax=new Vector2(0,1);rect.pivot=new Vector2(0,1);rect.anchoredPosition=new Vector2(36,-26);rect.sizeDelta=new Vector2(200,54);
-            back.GetComponentInChildren<TMP_Text>(true).text="QUAY LẠI";p.back=back;
-            var error=canvas.transform.Find("NavigationError");if(!error)error=new GameObject("NavigationError",typeof(RectTransform),typeof(TextMeshProUGUI)).transform;
-            error.SetParent(canvas.transform,false);var er=(RectTransform)error;er.anchorMin=er.anchorMax=new Vector2(.5f,1);er.anchoredPosition=new Vector2(0,-100);er.sizeDelta=new Vector2(900,52);
-            var text=error.GetComponent<TMP_Text>();text.font=p.roomType.font;text.fontSize=22;text.alignment=TextAlignmentOptions.Center;text.color=new Color(1,.62f,.48f);text.text="";text.raycastTarget=false;p.navigationError=text;
-            EditorUtility.SetDirty(p);
-        }
-        /// <summary>Configure the modes.</summary>
-        static void ConfigureModes(Scene scene)
-        {
-            var m=Component<ModeSelectionMenu>(scene);if(m.difficultyButtons.Length==4)return;
-            var button=Object.Instantiate(m.difficultyButtons[2],m.difficultyButtons[2].transform.parent);button.name="Difficulty3";Clear(button);UnityEventTools.AddIntPersistentListener(button.onClick,m.SetDifficulty,3);
-            button.transform.Find("Name").GetComponent<TMP_Text>().text="Tự động";
-            m.difficultyButtons=m.difficultyButtons.Concat(new[]{button}).ToArray();m.difficultySelected=m.difficultySelected.Concat(new[]{button.transform.Find("Selected").GetComponent<TMP_Text>()}).ToArray();
-            foreach(var b in m.difficultyButtons){var layout=b.GetComponent<LayoutElement>();if(layout){layout.minWidth=0;layout.preferredWidth=-1;layout.flexibleWidth=1;}}
-            EditorUtility.SetDirty(m);
-        }
         /// <summary>Strip the go.</summary>
         static void Strip(GameObject go)
         {
@@ -90,7 +59,6 @@ namespace PickleVerse.EditorTools
         {
             Directory.CreateDirectory("Assets/Resources/ReplayActors");Directory.CreateDirectory("Assets/Resources/ReplayEquipment");AssetDatabase.Refresh();
             var match=Component<BotMatch>(source);
-            if(match.hud&&match.hud.difficultyLabel){match.hud.difficultyLabel.rectTransform.sizeDelta=new Vector2(390,78);match.hud.difficultyLabel.alignment=TextAlignmentOptions.TopLeft;}
             foreach(var actor in new[]{match.human,match.bot})
             {
                 var clone=Object.Instantiate(actor);var go=clone.gameObject;go.name=actor.playerId==0?"Female":"Male";clone.Initialize();Strip(go);
@@ -113,6 +81,8 @@ namespace PickleVerse.EditorTools
                 var environment=view.gameObject.AddComponent<ReplayEnvironment>();environment.daySky=sourceLighting.daySky;environment.nightSky=sourceLighting.nightSky;environment.sun=replaySun;environment.viewCamera=camera.GetComponent<Camera>();
                 if(replayStadium){environment.poles=replayStadium.poleIllumination;environment.roofs=replayStadium.roofIllumination;environment.poleEmitters=replayStadium.poleEmitters;environment.roofEmitters=replayStadium.roofEmitters.Concat(replayStadium.decorEmitters).ToArray();environment.lampsOn=replayStadium.lightsOn;environment.lampsOff=replayStadium.lightsOff;}
                 foreach(var root in replay.GetRootGameObjects().Where(g=>g!=view.gameObject))Strip(root);
+                var panel=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Replay Panel.prefab"),replay);
+                view.safeArea=(RectTransform)panel.transform.Find("SafeArea");
                 RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.63f,.75f,.85f);RenderSettings.ambientEquatorColor=new Color(.48f,.58f,.58f);RenderSettings.ambientGroundColor=new Color(.23f,.29f,.26f);
                 if(!EditorSceneManager.SaveScene(replay,ReplayPath))throw new IOException("Không lưu được Replay scene.");
             }

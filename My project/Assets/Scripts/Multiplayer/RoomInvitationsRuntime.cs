@@ -12,7 +12,6 @@ using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using static PickleVerse.Multiplayer.MatchPresentationUi;
 
 namespace PickleVerse.Multiplayer
 {
@@ -32,8 +31,9 @@ namespace PickleVerse.Multiplayer
         int presenceRevision;
         float nextPoll;
         RectTransform root;
-        TMP_Text sender, details, feedback, timer;
-        UnityEngine.UI.Button accept, decline;
+        UiParts card;
+        RoomInvitation shown;
+        float wait = 1;
 
         /// <summary>Reset the room invitations runtime state.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -203,45 +203,29 @@ namespace PickleVerse.Multiplayer
             root.gameObject.SetActive(visible);
             if (!visible)
                 return;
-            sender.text = Current.SenderName + " mời bạn vào phòng";
-            details.text = (Current.Custom ? "PHÒNG TÙY CHỈNH" : "ĐẤU ĐÔI TRỰC TUYẾN") + "  •  " + (Current.Mode == 1 ? "1 đấu 1" : "2 đấu 2");
-            timer.text = "Còn " + Math.Max(0, Current.ExpiresAt - DateTimeOffset.UtcNow.ToUnixTimeSeconds()) + " giây";
-            feedback.text = Error;
-            accept.interactable = decline.interactable = !responding;
-            accept.GetComponentInChildren<TMP_Text>().text = responding ? "ĐANG VÀO PHÒNG…" : joinFailed ? "THỬ LẠI" : "CHẤP NHẬN";
+            long left = Math.Max(0, Current.ExpiresAt - DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            if (shown != Current)
+            {
+                shown = Current;
+                wait = Mathf.Max(1, left);
+            }
+            card.Text("Sender", Current.SenderName);
+            ScreenUiTheme.Avatar(card.Find("Avatar"), Current.SenderName);
+            card.Text("Mode", (Current.Custom ? "mời bạn vào phòng riêng " : "mời bạn đấu đôi ") + (Current.Mode == 1 ? "1v1" : "2v2"));
+            card.Text("Time", $"Còn {left} giây");
+            card.Fill("Time Bar", left / wait);
+            card.Text("Feedback", Error);
+            var accept = card.Press("Accept");
+            accept.interactable = card.Press("Decline").interactable = !responding;
+            accept.GetComponentInChildren<TMP_Text>().text = responding ? "ĐANG VÀO PHÒNG" : joinFailed ? "THỬ LẠI" : "CHẤP NHẬN";
         }
-        /// <summary>Build the room invitations runtime and attach the required component.</summary>
+        /// <summary>The notification is a prefab; it stays with the account object so it survives scene changes.</summary>
         void Build()
         {
-            var font = ScreenUiTheme.Current ? ScreenUiTheme.Current.font : TMP_Settings.defaultFontAsset;
-            root = Rect("Room Invitation Notification", transform, Vector2.zero, Vector2.one);
-            var canvas = root.gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 1000;
-            var scaler = root.gameObject.AddComponent<UnityEngine.UI.CanvasScaler>();
-            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.matchWidthOrHeight = .5f;
-            root.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
-            var safe = Rect("SafeArea", root, Vector2.zero, Vector2.one);
-            safe.gameObject.AddComponent<UiSafeArea>();
-            var card = Image("Invitation", safe, new Vector2(.56f, .59f), new Vector2(.98f, .96f), LobbyPanelStyle.Surface, true).rectTransform;
-            LobbyPanelStyle.SurfaceStyle(card, true);
-            Label("Title", card, font, "LỜI MỜI VÀO PHÒNG", 18, new Vector2(.05f, .82f), new Vector2(.95f, .97f), ScreenUiTheme.Gold);
-            sender = Label("Sender", card, font, "", 22, new Vector2(.05f, .60f), new Vector2(.95f, .82f), ScreenUiTheme.Text);
-            sender.richText = false;
-            details = Label("Mode", card, font, "", 15, new Vector2(.05f, .47f), new Vector2(.95f, .60f), ScreenUiTheme.Mint);
-            timer = Label("Expiry", card, font, "", 13, new Vector2(.05f, .36f), new Vector2(.95f, .47f), ScreenUiTheme.Muted);
-            accept = Button("Accept Room Invitation", card, font, "CHẤP NHẬN", new Vector2(.05f, .12f), new Vector2(.65f, .32f), true);
-            decline = Button("Decline Room Invitation", card, font, "TỪ CHỐI", new Vector2(.68f, .12f), new Vector2(.95f, .32f), false);
-            ScreenUiTheme.ButtonStyle(accept, true);
-            ScreenUiTheme.ButtonStyle(decline);
-            foreach (var b in new[] { accept, decline })
-                b.GetComponentInChildren<TMP_Text>().fontSize = 16;
-            feedback = Label("Feedback", card, font, "", 12, new Vector2(.03f, .005f), new Vector2(.97f, .11f), ScreenUiTheme.Gold);
-            feedback.richText = false;
-            accept.onClick.AddListener(() => _ = RespondAsync(true));
-            decline.onClick.AddListener(() => _ = RespondAsync(false));
+            root = (RectTransform)Instantiate(ScreenUiTheme.Current.roomInvitation, transform).transform;
+            card = root.Find("SafeArea/Window").GetComponent<UiParts>();
+            card.Click("Accept", () => _ = RespondAsync(true));
+            card.Click("Decline", () => _ = RespondAsync(false));
         }
         /// <summary>Respond the accepted.</summary>
         public async Task RespondAsync(bool accepted)
@@ -299,7 +283,6 @@ namespace PickleVerse.Multiplayer
             var app = MultiplayerApp.Instance;
             if (app && app.RoomCode == invitation.RoomCode)
                 return;
-            FindAnyObjectByType<PlayMultiplayerPresenter>()?.CloseInvite();
             if (SceneManager.GetActiveScene().name == "PlayMultiplayer")
             {
                 bool joined = false;

@@ -58,22 +58,22 @@ public static class RankedMultiplayerValidation
             match.Rules.Forfeit(1,"Kiểm tra tổng kết sau trận"); typeof(NetworkMatch).GetMethod("Finish",flags).Invoke(match,null);
             await Wait(()=>ui.resultScreen.IsVisible && ui.resultScreen.RenderedMatchId==app.Roster.matchId,"Summary opens automatically after saved result");
             var result=runtime.Player.history.First(); var summary=ui.resultScreen;
-            Check("Summary shows actual Elo gain and promoted rank",result.eloDelta==60 && runtime.Player.elo==2050 && summary.delta.text=="+60 ELO" && summary.rank.text.Contains("BẠCH KIM") && summary.elo.text.Contains(1990.ToString("N0")));
-            Check("Summary opponent uses bot name",summary.opponent.text.Contains(app.Roster.members.Single(m=>m.bot).name));
+            Check("Summary shows actual Elo gain and promoted rank",result.eloDelta==60 && runtime.Player.elo==2050 && summary.EloText=="+60" && summary.Panel.Label("Rank").text.Contains("Bạch Kim") && summary.Panel.Label("Elo Line").text.Contains(1990.ToString("N0")));
+            Check("Summary opponent uses bot name",summary.Panel.Label("Rival Name").text.Contains(app.Roster.members.Single(m=>m.bot).name));
             Check("Summary blocks gameplay",ui.InputBlocked);
             foreach(var resolution in new[]{new[]{1280,720},new[]{1920,1080},new[]{1024,768},new[]{2560,1080}})
             {
                 ProgressionUiValidation.Resolution(resolution[0],resolution[1]); await Task.Delay(400); Render(ui);
-                var labels=summary.panel.GetComponentsInChildren<TMP_Text>(true); foreach(var label in labels) label.ForceMeshUpdate();
+                var labels=summary.Panel.GetComponentsInChildren<TMP_Text>(true); foreach(var label in labels) label.ForceMeshUpdate();
                 Check("Summary labels fit "+Screen.width+"x"+Screen.height,labels.All(l=>!l.isTextOverflowing && l.font.HasCharacters(new string(l.GetParsedText().Where(c=>!char.IsControl(c)).ToArray()))));
-                var rect=(RectTransform)summary.safeArea.Find("Card"); var corners=new Vector3[4]; rect.GetWorldCorners(corners);
+                var rect=(RectTransform)summary.Panel.Find("Elo Board"); var corners=new Vector3[4]; rect.GetWorldCorners(corners);
                 var camera=ui.GetComponent<Canvas>().worldCamera;
                 Check("Summary safe bounds "+Screen.width+"x"+Screen.height,corners.Select(p=>RectTransformUtility.WorldToScreenPoint(camera,p)).All(p=>Screen.safeArea.Contains(p)));
                 var hits=new List<RaycastResult>(); EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) {position=new Vector2(5,5)},hits);
-                Check("Summary blocks background pointer "+Screen.width+"x"+Screen.height,hits.Count>0 && hits[0].gameObject.transform.IsChildOf(summary.panel));
+                Check("Summary blocks background pointer "+Screen.width+"x"+Screen.height,hits.Count>0 && hits[0].gameObject.transform.IsChildOf(summary.Panel.transform));
             }
             ProgressionUiValidation.Resolution(1280,720); await Task.Delay(400); Render(ui);
-            var button=(RectTransform)summary.roomButton.transform; var point=RectTransformUtility.WorldToScreenPoint(ui.GetComponent<Canvas>().worldCamera,button.TransformPoint(button.rect.center));
+            var button=(RectTransform)summary.Panel.Press("Room").transform; var point=RectTransformUtility.WorldToScreenPoint(ui.GetComponent<Canvas>().worldCamera,button.TransformPoint(button.rect.center));
             var mouse=Mouse.current??InputSystem.AddDevice<Mouse>(); InputSystem.QueueStateEvent(mouse,new MouseState {position=point}); await Task.Delay(100);
             InputSystem.QueueStateEvent(mouse,new MouseState {position=point,buttons=1}); await Task.Delay(100); InputSystem.QueueStateEvent(mouse,new MouseState {position=point});
             await Wait(()=>app.State==FlowState.WaitingRoom && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="PlayMultiplayer","Summary pointer click returns to waiting room");

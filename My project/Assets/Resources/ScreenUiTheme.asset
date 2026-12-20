@@ -13,6 +13,14 @@ MonoBehaviour:
   m_Name: ScreenUiTheme
   m_EditorClassIdentifier: PickleVerse.Settings::PickleVerse.Settings.ScreenUiTheme
   font: {fileID: 11400000, guid: f0b761371ec749542b1a65b3df4eabd1, type: 2}
+  display: {fileID: 11400000, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}
+  exitPrompt: {fileID: 122153542505000007, guid: fef780584a37b37d13cfbf3933bc6388, type: 3}
+  roomInvitation: {fileID: 125945137189000007, guid: 721493bf9887f1d024f92e843fa965fe, type: 3}
+  matchSummary: {fileID: 127934263446000007, guid: 26052c01f8c7accb151bf2287623d75c, type: 3}
+  coachingPanel: {fileID: 164943490051000007, guid: bc58e7413baef002f5c8a874eaa10520, type: 3}
+  hitGrade: {fileID: 131602535762000007, guid: 96119ad1ccd8a0dcedf9edbd1d436b51, type: 3}
+  matchCall: {fileID: 162394119424000007, guid: 0a728249cd421dd66052e2b8d33ea6dc, type: 3}
+  notice: {fileID: 110397720034000007, guid: 1f3a97184bfa098fbc6b0b01aa76535b, type: 3}
   panel: {fileID: 2100000, guid: 8b617d42e6358cb4eaef01bff23846ae, type: 2}
   quiet: {fileID: 2100000, guid: c706a655b4ef71044a5ec5556ec161cd, type: 2}
   action: {fileID: 2100000, guid: 2861ab3f8411e7444bbc83b37eed355a, type: 2}

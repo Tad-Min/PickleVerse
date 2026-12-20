@@ -4,93 +4,77 @@ using System.Linq;
 using PickleVerse.Progression;
 using PickleVerse.LocalMatch;
 using PickleVerse.Services;
+using PickleVerse.Settings;
 using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
 
 namespace PickleVerse.FrontEnd
 {
     public sealed partial class PlayerProgressionMenu
     {
-        public Button trainingTab;
-        /// <summary>Configure the training UI.</summary>
-        public void ConfigureTrainingUI()
+        UiParts next, coach, insights;
+        UiRows suggestions, lessons;
+        /// <summary>Connect the pieces of the training page.</summary>
+        void BindTraining()
         {
-            if (!trainingTab)
-            {
-                var existing = left.Find("Training Progress");
-                trainingTab = existing ? existing.GetComponent<Button>() : MakeButton("Training Progress", left, "LUYỆN TẬP", () => { }, new Vector2(.08f, .205f), new Vector2(.92f, .295f), Card, White, 16);
-            }
-            if (Application.isPlaying)
-                trainingTab.onClick.AddListener(() => Open(View.Training));
-            SetTrainingTabRect(trainingTab, .205f, .295f);
-            SetTrainingTabRect(dailyTab, .105f, .195f);
-            SetTrainingTabRect(weeklyTab, .005f, .095f);
-            if (!Application.isPlaying)
-                trainingTab.gameObject.SetActive(false);
-        }
-        /// <summary>Set the training tab rect.</summary>
-        static void SetTrainingTabRect(Button b, float bottom, float top)
-        {
-            var r = (RectTransform)b.transform;
-            r.anchorMin = new Vector2(.08f, bottom);
-            r.anchorMax = new Vector2(.92f, top);
-            r.offsetMin = r.offsetMax = Vector2.zero;
-        }
-        /// <summary>Build the training progress.</summary>
-        void BuildTrainingProgress(PlayerProfile player, bool rebuild = true)
-        {
-            EnsureCoachingSummary(player.id);
-            var data = TrainingEngine.Ensure(player);
-            int complete = data.lessons.Count(r => r.bestStars > 0);
-            string resume = TrainingEngine.Recommended(data);
-            summaryText.text = $"{complete}/{TrainingCurriculum.Lessons.Length} bài đã đạt\nTiếp theo: {TrainingCurriculum.Find(resume).title}";
-            Fill(summaryFill, complete / (float)TrainingCurriculum.Lessons.Length);
-            Label(bonusButton).text = "TIẾP TỤC LUYỆN";
-            bonusButton.interactable = true;
-            bonusButton.onClick.RemoveAllListeners();
-            bonusButton.onClick.AddListener(() =>
+            next = panel.Part("Next Lesson");
+            coach = panel.Part("Coaching");
+            insights = panel.Part("Insights");
+            suggestions = new UiRows(panel.Part("Suggestion"));
+            lessons = new UiRows(panel.Part("Lesson Row"));
+            coach.Click("Refresh Coaching", FetchCoaching);
+            next.Click("Continue", () =>
             {
                 Close();
                 TrainingLaunch.Continue();
             });
-            Tab(trainingTab, true);
-            Tab(dailyTab, false);
-            Tab(weeklyTab, false);
-            if (!rebuild)
-                return;
-            BuildCoachingRows();
+        }
+        /// <summary>Show what to practise next, the coach's notes and every lesson.</summary>
+        void RenderTraining(PlayerProfile player)
+        {
+            EnsureCoachingSummary(player.id);
+            var data = TrainingEngine.Ensure(player);
+            panel.Text("Passed", $"{data.lessons.Count(r => r.bestStars > 0)} / {TrainingCurriculum.Lessons.Length}");
+            panel.Text("Practice Time", Duration(data.lessons.Sum(r => r.seconds) + (data.active != null && !data.active.completed ? data.active.seconds : 0)));
+            next.Text("Next Title", TrainingCurriculum.Find(TrainingEngine.Recommended(data)).title);
+            RenderCoaching();
             var mostWrong = data.lessons.OrderByDescending(r => r.errors.Sum(e => e.count)).FirstOrDefault();
             var mostRetried = data.lessons.OrderByDescending(r => r.retries).FirstOrDefault();
-            var insights = Row("Insights", 86);
-            string[] labels = { "THỜI GIAN LUYỆN", "SAI NHIỀU NHẤT", "ÔN LẠI NHIỀU NHẤT" };
-            string[] values = { ProgressionRuntime.FormatTime(data.lessons.Sum(r => r.seconds) + (data.active != null && !data.active.completed ? data.active.seconds : 0)), mostWrong == null || mostWrong.errors.Count == 0 ? "Chưa có lỗi" : TrainingCurriculum.Find(mostWrong.id).title, mostRetried == null || mostRetried.retries == 0 ? "Chưa làm lại" : TrainingCurriculum.Find(mostRetried.id).title + " · " + mostRetried.retries + " lượt" };
-            for (int i = 0; i < 3; i++)
+            insights.Text("Most Wrong", mostWrong == null || mostWrong.errors.Count == 0 ? "Chưa có lỗi" : TrainingCurriculum.Find(mostWrong.id).title);
+            insights.Text("Most Retried", mostRetried == null || mostRetried.retries == 0 ? "Chưa làm lại bài nào" : $"{TrainingCurriculum.Find(mostRetried.id).title}, {mostRetried.retries} lượt");
+            // The order on the page is the order in which the pieces are placed here.
+            insights.transform.SetAsLastSibling();
+            lessons.Clear();
+            foreach (var lesson in TrainingCurriculum.Lessons)
             {
-                float x = .025f + i * .33f;
-                Text("Label" + i, insights, labels[i], 11, Muted, new Vector2(x, .60f), new Vector2(x + .30f, .94f), Vector2.zero, Vector2.zero);
-                Text("Value" + i, insights, values[i], 15, i == 0 ? Lime : White, new Vector2(x, .08f), new Vector2(x + .30f, .61f), Vector2.zero, Vector2.zero);
-            }
-            foreach (var d in TrainingCurriculum.Lessons)
-            {
-                var r = data.lessons.Find(x => x.id == d.id);
-                var row = Row("Training " + d.id, 132);
-                bool unlocked = TrainingEngine.Unlocked(data, d);
-                Text("Title", row, d.title, 20, White, new Vector2(.025f, .65f), new Vector2(.73f, .97f), Vector2.zero, Vector2.zero);
-                string stars = r == null || r.bestStars == 0 ? "Chưa đạt" : r.bestStars + "/3 sao";
-                Text("Mastery", row, stars + " • Tốt nhất " + (r == null ? "0%" : r.bestAccuracy.ToString("P0")) + " • " + (r?.attempts ?? 0) + " lượt • Làm lại " + (r?.retries ?? 0), 15, Muted, new Vector2(.025f, .35f), new Vector2(.75f, .65f), Vector2.zero, Vector2.zero);
-                var error = r?.errors.OrderByDescending(e => e.count).FirstOrDefault();
-                string detail = error == null ? "Chưa ghi nhận lỗi" : TrainingCurriculum.ErrorName(error.error) + " • " + error.count + " lần";
-                if (r != null && r.accuracyHistory.Count > 0)
-                    detail += "\nGần đây: " + string.Join(" → ", r.accuracyHistory.TakeLast(4).Select(v => v.ToString("P0")));
-                Text("Errors", row, detail, 14, Mint, new Vector2(.025f, .025f), new Vector2(.75f, .36f), Vector2.zero, Vector2.zero);
-                var b = MakeButton("Practice", row, unlocked ? "LUYỆN LẠI" : "CHƯA MỞ", () =>
+                var record = data.lessons.Find(x => x.id == lesson.id);
+                var row = lessons.Add("Lesson " + lesson.id);
+                bool open = TrainingEngine.Unlocked(data, lesson);
+                int stars = record?.bestStars ?? 0;
+                row.Text("Title", lesson.title);
+                row.Text("Best", record == null || record.attempts == 0 ? "Chưa tập" : $"Tốt nhất {record.bestAccuracy * 100:0}%, {record.attempts} lượt, làm lại {record.retries}");
+                row.Text("Error", LessonTrouble(record));
+                for (int i = 1; i <= 3; i++)
+                {
+                    row.Show("Star " + i, i <= stars);
+                    row.Show("Star Off " + i, i > stars);
+                }
+                var practice = row.Click("Practice", () =>
                 {
                     Close();
-                    TrainingLaunch.Open(d.id);
-                }, new Vector2(.78f, .26f), new Vector2(.97f, .77f), unlocked ? Mint : Surface, unlocked ? Ink : Muted, 14);
-                b.interactable = unlocked;
+                    TrainingLaunch.Open(lesson.id);
+                });
+                practice.interactable = open;
+                practice.GetComponentInChildren<TMP_Text>(true).text = open ? record == null || record.attempts == 0 ? "LUYỆN" : "LUYỆN LẠI" : "CHƯA MỞ";
             }
+        }
+        static string LessonTrouble(TrainingLessonRecord record)
+        {
+            var error = record?.errors.OrderByDescending(e => e.count).FirstOrDefault();
+            string text = error == null ? "" : $"{TrainingCurriculum.ErrorName(error.error)}, {error.count} lần";
+            if (record == null || record.accuracyHistory.Count == 0)
+                return text;
+            return (text.Length > 0 ? text + ". " : "") + "Gần đây " + string.Join(", ", record.accuracyHistory.TakeLast(4).Select(v => $"{v * 100:0}%"));
         }
         string coachingOwner, coachingError;
         bool coachingLoading;
@@ -103,7 +87,6 @@ namespace PickleVerse.FrontEnd
             coachingOwner = coachingError = null;
             coaching = null;
             coachingLoading = false;
-            listRevision++;
         }
         /// <summary>Ensure the coaching summary is initialized for use.</summary>
         void EnsureCoachingSummary(string owner)
@@ -130,8 +113,7 @@ namespace PickleVerse.FrontEnd
             try
             {
                 if (!Current()) return;
-                listRevision++;
-                Refresh();
+                    Refresh();
                 var result = await CoachingRuntime.Instance.LoadSummary();
                 if (Current()) coaching = result;
             }
@@ -142,20 +124,18 @@ namespace PickleVerse.FrontEnd
                 {
                     coachingLoading = false;
                     if (session != account.SessionVersion) ResetCoachingSummary();
-                    listRevision++;
-                    Refresh();
+                            Refresh();
                 }
             }
         }
-        /// <summary>Build the coaching rows.</summary>
-        void BuildCoachingRows()
+        /// <summary>Show the coach's notes of the last match, or why there are none.</summary>
+        void RenderCoaching()
         {
-            if (ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridCoachingEnabled != true) return;
-            var row = Row("Coaching", 152);
-            Text("Title", row, "GÓP Ý SAU BUỔI CHƠI", 18, Mint, new Vector2(.025f, .72f), new Vector2(.70f, .96f), Vector2.zero, Vector2.zero);
-            var refresh = MakeButton("RefreshCoaching", row, "CẬP NHẬT", FetchCoaching,
-                new Vector2(.77f, .73f), new Vector2(.97f, .95f), Mint, Ink, 13);
-            refresh.interactable = !coachingLoading;
+            bool enabled = ProgressionRuntime.Instance?.Snapshot?.catalog?.hybridCoachingEnabled == true;
+            coach.gameObject.SetActive(enabled);
+            suggestions.Clear();
+            if (!enabled) return;
+            coach.Press("Refresh Coaching").interactable = !coachingLoading;
             string message = coachingError ?? (coachingLoading ? "Đang tải góp ý…" : coaching?.status switch
             {
                 "processing" or "pending" => "Đang phân tích trận gần nhất.",
@@ -171,16 +151,15 @@ namespace PickleVerse.FrontEnd
                 if (analysis.recommendations == null || analysis.recommendations.Count == 0)
                     message += "\nChưa có bài tập đề xuất cho trận này.";
             }
-            Text("Body", row, message, 14, White, new Vector2(.025f, .04f), new Vector2(.97f, .70f), Vector2.zero, Vector2.zero);
+            coach.Text("Coach Text", message);
             if (analysis?.recommendations == null) return;
             foreach (var drill in analysis.recommendations.Take(3))
             {
                 string id = drill.id;
-                var suggestion = Row("Suggested " + id, 94);
-                Text("Title", suggestion, drill.title, 17, White, new Vector2(.025f, .52f), new Vector2(.74f, .95f), Vector2.zero, Vector2.zero);
-                Text("Reason", suggestion, drill.reason, 13, Muted, new Vector2(.025f, .06f), new Vector2(.74f, .52f), Vector2.zero, Vector2.zero);
-                MakeButton("Practice", suggestion, "LUYỆN", () => { Close(); TrainingLaunch.Open(id); },
-                    new Vector2(.79f, .25f), new Vector2(.97f, .77f), Mint, Ink, 15);
+                var row = suggestions.Add("Suggested " + id);
+                row.Text("Title", drill.title);
+                row.Text("Reason", drill.reason);
+                row.Click("Practice", () => { Close(); TrainingLaunch.Open(id); });
             }
         }
     }

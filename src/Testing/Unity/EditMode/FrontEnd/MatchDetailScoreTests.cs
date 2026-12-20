@@ -2,23 +2,24 @@ using System;
 using System.Reflection;
 using NUnit.Framework;
 using PickleVerse.FrontEnd;
+using PickleVerse.Progression;
+using PickleVerse.Settings;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace PickleVerse.Tests.FrontEnd
 {
+    /// <summary>The match detail sheet of the Profile Panel prefab, filled in without a server.</summary>
     public sealed class MatchDetailScoreTests
     {
         const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
 
-        /// <summary>Verify behavior for score columns render every player name in the match detail score.</summary>
-        [TestCase(1, -1)]
-        [TestCase(1, 1)]
-        [TestCase(2, -1)]
-        public void ScoreColumnsRenderEveryPlayerName(int playersPerTeam, int teamAStartSide)
+        [TestCase(1, -1, "Bắt đầu bên trái")]
+        [TestCase(1, 1, "Bắt đầu bên phải")]
+        [TestCase(2, -1, "Bắt đầu bên trái")]
+        public void SheetShowsEveryPlayerAndTheScoreOfTheGame(int playersPerTeam, int teamAStartSide, string side)
         {
             var host = new GameObject("Score test menu");
             host.SetActive(false);
@@ -26,53 +27,53 @@ namespace PickleVerse.Tests.FrontEnd
             try
             {
                 canvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                ((RectTransform)canvas.transform).sizeDelta = new Vector2(1280, 720);
                 var menu = host.AddComponent<PlayerProgressionMenu>();
-                menu.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/FrontEndContent/Mode Vietnamese Font.asset");
-                Assert.That(menu.font, Is.Not.Null);
-                menu.window = (RectTransform)canvas.transform;
-                menu.window.sizeDelta = new Vector2(1280, 720);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Profile Panel.prefab");
+                menu.modal = (RectTransform)Object.Instantiate(prefab, canvas.transform).transform;
+                menu.modal.gameObject.SetActive(true);
+                Type type = typeof(PlayerProgressionMenu);
+                type.GetMethod("BindPanel", InstancePrivate).Invoke(menu, null);
 
-                Type menuType = typeof(PlayerProgressionMenu);
-                menuType.GetMethod("BuildMatchDetail", InstancePrivate).Invoke(menu, null);
-                var render = menuType.GetMethod("RenderGameScore", InstancePrivate);
-                var parameters = render.GetParameters();
-                Type gameType = parameters[0].ParameterType;
-                var game = Activator.CreateInstance(gameType, true);
-                gameType.GetField("gameNumber").SetValue(game, 2);
-                gameType.GetField("teamAStartSide").SetValue(game, teamAStartSide);
-                gameType.GetField("completed").SetValue(game, true);
-                Type playerType = parameters[1].ParameterType.GetElementType();
+                Type dataType = type.GetNestedType("DetailData", BindingFlags.NonPublic), gameType = type.GetNestedType("GameData", BindingFlags.NonPublic), playerType = type.GetNestedType("PlayerData", BindingFlags.NonPublic);
+                object Make(Type kind, params (string name, object value)[] fields)
+                {
+                    var made = Activator.CreateInstance(kind, true);
+                    foreach (var (name, value) in fields)
+                        kind.GetField(name).SetValue(made, value);
+                    return made;
+                }
+                var games = Array.CreateInstance(gameType, 1);
+                games.SetValue(Make(gameType, ("gameNumber", 2), ("teamAScore", 11), ("teamBScore", 7), ("teamAStartSide", teamAStartSide), ("completed", true)), 0);
                 var players = Array.CreateInstance(playerType, playersPerTeam * 2);
                 for (int i = 0; i < players.Length; i++)
-                {
-                    var player = Activator.CreateInstance(playerType, true);
-                    playerType.GetField("name").SetValue(player, $"Người chơi {i + 1}");
-                    playerType.GetField("team").SetValue(player, i / playersPerTeam);
-                    playerType.GetField("canReport").SetValue(player, i == playersPerTeam);
-                    players.SetValue(player, i);
-                }
-                render.Invoke(menu, new[] { game, players });
-
-                var content = (RectTransform)menu.window.Find("MatchDetail/DetailScroll/Viewport/Content");
-                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+                    players.SetValue(Make(playerType, ("name", $"Người chơi {i + 1}"), ("team", i / playersPerTeam), ("canReport", i == playersPerTeam)), i);
+                type.GetField("detailMatch", InstancePrivate).SetValue(menu, new MatchResult { id = "1", kind = MatchKind.Custom });
+                type.GetField("detailData", InstancePrivate).SetValue(menu, Make(dataType, ("teamAWins", 2), ("teamBWins", 1), ("mode", playersPerTeam), ("endedAt", DateTime.UtcNow), ("games", games), ("players", players)));
+                var detail = menu.modal.Find("SafeArea/Window").GetComponent<UiParts>().Part("Match Detail");
+                detail.gameObject.SetActive(true);
+                type.GetMethod("RenderMatchDetail", InstancePrivate).Invoke(menu, null);
                 Canvas.ForceUpdateCanvases();
-                var row = content.Find("Game2");
-                Assert.That(row.GetChild(1).name, Is.EqualTo(teamAStartSide == 1 ? "ĐỘI B" : "ĐỘI A"));
+
+                string shape = playersPerTeam == 1 ? " Solo" : " Duo";
                 for (int i = 0; i < players.Length; i++)
                 {
-                    string team = i < playersPerTeam ? "ĐỘI A" : "ĐỘI B";
-                    var label = row.Find($"{team}/Player{i % playersPerTeam}").GetComponent<TMP_Text>();
+                    var team = detail.Part((i < playersPerTeam ? "Own" : "Other") + shape);
+                    string slot = playersPerTeam == 1 ? "" : " " + (i % playersPerTeam + 1);
+                    var label = team.Label("Name" + slot);
                     label.ForceMeshUpdate();
                     Assert.That(label.text, Is.EqualTo($"Người chơi {i + 1}"));
-                    Assert.That(label.isTextTruncated, Is.False,
-                        $"{label.text} needs {label.preferredHeight:F2} units and has {label.rectTransform.rect.height:F2}.");
-                    Assert.That(label.textInfo.characterCount, Is.EqualTo(label.text.Length));
-                    Assert.That(label.textInfo.characterInfo[0].isVisible, Is.True);
+                    Assert.That(label.isTextTruncated, Is.False);
+                    Assert.That(team.Find("Report" + slot).gameObject.activeSelf, Is.EqualTo(i == playersPerTeam));
                 }
-                var report = row.Find("ĐỘI B/ReportPlayer0/Label").GetComponent<TMP_Text>();
-                report.ForceMeshUpdate();
-                Assert.That(report.isTextTruncated, Is.False);
-                Assert.That(report.textInfo.characterCount, Is.EqualTo(1));
+                var row = detail.Find("Game2") ?? detail.Find("Game Row").parent.Find("Game2");
+                var parts = row.GetComponent<UiParts>();
+                Assert.That(parts.Label("Own Points").text, Is.EqualTo("11"));
+                Assert.That(parts.Label("Other Points").text, Is.EqualTo("7"));
+                Assert.That(parts.Label("Side").text, Is.EqualTo(side));
+                Assert.That(parts.Label("Winner").text, Is.EqualTo("Bạn thắng"));
+                Assert.That(detail.Label("Own Series").text, Is.EqualTo("2"));
+                Assert.That(detail.Label("Kind").text, Does.EndWith($"{playersPerTeam}v{playersPerTeam}"));
             }
             finally
             {

@@ -8,9 +8,9 @@ namespace PickleVerse.Settings
 {
     public static class LobbyPanelStyle
     {
-        public static readonly Color Background = new Color32(22, 29, 33, 255);
+        public static readonly Color Background = new Color32(26, 38, 41, 255);
         public static readonly Color Surface = ScreenUiTheme.Ink;
-        public static readonly Color Card = new Color32(43, 53, 56, 255);
+        public static readonly Color Card = new Color32(51, 70, 74, 255);
         /// <summary>Process surface style and resolve its Unity component references.</summary>
         public static void SurfaceStyle(RectTransform rect, bool ornament = false, bool quiet = false)
         {
@@ -47,21 +47,6 @@ namespace PickleVerse.Settings
             if (!button)
                 return;
             ScreenUiTheme.Selection(button, selected);
-            var rect = (RectTransform)button.transform;
-            var marker = rect.Find("Selection Mark") as RectTransform;
-            if (!marker)
-            {
-                marker = new GameObject("Selection Mark", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-                marker.SetParent(rect, false);
-                marker.GetComponent<Image>().raycastTarget = false;
-            }
-            marker.GetComponent<Image>().color = ScreenUiTheme.Gold;
-            marker.anchorMin = new Vector2(.08f, 0);
-            marker.anchorMax = new Vector2(.92f, 0);
-            marker.pivot = new Vector2(.5f, 0);
-            marker.offsetMin = new Vector2(0, 1);
-            marker.offsetMax = new Vector2(0, 3);
-            marker.gameObject.SetActive(selected);
         }
         /// <summary>Update the font size for lobby panel style.</summary>
         public static void Text(TMP_Text text, float size, Color tint, bool wrap = false)

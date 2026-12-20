@@ -1,15 +1,12 @@
-// Mục đích tệp: thành phần Play nhiều người chơi Presenter Position Swaps.
+// Mục đích tệp: hỏi và trả lời việc đổi vị trí trong phòng riêng, hiện trên bảng "Đổi vị trí" của màn phòng.
 // Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using PickleVerse.Settings;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
-using Ui = PickleVerse.Multiplayer.MatchPresentationUi;
 
 namespace PickleVerse.Multiplayer.UI
 {
@@ -21,44 +18,29 @@ namespace PickleVerse.Multiplayer.UI
         RoomMember positionDraft;
         int positionDraftEpoch;
         string positionRequestId, positionTargetName, positionResponseId, positionFeedback;
-        double positionAckDeadline;
+        double positionAckDeadline, positionShownAt;
         bool positionDialogDeferred;
-        GameObject positionDialog, previousSelection;
-        RectTransform positionCard, positionActions;
-        TMP_Text positionMessage;
-        Button positionPrimary, positionSecondary;
+        GameObject previousSelection;
+        UiParts positionActions;
         PositionDialogKind positionDialogKind;
         string positionDialogId;
+        UiParts PositionBoard => Panel.Part("Swap Board");
 
         string PositionSwapNotice => positionRequestId != null ? "Đang chờ phản hồi đổi vị trí…" :
             state.IsCaptain && positionRoom?.Data.positionSwap != null ? "Đang có yêu cầu đổi vị trí trong phòng." : null;
 
-        /// <summary>Add the position button.</summary>
-        void AddPositionButton(RoomPlayerSlot slot)
+        bool CanAskForPosition => positionRoom != null && positionRoom.Data.positionSwap == null && positionRequestId == null;
+        /// <summary>Start a request from the button on another player's card; the player confirms it first.</summary>
+        void AskForPosition(string player)
         {
-            var card = slot.name.transform.parent;
-            var image = Ui.Image("Xin đổi vị trí", card, new Vector2(.04f, .85f), new Vector2(.22f, .98f), LobbyPanelStyle.Card, true);
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            ScreenUiTheme.ButtonStyle(button);
-            var icon = Ui.Rect("Vị trí", button.transform, new Vector2(.12f, .12f), new Vector2(.88f, .88f)).gameObject.AddComponent<UnityEngine.UI.Image>();
-            icon.sprite = Resources.Load<Sprite>("UiSprites/Position");
-            icon.preserveAspect = true;
-            icon.color = ScreenUiTheme.Mint;
-            icon.raycastTarget = false;
-            slot.positionSwap = button;
-            button.gameObject.SetActive(false);
-            Bind(button, () =>
-            {
-                if (positionRoom == null || positionRoom.Data.positionSwap != null || positionRequestId != null || !CanShowPositionDialog)
-                    return;
-                positionDraft = state.Members().FirstOrDefault(member => member.id == slot.playerId && member.id != state.PlayerId);
-                positionDraftEpoch = positionRoom.Data.positionEpoch;
-                Refresh();
-            });
+            if (!CanAskForPosition || !CanShowPositionDialog)
+                return;
+            positionDraft = state.Members().FirstOrDefault(member => member.id == player && member.id != state.PlayerId);
+            positionDraftEpoch = positionRoom.Data.positionEpoch;
+            Refresh();
         }
 
-        bool CanShowPositionDialog => state != null && !state.Busy && !(inviteDialog && inviteDialog.activeSelf) &&
+        bool CanShowPositionDialog => state != null && !state.Busy &&
             !SettingsOverlay.IsOpen && !SettingsOverlay.Loading && !SceneLoading.IsBlocking &&
             RoomInvitationsRuntime.Instance?.Responding != true &&
             (!FrontEndModalInput.IsOpen || FrontEndModalInput.IsOwnedBy(this));
@@ -88,7 +70,7 @@ namespace PickleVerse.Multiplayer.UI
                     positionFeedback = result.status switch
                     {
                         RoomPositionSwapStatus.Accepted => null,
-                        RoomPositionSwapStatus.Declined => $"Người chơi {positionTargetName} không đồng ý việc đổi vị trí",
+                        RoomPositionSwapStatus.Declined => $"{positionTargetName} không đồng ý đổi vị trí.",
                         RoomPositionSwapStatus.Expired => "Yêu cầu đổi vị trí đã hết hạn.",
                         RoomPositionSwapStatus.Busy => "Đang có yêu cầu đổi vị trí khác trong phòng.",
                         RoomPositionSwapStatus.Unavailable => "Người chơi được chọn đã rời phòng.",
@@ -120,11 +102,11 @@ namespace PickleVerse.Multiplayer.UI
             {
                 string sender = members.FirstOrDefault(member => member.id == offer.requesterId)?.name ?? "Người chơi";
                 ShowPositionDialog(PositionDialogKind.Incoming, offer.id,
-                    $"Người chơi {sender} muốn đổi vị trí với bạn, bạn có đồng ý đổi không", "Đồng ý", "Không");
+                    $"{sender} muốn đổi vị trí với bạn.", "Đồng ý", "Không");
             }
             else if (positionDraft != null)
                 ShowPositionDialog(PositionDialogKind.Confirm, positionDraft.id,
-                    $"Bạn xác nhận muốn đổi vị trí với người chơi {positionDraft.name}", "Xác nhận", "Hủy");
+                    $"Gửi yêu cầu đổi vị trí tới {positionDraft.name}?", "Gửi", "Hủy");
             else if (positionFeedback != null)
                 ShowPositionDialog(PositionDialogKind.Feedback, null, positionFeedback, "Đóng", null);
             else
@@ -137,7 +119,9 @@ namespace PickleVerse.Multiplayer.UI
         /// <summary>Update the position dialog.</summary>
         void UpdatePositionDialog()
         {
-            bool visible = positionDialog && positionDialog.activeSelf;
+            bool visible = PositionBoard.gameObject.activeSelf;
+            if (visible && positionDialogKind == PositionDialogKind.Incoming)
+                PositionBoard.Fill("Swap Time", 1 - (float)((Time.realtimeSinceStartupAsDouble - positionShownAt) / PhotonRoomState.PositionResponseSeconds));
             if ((positionRoom != null && positionRoom != MultiplayerApp.Instance?.Room) ||
                 (positionDialogDeferred && CanShowPositionDialog) || (visible && !CanShowPositionDialog) ||
                 (positionAckDeadline > 0 && Time.realtimeSinceStartupAsDouble >= positionAckDeadline))
@@ -189,57 +173,6 @@ namespace PickleVerse.Multiplayer.UI
             Refresh();
         }
 
-        /// <summary>Build the position dialog.</summary>
-        void BuildPositionDialog()
-        {
-            var overlay = Ui.Rect("Yêu cầu đổi vị trí", transform, Vector2.zero, Vector2.one);
-            positionDialog = overlay.gameObject;
-            positionDialog.SetActive(false);
-            var canvas = positionDialog.AddComponent<Canvas>();
-            canvas.overrideSorting = true;
-            canvas.sortingOrder = 600;
-            positionDialog.AddComponent<GraphicRaycaster>();
-            Ui.Image("Nền hộp thoại", overlay, Vector2.zero, Vector2.one, new Color(0, 0, 0, .65f), true);
-            var safe = Ui.Rect("Safe Area", overlay, Vector2.zero, Vector2.one);
-            safe.gameObject.AddComponent<UiSafeArea>();
-            positionCard = Ui.Image("Hộp thoại", safe, new Vector2(.22f, .32f), new Vector2(.78f, .68f), LobbyPanelStyle.Surface, true).rectTransform;
-            LobbyPanelStyle.SurfaceStyle(positionCard);
-            var font = roomType.font;
-            positionMessage = Ui.Label("Thông báo", positionCard, font, "", 27, new Vector2(.06f, .39f), new Vector2(.94f, .90f), ScreenUiTheme.Text);
-            positionMessage.richText = false;
-            positionMessage.enableAutoSizing = true;
-            positionMessage.fontSizeMin = 16;
-            positionMessage.fontSizeMax = 27;
-        }
-
-        /// <summary>Build the position actions.</summary>
-        void BuildPositionActions(string primary, string secondary)
-        {
-            // A pointer held on the previous dialog must not click a newly arrived request.
-            if (positionActions)
-            {
-                positionActions.gameObject.SetActive(false);
-                Destroy(positionActions.gameObject);
-            }
-            var actions = positionActions = Ui.Rect("Thao tác", positionCard, Vector2.zero, Vector2.one);
-            var font = positionMessage.font;
-            bool hasSecondary = !string.IsNullOrEmpty(secondary);
-            positionPrimary = Ui.Button(primary, actions, font, primary, new Vector2(hasSecondary ? .52f : .31f, .10f),
-                new Vector2(hasSecondary ? .92f : .69f, .32f), true);
-            ScreenUiTheme.ButtonStyle(positionPrimary, true);
-            positionPrimary.onClick.AddListener(() => { if (positionActions == actions) ActOnPositionDialog(true); });
-            positionSecondary = null;
-            if (hasSecondary)
-            {
-                positionSecondary = Ui.Button(secondary, actions, font, secondary, new Vector2(.08f, .10f), new Vector2(.48f, .32f), false);
-                ScreenUiTheme.ButtonStyle(positionSecondary);
-                positionSecondary.onClick.AddListener(() => { if (positionActions == actions) ActOnPositionDialog(false); });
-                positionSecondary.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = positionPrimary };
-            }
-            positionPrimary.navigation = new Navigation { mode = hasSecondary ? Navigation.Mode.Explicit : Navigation.Mode.None, selectOnLeft = positionSecondary };
-        }
-
-        /// <summary>Show the position dialog.</summary>
         void ShowPositionDialog(PositionDialogKind kind, string id, string message, string primary, string secondary)
         {
             positionDialogDeferred = !CanShowPositionDialog || !FrontEndModalInput.TryAcquire(this);
@@ -248,32 +181,54 @@ namespace PickleVerse.Multiplayer.UI
                 HidePositionDialog();
                 return;
             }
-            if (!positionDialog)
-                BuildPositionDialog();
-            bool opening = !positionDialog.activeSelf;
+            var board = PositionBoard;
+            bool opening = !board.gameObject.activeSelf;
             bool changed = opening || kind != positionDialogKind || id != positionDialogId;
             if (opening && EventSystem.current)
                 previousSelection = EventSystem.current.currentSelectedGameObject;
             positionDialogKind = kind;
             positionDialogId = id;
-            positionDialog.SetActive(true);
-            positionMessage.text = message;
+            Panel.Show("Swap Board", true);
+            board.Text("Swap Message", message);
+            board.Show("Swap Time Groove", kind == PositionDialogKind.Incoming);
             if (changed)
-                BuildPositionActions(primary, secondary);
-            positionPrimary.interactable = positionResponseId == null;
-            if (positionSecondary)
-                positionSecondary.interactable = positionResponseId == null;
+            {
+                positionShownAt = Time.realtimeSinceStartupAsDouble;
+                RenewPositionActions(primary, secondary);
+            }
+            positionActions.Press("Swap Yes").interactable = positionActions.Press("Swap No").interactable = positionResponseId == null;
             if (changed && EventSystem.current)
-                EventSystem.current.SetSelectedGameObject((positionSecondary ? positionSecondary : positionPrimary).gameObject);
+                EventSystem.current.SetSelectedGameObject(positionActions.Press(secondary != null ? "Swap No" : "Swap Yes").gameObject);
+        }
+        /// <summary>
+        /// Every question gets its own copy of the two authored buttons: a pointer still held on the previous question
+        /// must not answer the one that just arrived.
+        /// </summary>
+        void RenewPositionActions(string primary, string secondary)
+        {
+            if (positionActions)
+            {
+                positionActions.gameObject.SetActive(false);
+                Destroy(positionActions.gameObject);
+            }
+            var pattern = PositionBoard.Part("Swap Actions");
+            pattern.gameObject.SetActive(false);
+            positionActions = Instantiate(pattern, pattern.transform.parent, false);
+            positionActions.name = "Swap Answer";
+            positionActions.gameObject.SetActive(true);
+            Label(positionActions.Click("Swap Yes", () => ActOnPositionDialog(true)), primary);
+            positionActions.Show("Swap No", secondary != null);
+            if (secondary != null)
+                Label(positionActions.Click("Swap No", () => ActOnPositionDialog(false)), secondary);
         }
 
         /// <summary>Hide the position dialog.</summary>
         void HidePositionDialog()
         {
             FrontEndModalInput.Release(this);
-            if (positionDialog && positionDialog.activeSelf)
+            if (safeArea && PositionBoard.gameObject.activeSelf)
             {
-                positionDialog.SetActive(false);
+                Panel.Show("Swap Board", false);
                 if (EventSystem.current)
                     EventSystem.current.SetSelectedGameObject(previousSelection && previousSelection.activeInHierarchy ? previousSelection : null);
             }

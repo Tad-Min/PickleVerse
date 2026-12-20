@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using PickleVerse.Services.Api;
+using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,12 +16,32 @@ namespace PickleVerse.FrontEnd
     {
         int messagesVersion;
         bool pendingDirectRefresh;
+        TMP_InputField chat;
+        void BindDirect()
+        {
+            chat = panel.Get<TMP_InputField>("Chat Text");
+            chat.onSubmit.AddListener(text =>
+            {
+                _ = SendDirect();
+                chat.ActivateInputField();
+            });
+            panel.Click("Send", () => _ = SendDirect());
+            panel.Click("Back To Inbox", () => { if (whispers) OpenWhispers(); else OpenInbox(); });
+            panel.Click("Inbox Friends", OpenInbox);
+            panel.Click("Inbox Whispers", OpenWhispers);
+        }
+        void ShowInboxTab(bool friendsTab)
+        {
+            ScreenUiTheme.Selection(panel.Press("Inbox Friends"), friendsTab);
+            ScreenUiTheme.Selection(panel.Press("Inbox Whispers"), !friendsTab);
+            conversations.Clear();
+        }
         /// <summary>Open the inbox.</summary>
         public void OpenInbox()
         {
-            if (!Open(ScreenView.Inbox, "Hộp thư")) return;
-            Action("Refresh", editor, "Làm mới", OpenInbox, 0,0,.19f,1);
-            Action("Whispers", editor, $"Thì thầm · {whispersReceived.Count}", OpenWhispers, .21f,0,.43f,1);
+            if (!Open(ScreenView.Inbox, "Hộp thư", "Tin nhắn với bạn bè")) return;
+            ShowInboxTab(true);
+            Tail("Đang tải hộp thư…");
             _ = LoadInbox(true);
         }
         /// <summary>Load the inbox.</summary>
@@ -28,34 +49,38 @@ namespace PickleVerse.FrontEnd
         {
             int requestedOffset = reset ? 0 : offset;
             var items = await Get<InboxItem[]>("conversations?offset=" + requestedOffset, token);
-            if (reset) Clear(rows);
+            token.ThrowIfCancellationRequested();
+            if (reset) conversations.Clear();
             foreach (var item in items.Take(20))
-            {
-                var row = Row("Conversation", 92);
-                Label("Name", row, item.playerName, 24, White, .02f,.48f,.64f,.96f);
-                var preview = Label("Preview", row, item.lastMessage, 18, Muted, .02f,.04f,.65f,.48f);
-                preview.overflowMode = TextOverflowModes.Ellipsis;
-                Action("Read", row, item.unread == 0 ? "Mở" : $"Mở · {item.unread} chưa đọc",
-                    () => OpenDirect(item.playerId, item.playerName, item.canSend, item.conversationId), .70f,.17f,.97f,.83f);
-            }
-            if (requestedOffset == 0 && items.Length == 0) Info("Chưa có tin nhắn bạn bè.");
+                AddConversation(item.playerName, item.lastMessage, item.unread, () => OpenDirect(item.playerId, item.playerName, item.canSend, item.conversationId));
             offset = requestedOffset + 20;
-            if (items.Length > 20) More(() => _ = LoadInbox(false));
-            if (reset) Top();
+            int unread = items.Sum(item => item.unread);
+            if (reset && unread > 0) panel.Text("Subtitle", $"{unread} tin chưa đọc");
+            Tail(conversations.Count == 0 ? "Chưa có tin nhắn bạn bè." : null, items.Length > 20 ? () => _ = LoadInbox(false) : null);
+            if (reset) List("Inbox List").verticalNormalizedPosition = 1;
         });
+        void AddConversation(string name, string preview, int unread, UnityEngine.Events.UnityAction open)
+        {
+            var row = conversations.Add();
+            row.Text("Name", name);
+            row.Text("Preview", (preview ?? "").Replace('\n', ' '), unread > 0 ? ScreenUiTheme.Text : ScreenUiTheme.Muted);
+            ScreenUiTheme.Avatar(row.Find("Avatar"), name);
+            row.Show("Unread", unread > 0);
+            row.Text("Unread Count", unread > 99 ? "99+" : unread.ToString());
+            row.GetComponent<Image>().color = unread > 0 ? ScreenUiTheme.CarbonLight : ScreenUiTheme.Carbon;
+            var press = row.GetComponent<Button>();
+            press.onClick.RemoveAllListeners();
+            press.onClick.AddListener(open);
+        }
         /// <summary>Open the whispers.</summary>
         void OpenWhispers()
         {
-            if (!Open(ScreenView.Whispers, "Thì thầm")) return;
-            Action("Back", editor, "Hộp thư", OpenInbox, 0,0,.20f,1);
+            if (!Open(ScreenView.Whispers, "Hộp thư", "Chỉ giữ trong phiên này, chỉ gửi được khi người nhận ở sảnh")) return;
+            ShowInboxTab(false);
             foreach (var latest in whispersReceived.Where(message => message.senderId != Self).Reverse()
                 .GroupBy(message => message.senderId).Select(group => group.First()))
-            {
-                var row = Row("WhisperThread", 76);
-                Label("Sender", row, latest.sender + " · " + latest.body, 19, White, .02f,.05f,.77f,.95f).overflowMode = TextOverflowModes.Ellipsis;
-                Action("Reply", row, "Mở", () => OpenDirect(latest.senderId, latest.sender, false), .81f,.12f,.97f,.9f);
-            }
-            if (whispersReceived.Count == 0) Info("Chưa có thì thầm trong phiên sảnh này.");
+                AddConversation(latest.sender, latest.body, 0, () => OpenDirect(latest.senderId, latest.sender, false));
+            Tail(conversations.Count == 0 ? "Chưa có thì thầm trong phiên sảnh này." : null);
         }
 
         /// <summary>Open the direct.</summary>
@@ -70,27 +95,28 @@ namespace PickleVerse.FrontEnd
             messages.Clear();
             messageId = Guid.Empty;
             messageBody = null;
-            BuildChatComposer();
+            mine.Clear();
+            theirs.Clear();
+            bool open = canSend || whispers;
+            panel.Text("Chat Name", name);
+            panel.Text("Chat Info", whispers ? "Thì thầm, chỉ hai người thấy" : friend ? "Bạn bè" : "Không còn là bạn bè");
+            ScreenUiTheme.Avatar(panel.Find("Chat Avatar"), name);
+            panel.Show("Chat Text", open);
+            panel.Show("Send", open);
+            panel.Show("Chat Closed", !open);
+            chat.text = "";
+            ((TMP_Text)chat.placeholder).text = whispers ? "Thì thầm trong sảnh…" : $"Nhắn cho {name}…";
             if (whispers) RenderWhispers();
-            else _ = LoadMessages(true);
-        }
-        /// <summary>Build the chat composer.</summary>
-        void BuildChatComposer()
-        {
-            Clear(editor);
-            if (canSend || whispers)
+            else
             {
-                entry = RuntimeForms.Input(editor, whispers ? "Thì thầm trong sảnh" : "Nhắn tin cho " + recipientName,
-                    new Vector2(0,0), new Vector2(.68f,1), 1000);
-                Action("Send", editor, "Gửi", () => _ = SendDirect(), .70f,0,.83f,1,true);
+                Tail("Đang tải tin nhắn…");
+                _ = LoadMessages(true);
             }
-            else Label("ReadOnly", editor, "Bạn có thể đọc lại hội thoại này.", 18, Muted, 0,0,.82f,1);
-            Action("Back", editor, "Quay lại", OpenInbox, .85f,0,1,1);
         }
         /// <summary>Load the messages.</summary>
         async Task LoadMessages(bool reset)
         {
-            if (!opened) return;
+            if (!Opened) return;
             if (renderingMessages)
             {
                 pendingDirectRefresh |= reset;
@@ -119,16 +145,15 @@ namespace PickleVerse.FrontEnd
                         await Send<ApiMessage>("PUT", $"conversations/{conversation:D}/read", new { Through = messages.Max(message => message.messageId) }, token);
                 }
                 if (token.IsCancellationRequested) return;
-                Clear(rows);
-                if (next.HasValue) More(() => _ = LoadMessages(false));
+                mine.Clear();
+                theirs.Clear();
+                Tail(messages.Count == 0 ? "Bắt đầu cuộc trò chuyện." : null, next.HasValue ? () => _ = LoadMessages(false) : null);
                 foreach (var message in messages.OrderBy(message => message.messageId))
-                    AddMessage(message.senderId == Self ? "Bạn" : recipientName, message.body);
-                if (messages.Count == 0) Info("Bắt đầu cuộc trò chuyện.");
-                LayoutRebuilder.ForceRebuildLayoutImmediate(rows);
-                scroll.verticalNormalizedPosition = reset ? 0 : 1;
+                    AddMessage(message.senderId == Self, message.body);
+                ShowMessages(reset);
             }
             catch (OperationCanceledException) { }
-            catch (Exception error) { if (!token.IsCancellationRequested && this) feedback.text = error.Message; }
+            catch (Exception error) { if (!token.IsCancellationRequested && this) friends.Notice(error.Message); }
             finally
             {
                 if (!token.IsCancellationRequested && version == messagesVersion)
@@ -145,7 +170,7 @@ namespace PickleVerse.FrontEnd
         /// <summary>Send the direct.</summary>
         Task SendDirect() => Run(async token =>
         {
-            var text = entry.text.Trim();
+            var text = chat.text.Trim();
             if (text.Length == 0) return;
             if (whispers)
             {
@@ -168,24 +193,33 @@ namespace PickleVerse.FrontEnd
                 messageBody = null;
                 await LoadMessages(true);
             }
-            if (!token.IsCancellationRequested) entry.text = "";
+            if (!token.IsCancellationRequested) chat.text = "";
         });
         /// <summary>Render the whispers.</summary>
         void RenderWhispers()
         {
-            Clear(rows);
+            mine.Clear();
+            theirs.Clear();
             var thread = whispersReceived.Where(message => message.senderId == recipient || message.recipientId == recipient).ToArray();
-            if (thread.Length == 0) Info("Thì thầm chỉ gửi khi người nhận đang ở sảnh.");
-            foreach (var message in thread) AddMessage(message.sender, message.body);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(rows);
-            scroll.verticalNormalizedPosition = 0;
+            Tail(thread.Length == 0 ? "Thì thầm chỉ gửi khi người nhận đang ở sảnh." : null);
+            foreach (var message in thread) AddMessage(message.senderId == Self, message.body);
+            ShowMessages(true);
         }
-        /// <summary>Add the message.</summary>
-        void AddMessage(string sender, string body)
+        const float BubbleWidth = 330, BubblePadding = 32;
+        /// <summary>Add one bubble: yellow on the right for the player, chalk on the left for the other side.</summary>
+        void AddMessage(bool own, string body)
         {
-            var row = Row("Message", BodyHeight(body, 110) + 57);
-            Label("Sender", row, sender, 18, Mint, .02f,.60f,.98f,.98f);
-            Label("Body", row, body, 19, White, .02f,.03f,.97f,.62f);
+            var row = (own ? mine : theirs).Add();
+            var label = row.Label("Message");
+            label.text = body;
+            row.Get<LayoutElement>("Bubble").preferredWidth = Mathf.Ceil(Mathf.Min(BubbleWidth, label.GetPreferredValues(body, BubbleWidth - BubblePadding, 0).x + BubblePadding + 1));
+        }
+        /// <summary>Scroll to the newest message, or stay at the older ones that were just loaded.</summary>
+        void ShowMessages(bool newest)
+        {
+            var list = List("Message List");
+            LayoutRebuilder.ForceRebuildLayoutImmediate(list.content);
+            list.verticalNormalizedPosition = newest ? 0 : 1;
         }
     }
 }

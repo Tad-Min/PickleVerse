@@ -1,98 +1,69 @@
-// Mục đích tệp: thành phần HUD Score Digit.
-// Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Mục đích tệp: thẻ điểm lật của bảng điểm.
+// Nhóm chức năng: chuyển động giao diện trong trận. Thẻ gập lại, đổi số ở giữa vòng rồi mở ra.
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PickleVerse.Settings
 {
-    // An event-driven, short roll. There is no Update or string formatting at rest.
+    /// <summary>A flip card with one number. It folds, changes the number while it is thin, and opens again. It costs nothing at rest.</summary>
     public sealed class HudScoreDigit : MonoBehaviour
     {
-        public TMP_Text current, previous;
-        public CanvasGroup currentOpacity, previousOpacity;
-        public Image flash;
-        public float baseFontSize = 30;
+        public const float Duration = .3f;
+        public RectTransform card;
+        public Image face;
+        public TMP_Text label;
         public int Value { get; private set; } = -1;
         public int TransitionCount { get; private set; }
-        public bool IsAnimating => rolling;
-        float elapsed, direction;
-        bool rolling;
-        // Six UI units stay inside the number cell at every canvas scale.
-        // This avoids nested TMP clipping and its material rebuild on resize.
-        const float Duration = .26f, Travel = 6;
-        /// <summary>Set the value.</summary>
+        public bool IsAnimating { get; private set; }
+        float elapsed;
+
+        /// <summary>Show a number; a change during play flips the card.</summary>
         public void SetValue(int value)
         {
             value = Mathf.Max(0, value);
             if (Value == value)
                 return;
-            int old = Value;
+            bool first = Value < 0;
             Value = value;
-            current.fontSize = baseFontSize * (value >= 100 ? .75f : 1);
-            current.SetText("{0:0}", value);
-            if (old < 0 || !gameObject.activeInHierarchy)
+            if (first || !isActiveAndEnabled && !gameObject.activeInHierarchy)
             {
-                Snap();
+                Rest();
                 return;
             }
-            previous.fontSize = baseFontSize * (old >= 100 ? .75f : 1);
-            previous.SetText("{0:0}", old);
-            direction = value >= old ? 1 : -1;
             elapsed = 0;
-            rolling = true;
+            IsAnimating = enabled = true;
             TransitionCount++;
-            enabled = true;
-            Advance(0);
         }
-        /// <summary>Update the HUD score digit once per rendered frame.</summary>
-        void Update()
-        {
-            Advance(Time.unscaledDeltaTime);
-        }
-        /// <summary>Advance the HUD score digit state.</summary>
+        void Update() => Advance(Time.unscaledDeltaTime);
         public void Advance(float seconds)
         {
-            if (!rolling)
+            if (!IsAnimating)
                 return;
             elapsed += Mathf.Max(0, seconds);
-            float t = Mathf.Clamp01(elapsed / Duration), ease = 1 - Mathf.Pow(1 - t, 3);
-            current.rectTransform.anchoredPosition = new Vector2(0, -Travel * direction * (1 - ease));
-            previous.rectTransform.anchoredPosition = new Vector2(0, Travel * direction * ease);
-            current.rectTransform.localScale = Vector3.one * (1 + .085f * Mathf.Sin(Mathf.PI * t));
-            currentOpacity.alpha = ease;
-            previousOpacity.alpha = 1 - ease;
-            if (flash)
-            {
-                var c = flash.color;
-                c.a = .22f * (1 - t);
-                flash.color = c;
-            }
+            float t = Mathf.Clamp01(elapsed / Duration);
             if (t >= 1)
-                Snap();
-        }
-        /// <summary>Update the rolling for HUD score digit.</summary>
-        void Snap()
-        {
-            rolling = false;
-            current.rectTransform.anchoredPosition = Vector2.zero;
-            previous.rectTransform.anchoredPosition = Vector2.zero;
-            current.rectTransform.localScale = Vector3.one;
-            currentOpacity.alpha = 1;
-            previousOpacity.alpha = 0;
-            if (flash)
             {
-                var c = flash.color;
-                c.a = 0;
-                flash.color = c;
+                Rest();
+                return;
             }
-            enabled = false;
+            if (t >= .4f)
+                label.SetText("{0:0}", Value);
+            float open = t < .4f ? 1 - t / .4f : PaddleButton.Spring((t - .4f) / .6f, 2.2f);
+            card.localScale = new Vector3(1, Mathf.Max(.03f, open), 1);
+            face.color = Color.Lerp(ScreenUiTheme.Gold, Color.white, t * t);
         }
-        /// <summary>Deactivate the HUD score digit when Unity disables the component.</summary>
+        void Rest()
+        {
+            IsAnimating = enabled = false;
+            label.SetText("{0:0}", Value);
+            card.localScale = Vector3.one;
+            face.color = Color.white;
+        }
         void OnDisable()
         {
-            if (rolling)
-                Snap();
+            if (IsAnimating)
+                Rest();
         }
     }
 }

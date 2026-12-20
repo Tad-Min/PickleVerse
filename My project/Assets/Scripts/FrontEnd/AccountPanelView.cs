@@ -1,5 +1,6 @@
-// Mục đích tệp: thành phần tài khoản Panel khung nhìn.
-// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Mục đích tệp: các mảnh của tờ đăng nhập, đăng ký, xác thực, dựng sẵn trong Prefabs/UI/Login Panel.prefab.
+// Nhóm chức năng: xây dựng giao diện, menu và điều hướng người chơi.
+using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,36 +10,35 @@ namespace PickleVerse.FrontEnd
     /// <summary>Scene-owned UI. The persistent account coordinator never carries login fields into Menu.</summary>
     public sealed class AccountPanelView : MonoBehaviour
     {
+        // Ink on paper: a finished step is green, a mistake red, anything else plain.
+        public static readonly Color Good = new Color32(31, 107, 94, 255), Wrong = new Color32(193, 52, 28, 255);
+        static readonly Color Caption = new Color32(88, 92, 86, 255);
+        const float Margin = 32;
+
         public RectTransform safeArea, card;
         public CanvasGroup form;
-        public TMP_Text title, subtitle, feedback, submitLabel, switchHint, switchLabel, resendLabel;
-        public TMP_InputField email, password, confirmPassword, playerName, otp;
-        public Button submit, switchPage, verifyLink, resend, forgot, back, logout, close, passwordVisibility, confirmVisibility;
+        public TMP_Text title, subtitle, feedback, submitLabel, switchLabel, resendLabel;
+        public GameObject feedbackIcon;
+        public TMP_InputField email, password, confirmPassword, otp;
+        public Button submit, switchPage, verifyLink, resend, forgot, back, logout, passwordVisibility, confirmVisibility, quit, offline;
         public Selectable[] navigation;
-        public bool profileOnly;
-        Rect lastSafe;
         int lastWidth, lastHeight;
-        float desiredHeight = 590;
+        float cardWidth;
 
-        /// <summary>Activate the account panel view when Unity enables the component and register a UI event listener.</summary>
         void OnEnable()
         {
             lastWidth = 0;
             if (passwordVisibility) passwordVisibility.onClick.AddListener(TogglePassword);
             if (confirmVisibility) confirmVisibility.onClick.AddListener(ToggleConfirm);
         }
-        /// <summary>Deactivate the account panel view when Unity disables the component and unregister a UI event listener.</summary>
         void OnDisable()
         {
             if (passwordVisibility) passwordVisibility.onClick.RemoveListener(TogglePassword);
             if (confirmVisibility) confirmVisibility.onClick.RemoveListener(ToggleConfirm);
             ConcealPasswords();
         }
-        /// <summary>Toggle the password.</summary>
         void TogglePassword() => Toggle(password, passwordVisibility);
-        /// <summary>Toggle the confirm.</summary>
         void ToggleConfirm() => Toggle(confirmPassword, confirmVisibility);
-        /// <summary>Toggle the field.</summary>
         static void Toggle(TMP_InputField field, Button button)
         {
             field.contentType = field.contentType == TMP_InputField.ContentType.Password
@@ -52,7 +52,6 @@ namespace PickleVerse.FrontEnd
             Conceal(password, passwordVisibility);
             Conceal(confirmPassword, confirmVisibility);
         }
-        /// <summary>Resolve its child components for account panel view.</summary>
         static void Conceal(TMP_InputField field, Button button)
         {
             if (!field) return;
@@ -60,39 +59,39 @@ namespace PickleVerse.FrontEnd
             field.ForceLabelUpdate();
             if (button) button.GetComponentInChildren<TMP_Text>().text = "HIỆN";
         }
-        /// <summary>Set the height.</summary>
-        public void SetHeight(float height)
+
+        /// <summary>Write the line above the button, and mark the field it is about.</summary>
+        public void Say(string text, Color color, TMP_InputField wrong = null)
         {
-            desiredHeight = height;
-            lastWidth = 0;
-            RefreshLayout();
+            feedback.text = text ?? "";
+            feedback.color = color;
+            feedback.transform.parent.gameObject.SetActive(feedback.text.Length > 0);
+            feedbackIcon.SetActive(color == Wrong);
+            foreach (var field in new[] { email, password, confirmPassword, otp })
+            {
+                var parts = field.transform.parent.GetComponent<UiParts>();
+                parts.Label("Caption").color = field == wrong ? Wrong : Caption;
+                parts.Show("Wrong Line", field == wrong);
+            }
+            FitContent();
         }
-        /// <summary>Fit the content.</summary>
+
+        /// <summary>The sheet is as tall as its content, and smaller only on a window that cannot hold it.</summary>
         public void FitContent()
         {
+            if (!card || Screen.width <= 0 || Screen.height <= 0) return;
+            lastWidth = Screen.width;
+            lastHeight = Screen.height;
+            if (cardWidth <= 0) cardWidth = card.sizeDelta.x;
             LayoutRebuilder.ForceRebuildLayoutImmediate(card);
-            SetHeight(LayoutUtility.GetPreferredHeight(card));
+            float height = LayoutUtility.GetPreferredHeight(card);
+            card.sizeDelta = new Vector2(cardWidth, height);
+            card.localScale = Vector3.one * Mathf.Min(1, (safeArea.rect.height - Margin) / Mathf.Max(1, height));
         }
-        /// <summary>Update the account panel view after the frame's regular updates and refresh the layout.</summary>
         void LateUpdate()
         {
-            if (lastWidth != Screen.width || lastHeight != Screen.height || lastSafe != PickleVerse.Settings.UiSafeArea.Area)
-                RefreshLayout();
-        }
-        /// <summary>Refresh the layout.</summary>
-        public void RefreshLayout()
-        {
-            if (!safeArea || !card || Screen.width <= 0 || Screen.height <= 0) return;
-            lastWidth = Screen.width; lastHeight = Screen.height; lastSafe = PickleVerse.Settings.UiSafeArea.Area;
-            safeArea.anchorMin = lastSafe.min / new Vector2(Screen.width, Screen.height);
-            safeArea.anchorMax = lastSafe.max / new Vector2(Screen.width, Screen.height);
-            safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
-            var canvas = GetComponentInParent<Canvas>().rootCanvas;
-            var available = lastSafe.size / Mathf.Max(.01f, canvas.scaleFactor);
-            float width = Mathf.Min(444, available.x - 32);
-            float scale = Mathf.Min(1, (available.y - 32) / desiredHeight);
-            card.sizeDelta = new Vector2(width / Mathf.Max(.5f, scale), desiredHeight);
-            card.localScale = Vector3.one * scale;
+            if (lastWidth != Screen.width || lastHeight != Screen.height)
+                FitContent();
         }
     }
 }

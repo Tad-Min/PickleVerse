@@ -60,37 +60,6 @@ namespace PickleVerse.LocalMatch.Editor
             AssetDatabase.SaveAssetIfDirty(material);
             trail.sharedMaterial = material;
 
-            var hud = match.hud;
-            var panel = (RectTransform)hud.selection.transform.parent;
-            hud.shotPanel = panel.gameObject;
-            panel.anchorMin = panel.anchorMax = new Vector2(1, 0);
-            panel.pivot = new Vector2(1, 0);
-            panel.anchoredPosition = new Vector2(-16, 16);
-            panel.sizeDelta = new Vector2(208, 56);
-            panel.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
-            var label = hud.selection.rectTransform;
-            label.anchorMin = label.anchorMax = label.pivot = new Vector2(.5f, .5f);
-            label.anchoredPosition = Vector2.zero;
-            label.sizeDelta = new Vector2(192, 48);
-            hud.selection.fontSize = 18;
-            hud.selection.alignment = TextAlignmentOptions.Center;
-            hud.selection.raycastTarget = false;
-            hud.selection.text = "";
-            hud.timing.text = "";
-            hud.timing.gameObject.SetActive(false);
-            panel.gameObject.SetActive(false);
-            // Leave space below the touch buttons for the same compact corner indicator.
-            foreach (var control in hud.touchControls.GetComponentsInChildren<TouchControl>(true).Where(c => !c.joystick))
-            {
-                int[] masks = { 1, 2, 4, 3, 5, 6, 8, 16 };
-                int index = Array.IndexOf(masks, control.shotMask);
-                if (index < 0)
-                    continue;
-                var rect = (RectTransform)control.transform;
-                var position = rect.anchoredPosition;
-                position.y = 86 + index / 3 * 56;
-                rect.anchoredPosition = position;
-            }
             match.human.Initialize();
             match.bot.Initialize();
             match.human.ResetAt(match.human.transform.position, match.human.end);
@@ -99,11 +68,10 @@ namespace PickleVerse.LocalMatch.Editor
             match.bot.RefreshPose();
             match.ball.position = match.human.HeldBallPosition;
             EditorUtility.SetDirty(match);
-            EditorUtility.SetDirty(hud);
         }
 
         /// <summary>Apply the ball presentation setup and mark the edited scene as dirty.</summary>
-        [MenuItem("PickleVerse/Update ball and compact shot HUD")]
+        [MenuItem("PickleVerse/Update ball presentation")]
         public static void Apply()
         {
             if (EditorApplication.isPlaying)

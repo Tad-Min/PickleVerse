@@ -1,14 +1,13 @@
 // Mục đích tệp: thành phần phát lại khung nhìn.
 // Nhóm chức năng: ghi, lưu và phát lại diễn biến trận đấu. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
-using TMPro;
 using PickleVerse.Settings;
 namespace PickleVerse.Replays
 {
@@ -78,11 +77,17 @@ namespace PickleVerse.Replays
         float speed = 1;
         bool playing, loading;
         int seekGeneration;
-        TMP_Text label, playLabel;
-        TMP_Text timeLabel;
-        float nextLabelUpdate;
-        Button[] rateButtons;
+        static readonly float[] Rates = { .5f, 1, 2 };
+        const double Jump = 10;
+        [Tooltip("The SafeArea object of the Replay Panel prefab.")]
+        public RectTransform safeArea;
+        UiParts panel;
+        UiRows marks;
         Slider seek;
+        float nextLabelUpdate;
+        int viewpoint;
+        readonly SortedSet<double> rallies = new SortedSet<double>();
+        readonly HashSet<ReplayEvent> marked = new HashSet<ReplayEvent>();
         TaskCompletionSource<bool> presentationReady;
         public double Playhead => playhead;
         public float PlaybackSpeed => speed;
@@ -95,7 +100,7 @@ namespace PickleVerse.Replays
             presentationReady = ReplayLaunch.PresentationReady;
             try
             {
-                BuildControls();
+                BindControls();
                 repository = external != null ? await external : ReplayLaunch.SocialPostId.HasValue ? new OnlineReplayRepository(ReplayLaunch.SocialPostId) : ReplayStorage.Repository;
                 if (!this) return;
                 metadata = repository is IOnlineReplayRepository online ? await online.ReadAsync(ReplayLaunch.PlayerId, ReplayLaunch.MatchId) : repository.Read(ReplayLaunch.PlayerId, ReplayLaunch.MatchId);
@@ -135,8 +140,10 @@ namespace PickleVerse.Replays
                 }
                 seek.maxValue = (float)metadata.duration;
                 seek.interactable = true;
+                WriteNames();
+                ShowBoard(true);
                 Seek(0);
-                playing = true;
+                SetPlaying(true);
             }
             catch (Exception e)
             {
@@ -151,8 +158,7 @@ namespace PickleVerse.Replays
             Seek(Math.Min(metadata.duration, playhead + Time.unscaledDeltaTime * speed));
             if (playhead >= metadata.duration)
             {
-                playing = false;
-                playLabel.text = "PHÁT";
+                SetPlaying(false);
             }
         }
         /// <summary>Seek the replay view.</summary>
@@ -186,6 +192,8 @@ namespace PickleVerse.Replays
                     current = loaded;
                     next = following;
                     chunkIndex = index;
+                    MarkEvents(loaded);
+                    MarkEvents(following);
                 }
                 int lower = 0;
                 while (lower + 1 < current.frames.Count && current.frames[lower + 1].time <= playhead)
@@ -216,8 +224,14 @@ namespace PickleVerse.Replays
                 if (Time.unscaledTime >= nextLabelUpdate || !playing)
                 {
                     nextLabelUpdate = Time.unscaledTime + .1f;
-                    label.text = $"{a.scoreA}  :  {a.scoreB}   ĐIỂM     /     {a.gamesA} – {a.gamesB}  GAME\n{a.status}{(metadata.complete ? "" : " · BẢN GHI CHƯA HOÀN TẤT")}";
-                    timeLabel.text = $"{TimeSpan.FromSeconds(playhead):mm\\:ss}  /  {TimeSpan.FromSeconds(metadata.duration):mm\\:ss}";
+                    panel.Text("Points 1", a.scoreA.ToString());
+                    panel.Text("Points 2", a.scoreB.ToString());
+                    panel.Text("Games 1", a.gamesA + " ván");
+                    panel.Text("Games 2", a.gamesB + " ván");
+                    panel.Text("Game", "Ván " + Mathf.Clamp(a.gamesA + a.gamesB + 1, 1, 3));
+                    ShowStatus((a.status ?? "").Replace('\n', ' ') + (metadata.complete ? "" : " (bản ghi chưa hoàn tất)"));
+                    panel.Text("Time", Clock(playhead));
+                    panel.Text("Length", Clock(metadata.duration));
                 }
                 seek.SetValueWithoutNotify((float)playhead);
                 presentationReady?.TrySetResult(true);
@@ -257,136 +271,130 @@ namespace PickleVerse.Replays
             target.localScale = Vector3.Lerp(new Vector3(a[offset + 7], a[offset + 8], a[offset + 9]), new Vector3(b[offset + 7], b[offset + 8], b[offset + 9]), t);
         }
         /// <summary>Update the playing for replay view.</summary>
+        /// <summary>The score and the controls mean nothing until a recording is open.</summary>
+        void ShowBoard(bool ready)
+        {
+            panel.Show("Score", ready);
+            panel.Show("Bottom", ready);
+        }
         void Error(Exception e)
         {
             presentationReady?.TrySetException(e);
             playing = false;
-            if (label)
-                label.text = "Không thể xem replay\n" + e.Message;
+            if (panel)
+            {
+                SetPlaying(false);
+                if (chunkIndex < 0)
+                    ShowBoard(false);
+                ShowStatus("Không thể xem lại trận: " + e.Message);
+            }
             if (seek)
                 seek.interactable = false;
             Debug.LogWarning("Replay: " + e.Message);
         }
-        /// <summary>Create the layout RectTransform for replay view.</summary>
-        RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)
+        static string Clock(double seconds) => TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss");
+        void ShowStatus(string text)
         {
-            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = min;
-            rect.anchorMax = max;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            return rect;
+            panel.Show("Status Tape", !string.IsNullOrWhiteSpace(text));
+            panel.Text("Status", text);
         }
-        /// <summary>Create the text label for replay view.</summary>
-        TMP_Text Text(string name, Transform parent, string text, Vector2 min, Vector2 max, int size = 20)
+        void SetPlaying(bool value)
         {
-            var rect = Rect(name, parent, min, max);
-            var tmp = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            tmp.font = ScreenUiTheme.Current ? ScreenUiTheme.Current.font : TMP_Settings.defaultFontAsset;
-            tmp.text = text;
-            tmp.fontSize = size;
-            tmp.color = ScreenUiTheme.Text;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.raycastTarget = false;
-            return tmp;
+            playing = value;
+            panel.Show("Play", !value);
+            panel.Show("Pause", value);
         }
-        /// <summary>Create the button for replay view.</summary>
-        UnityEngine.UI.Button Button(string name, Transform parent, string text, Vector2 min, Vector2 max, UnityEngine.Events.UnityAction action)
+        /// <summary>Names of both sides; two players of a side share one line.</summary>
+        void WriteNames()
         {
-            var rect = Rect(name, parent, min, max);
-            var image = rect.gameObject.AddComponent<UnityEngine.UI.Image>();
-            image.color = new Color(.06f, .24f, .28f, .96f);
-            var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>();
-            button.targetGraphic = image;
-            button.onClick.AddListener(action);
-            Text("Label", rect, text, new Vector2(.05f, 0), new Vector2(.95f, 1), 16);
-            ScreenUiTheme.ButtonStyle(button);
-            return button;
+            for (int team = 0; team < 2; team++)
+                panel.Text("Name " + (team + 1), string.Join(", ", metadata.actors.Where(a => a.team == team).Select(a => a.name)));
         }
-        /// <summary>Build the controls.</summary>
-        void BuildControls()
+        /// <summary>Mark the rallies and the ends of games on the net tape as their part of the recording is read.</summary>
+        void MarkEvents(ReplayChunk chunk)
         {
-            var canvas = new GameObject("Replay Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.transform.SetParent(transform, false);
-            var scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.matchWidthOrHeight = 1;
-            if (!EventSystem.current)
+            if (chunk?.events == null || metadata.duration <= 0)
+                return;
+            foreach (var item in chunk.events)
             {
-                var events = new GameObject("Replay EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                events.transform.SetParent(transform, false);
+                bool rally = item.kind == "NewRally", game = item.kind == "GameEnd" || item.kind == "MatchEnd";
+                if (!rally && !game || !marked.Add(item))
+                    continue;
+                if (rally)
+                    rallies.Add(item.time);
+                var mark = marks.Add(item.kind);
+                var rect = (RectTransform)mark.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(Mathf.Clamp01((float)(item.time / metadata.duration)), .5f);
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = new Vector2(game ? 9 : 4, rect.sizeDelta.y);
+                mark.GetComponent<Image>().color = game ? ScreenUiTheme.Coral : new Color32(28, 93, 168, 255);
             }
-            var safe = Rect("Safe Area", canvas.transform, Vector2.zero, Vector2.one);
-            safe.gameObject.AddComponent<UiSafeArea>();
-            var header = Panel("Replay Header", safe, new Vector2(.03f, .86f), new Vector2(.97f, .97f));
-            Button("Back", header, ReplayLaunch.IsExternal ? "‹  QUAY LẠI" : "‹  LỊCH SỬ ĐẤU",
-                new Vector2(.015f, .13f), new Vector2(.20f, .87f), ReplayLaunch.Close);
-            Text("Mode", header, "XEM LẠI TRẬN ĐẤU", new Vector2(.22f, .21f), new Vector2(.47f, .79f), 18).color = ScreenUiTheme.Gold;
-            label = Text("Status", header, "Đang mở bản ghi…", new Vector2(.49f, .12f), new Vector2(.97f, .88f), 16);
-            var dock = Panel("Playback Dock", safe, new Vector2(.03f, .035f), new Vector2(.97f, .17f));
-            var play = Button("Play", dock, "TẠM DỪNG", new Vector2(.02f, .18f), new Vector2(.17f, .82f), () =>
+        }
+        /// <summary>Go to the rally before or after this moment, or ten seconds when none is known there.</summary>
+        void Step(int direction)
+        {
+            if (metadata == null)
+                return;
+            double from = playhead + (direction > 0 ? .5 : -1.5);
+            var found = direction > 0 ? rallies.Where(t => t > from).DefaultIfEmpty(-1).First() : rallies.Where(t => t < from).DefaultIfEmpty(-1).Last();
+            Seek(found >= 0 ? found : playhead + direction * Jump);
+        }
+        static readonly (Vector3 position, Vector3 target, float lens)[] Views =
+        {
+            (new Vector3(0, 15, -20), Vector3.zero, 60), (new Vector3(0, 4.2f, -13.5f), new Vector3(0, .8f, 1), 52),
+            (new Vector3(-13.5f, 5.2f, 0), new Vector3(0, .6f, 0), 58), (new Vector3(0, 19, -.1f), Vector3.zero, 52)
+        };
+        /// <summary>From above, behind the player, from the side, straight down.</summary>
+        void NextView()
+        {
+            var camera = GetComponent<ReplayEnvironment>()?.viewCamera;
+            if (!camera)
+                return;
+            viewpoint = (viewpoint + 1) % Views.Length;
+            var view = Views[viewpoint];
+            camera.transform.position = view.position;
+            camera.transform.LookAt(view.target);
+            camera.fieldOfView = view.lens;
+        }
+        void SetSpeed(int index)
+        {
+            speed = Rates[index];
+            for (int i = 0; i < Rates.Length; i++)
+                ScreenUiTheme.Selection(panel.Press("Speed " + (i + 1)), i == index);
+        }
+        void BindControls()
+        {
+            if (!UnityEngine.EventSystems.EventSystem.current)
+                new GameObject("Replay EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule)).transform.SetParent(transform, false);
+            panel = safeArea.GetComponent<UiParts>();
+            ShowBoard(false);
+            marks = new UiRows(panel.Part("Mark"));
+            panel.Show("Back History", !ReplayLaunch.IsExternal);
+            panel.Show("Back Plain", ReplayLaunch.IsExternal);
+            panel.Click("Back", ReplayLaunch.Close);
+            panel.Click("Pause", () => SetPlaying(false));
+            panel.Click("Play", () =>
             {
                 if (metadata == null)
                     return;
-                if (!playing && playhead >= metadata.duration)
+                if (playhead >= metadata.duration)
                     Seek(0);
-                playing = !playing;
-                playLabel.text = playing ? "TẠM DỪNG" : "PHÁT";
+                SetPlaying(true);
             });
-            playLabel = play.GetComponentInChildren<TMP_Text>();
-            ScreenUiTheme.ButtonStyle(play, true);
-            timeLabel = Text("Time", dock, "00:00 / 00:00", new Vector2(.20f, .60f), new Vector2(.67f, .93f), 14);
-            timeLabel.color = ScreenUiTheme.Muted;
-            Text("Speed Heading", dock, "TỐC ĐỘ PHÁT", new Vector2(.71f, .64f), new Vector2(.98f, .91f), 11).color = ScreenUiTheme.Muted;
-            rateButtons = new Button[3];
-            float[] rates = { .5f, 1, 2 };
-            for (int i = 0; i < 3; i++)
+            panel.Click("Previous", () => Step(-1));
+            panel.Click("Next", () => Step(1));
+            panel.Click("View", NextView);
+            for (int i = 0; i < Rates.Length; i++)
             {
-                float rate = rates[i];
                 int index = i;
-                rateButtons[i] = Button("Speed" + i, dock, rate + "×", new Vector2(.71f + i * .09f, .15f), new Vector2(.79f + i * .09f, .59f), () =>
-                {
-                    speed = rate;
-                    for (int j = 0; j < 3; j++)
-                        ScreenUiTheme.Selection(rateButtons[j], j == index);
-                });
+                panel.Click("Speed " + (i + 1), () => SetSpeed(index));
             }
-            ScreenUiTheme.Selection(rateButtons[1], true);
-            var track = Rect("Seek", dock, new Vector2(.20f, .08f), new Vector2(.67f, .60f));
-            track.gameObject.AddComponent<Canvas>();
-            var raycaster = track.gameObject.AddComponent<GraphicRaycaster>();
-            var hit = track.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
-            var rail = Rect("Track", track, new Vector2(0, .43f), new Vector2(1, .57f));
-            rail.gameObject.AddComponent<Image>().color = new Color(.18f, .26f, .35f);
-            rail.GetComponent<Image>().raycastTarget = false;
-            var fillArea = Rect("Fill Area", track, new Vector2(0, .43f), new Vector2(1, .57f));
-            var fill = Rect("Fill", fillArea, Vector2.zero, Vector2.one);
-            fill.gameObject.AddComponent<Image>().color = ScreenUiTheme.Mint;
-            fill.GetComponent<Image>().raycastTarget = false;
-            var handleArea = Rect("Handle Area", track, new Vector2(0, .30f), new Vector2(1, .70f));
-            var handle = Rect("Handle", handleArea, Vector2.zero, Vector2.one);
-            handle.sizeDelta = new Vector2(12, 0);
-            var handleImage = handle.gameObject.AddComponent<Image>();
-            handleImage.color = ScreenUiTheme.Gold;
-            seek = track.gameObject.AddComponent<Slider>();
-            seek.fillRect = fill;
-            seek.handleRect = handle;
-            seek.targetGraphic = handleImage;
+            SetSpeed(1);
+            seek = panel.Get<Slider>("Seek");
             seek.interactable = false;
             seek.onValueChanged.AddListener(v => Seek(v));
-            safe.gameObject.AddComponent<UiPanelReveal>();
-        }
-        /// <summary>Create the panel for replay view.</summary>
-        RectTransform Panel(string name, Transform parent, Vector2 min, Vector2 max)
-        {
-            var r = Rect(name, parent, min, max);
-            var image = r.gameObject.AddComponent<Image>();
-            image.material = ScreenUiTheme.Current ? ScreenUiTheme.Current.panel : null;
-            image.raycastTarget = false;
-            return r;
+            foreach (var button in safeArea.GetComponentsInChildren<Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
         }
         /// <summary>Clean up the replay view when Unity destroys the component.</summary>
         void OnDestroy()

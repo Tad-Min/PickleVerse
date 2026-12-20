@@ -300,9 +300,14 @@ Shader "PickleVerse/Stylized Lit"
                     half baseline = exp(-Sq((az - (_CourtParams.w - 0.35)) / 0.8)) * exp(-Sq(ax / 1.5));
                     half dinkLine = exp(-Sq((az - (_KitchenDepth + 0.3)) / 0.35)) * exp(-Sq(ax / 2.2));
                     half lane = exp(-Sq(ax / 1.0)) * smoothstep(_KitchenDepth, _CourtParams.w, az) * 0.25;
-                    half grime = PV_Fbm(c * 2.3 + 3.1);
-                    half wear = saturate((baseline + dinkLine * 0.7 + lane) * smoothstep(0.25, 0.75, grime) * 1.4) * _CourtWear * inPlay;
-                    half scuff = smoothstep(0.7, 0.93, PV_ValueNoise(float2(c.x * 7.0 + c.y * 1.3, c.y * 1.1) + 11.0)) * wear;
+                    // The noise is only worth its cost where somebody wears the surface down.
+                    half use = (baseline + dinkLine * 0.7 + lane) * inPlay, wear = 0, scuff = 0;
+                    [branch] if (use > 0.004)
+                    {
+                        half grime = PV_Fbm(c * 2.3 + 3.1);
+                        wear = saturate(use * smoothstep(0.25, 0.75, grime) * 1.4) * _CourtWear * inPlay;
+                        scuff = smoothstep(0.7, 0.93, PV_ValueNoise(float2(c.x * 7.0 + c.y * 1.3, c.y * 1.1) + 11.0)) * wear;
+                    }
                     // Run-off around the court (inside the venue's court slab only): palette surround colour.
                     half surround = (1 - inPlay) * (1 - smoothstep(_SurroundExtent.x - 0.05, _SurroundExtent.x, ax)) * (1 - smoothstep(_SurroundExtent.y - 0.05, _SurroundExtent.y, az));
                     albedo = lerp(albedo, _SurroundTint.rgb * tex.rgb * 1.18, surround * _SurroundTint.a);
@@ -313,9 +318,13 @@ Shader "PickleVerse/Stylized Lit"
                     smooth += kitchen * 0.03 + wear * 0.14 - scuff * 0.12 + (1 - inPlay) * -0.05;
                     // Acrylic grain: high-frequency sand-texture normal from hashed noise slopes (no texture).
                     float2 gp = i.positionWS.xz * 140.0;
-                    half g0 = PV_ValueNoise(gp), gx = PV_ValueNoise(gp + float2(0.35, 0)), gz = PV_ValueNoise(gp + float2(0, 0.35));
                     half fade = saturate(1 - length(fwidth(gp)) * 0.6);
-                    n = normalize(n + half3(g0 - gx, 0, g0 - gz) * (_CourtGrain * 0.35 * fade) * (1 - wear * 0.6));
+                    // Seen from the match camera the grain is finer than a pixel and has faded out: skip its twelve hashes.
+                    [branch] if (fade > 0.01)
+                    {
+                        half g0 = PV_ValueNoise(gp), gx = PV_ValueNoise(gp + float2(0.35, 0)), gz = PV_ValueNoise(gp + float2(0, 0.35));
+                        n = normalize(n + half3(g0 - gx, 0, g0 - gz) * (_CourtGrain * 0.35 * fade) * (1 - wear * 0.6));
+                    }
                 }
                 #endif
 
@@ -323,10 +332,13 @@ Shader "PickleVerse/Stylized Lit"
                 #if defined(_WETNESS)
                 {
                     half wet = saturate(_PV_Wetness * _WetResponse);
-                    half puddle = smoothstep(1 - _Puddles, 1 - _Puddles + 0.12, PV_Fbm(i.positionWS.xz * 0.45)) * saturate(geometric.y * 4 - 3) * wet;
-                    albedo *= lerp(1, 0.62, wet * (1 - metallic));
-                    smooth = lerp(smooth, 0.93, saturate(wet * 0.6 + puddle));
-                    n = normalize(lerp(n, geometric, puddle));
+                    [branch] if (wet > 0.001)
+                    {
+                        half puddle = smoothstep(1 - _Puddles, 1 - _Puddles + 0.12, PV_Fbm(i.positionWS.xz * 0.45)) * saturate(geometric.y * 4 - 3) * wet;
+                        albedo *= lerp(1, 0.62, wet * (1 - metallic));
+                        smooth = lerp(smooth, 0.93, saturate(wet * 0.6 + puddle));
+                        n = normalize(lerp(n, geometric, puddle));
+                    }
                 }
                 #endif
 

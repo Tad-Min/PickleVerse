@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using PickleVerse.Progression;
 using PickleVerse.Services;
+using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -36,80 +37,52 @@ namespace PickleVerse.FrontEnd
             public GameTechniqueMetrics[] games;
         }
 
-        RectTransform detailPanel, detailRows;
-        ScrollRect detailScroll;
-        TMP_Text detailTitle, detailSeriesScore, detailMetadata, detailElo;
-        Button detailScores, detailStats;
+        UiParts detail;
+        UiRows gameRows, statsHeadings, statsRows, detailMessages;
         MatchResult detailMatch;
         DetailData detailData;
         bool showStatistics;
         int detailRequest;
-        float historyPosition;
+        bool DetailOpen => detail && detail.gameObject.activeSelf;
 
-        /// <summary>Build the match detail.</summary>
-        void BuildMatchDetail()
+        /// <summary>Connect the match detail sheet that lies over the history page.</summary>
+        void BindMatchDetail()
         {
-            detailPanel = Panel("MatchDetail", window, Ink);
-            detailPanel.GetComponent<Image>().raycastTarget = true;
-            MakeButton("BackToHistory", detailPanel, "‹  Quay lại", BackToHistory, new Vector2(.025f,.885f),
-                new Vector2(.17f,.963f), Card, White, 18);
-            detailTitle = Text("MatchHeading", detailPanel, "", 30, White, new Vector2(.20f,.918f), new Vector2(.74f,.980f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center);
-            detailSeriesScore = Text("SeriesScore", detailPanel, "", 23, Mint, new Vector2(.20f,.860f), new Vector2(.74f,.918f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center);
-            detailMetadata = Text("MatchMetadata", detailPanel, "", 18, Muted, new Vector2(.75f,.918f), new Vector2(.965f,.980f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.MidlineRight);
-            detailElo = Text("MatchElo", detailPanel, "", 18, White, new Vector2(.75f,.865f), new Vector2(.965f,.915f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.MidlineRight);
-            detailScores = MakeButton("ScoreTab", detailPanel, "Tỉ số", () => SelectMatchDetail(false), new Vector2(.025f,.772f),
-                new Vector2(.18f,.85f), Card, White, 19);
-            detailStats = MakeButton("StatisticsTab", detailPanel, "Thông số", () => SelectMatchDetail(true), new Vector2(.19f,.772f),
-                new Vector2(.36f,.85f), Card, White, 19);
-            MakeButton("RefreshMatch", detailPanel, "Làm mới", LoadMatchDetail, new Vector2(.82f,.772f),
-                new Vector2(.965f,.85f), Card, White, 17);
-            var holder = Panel("DetailScroll", detailPanel, Surface, new Vector2(.025f,.035f), new Vector2(.975f,.748f));
-            var viewport = Panel("Viewport", holder, Ink, new Vector2(.007f,.01f), new Vector2(.993f,.99f));
-            viewport.GetComponent<Image>().raycastTarget = true;
-            viewport.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            detailRows = Rect("Content", viewport, new Vector2(0,1), Vector2.one);
-            detailRows.pivot = new Vector2(.5f,1);
-            var layout = detailRows.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 8;
-            layout.padding = new RectOffset(8,8,8,8);
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-            detailRows.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            detailScroll = holder.gameObject.AddComponent<ScrollRect>();
-            detailScroll.viewport = viewport;
-            detailScroll.content = detailRows;
-            detailScroll.horizontal = false;
-            detailScroll.movementType = ScrollRect.MovementType.Clamped;
-            detailScroll.scrollSensitivity = 42;
+            detail = panel.Part("Match Detail");
+            gameRows = new UiRows(detail.Part("Game Row"));
+            statsHeadings = new UiRows(detail.Part("Stats Game"));
+            statsRows = new UiRows(detail.Part("Stats Row"));
+            detailMessages = new UiRows(detail.Part("Detail Message"));
+            detail.Click("Back", BackToHistory);
+            detail.Click("Detail Close", Close);
+            detail.Click("Refresh", LoadMatchDetail);
+            detail.Click("Score Tab", () => SelectMatchDetail(false));
+            detail.Click("Stats Tab", () => SelectMatchDetail(true));
         }
 
         /// <summary>Open the match detail.</summary>
         void OpenMatchDetail(MatchResult result)
         {
-            if (!detailPanel) BuildMatchDetail();
-            historyPosition = scroll.verticalNormalizedPosition;
             detailMatch = result;
             detailData = null;
             showStatistics = false;
-            detailPanel.SetAsLastSibling();
-            detailPanel.gameObject.SetActive(true);
-            detailTitle.text = result.KindLabel;
-            detailSeriesScore.text = detailMetadata.text = detailElo.text = "";
+            detail.gameObject.SetActive(true);
+            historyReplayRows.RemoveAll(row => row.Note);
+            BindHistoryReplay(result, detail.Press("Replay"), detail.Press("Replay").transform.Find("Label").GetComponent<TMP_Text>(), detail.Label("Replay Note"));
+            // The history list already knows the score, so the sheet never opens empty.
+            WriteDetailHeader(LocalDetail(result));
             LoadMatchDetail();
         }
-
-        /// <summary>Process back to history and update object visibility.</summary>
-        void BackToHistory()
+        void HideMatchDetail()
         {
             detailRequest++;
-            detailPanel.gameObject.SetActive(false);
-            scroll.verticalNormalizedPosition = historyPosition;
+            if (!detail)
+                return;
+            historyReplayRows.RemoveAll(row => row.Note);
+            detail.gameObject.SetActive(false);
         }
+        /// <summary>Process back to history and update object visibility.</summary>
+        void BackToHistory() => HideMatchDetail();
 
         /// <summary>Load the match detail.</summary>
         async void LoadMatchDetail()
@@ -118,9 +91,7 @@ namespace PickleVerse.FrontEnd
             int request = ++detailRequest;
             var account = AccountRuntime.Ensure().Account;
             int session = account.SessionVersion;
-            // Check the current condition for the player progression menu.
-            bool Current() => this && detailPanel.gameObject.activeSelf && session == account.SessionVersion && request == detailRequest;
-            ResetDetailRows();
+            bool Current() => this && DetailOpen && session == account.SessionVersion && request == detailRequest;
             DetailMessage("Đang tải chi tiết trận…");
             try
             {
@@ -137,9 +108,8 @@ namespace PickleVerse.FrontEnd
             }
             catch (Exception error)
             {
-                if (!Current()) return;
-                ResetDetailRows();
-                DetailMessage(error.Message);
+                if (Current())
+                    DetailMessage(error.Message);
             }
         }
 
@@ -164,93 +134,96 @@ namespace PickleVerse.FrontEnd
             showStatistics = statistics;
             if (detailData != null) RenderMatchDetail();
         }
-
-        /// <summary>Reset the detail rows.</summary>
-        void ResetDetailRows()
+        void ClearDetailRows()
         {
-            foreach (Transform row in detailRows)
-            {
-                row.gameObject.SetActive(false);
-                Destroy(row.gameObject);
-            }
+            gameRows.Clear();
+            statsHeadings.Clear();
+            statsRows.Clear();
+            detailMessages.Clear();
         }
-
-        /// <summary>Return the detail row for player progression menu.</summary>
-        RectTransform DetailRow(string name, float height, Color color) => AddListPanel(name, detailRows, color, height);
-
-        /// <summary>Add a status row with the supplied message to the match detail panel.</summary>
+        /// <summary>Show one line in place of the games.</summary>
         void DetailMessage(string message)
         {
-            var row = DetailRow("Status", 52, Surface);
-            Text("Message", row, message, 17, Muted, new Vector2(.012f,0), new Vector2(.988f,1), Vector2.zero, Vector2.zero).richText = false;
+            ClearDetailRows();
+            detailMessages.Add().Text("Message", message);
         }
 
-        /// <summary>Render the match detail.</summary>
-        void RenderMatchDetail()
+        /// <summary>Team of the signed-in player; their side is always drawn on the left.</summary>
+        static int OwnTeam(PlayerData[] players)
         {
-            var data = detailData;
-            ResetDetailRows();
-            Tab(detailScores, !showStatistics);
-            Tab(detailStats, showStatistics);
-            detailTitle.text = detailMatch.kind == MatchKind.Custom
-                ? $"{detailMatch.KindLabel} · {data.mode}v{data.mode}" : detailMatch.KindLabel;
-            detailSeriesScore.text = $"{data.teamAWins} : {data.teamBWins}";
-            detailMetadata.text = data.endedAt.ToUniversalTime().AddHours(7).ToString("dd/MM/yyyy  HH:mm:ss");
-            detailElo.text = data.eloDelta.HasValue ? $"{data.eloDelta.Value:+0;-0;0} Elo" : "";
-            if (!string.IsNullOrEmpty(data.reason)) DetailMessage(data.reason);
-            if (data.games.Length == 0) DetailMessage("Trận này chưa ghi tỷ số từng ván.");
-            foreach (var game in data.games)
+            var id = AccountRuntime.Instance ? AccountRuntime.Instance.Account.Profile?.UserId : null;
+            return id.HasValue && players.FirstOrDefault(player => player.playerId == id.Value) is PlayerData me ? me.team : 0;
+        }
+        static bool IsMe(PlayerData player) => AccountRuntime.Instance && AccountRuntime.Instance.Account.Profile?.UserId == player.playerId;
+        void WriteDetailHeader(DetailData data)
+        {
+            int own = OwnTeam(data.players);
+            detail.Text("Kind", detailMatch.kind == MatchKind.Custom ? $"{detailMatch.KindLabel} {data.mode}v{data.mode}" : detailMatch.KindLabel.Replace(" · ", " "));
+            detail.Text("When", data.endedAt.ToUniversalTime().AddHours(7).ToString("dd/MM/yyyy  HH:mm:ss"));
+            detail.Text("Own Series", (own == 0 ? data.teamAWins : data.teamBWins).ToString());
+            detail.Text("Other Series", (own == 0 ? data.teamBWins : data.teamAWins).ToString());
+            detail.Show("Elo Tape", data.eloDelta.HasValue);
+            detail.Text("Elo", $"{data.eloDelta ?? 0:+0;-0;0} Elo");
+            detail.Text("Reason", data.reason ?? "");
+            WriteTeam("Own", data.players.Where(player => player.team == own).ToArray(), own == 0 ? "Đội A (bạn)" : "Đội B (bạn)");
+            WriteTeam("Other", data.players.Where(player => player.team != own).ToArray(), own == 0 ? "Đội B" : "Đội A");
+        }
+        void WriteTeam(string side, PlayerData[] players, string team)
+        {
+            bool solo = players.Length < 2;
+            detail.Show(side + " Solo", solo);
+            detail.Show(side + " Duo", !solo);
+            var card = detail.Part(side + (solo ? " Solo" : " Duo"));
+            card.Text("Team", team);
+            for (int i = 0; i < (solo ? 1 : 2); i++)
             {
-                if (showStatistics) RenderGameTags(game, data.players);
-                else RenderGameScore(game, data.players);
-            }
-            LayoutRebuilder.ForceRebuildLayoutImmediate(detailRows);
-            detailScroll.verticalNormalizedPosition = 1;
-        }
-
-        /// <summary>Render the game score.</summary>
-        void RenderGameScore(GameData game, PlayerData[] players)
-        {
-            bool swapped = game.teamAStartSide == 1;
-            var leftTeam = players.Where(player => player.team == (swapped ? 1 : 0)).ToArray();
-            var rightTeam = players.Where(player => player.team == (swapped ? 0 : 1)).ToArray();
-            var row = DetailRow("Game" + game.gameNumber, 82 + 32 * Math.Max(leftTeam.Length, rightTeam.Length), Card);
-            string note = !game.completed ? " · Chưa hoàn tất" : "";
-            if (!game.teamAStartSide.HasValue) note += " · Chưa ghi phía sân";
-            Text("GameNumber", row, $"VÁN {game.gameNumber}{note}", 16, Mint, new Vector2(.03f,.73f), new Vector2(.97f,.97f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center);
-            TeamColumn(row, leftTeam, swapped ? "ĐỘI B" : "ĐỘI A", swapped ? game.teamBScore : game.teamAScore, .025f, .49f);
-            TeamColumn(row, rightTeam, swapped ? "ĐỘI A" : "ĐỘI B", swapped ? game.teamAScore : game.teamBScore, .51f, .975f);
-        }
-
-        /// <summary>Build the score and player rows for one team in the match detail panel.</summary>
-        void TeamColumn(RectTransform row, PlayerData[] players, string team, int score, float x0, float x1)
-        {
-            var column = Panel(team, row, Surface, new Vector2(x0,.06f), new Vector2(x1,.72f));
-            Text("TeamScore", column, $"{team}   {score}", 21, White, new Vector2(.05f,.63f), new Vector2(.95f,.98f),
-                Vector2.zero, Vector2.zero);
-            for (int i = 0; i < players.Length; i++)
-            {
-                var player = players[i];
-                float top = .58f - .28f * i;
-                // The shorter one-player card can use the space reserved for the second row in doubles.
-                float bottom = players.Length == 1 ? .12f : top - .27f;
-                Text("Player" + i, column, player.name, 19, White, new Vector2(.05f,bottom), new Vector2(.8f,top),
-                    Vector2.zero, Vector2.zero).richText = false;
+                string slot = solo ? "" : " " + (i + 1);
+                var player = i < players.Length ? players[i] : null;
+                card.Text("Name" + slot, player?.name ?? "");
+                ScreenUiTheme.Avatar(card.Find("Avatar" + slot), player?.name, player != null && IsMe(player));
+                card.Show("Report" + slot, player?.canReport == true);
 #if !UNITY_SERVER
-                if (player.canReport)
-                    MakeButton("ReportPlayer" + i, column, "!", () => ModerationOverlay.ShowReport(detailMatch.id, player.playerId),
-                        new Vector2(.85f,bottom), new Vector2(.96f,top), Card, Lime, 17);
+                if (player?.canReport == true)
+                    card.Click("Report" + slot, () => ModerationOverlay.ShowReport(detailMatch.id, player.playerId));
 #endif
             }
         }
-
+        /// <summary>Render the match detail.</summary>
+        void RenderMatchDetail()
+        {
+            ClearDetailRows();
+            ScreenUiTheme.Selection(detail.Press("Score Tab"), !showStatistics);
+            ScreenUiTheme.Selection(detail.Press("Stats Tab"), showStatistics);
+            WriteDetailHeader(detailData);
+            if (detailData.games.Length == 0)
+                detailMessages.Add().Text("Message", "Trận này chưa ghi tỷ số từng ván.");
+            foreach (var game in detailData.games)
+                if (showStatistics) RenderGameTags(game, detailData.players);
+                else RenderGameScore(game, detailData.players);
+            detail.Get<ScrollRect>("Detail List").verticalNormalizedPosition = 1;
+        }
+        /// <summary>Render the game score.</summary>
+        void RenderGameScore(GameData game, PlayerData[] players)
+        {
+            int own = OwnTeam(players), mine = own == 0 ? game.teamAScore : game.teamBScore, theirs = own == 0 ? game.teamBScore : game.teamAScore;
+            var row = gameRows.Add("Game" + game.gameNumber);
+            row.Text("Game", "Ván " + game.gameNumber);
+            // Team A starts on the left when its side is -1.
+            row.Text("Side", !game.completed ? "Chưa hoàn tất" : !game.teamAStartSide.HasValue ? "Chưa ghi phía sân"
+                : (game.teamAStartSide == 1) == (own == 0) ? "Bắt đầu bên phải" : "Bắt đầu bên trái");
+            row.Text("Own Points", mine.ToString(), mine >= theirs ? ScreenUiTheme.Ink : ScreenUiTheme.Faded);
+            row.Text("Other Points", theirs.ToString(), theirs >= mine ? ScreenUiTheme.Ink : ScreenUiTheme.Faded);
+            float full = Mathf.Max(11, mine, theirs);
+            row.Fill("Own Bar", mine / full);
+            row.Fill("Other Bar", theirs / full);
+            row.Picture("Own Bar").color = mine > theirs ? ScreenUiTheme.Gold : ScreenUiTheme.Text;
+            row.Picture("Other Bar").color = theirs > mine ? ScreenUiTheme.Coral : ScreenUiTheme.Text;
+            row.Text("Winner", !game.completed || mine == theirs ? "" : mine > theirs ? "Bạn thắng" : "Đối thủ thắng", mine > theirs ? ScreenUiTheme.Gold : ScreenUiTheme.Muted);
+        }
         /// <summary>Render the game tags.</summary>
         void RenderGameTags(GameData game, PlayerData[] players)
         {
-            var heading = DetailRow("GameTags" + game.gameNumber, 48, Card);
-            Text("GameNumber", heading, "VÁN " + game.gameNumber, 18, Mint, new Vector2(.025f,0),
-                new Vector2(.975f,1), Vector2.zero, Vector2.zero);
+            statsHeadings.Add("GameTags" + game.gameNumber).Text("Game", "Ván " + game.gameNumber);
             foreach (var player in players)
             {
                 var metrics = player.games?.FirstOrDefault(entry => entry.gameNumber == game.gameNumber)?.metrics;
@@ -260,11 +233,14 @@ namespace PickleVerse.FrontEnd
                 if (lines == null || lines.Length == 0)
                     lines = new[] { player.analysisState == "pending" ? "Đang phân tích…" : player.analysisState == "failed"
                         ? "Phân tích lỗi" : "Chưa có thống kê cho ván này" };
-                var row = DetailRow("PlayerTags", 52 + 28 * lines.Length, Surface);
-                var names = Text("PlayerAndTags", row, player.name + "\n" + string.Join("\n", lines), 18, White,
-                    new Vector2(.025f,0), new Vector2(.975f,1), Vector2.zero, Vector2.zero);
-                names.richText = false;
-                names.lineSpacing = 10;
+                var row = statsRows.Add("PlayerTags");
+                row.Text("Player", player.name);
+                row.Text("Lines", string.Join("\n", lines));
+                // One line of text needs 19 units; the name above it and the margins take 47.
+                float height = 19 * lines.Length;
+                row.Label("Lines").rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                var size = row.GetComponent<LayoutElement>();
+                size.minHeight = size.preferredHeight = 47 + height;
             }
         }
     }

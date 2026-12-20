@@ -19,6 +19,10 @@ namespace PickleVerse.LocalMatch
         string startRequestId, finishRequestId;
         MatchResult resultToSave;
         bool startingProgression;
+        /// <summary>The server is still registering the match, so it cannot begin yet.</summary>
+        public bool Starting => startingProgression;
+        /// <summary>Why the server did not register the match; empty when it did.</summary>
+        public string StartError { get; private set; } = "";
         CoachingSession coachingSession;
         int gameStartSide = -1;
         /// <summary>Check the bot missed contact condition for the actor.</summary>
@@ -69,6 +73,7 @@ namespace PickleVerse.LocalMatch
         async Task StartProgressionAsync(MatchKind kind)
         {
             startingProgression = true;
+            StartError = "";
             try
             {
                 await savingProgression;
@@ -87,7 +92,10 @@ namespace PickleVerse.LocalMatch
             catch (Exception error)
             {
                 if (this)
-                    Message = "Chưa tạo được trận trực tuyến: " + error.Message + " • Bấm Chơi lại để thử lại.";
+                {
+                    StartError = error.Message;
+                    Message = "Chưa tạo được trận trực tuyến: " + error.Message + " • Bấm Thử lại.";
+                }
                 throw;
             }
             finally
@@ -133,7 +141,7 @@ namespace PickleVerse.LocalMatch
         {
             UpdateMarker();
             if (string.IsNullOrEmpty(pendingQuickTip)) return;
-            CoachingQuickToast.Show(gameObject, pendingQuickTip);
+            if (hud) hud.view.ShowTip(pendingQuickTip);
             pendingQuickTip = null;
         }
         public string CoachingMatchId => progressionResult?.id;

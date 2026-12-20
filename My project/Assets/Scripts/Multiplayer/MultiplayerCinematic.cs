@@ -3,7 +3,8 @@
 using System;
 using System.Linq;
 using PickleVerse.LocalMatch;
-using TMPro;
+using PickleVerse.Progression;
+using PickleVerse.Settings;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -28,10 +29,8 @@ namespace PickleVerse.Multiplayer
         MatchEnvironmentLighting outcomeLighting;
         GameObject outcomeRoot;
         ActorPose[] ourTeam, theirTeam;
-        RectTransform overlay, safeArea, sheenMask, sheenText;
-        TMP_Text caption, title;
-        UnityEngine.UI.Button next;
-        UnityEngine.UI.Image shade;
+        MatchHudView hudView;
+        float shownStage = -1;
         GameObject[] hud; bool[] hudActive;
         ActorPose[] actors, presented;
         bool finishedIntro, followEnabled;
@@ -89,35 +88,15 @@ namespace PickleVerse.Multiplayer
         void Awake()
         {
             ui = GetComponent<MultiplayerCourtUI>();
-            Build();
-        }
-        /// <summary>Build the multiplayer cinematic and attach the required component.</summary>
-        void Build()
-        {
-            var font = ui.modalTitle ? ui.modalTitle.font : TMP_Settings.defaultFontAsset;
-            overlay = MatchPresentationUi.Rect("CourtCinematic", transform, Vector2.zero, Vector2.one);
-            shade = MatchPresentationUi.Image("DefeatShade", overlay, Vector2.zero, Vector2.one, new Color(.012f, .018f, .035f, .22f));
-            safeArea = MatchPresentationUi.Rect("SafeArea", overlay, Vector2.zero, Vector2.one);
-            MatchPresentationUi.Image("TopLetterbox", overlay, new Vector2(0, .91f), Vector2.one, new Color(.008f, .02f, .03f, .9f));
-            MatchPresentationUi.Image("BottomLetterbox", overlay, Vector2.zero, new Vector2(1, .07f), new Color(.008f, .02f, .03f, .9f));
-            caption = MatchPresentationUi.Label("Caption", safeArea, font, "", 23, new Vector2(.15f, .92f), new Vector2(.85f, .99f), MatchPresentationUi.Gold);
-            title = MatchPresentationUi.Label("Outcome", safeArea, font, "", 76, new Vector2(.24f, .17f), new Vector2(.76f, .33f), Color.white);
-            sheenMask = MatchPresentationUi.Rect("ShineMask", title.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
-            sheenMask.sizeDelta = new Vector2(52, 120);
-            var maskImage = sheenMask.gameObject.AddComponent<UnityEngine.UI.Image>();
-            maskImage.raycastTarget = false;
-            maskImage.color = Color.white;
-            var mask = sheenMask.gameObject.AddComponent<UnityEngine.UI.Mask>();
-            mask.showMaskGraphic = false;
-            var sheen = MatchPresentationUi.Label("Shine", sheenMask, font, "Thắng", 76, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Color(1, 1, .94f));
-            sheenText = sheen.rectTransform;
-            next = MatchPresentationUi.Button("Continue", safeArea, font, "XEM TỔNG KẾT  →", new Vector2(.36f, .075f), new Vector2(.64f, .15f), true);
-            next.onClick.AddListener(() =>
+            hudView = ui.view;
+            hudView.Panel.Click("Next", () =>
             {
                 if (OutcomeReady && ui.resultScreen)
                     ui.resultScreen.Open();
             });
-            overlay.gameObject.SetActive(false);
+            // Every player walks in on every machine at the same moment, so this opening cannot be skipped.
+            hudView.Panel.Show("Skip Intro", false);
+            hudView.Panel.Show("Skip Key", false);
         }
         /// <summary>Capture the multiplayer cinematic and resolve its Unity component references.</summary>
         void Capture()
@@ -133,12 +112,13 @@ namespace PickleVerse.Multiplayer
             followEnabled = follow && follow.enabled;
             if (follow)
                 follow.enabled = false;
-            hud = transform.Cast<Transform>().Where(t => t != overlay && t.name != "MultiplayerSummary" && (!ui.announcements || t != ui.announcements.panel)).Select(t => t.gameObject).ToArray();
+            // The shared HUD stays for its name tapes and calls; its own pieces and everything beside it step aside.
+            hud = transform.Cast<Transform>().Where(t => t != hudView.transform).Select(t => t.gameObject).ToArray();
             hudActive = hud.Select(h => h.activeSelf).ToArray();
             foreach (var h in hud)
                 h.SetActive(false);
-            overlay.gameObject.SetActive(true);
-            overlay.SetAsLastSibling();
+            hudView.Panel.Show("Hud", false);
+            hudView.ShowRules(false, true);
         }
         /// <summary>Update the multiplayer cinematic after the frame's regular updates and update object visibility.</summary>
         void LateUpdate()
@@ -159,10 +139,7 @@ namespace PickleVerse.Multiplayer
                     BeginOutcome();
                 }
                 if (ShowingOutcome)
-                {
                     EvaluateOutcome(Mathf.Min(Time.unscaledDeltaTime, .1f));
-                    MatchPresentationUi.SafeArea(safeArea);
-                }
                 return;
             }
             var match = NetworkMatch.Instance;
@@ -183,16 +160,12 @@ namespace PickleVerse.Multiplayer
                         match.Body.gameObject.SetActive(false);
                     PlayingIntro = true;
                     PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(true);
-                    title.gameObject.SetActive(false);
-                    next.gameObject.SetActive(false);
-                    shade.gameObject.SetActive(false);
+                    shownStage = -1;
                 }
                 EvaluateIntro(Mathf.Max(0, (float)(match.Runner.SimulationTime - match.IntroStart)));
             }
             else if (PlayingIntro)
                 EndIntro();
-            if (overlay.gameObject.activeSelf)
-                MatchPresentationUi.SafeArea(safeArea);
         }
         /// <summary>Evaluate the intro.</summary>
         void EvaluateIntro(float time)
@@ -209,7 +182,13 @@ namespace PickleVerse.Multiplayer
             float stage = time < .8f ? 0 : time < 4.6f ? 1 : time < 8.4f ? 2 : 3;
             // Depth of field frames the two entrance close-ups; the wide court shots stay sharp.
             PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(true, stage == 1 || stage == 2);
-            caption.text = stage == 0 ? "PICKLEVERSE / " + (actors.Length == 4 ? "ĐẤU ĐÔI 2v2" : "ĐẤU ĐƠN 1v1") : stage == 1 ? "ĐỘI CỦA BẠN" : stage == 2 ? "ĐỘI ĐỐI THỦ" : "SẴN SÀNG VÀO TRẬN";
+            if (stage != shownStage)
+            {
+                shownStage = stage;
+                if (stage == 1 || stage == 2)
+                    hudView.ShowEntrance(stage == 1 ? ourTeam.Length > 1 ? "ĐỘI CỦA BẠN" : "BẠN" : theirTeam.Length > 1 ? "ĐỘI ĐỐI THỦ" : "ĐỐI THỦ", (stage == 1 ? ourTeam : theirTeam).Select(Tape).ToArray());
+                else hudView.ShowEntrance(null);
+            }
             foreach (var p in actors)
             {
                 bool ours = p.player.Team == team;
@@ -248,6 +227,14 @@ namespace PickleVerse.Multiplayer
                     follow.SnapToPlayer();
             }
         }
+        static (string, string, Color) Tape(ActorPose pose)
+        {
+            var match = NetworkMatch.Instance;
+            var member = match && match.Roster != null ? match.Roster.Find(pose.player.Identity.ToString()) : null;
+            int elo = member?.elo ?? 100;
+            string rank = EloPolicy.Rank(elo);
+            return (member?.name ?? "Người chơi", $"{rank} {elo:N0}", ScreenUiTheme.RankColor(rank));
+        }
         /// <summary>End the intro.</summary>
         void EndIntro()
         {
@@ -258,7 +245,7 @@ namespace PickleVerse.Multiplayer
             PlayingIntro = false;
             PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(false);
             finishedIntro = true;
-            overlay.gameObject.SetActive(false);
+            hudView.Panel.Show("Intro", false);
             RestoreHud();
             if (follow)
             {
@@ -325,8 +312,7 @@ namespace PickleVerse.Multiplayer
             SceneManager.activeSceneChanged += RefreshOutcomeLighting;
             if (match.Body) match.Body.gameObject.SetActive(false);
             ui.ClearTouch();
-            if (ui.help) ui.help.SetActive(false);
-            if (ui.leave) ui.leave.gameObject.SetActive(false);
+            ui.CloseHelp();
             return true;
         }
 
@@ -377,16 +363,20 @@ namespace PickleVerse.Multiplayer
             PickleVerse.ArtDirection.ArtDirectionRuntime.SetCinematic(true);
             outcomeTime = 0;
             OutcomeReady = false;
-            title.gameObject.SetActive(true);
-            title.text = PlayerWon ? "Thắng" : "Thua";
-            title.enableVertexGradient = true;
-            var top = PlayerWon ? new Color(1, .97f, .82f) : new Color(.55f, .57f, .60f);
-            var bottom = PlayerWon ? new Color(.88f, .59f, .23f) : new Color(.24f, .27f, .31f);
-            title.colorGradient = new VertexGradient(top, top, bottom, bottom);
-            sheenMask.gameObject.SetActive(PlayerWon);
-            shade.gameObject.SetActive(!PlayerWon);
-            caption.text = presented.Length > 1 ? "ĐỘI CỦA BẠN" : "KẾT QUẢ CỦA BẠN";
-            next.gameObject.SetActive(false);
+            hudView.SetBanner("Outcome Banner", PlayerWon, PlayerWon ? "THẮNG" : "THUA");
+            hudView.Panel.Text("Outcome Team", presented.Length > 1 ? "ĐỘI CỦA BẠN" : "KẾT QUẢ CỦA BẠN");
+            hudView.Panel.Show("Next", false);
+            hudView.Panel.Show("Outcome", true);
+        }
+        /// <summary>The summary is open: the celebration goes on behind it without its own banner and button.</summary>
+        internal void StandBehindSummary()
+        {
+            if (!ShowingOutcome)
+            {
+                if (ui.announcements) ui.announcements.Clear();
+                BeginOutcome();
+            }
+            hudView.Panel.Show("Outcome", false);
         }
         /// <summary>Evaluate the outcome.</summary>
         void EvaluateOutcome(float delta)
@@ -437,18 +427,10 @@ namespace PickleVerse.Multiplayer
             if (blend >= 1 && !OutcomeReady)
             {
                 OutcomeReady = true;
-                next.gameObject.SetActive(true);
-                MatchPresentationUi.EnsureEventSystem(outcomeRoot.transform).SetSelectedGameObject(next.gameObject);
+                hudView.Panel.Show("Next", true);
+                if (!ui.resultScreen || !ui.resultScreen.IsVisible)
+                    MatchPresentationUi.EnsureEventSystem(outcomeRoot.transform).SetSelectedGameObject(hudView.Panel.Press("Next").gameObject);
             }
-            if (PlayerWon)
-            {
-                float width = title.rectTransform.rect.width, phase = Mathf.Repeat(outcomeTime - 1.25f, 2.4f), x = Mathf.Lerp(-width * .5f - 60, width * .5f + 60, Mathf.Clamp01(phase / .8f));
-                sheenMask.gameObject.SetActive(phase < .8f && OutcomeReady);
-                sheenMask.anchoredPosition = new Vector2(x, 0);
-                sheenText.sizeDelta = title.rectTransform.rect.size;
-                sheenText.anchoredPosition = new Vector2(-x, 0);
-            }
-            else shade.color = new Color(.012f, .018f, .035f, .22f + .025f * Mathf.Sin(outcomeTime * .8f));
         }
         /// <summary>Restore the HUD.</summary>
         void RestoreHud()
@@ -457,6 +439,7 @@ namespace PickleVerse.Multiplayer
                 for (int i = 0; i < hud.Length; i++)
                     if (hud[i])
                         hud[i].SetActive(hudActive[i]);
+            hudView.Panel.Show("Hud", true);
         }
         /// <summary>Deactivate the multiplayer cinematic when Unity disables the component and update the playing intro.</summary>
         void OnDisable()

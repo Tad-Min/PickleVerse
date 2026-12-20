@@ -10,7 +10,7 @@ using PickleVerse.LocalMatch;
 
 namespace PickleVerse.FrontEnd
 {
-    public sealed class HomeLobbyPresentation : MonoBehaviour, ISettingsHost
+    public sealed class HomeLobbyPresentation : MonoBehaviour, ISettingsHost, ISettingsAccount
     {
         public Transform femaleVisual;
         public AnimationClip dance;
@@ -223,6 +223,9 @@ namespace PickleVerse.FrontEnd
             var motion = button.GetComponent<UiButtonMotion>();
             if (motion)
                 motion.keepFocus = selected;
+            var paddle = button.GetComponentInChildren<PaddleButton>(true);
+            if (paddle)
+                paddle.chosen = selected;
         }
 
         /// <summary>Apply the view.</summary>
@@ -326,13 +329,21 @@ namespace PickleVerse.FrontEnd
                 material.SetFloat("_NightBlend", NightWeight);
                 RenderSettings.skybox = material;
             }
+            bool street = stadium && stadium.HasStreet;
+            if (street)
+            {
+                RenderSettings.skybox = stadium.streetSky;
+                if (lobbyCamera)
+                    lobbyCamera.farClipPlane = Mathf.Max(lobbyCamera.farClipPlane, MatchEnvironmentLighting.StreetFarClip);
+            }
             if (sun)
             {
                 sun.enabled = NightWeight < .995f;
                 // Art Bible §03: late-afternoon warm key (cooler ambient below), turning golden through dusk.
                 sun.intensity = 1.95f * (1 - NightWeight);
                 sun.color = Color.Lerp(new Color(1, .86f, .68f), new Color(1, .68f, .43f), Mathf.Sin(NightWeight * Mathf.PI) * .6f);
-                sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(stadium ? 42 : 28, stadium ? 18 : 8, NightWeight), -35, 0);
+                // The street's shadows are baked for the match sun, so the lobby's character is lit from the same side.
+                sun.transform.rotation = street ? MatchEnvironmentLighting.GoldenHourSun : Quaternion.Euler(Mathf.Lerp(stadium ? 42 : 28, stadium ? 18 : 8, NightWeight), -35, 0);
             }
             RenderSettings.sun = sun && sun.enabled ? sun : null;
             if (floodlights != null)
@@ -359,6 +370,8 @@ namespace PickleVerse.FrontEnd
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(.44f, .54f, .72f), MatchEnvironmentLighting.NightAmbientSky, NightWeight);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.52f, .48f, .45f), MatchEnvironmentLighting.NightAmbientEquator, NightWeight);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(.22f, .20f, .18f), MatchEnvironmentLighting.NightAmbientGround, NightWeight);
+            if (street)
+                MatchEnvironmentLighting.ApplyStreetAmbient(NightWeight);
             RenderSettings.ambientIntensity = 1;
             RenderSettings.reflectionIntensity = Mathf.Lerp(.65f, .20f, NightWeight);
             RenderSettings.fog = true;
@@ -402,6 +415,7 @@ namespace PickleVerse.FrontEnd
         public bool IsGameplay => false;
         public bool IsPaused => false;
         public bool CanSignOut => true;
+        public string PlayerName => PickleVerse.Progression.ProgressionRuntime.Instance?.Player?.playerName;
         /// <summary>Provide the set paused hook without additional work in this home lobby presentation.</summary>
         public void SetPaused(bool paused) { }
         /// <summary>Provide the leave to menu hook without additional work in this home lobby presentation.</summary>

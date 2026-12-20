@@ -1,4 +1,4 @@
-// Mục đích tệp: thành phần Loading màn hình khung nhìn.
+// Mục đích tệp: màn chờ tải: tranh sân, băng tên nơi đến, quả bóng lăn trên mép lưới theo tiến độ.
 // Nhóm chức năng: lưu và áp dụng cài đặt trải nghiệm, đồ họa, âm thanh và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using TMPro;
 using UnityEngine;
@@ -13,16 +13,17 @@ namespace PickleVerse.Settings
         public RawImage artwork, nextArtwork;
         public Texture2D[] pictures;
         public VideoClip[] movies;
-        public string[] pictureCaptions;
-        public TMP_Text destination, status, percentage, caption, tip;
+        [Tooltip("One of these is shown at a time, next to the whistle.")]
+        public string[] tips;
+        public TMP_Text destination, status, percentage, tip;
         public RectTransform track, fill, ball;
-        public RawImage ballImage;
-        public Texture2D[] ballFrames;
+        public Image ballImage;
+        public Sprite[] ballFrames;
         public float DisplayedProgress { get; private set; }
         public float TargetProgress { get; private set; }
         float age, changeTime; int picture, shownPercent = -1, shownBall = -1;
         int lastWidth, lastHeight;
-        static int nextPicture;
+        static int nextPicture, nextTip;
         CinematicArtwork currentMotion, nextMotion;
         bool preparingNext;
         float fadeAge = -1;
@@ -42,19 +43,17 @@ namespace PickleVerse.Settings
             DisplayedProgress = TargetProgress = 0;
             shownPercent = shownBall = -1;
             group.alpha = 1;
-            destination.text = scene == "Menu" ? "SẢNH PICKLEVERSE" : scene == "Replay" ? "XEM LẠI TRẬN ĐẤU" : scene == "BotMatch" ? "ĐẤU VỚI MÁY" : scene == "Training" ? "HỌC VIỆN PICKLEVERSE" : scene == "Tutorial" ? "LÀM QUEN SÂN ĐẤU" : "ĐẤU TRỰC TUYẾN";
-            tip.text = scene == "Menu" ? "Hành trình của bạn. Sân đấu của bạn." : scene == "MultiplayerCourt" ? "Một đội hình. Cùng nhịp đấu." : "Giữ nhịp di chuyển. Đón bóng. Tỏa sáng.";
+            destination.text = scene == "Menu" ? "VÀO SẢNH" : scene == "Login" ? "ĐĂNG NHẬP" : scene == "Replay" ? "XEM LẠI TRẬN" : scene == "BotMatch" ? "ĐẤU VỚI BOT" : scene == "Training" ? "HỌC VIỆN" : scene == "Tutorial" ? "LÀM QUEN SÂN ĐẤU"
+                : scene == "ModeSelection" ? "CHỌN CHẾ ĐỘ" : scene == "Shop" ? "CỬA HÀNG" : scene == "Collection" ? "BỘ SƯU TẬP" : "ĐẤU TRỰC TUYẾN";
+            ShowTip();
             picture = pictures.Length > 0 ? nextPicture++ % pictures.Length : 0;
             currentMotion = artwork.GetComponent<CinematicArtwork>();
             nextMotion = nextArtwork.GetComponent<CinematicArtwork>();
-            KeepArtworkBehindContent();
             preparingNext = false;
             fadeAge = -1;
             if (nextMotion) nextMotion.Stop();
             PlayArtwork(artwork, currentMotion, picture);
             artwork.color = Color.white;
-            if (caption && pictureCaptions.Length > picture)
-                caption.text = pictureCaptions[picture];
             nextArtwork.color = new Color(1, 1, 1, 0);
             UpdateLayout();
             RenderProgress();
@@ -99,24 +98,13 @@ namespace PickleVerse.Settings
                 preparingNext = false;
                 fadeAge = -1;
                 changeTime = 0;
-                if (caption && pictureCaptions.Length > picture)
-                    caption.text = pictureCaptions[picture];
+                ShowTip();
             }
         }
-        /// <summary>Keep the loading artwork underneath its foreground controls.</summary>
-        void KeepArtworkBehindContent()
+        void ShowTip()
         {
-            var parent = artwork.rectTransform.parent;
-            if (parent == nextArtwork.rectTransform.parent && parent.name == "LoadingArtwork")
-                return;
-            var layer = new GameObject("LoadingArtwork", typeof(RectTransform)).GetComponent<RectTransform>();
-            layer.SetParent(parent, false);
-            layer.anchorMin = Vector2.zero;
-            layer.anchorMax = Vector2.one;
-            layer.offsetMin = layer.offsetMax = Vector2.zero;
-            layer.SetAsFirstSibling();
-            artwork.rectTransform.SetParent(layer, false);
-            nextArtwork.rectTransform.SetParent(layer, false);
+            if (tips.Length > 0)
+                tip.text = tips[nextTip++ % tips.Length];
         }
         /// <summary>Play the artwork.</summary>
         void PlayArtwork(RawImage image, CinematicArtwork motion, int index)
@@ -138,13 +126,13 @@ namespace PickleVerse.Settings
             }
             fill.anchorMax = new Vector2(DisplayedProgress, 1);
             float width = track.rect.width;
-            ball.anchoredPosition = new Vector2(width * DisplayedProgress, 0);
+            ball.anchoredPosition = new Vector2(width * DisplayedProgress, ball.anchoredPosition.y);
             if (ballFrames.Length > 0)
             {
                 int frame = Mathf.FloorToInt(width * DisplayedProgress / (Mathf.PI * ball.rect.height) * ballFrames.Length) % ballFrames.Length;
                 if (frame != shownBall)
                 {
-                    ballImage.texture = ballFrames[frame];
+                    ballImage.sprite = ballFrames[frame];
                     shownBall = frame;
                 }
             }

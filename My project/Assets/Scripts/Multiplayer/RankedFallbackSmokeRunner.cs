@@ -116,8 +116,8 @@ namespace PickleVerse.Multiplayer
                 await PhotonSession.WaitAsync(() => ui.resultScreen.IsVisible && ui.resultScreen.RenderedMatchId == match.Roster.matchId, "Saved Elo summary was not shown: " + app.Notice, 40);
                 var saved = ProgressionRuntime.Instance.Player.history.Single(r => r.id == match.Roster.matchId);
                 Report["eloDelta"] = saved.eloDelta;
-                Report["summaryText"] = ui.resultScreen.delta.text;
-                Report["summaryMatchesDatabase"] = ui.resultScreen.delta.text.Contains(saved.eloDelta.ToString()) && saved.kind == MatchKind.RankedSingles && saved.opponents.Single().id == (string)Report["opponentId"];
+                Report["summaryText"] = ui.resultScreen.EloText;
+                Report["summaryMatchesDatabase"] = ui.resultScreen.EloText.Contains(saved.eloDelta.ToString()) && saved.kind == MatchKind.RankedSingles && saved.opponents.Single().id == (string)Report["opponentId"];
                 await activity.FlushAsync();
                 await ProgressionRuntime.Instance.ReloadAsync();
                 Report["activitySeconds"] = ProgressionRuntime.Instance.Player.activeSeconds;

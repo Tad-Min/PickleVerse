@@ -25052,6 +25052,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d94ccb55fc2de7847b823b2972a48dcd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PickleVerse.Replays::PickleVerse.Replays.ReplayView
+  safeArea: {fileID: 1511547965}
 --- !u!4 &1264823499
 Transform:
   m_ObjectHideFlags: 0
@@ -41533,3 +41534,26 @@ SceneRoots:
   - {fileID: 1267419627}
   - {fileID: 1193082546}
   - {fileID: 1264823499}
+  - {fileID: 1511547958}
+--- !u!1001 &1511547958
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 156038102674000007, guid: 9925139ee1c668bfc02fcca7dd2a3057, type: 3}
+      propertyPath: m_Name
+      value: Replay Panel
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9925139ee1c668bfc02fcca7dd2a3057, type: 3}
+--- !u!224 &1511547965 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 156038102674000049, guid: 9925139ee1c668bfc02fcca7dd2a3057, type: 3}
+  m_PrefabInstance: {fileID: 1511547958}
+  m_PrefabAsset: {fileID: 0}

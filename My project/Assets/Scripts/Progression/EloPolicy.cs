@@ -38,6 +38,8 @@ namespace PickleVerse.Progression
             long next = won ? Math.Min(int.MaxValue, own + rounded) : Math.Max(Minimum, own - rounded);
             return (int)(next - own);
         }
+        /// <summary>Elo at which each rank starts, from Đồng to Huyền Thoại.</summary>
+        public static readonly int[] RankFloors = { 0, 500, 1000, 2000, 3500, 5000, 7000 };
         /// <summary>Return the rank tier associated with the player's Elo.</summary>
         public static string Rank(int elo) => elo < 500 ? "Đồng" : elo < 1000 ? "Bạc" : elo < 2000 ? "Vàng" : elo < 3500 ? "Bạch Kim" : elo < 5000 ? "Kim Cương" : elo < 7000 ? "Cao Thủ" : "Huyền Thoại";
         /// <summary>Calculate the fallback bot's Elo from the player's rating and loss streak.</summary>

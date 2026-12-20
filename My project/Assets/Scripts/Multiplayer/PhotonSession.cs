@@ -91,6 +91,9 @@ namespace PickleVerse.Multiplayer
         public string Region => Runner && Runner.IsRunning ? Runner.SessionInfo.Region : sessionRegion;
         public string Code => Id;
         public bool IsHost => Runner && Runner.IsRunning && (Runner.IsSharedModeMasterClient || Runner.IsServer);
+        /// <summary>The player who owns the room, or null while the room is not ready.</summary>
+        public string HostPlayerId => Runner && Runner.IsRunning && Lobby && Lobby.Object && Lobby.Object.IsValid && Lobby.Object.StateAuthority.IsRealPlayer
+            ? Runner.GetPlayerUserId(Lobby.Object.StateAuthority) : null;
         public int PlayerCount => Data.seats.Count;
         public PhotonRoomData Data => Lobby && Lobby.Object && Lobby.Object.IsValid ? Lobby.Data : dedicatedData ?? new PhotonRoomData();
         public bool Closing { get; private set; }

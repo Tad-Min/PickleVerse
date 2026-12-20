@@ -1,166 +1,161 @@
-// Mục đích tệp: thành phần hướng dẫn HUD.
-// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
-using TMPro;
+// Mục đích tệp: giao diện của phần hướng dẫn cơ bản: tờ bài học, thẻ phím, lời nhắc và hộp thoại để sau.
+// Nhóm chức năng: xử lý trận đấu cục bộ, bot, luyện tập, hướng dẫn và điều khiển. Giao diện dựng sẵn trong Prefabs/UI/Tutorial Panel.prefab.
+using PickleVerse.Settings;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 using UnityEngine.InputSystem;
-using PickleVerse.Settings;
+using UnityEngine.UI;
 
 namespace PickleVerse.LocalMatch
 {
     public sealed class TutorialHud : MonoBehaviour
     {
+        [Tooltip("The SafeArea object of the Tutorial Panel prefab.")]
         public RectTransform safeArea;
-        public TMP_Text chapter, title, body, keys, instruction, feedback, progress, nextLabel;
-        public Button next, replay, skip, stay, confirmSkip, touchToggle;
-        public GameObject skipDialog, touchRoot, keyPanel;
+        public GameObject touchRoot;
         TutorialDirector tutorial;
-        Rect lastSafeArea;
-        Vector2 lastResolution;
+        UiParts panel;
+        UiParts Panel => panel ? panel : panel = safeArea.GetComponent<UiParts>();
+        ShotCueCard cue;
         bool touchWanted;
-        bool touchLayoutDirty = true;
-        int lastProgressShot = -1;
-        TutorialKind? lastProgressKind;
+        string shownFeedback, shownKeys;
+        int shownShots = -1;
+        TutorialKind? shownKind;
+
         /// <summary>Bind the tutorial director.</summary>
         public void Bind(TutorialDirector value)
         {
             tutorial = value;
-            next.onClick.AddListener(tutorial.Next);
-            replay.onClick.AddListener(tutorial.Replay);
-            skip.onClick.AddListener(() =>
-            {
-                skipDialog.SetActive(true);
-                tutorial.SetPaused(true);
-                if (EventSystem.current)
-                    EventSystem.current.SetSelectedGameObject(stay.gameObject);
-            });
-            stay.onClick.AddListener(() =>
-            {
-                skipDialog.SetActive(false);
-                tutorial.SetPaused(false);
-            });
-            confirmSkip.onClick.AddListener(tutorial.ConfirmSkip);
+            cue = new ShotCueCard(Panel);
+            foreach (string next in new[] { "Next", "Touch Next" })
+                Panel.Click(next, tutorial.Next);
+            foreach (string replay in new[] { "Replay", "Touch Replay" })
+                Panel.Click(replay, tutorial.Replay);
+            Panel.Click("Skip", () => AskToSkip(true));
+            Panel.Click("Stay", () => AskToSkip(false));
+            Panel.Click("Defer", tutorial.ConfirmSkip);
             touchWanted = Application.isMobilePlatform;
-            touchToggle.onClick.AddListener(() =>
+            Panel.Click("Touch Toggle", () =>
             {
                 touchWanted = !touchWanted;
                 ShowLesson();
             });
-            skipDialog.SetActive(false);
+            Panel.Show("Skip Dialog", false);
+            foreach (var button in safeArea.GetComponentsInChildren<Button>(true))
+                UiInteractionVfx.BindNavigation(this, button);
+            HudActorClearance.Attach(Panel.Find("Cue").gameObject, () => tutorial && tutorial.player ? tutorial.player.transform : null);
             GameSettings.Changed += ShowLesson;
+        }
+        void AskToSkip(bool asking)
+        {
+            Panel.Show("Skip Dialog", asking);
+            tutorial.SetPaused(asking);
+            if (asking && EventSystem.current)
+                EventSystem.current.SetSelectedGameObject(Panel.Press("Stay").gameObject);
         }
         /// <summary>Show the lesson.</summary>
         public void ShowLesson()
         {
-            touchLayoutDirty = true;
             if (!tutorial)
                 return;
             var lesson = tutorial.Lesson;
-            chapter.text = lesson.kind == TutorialKind.Complete ? "ĐÃ HOÀN THÀNH" : "CƠ BẢN  /  " + (tutorial.LessonIndex + 1).ToString("00") + " - 17";
-            title.text = lesson.title;
-            bool shot = lesson.kind == TutorialKind.Shot, move = lesson.kind == TutorialKind.Movement;
-            touchRoot.SetActive((shot || move) && touchWanted);
-            bool mouse = tutorial.MouseAim && !touchRoot.activeSelf;
-            body.text = TutorialCurriculum.Body(lesson, mouse);
-            if (shot && touchRoot.activeSelf && (lesson.mask & 24) != 0)
-            {
-                string technique = (lesson.mask & 7) == 2 ? "Dink" : (lesson.mask & 7) == 4 ? "Volley" : "Drive";
-                body.text = "Giữ nút " + technique + ((lesson.mask & 16) != 0 ? ", kéo sang trái tới CHÉO rồi thả để đánh chéo." : ", kéo sang phải tới LỰC rồi thả để đánh mạnh.") + "\nKéo trở về giữa để đánh thường; kéo xuống HỦY để bỏ cú đánh.";
-            }
-            var cue = (RectTransform)keyPanel.transform;
-            cue.anchorMin = touchRoot.activeSelf ? new Vector2(.255f, .755f) : new Vector2(.04f, .07f);
-            cue.anchorMax = touchRoot.activeSelf ? new Vector2(.695f, .875f) : new Vector2(.40f, .205f);
-            cue.offsetMin = cue.offsetMax = Vector2.zero;
-            keyPanel.SetActive(shot || move);
-            keys.text = shot ? (touchRoot.activeSelf ? TouchKeys(lesson.mask) : mouse ? MouseDrill.Hint(TutorialCurriculum.Intent(lesson.mask), lesson.mask, MouseDrill.NeedsCross(lesson.mask)) : GameControls.ShotKeys(lesson.mask)) : touchRoot.activeSelf ? "CẦN DI CHUYỂN" : "" + MovementKeys();
-            if (shot && mouse)
-                instruction.text = "Di chuột để ngắm • giữ nút rồi thả khi bóng đang tới • nút kia để hủy.";
-            else if (shot)
-            {
-                string modifier = (lesson.mask & 8) != 0 ? GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Power)) : (lesson.mask & 16) != 0 ? GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Cross)) : "";
-                int baseMask = lesson.mask & 7;
-                string key = GameControls.ShotKeys(baseMask);
-                instruction.text = touchRoot.activeSelf ? "Giữ rồi thả khi bóng tới. Kéo xuống để hủy." :
-                    modifier.Length > 0 ? "Giữ " + modifier + " → bấm rồi thả " + key + ". Sau đó thả " + modifier + "." : "Bấm rồi thả " + key + " khi bóng đang tới.";
-            }
-            else instruction.text = "Di chuyển một đoạn, sau đó thử chạy.";
-            next.gameObject.SetActive(!shot);
-            replay.gameObject.SetActive(!shot && lesson.kind != TutorialKind.Complete);
-            nextLabel.text = lesson.kind == TutorialKind.Complete ? "CHỌN CHẾ ĐỘ  →" : "TIẾP TỤC  →";
-            touchToggle.gameObject.SetActive(shot || move);
+            bool last = lesson.kind == TutorialKind.Complete, shot = lesson.kind == TutorialKind.Shot, move = lesson.kind == TutorialKind.Movement;
+            bool touch = (shot || move) && touchWanted, mouse = tutorial.MouseAim && !touch;
+            touchRoot.SetActive(touch);
+
+            int count = TutorialCurriculum.Lessons.Length - 1;
+            Panel.Text("Chapter", last ? "ĐÃ HỌC XONG" : $"CƠ BẢN {tutorial.LessonIndex + 1} / {count}");
+            Panel.Fill("Course Bar", last ? 1 : (tutorial.LessonIndex + 1f) / count);
+            string title = lesson.title.Replace(" • ", "\n"), body = touch && shot ? TouchBody(lesson) : TutorialCurriculum.Body(lesson, mouse);
+            // The touch buttons need the right side of the screen, so the sheet makes way for a small board on the left.
+            Panel.Show("Lesson Sheet", !touch);
+            Panel.Show("Touch Sheet", touch);
+            Panel.Text(touch ? "Touch Title" : "Title", title);
+            Panel.Text(touch ? "Touch Body" : "Body", body);
+            Panel.Show("Next", !touch && !shot);
+            Panel.Show("Replay", !touch && !shot && !last);
+            Panel.Show("Touch Next", !shot);
+            Panel.Show("Touch Replay", !shot);
+            Panel.Text("Next Label", last ? "CHỌN CHẾ ĐỘ" : "TIẾP TỤC");
+            Panel.Show("Touch Toggle", shot || move);
+            Panel.Text("Touch Label", touch ? "BÀN PHÍM" : "CẢM ỨNG");
+            Panel.Show("Skip", !last);
+            Panel.Text("Key Hint", Key(GameAction.Continue) + " để tiếp tục, " + Key(GameAction.Settings) + " để mở cài đặt");
+            Panel.Show("Key Hint", !touch);
+
+            Panel.Show("Cue", shot);
+            Panel.Show("Move Cue", move && !touch);
+            if (move)
+                foreach (var (piece, action) in new[] { ("Key Forward", GameAction.Forward), ("Key Left", GameAction.Left), ("Key Backward", GameAction.Backward), ("Key Right", GameAction.Right), ("Key Run", GameAction.Run) })
+                    Panel.Text(piece, Key(action));
+            shownKeys = shownFeedback = null;
+            shownKind = null;
             Refresh();
         }
-        /// <summary>Calculate the movement keys from the supplied state.</summary>
-        static string MovementKeys() => GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Forward)) + " / " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Left)) + " / " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Backward)) + " / " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Right)) + "  +  " + GameSettings.KeyName(GameSettings.Current.KeyFor(GameAction.Run));
-        /// <summary>Return the touch keys for tutorial HUD.</summary>
-        static string TouchKeys(int mask)
+        static string Key(GameAction action) => GameSettings.KeyName(GameSettings.Current.KeyFor(action)).Replace("Escape", "Esc");
+        static string TouchBody(TutorialLesson lesson)
         {
-            return TouchShotGesture.Hint(mask);
+            if ((lesson.mask & 24) == 0)
+                return lesson.body;
+            string technique = (lesson.mask & 7) == 2 ? "DINK" : (lesson.mask & 7) == 4 ? "VÔ LÊ" : "DRIVE";
+            return "Giữ nút " + technique + ((lesson.mask & 16) != 0 ? ", kéo sang trái tới CHÉO rồi thả để đánh chéo." : ", kéo sang phải tới LỰC rồi thả để đánh mạnh.") +
+                " Kéo về giữa để đánh thường, kéo xuống HỦY để bỏ cú đánh.";
         }
-        /// <summary>Refresh the tutorial HUD state.</summary>
+        /// <summary>How to play the shot of this lesson, in one line.</summary>
+        static string Instruction(int mask, bool mouse, bool touch)
+        {
+            if (mouse)
+                return ShotCueCard.MouseGoal(mask) + ", thả khi bóng đang tới";
+            if (touch)
+                return "Thả khi bóng tới, kéo xuống để hủy";
+            string modifier = (mask & 8) != 0 ? Key(GameAction.Power) : (mask & 16) != 0 ? Key(GameAction.Cross) : "";
+            return modifier.Length > 0 ? $"Giữ {modifier}, bấm rồi thả {GameControls.ShotKeys(mask & 7)}" : "Thả khi bóng đang tới";
+        }
+        /// <summary>Refresh the pieces that follow the lesson as it plays.</summary>
         public void Refresh()
         {
             if (!tutorial)
                 return;
-            next.interactable = tutorial.CanContinue;
-            // While a mouse button is held the feedback line shows the button, the charge bar and the technique.
-            var mouse = tutorial.Mouse;
-            feedback.text = tutorial.MouseAim && mouse.Keys.Length > 0 && mouse.Input.Charging != ShotFamily.None ? mouse.Keys + "   " + mouse.Selection : tutorial.Feedback;
-            if (lastProgressKind != tutorial.Lesson.kind || lastProgressShot != tutorial.ShotsCompleted)
+            bool ready = tutorial.CanContinue;
+            Panel.Press("Next").interactable = ready;
+            Panel.Press("Touch Next").interactable = ready;
+            if (shownFeedback != tutorial.Feedback)
             {
-                lastProgressKind = tutorial.Lesson.kind;
-                lastProgressShot = tutorial.ShotsCompleted;
-                progress.text = tutorial.Lesson.kind == TutorialKind.Shot ? "ĐÃ LÀM QUEN  " + tutorial.ShotsCompleted + " / 9 CÚ ĐÁNH" : "Khoảng 2–3 phút • Chỉ hướng dẫn cơ bản";
+                shownFeedback = tutorial.Feedback;
+                Panel.Show("Coach Tape", !string.IsNullOrEmpty(shownFeedback));
+                Panel.Text("Coach Text", shownFeedback.Replace(" • ", ". "));
             }
+            var lesson = tutorial.Lesson;
+            if (lesson.kind == TutorialKind.Shot)
+                ShowCue(lesson.mask);
+            if (shownKind == lesson.kind && shownShots == tutorial.ShotsCompleted)
+                return;
+            shownKind = lesson.kind;
+            shownShots = tutorial.ShotsCompleted;
+            Panel.Text("Progress", lesson.kind == TutorialKind.Shot ? $"Đã làm quen {shownShots} / {TutorialCurriculum.ShotCount} cú đánh" : lesson.kind == TutorialKind.Complete ? "" : "Khoảng 2 đến 3 phút");
         }
-        /// <summary>Update the tutorial HUD once per rendered frame and update object visibility.</summary>
+        void ShowCue(int mask)
+        {
+            bool touch = touchRoot.activeSelf, mouse = tutorial.MouseAim && !touch;
+            var held = tutorial.Mouse;
+            // While a mouse button is held the card shows the button, the charge and the technique.
+            if (mouse && held.Input.Charging != ShotFamily.None)
+            {
+                shownKeys = null;
+                cue.Show(MouseAimControl.ButtonName(held.Input.Charging), "ĐANG GIỮ", held.Selection, held.Input.Charge(Time.unscaledTimeAsDouble));
+                return;
+            }
+            string keys = ShotCueCard.Keys(TutorialCurriculum.Intent(mask), mask, mouse, touch);
+            if (keys == shownKeys)
+                return;
+            shownKeys = keys;
+            cue.Show(keys, "GIỮ RỒI THẢ", Instruction(mask, mouse, touch));
+        }
         void Update()
         {
-            if (skipDialog.activeSelf && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-            {
-                skipDialog.SetActive(false);
-                tutorial.SetPaused(false);
-            }
-            var size = new Vector2(Screen.width, Screen.height);
-            var area = UiSafeArea.Area;
-            if (size != lastResolution || area != lastSafeArea)
-            {
-                lastResolution = size;
-                lastSafeArea = area;
-                if (size.x > 0 && size.y > 0)
-                {
-                    safeArea.anchorMin = new Vector2(area.xMin / size.x, area.yMin / size.y);
-                    safeArea.anchorMax = new Vector2(area.xMax / size.x, area.yMax / size.y);
-                    safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
-                }
-            }
+            if (tutorial && Panel.Find("Skip Dialog").gameObject.activeSelf && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                AskToSkip(false);
         }
-        /// <summary>Update the tutorial HUD after the frame's regular updates and update the touch layout dirty.</summary>
-        void LateUpdate()
-        {
-            if (!tutorial || !touchRoot.activeSelf || !touchLayoutDirty)
-                return;
-            touchLayoutDirty = false;
-            var settings = GameSettings.Current;
-            foreach (var control in tutorial.touchControls)
-            {
-                if (control.Pad)
-                    continue;
-                int index = control.joystick ? 0 : control.shotMask == 1 ? 1 : control.shotMask == 2 ? 2 : control.shotMask == 4 ? 3 : control.shotMask == 8 ? 7 : 8;
-                Vector2 position = settings.touchPositions[index];
-                if (settings.leftHanded)
-                    position.x = 1 - position.x;
-                var rect = (RectTransform)control.transform;
-                // Normalized anchors also follow canvas resizing, split-screen and safe area changes.
-                rect.anchorMin = rect.anchorMax = position;
-                rect.anchoredPosition = Vector2.zero;
-            }
-        }
-        /// <summary>Clean up the tutorial HUD when Unity destroys the component and update the changed.</summary>
-        void OnDestroy()
-        {
-            GameSettings.Changed -= ShowLesson;
-        }
+        void OnDestroy() => GameSettings.Changed -= ShowLesson;
     }
 }
