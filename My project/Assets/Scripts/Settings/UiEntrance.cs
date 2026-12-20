@@ -7,7 +7,7 @@ namespace PickleVerse.Settings
 {
     /// <summary>
     /// Brings one piece of a panel to its place each time the panel opens. With a stagger the children come in
-    /// one after another, which is how lists arrive.
+    /// one after another, which is how lists arrive. Each piece sounds as it sets off (see <see cref="UiCues"/>).
     /// </summary>
     public sealed class UiEntrance : MonoBehaviour
     {
@@ -21,6 +21,7 @@ namespace PickleVerse.Settings
         Vector2 rest;
         float clock = float.MaxValue;
         bool known;
+        int sounded;
 
         /// <summary>Position along the way: 0 at the start, 1 at rest.</summary>
         public static float Progress(Style style, float t)
@@ -56,6 +57,7 @@ namespace PickleVerse.Settings
         {
             Remember();
             clock = 0;
+            sounded = 0;
         }
         /// <summary>Play every entrance below a panel.</summary>
         public static void PlayAll(Transform panel)
@@ -81,7 +83,30 @@ namespace PickleVerse.Settings
                 return;
             }
             Place(clock);
+            Sound(clock);
             clock += UiInteractionVfx.AnimationStep;
+        }
+        void Sound(float time)
+        {
+            int due = Started(time, delay, stagger, stagger <= 0 ? 1 : Mathf.Min(lastRow + 1, Rows));
+            if (due <= sounded)
+                return;
+            sounded = due;
+            UiCues.Appear(this);
+        }
+        /// <summary>How many of the pieces have set off by now.</summary>
+        public static int Started(float time, float delay, float stagger, int pieces) =>
+            time < delay ? 0 : stagger <= 0 ? pieces : Mathf.Min(pieces, 1 + Mathf.FloorToInt((time - delay) / stagger + 1e-4f));
+        int Rows
+        {
+            get
+            {
+                int rows = 0;
+                foreach (Transform child in transform)
+                    if (child.gameObject.activeSelf)
+                        rows++;
+                return rows;
+            }
         }
         void Place(float time)
         {

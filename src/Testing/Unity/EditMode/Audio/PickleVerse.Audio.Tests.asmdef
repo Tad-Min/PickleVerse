@@ -3,7 +3,8 @@
   "references": [
     "PickleVerse.Audio",
     "PickleVerse.Settings",
-    "PickleVerse.Entites"
+    "PickleVerse.Entites",
+    "Unity.ugui"
   ],
   "includePlatforms": [
     "Editor"

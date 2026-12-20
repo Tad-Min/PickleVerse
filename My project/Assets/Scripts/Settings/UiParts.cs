@@ -62,8 +62,12 @@ namespace PickleVerse.Settings
             var part = Find(key);
             if (!part)
                 throw new MissingReferenceException($"{name}: no piece named \"{key}\".");
-            if (part.gameObject.activeSelf != visible)
-                part.gameObject.SetActive(visible);
+            if (part.gameObject.activeSelf == visible)
+                return;
+            part.gameObject.SetActive(visible);
+            // Turning to another page sounds like a card even when nothing on the page moves.
+            if (visible && (key.EndsWith(" Page", System.StringComparison.Ordinal) || key.StartsWith("Page ", System.StringComparison.Ordinal)))
+                UiCues.Appear(part);
         }
         /// <summary>Length of a bar, from 0 to 1. The piece is the coloured part inside its groove.</summary>
         public void Fill(string key, float amount)
