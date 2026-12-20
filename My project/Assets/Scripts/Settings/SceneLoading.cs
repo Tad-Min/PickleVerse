@@ -190,9 +190,10 @@ namespace PickleVerse.Settings
         IEnumerator Warm(string scene, Func<bool> synchronized)
         {
             var gate = new SceneWarmup();
-            double warmUntil = Time.realtimeSinceStartupAsDouble + VisualWarmupSeconds;
             Set(.82f, "Đang ổn định hình ảnh");
             yield return null;
+            yield return FontWarmup.Prepare();
+            double warmUntil = Time.realtimeSinceStartupAsDouble + VisualWarmupSeconds;
             // Keep the destination cameras rendering under the opaque overlay.
             // UI and gameplay remain blocked; this warms real materials/avatars.
             while (blocking && (external || SceneManager.GetActiveScene().name == scene))

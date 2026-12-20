@@ -23,6 +23,10 @@ namespace PickleVerse.LocalMatch
             if (!Application.isPlaying || Application.isBatchMode)
                 return;
             venues.Add(this);
+            // Both clips are read while the court loads; reading them when play began froze the first serve for 0.1 s.
+            foreach (var clip in new[] { chatter, applause })
+                if (clip && clip.loadState == AudioDataLoadState.Unloaded)
+                    clip.LoadAudioData();
             SettingsRuntime.AudioLevelsChanged += ApplyVolume;
             ApplyVolume(0, 0, SettingsRuntime.EffectsVolume);
         }
@@ -74,11 +78,7 @@ namespace PickleVerse.LocalMatch
             if (!chatter)
                 return;
             if (!chatterSource)
-            {
                 chatterSource = CreateSource(chatter, true, chatterVolume);
-                if (applause && applause.loadState == AudioDataLoadState.Unloaded)
-                    applause.LoadAudioData();
-            }
             if (!chatterSource.isPlaying)
                 chatterSource.Play();
         }
