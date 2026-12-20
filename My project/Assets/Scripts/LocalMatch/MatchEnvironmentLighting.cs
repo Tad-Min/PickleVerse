@@ -46,6 +46,14 @@ namespace PickleVerse.LocalMatch
         public static readonly Color GoldenAmbientEquator = new Color(.58f, .47f, .40f);
         public static readonly Color GoldenAmbientGround = new Color(.22f, .19f, .16f);
         public static readonly Color GoldenHaze = new Color(.80f, .62f, .50f);
+        // Street venue: the surroundings carry baked light, so the live light on the court, players and crowd repeats what was
+        // measured on the baked pavement beside the court (open sky by day, dusk sky and bulb strings at night).
+        public const float StreetSunIntensity = 1.95f;
+        public static readonly Color StreetSunColor = new Color(1f, .75f, .50f);
+        public static readonly Color StreetDaySky = new Color(.78f, .74f, .94f), StreetDayEquator = new Color(.60f, .53f, .58f), StreetDayGround = new Color(.36f, .28f, .24f);
+        public static readonly Color StreetNightSky = new Color(.11f, .15f, .34f), StreetNightEquator = new Color(.12f, .125f, .22f), StreetNightGround = new Color(.07f, .065f, .10f);
+        /// <summary>Far enough for the limestone hills behind the street.</summary>
+        public const float StreetFarClip = 1100f;
         const float DistrictFarClip = 460f;
         static readonly int SunMaskOnId = Shader.PropertyToID("_PV_SunMaskOn");
         static Material goldenHourSky;
@@ -62,6 +70,14 @@ namespace PickleVerse.LocalMatch
             Apply(selectedNight);
         }
 
+        /// <summary>Sky light of the street venue for a night weight (0 day, 1 night), shared by matches and the lobby.</summary>
+        public static void ApplyStreetAmbient(float night)
+        {
+            RenderSettings.ambientSkyColor = Color.Lerp(StreetDaySky, StreetNightSky, night);
+            RenderSettings.ambientEquatorColor = Color.Lerp(StreetDayEquator, StreetNightEquator, night);
+            RenderSettings.ambientGroundColor = Color.Lerp(StreetDayGround, StreetNightGround, night);
+        }
+
         /// <summary>Select the for match.</summary>
         public void SelectForMatch(bool night)
         {
@@ -74,12 +90,13 @@ namespace PickleVerse.LocalMatch
         {
             IsNight = night;
             var golden = GoldenHourSky;
-            RenderSettings.skybox = night ? nightSky : golden ? golden : daySky;
+            // The street sky follows the same day/night weight as the street itself.
+            RenderSettings.skybox = stadium && stadium.HasStreet ? stadium.streetSky : night ? nightSky : golden ? golden : daySky;
             if (matchCamera)
             {
                 matchCamera.clearFlags = CameraClearFlags.Skybox;
                 // The surrounding district and skyline reach ~210 m; fog hides everything beyond.
-                matchCamera.farClipPlane = Mathf.Max(matchCamera.farClipPlane, DistrictFarClip);
+                matchCamera.farClipPlane = Mathf.Max(matchCamera.farClipPlane, stadium && stadium.HasStreet ? StreetFarClip : DistrictFarClip);
             }
             bool arena = stadium && !stadium.sunShadowMask;
             if (sun)
@@ -92,6 +109,12 @@ namespace PickleVerse.LocalMatch
                     sun.color = arena ? ArenaSkylightColor : GoldenHourSunColor;
                     sun.intensity = arena ? ArenaSkylightIntensity : GoldenHourSunIntensity;
                     sun.shadowStrength = arena ? .7f : .82f;
+                    if (stadium && stadium.HasStreet)
+                    {
+                        sun.color = StreetSunColor;
+                        sun.intensity = StreetSunIntensity;
+                        sun.shadowStrength = .95f;
+                    }
                 }
             }
             RenderSettings.sun = night ? null : sun;
@@ -113,6 +136,8 @@ namespace PickleVerse.LocalMatch
             RenderSettings.ambientSkyColor = night ? NightAmbientSky : arena ? ArenaAmbientSky : GoldenAmbientSky;
             RenderSettings.ambientEquatorColor = night ? NightAmbientEquator : arena ? ArenaAmbientEquator : GoldenAmbientEquator;
             RenderSettings.ambientGroundColor = night ? NightAmbientGround : arena ? ArenaAmbientGround : GoldenAmbientGround;
+            if (stadium && stadium.HasStreet)
+                ApplyStreetAmbient(night ? 1 : 0);
             RenderSettings.ambientIntensity = 1;
             RenderSettings.reflectionIntensity = night ? .20f : .55f;
             RenderSettings.fog = true;

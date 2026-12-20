@@ -39,7 +39,9 @@ half3 PV_DirectLight(BRDFData brdf, PVSurface s, Light light, half3 v, out half 
     half diffuse = PV_WrapDiffuse(ndl, s.wrap);
     lit = diffuse * light.shadowAttenuation;
     half3 radiance = light.color * light.distanceAttenuation;
-    half3 spec = brdf.specular * DirectBRDFSpecular(brdf, s.normalWS, light.direction, v) * (saturate(ndl) * s.specularScale);
+    half3 spec = 0;
+    [branch] if (s.specularScale > 0.001)       // matt surfaces (the court) skip the highlight of every light
+        spec = brdf.specular * DirectBRDFSpecular(brdf, s.normalWS, light.direction, v) * (saturate(ndl) * s.specularScale);
     return radiance * (brdf.diffuse * diffuse * light.shadowAttenuation + spec * light.shadowAttenuation);
 }
 
