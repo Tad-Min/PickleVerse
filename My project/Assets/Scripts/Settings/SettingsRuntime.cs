@@ -155,12 +155,14 @@ namespace PickleVerse.Settings
                 return;
             QualitySettings.maximumLODLevel = MobileRenderPolicy.Enabled ? Mathf.Max(1, instance.originalMaximumLOD) : instance.originalMaximumLOD;
             var p = instance.runtimePipeline;
-            p.renderScale = presentationOwner ? Mathf.Min(data.renderScale, presentationScale) : data.renderScale;
-            p.msaaSampleCount = presentationOwner && presentationMsaa > 0 ? Mathf.Min(data.msaa, presentationMsaa) : data.msaa;
+            // Only phones have budgets. A PC draws every scene exactly as the player chose; GraphicsNotice advises one that is too slow.
+            bool budget = MobileRenderPolicy.Enabled && presentationOwner;
+            p.renderScale = budget ? Mathf.Min(data.renderScale, presentationScale) : data.renderScale;
+            p.msaaSampleCount = budget && presentationMsaa > 0 ? Mathf.Min(data.msaa, presentationMsaa) : data.msaa;
             p.shadowDistance = data.shadows ? new[] { 12f, 25f, 45f }[data.graphics] : 0;
             p.mainLightShadowmapResolution = new[] { 1024, 2048, 4096 }[data.graphics];
             p.additionalLightsShadowmapResolution = new[] { 512, 1024, 2048 }[data.graphics];
-            if (presentationOwner is MatchRenderBudget)
+            if (budget && presentationOwner is MatchRenderBudget)
             {
                 p.shadowDistance = Mathf.Min(p.shadowDistance, 30);
                 p.mainLightShadowmapResolution = Mathf.Min(p.mainLightShadowmapResolution, 2048);
@@ -185,7 +187,7 @@ namespace PickleVerse.Settings
                 }
             }
         }
-        /// <summary>Set the presentation scale.</summary>
+        /// <summary>Lower the 3D view of a phone below the player's setting while the owner shows. A PC keeps the setting.</summary>
         public static void SetPresentationScale(Object owner, float scale, int msaaCeiling = 0)
         {
             if (!owner)

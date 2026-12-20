@@ -5,10 +5,12 @@ using UnityEngine;
 
 namespace PickleVerse.Settings
 {
-    /// <summary>Scale only the lobby's 3D view to its frame budget; Overlay UI stays at display resolution.</summary>
+    /// <summary>
+    /// Scales the lobby's 3D view of a phone to its frame budget; Overlay UI stays at display resolution. On PC the lobby keeps
+    /// the sharpness the player chose, as the court does (see <see cref="MatchRenderBudget"/>).
+    /// </summary>
     public sealed class LobbyRenderBudget : MonoBehaviour
     {
-        public float minimumScale = .65f;
         public float Scale { get; private set; }
         readonly float[] samples = new float[120], sorted = new float[120];
         int count, index;
@@ -16,15 +18,18 @@ namespace PickleVerse.Settings
         /// <summary>Activate the lobby render budget when Unity enables the component and update the count.</summary>
         void OnEnable()
         {
-            float display = MobileRenderPolicy.Enabled ? MobileRenderPolicy.ScaleCeiling(Screen.width, Screen.height) : 1;
             count = index = 0;
-            Scale = Mathf.Min(MobileRenderPolicy.Enabled ? display : .75f, GameSettings.Current.renderScale);
+            Scale = MobileRenderPolicy.Enabled ? Mathf.Min(MobileRenderPolicy.ScaleCeiling(Screen.width, Screen.height), GameSettings.Current.renderScale)
+                : SettingsData.MaximumRenderScale;
             nextCheck = Time.realtimeSinceStartupAsDouble + 1;
             SettingsRuntime.SetPresentationScale(this, Scale);
         }
         /// <summary>Update the lobby render budget once per rendered frame and update the count.</summary>
         void Update()
         {
+            // A PC used to start at 75 % here and only ever went down: at 60 FPS no frame is short enough to come back up.
+            if (!MobileRenderPolicy.Enabled)
+                return;
             samples[index] = Time.unscaledDeltaTime * 1000;
             index = (index + 1) % samples.Length;
             count = Mathf.Min(count + 1, samples.Length);
@@ -35,8 +40,8 @@ namespace PickleVerse.Settings
             Array.Copy(samples, sorted, count);
             Array.Sort(sorted, 0, count);
             float p95 = sorted[Mathf.Min(count - 1, (int)(count * .95f))];
-            float display = MobileRenderPolicy.Enabled ? MobileRenderPolicy.ScaleCeiling(Screen.width, Screen.height) : 1;
-            float maximum = Mathf.Min(display, GameSettings.Current.renderScale), minimum = Mathf.Min((MobileRenderPolicy.Enabled ? .7f : minimumScale) * display, maximum);
+            float display = MobileRenderPolicy.ScaleCeiling(Screen.width, Screen.height);
+            float maximum = Mathf.Min(display, GameSettings.Current.renderScale), minimum = Mathf.Min(.7f * display, maximum);
             float next = Mathf.Clamp(Scale, minimum, maximum);
             int frameRate = MobileRenderPolicy.FrameRate(GameSettings.Current.fps);
             float slow = frameRate > 0 && frameRate <= 60 ? 1000f / frameRate + 1.5f : 16;

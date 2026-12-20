@@ -102,6 +102,7 @@ MonoBehaviour:
   opacity: {fileID: 4815162342000047615}
   title: {fileID: 4815162342000055534}
   detail: {fileID: 4815162342000063453}
+  way: "nh\u1EA5n Esc, m\u1EDF th\u1EBB \u0110\u1ED3 h\u1ECDa"
   settleSeconds: 5
   visibleSeconds: 10
   fadeSeconds: 0.25

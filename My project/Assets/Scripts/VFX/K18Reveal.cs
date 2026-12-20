@@ -104,7 +104,7 @@ namespace PickleVerse.VFX
         public int SpriteCount => sprites != null ? sprites.Quads : 0;
         /// <summary>Whether all the light geometry of this frame is finite (tests: a NaN would bloom over the screen).</summary>
         internal bool LightsAreFinite => sprites == null || sprites.Finite() && flames.Finite() && ribbons.Finite() && cover.Finite();
-        /// <summary>The render scale the reveal draws at (its budget lowers it when frames run long, never above the player's own setting).</summary>
+        /// <summary>The render scale the reveal draws at: the player's own setting on PC; a phone's budget lowers it when frames run long.</summary>
         public float BudgetScale => budgetScale;
         /// <summary>The cheaper path for phones (fewer lights, no depth of field, fewer specks).</summary>
         public bool Lite => lite;
@@ -308,8 +308,9 @@ namespace PickleVerse.VFX
             volume.weight = 1;
             swapped = true;
             SetSwapped(false);
-            // the tomb is the heaviest scene of the game: draw it at no more than the screen's own resolution and 2x MSAA, lower if needed
-            budgetScale = Mathf.Min(1, GameSettings.Current.renderScale);
+            // the tomb is the heaviest scene of the game: a phone draws it at no more than the screen's own resolution and 2x MSAA, lower if
+            // needed; a PC draws it as the player chose
+            budgetScale = MobileRenderPolicy.Enabled ? Mathf.Min(1, GameSettings.Current.renderScale) : GameSettings.Current.renderScale;
             frameCount = frameIndex = 0;
             nextBudgetCheck = UnityEngine.Time.realtimeSinceStartupAsDouble + 1;
             SettingsRuntime.SetPresentationScale(this, budgetScale, 2);
@@ -355,11 +356,13 @@ namespace PickleVerse.VFX
         }
 
         /// <summary>
-        /// Once a second: when the slowest frames of the last 1.5 s (95th percentile) miss the frame rate, draw 5 % smaller (down to 70 %);
+        /// On a phone, once a second: when the slowest frames of the last 1.5 s (95th percentile) miss the frame rate, draw 5 % smaller (down to 70 %);
         /// with room to spare, grow back towards the cap. As the lobby's budget does; nothing allocated.
         /// </summary>
         void Budget()
         {
+            if (!MobileRenderPolicy.Enabled)
+                return;
             frameMs[frameIndex] = UnityEngine.Time.unscaledDeltaTime * 1000;
             frameIndex = (frameIndex + 1) % frameMs.Length;
             frameCount = Mathf.Min(frameCount + 1, frameMs.Length);
