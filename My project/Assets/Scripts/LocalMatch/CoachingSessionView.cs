@@ -227,7 +227,17 @@ namespace PickleVerse.LocalMatch
                 var drill = panel.Part("Drill " + (i + 1));
                 string id = drills[i].id;
                 drill.Text("Name", drills[i].title);
-                drill.Text("Reason", drills[i].reason);
+                // "Đánh hụt khi vô lê: 5/13 lần quan sát trong trận này": what went wrong on the line under the name, the count large
+                // beside the button; any other reason stays whole on its line.
+                bool counted = MatchStatistics.SplitReason(drills[i].reason, out string what, out int errors, out int total, out string period);
+                drill.Text("Reason", what);
+                drill.Show("Count", counted);
+                drill.Show("Period", counted);
+                if (counted)
+                {
+                    drill.Text("Count", $"{errors}/{total} LẦN");
+                    drill.Text("Period", period.Length > 0 ? "lỗi trong " + period : "lỗi đã ghi nhận");
+                }
                 var practice = drill.Press("Practice");
                 practice.interactable = true;
                 drill.Click("Practice", async () =>
