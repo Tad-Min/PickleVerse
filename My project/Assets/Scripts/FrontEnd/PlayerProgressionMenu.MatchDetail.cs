@@ -38,7 +38,7 @@ namespace PickleVerse.FrontEnd
         }
 
         UiParts detail;
-        UiRows gameRows, statsHeadings, statsRows, detailMessages;
+        UiRows gameRows, statsHeadings, statsPlayers, statsShots, detailMessages;
         MatchResult detailMatch;
         DetailData detailData;
         bool showStatistics;
@@ -51,7 +51,8 @@ namespace PickleVerse.FrontEnd
             detail = panel.Part("Match Detail");
             gameRows = new UiRows(detail.Part("Game Row"));
             statsHeadings = new UiRows(detail.Part("Stats Game"));
-            statsRows = new UiRows(detail.Part("Stats Row"));
+            statsPlayers = new UiRows(detail.Part("Stats Player"));
+            statsShots = new UiRows(detail.Part("Stats Shot"));
             detailMessages = new UiRows(detail.Part("Detail Message"));
             detail.Click("Back", BackToHistory);
             detail.Click("Detail Close", Close);
@@ -138,7 +139,8 @@ namespace PickleVerse.FrontEnd
         {
             gameRows.Clear();
             statsHeadings.Clear();
-            statsRows.Clear();
+            statsPlayers.Clear();
+            statsShots.Clear();
             detailMessages.Clear();
         }
         /// <summary>Show one line in place of the games.</summary>
@@ -220,28 +222,57 @@ namespace PickleVerse.FrontEnd
             row.Picture("Other Bar").color = theirs > mine ? ScreenUiTheme.Coral : ScreenUiTheme.Text;
             row.Text("Winner", !game.completed || mine == theirs ? "" : mine > theirs ? "Bạn thắng" : "Đối thủ thắng", mine > theirs ? ScreenUiTheme.Gold : ScreenUiTheme.Muted);
         }
-        /// <summary>Render the game tags.</summary>
+        static readonly Color Good = new Color32(28, 120, 80, 255), Bad = new Color32(208, 64, 42, 255);
+        /// <summary>
+        /// The coach's figures for one game: a row per player with four flip cards (shots, clean shots, clean share, errors),
+        /// then a row per kind of shot with a bar, gold for clean shots and coral for errors, and the ways it went wrong.
+        /// The signed-in player comes first, then their teammate, then the other side.
+        /// </summary>
         void RenderGameTags(GameData game, PlayerData[] players)
         {
-            statsHeadings.Add("GameTags" + game.gameNumber).Text("Game", "Ván " + game.gameNumber);
-            foreach (var player in players)
+            int own = OwnTeam(players), mine = own == 0 ? game.teamAScore : game.teamBScore, theirs = own == 0 ? game.teamBScore : game.teamAScore;
+            statsHeadings.Add("GameTags" + game.gameNumber).Text("Game", $"Ván {game.gameNumber}   ·   {mine} : {theirs}");
+            foreach (var player in players.OrderBy(p => IsMe(p) ? 0 : p.team == own ? 1 : 2))
             {
-                var metrics = player.games?.FirstOrDefault(entry => entry.gameNumber == game.gameNumber)?.metrics;
-                string[] lines = metrics?.Where(metric => metric.opportunities > 0).OrderByDescending(metric => metric.errors)
-                    .ThenBy(metric => metric.technique).Select(metric =>
-                        $"{metric.technique} · {metric.code}    {metric.errors}/{metric.opportunities} lỗi    {100d * metric.errors / metric.opportunities:0.#}%").ToArray();
-                if (lines == null || lines.Length == 0)
-                    lines = new[] { player.analysisState == "pending" ? "Đang phân tích…" : player.analysisState == "failed"
-                        ? "Phân tích lỗi" : "Chưa có thống kê cho ván này" };
-                var row = statsRows.Add("PlayerTags");
-                row.Text("Player", player.name);
-                row.Text("Lines", string.Join("\n", lines));
-                // One line of text needs 19 units; the name above it and the margins take 47.
-                float height = 19 * lines.Length;
-                row.Label("Lines").rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-                var size = row.GetComponent<LayoutElement>();
-                size.minHeight = size.preferredHeight = 47 + height;
+                var figures = MatchStatistics.Summarize(player.games?.FirstOrDefault(entry => entry.gameNumber == game.gameNumber)?.metrics);
+                var row = statsPlayers.Add("PlayerStats");
+                row.Text("Player", player.name ?? "");
+                row.Text("Role", IsMe(player) ? "Bạn" : player.team == own ? "Đồng đội" : "Đối thủ");
+                ScreenUiTheme.Avatar(row.Find("Avatar"), player.name, IsMe(player));
+                bool empty = figures.Empty;
+                foreach (var card in new[] { "Shots Card", "Clean Card", "Rate Card", "Errors Card" })
+                    row.Show(card, !empty);
+                row.Show("Note", empty);
+                if (empty)
+                {
+                    row.Text("Note", player.analysisState == "pending" ? "HLV đang phân tích ván này…" : player.analysisState == "failed"
+                        ? "Chưa phân tích được ván này" : "Chưa có thống kê cho ván này");
+                    continue;
+                }
+                row.Text("Shots", figures.Shots.ToString());
+                row.Text("Clean", figures.Clean.ToString());
+                row.Text("Rate", MatchStatistics.Percent(figures.CleanShare, figures.Errors > 0, figures.Clean > 0));
+                row.Text("Errors", figures.Errors.ToString(), figures.Errors > 0 ? Bad : Good);
+                foreach (var shot in figures.shots)
+                    RenderShot(statsShots.Add("ShotStats"), shot);
             }
+        }
+        /// <summary>One kind of shot: its name and count, the clean and faulty shares of one bar, and what went wrong.</summary>
+        static void RenderShot(UiParts row, ShotStatistics shot)
+        {
+            row.Text("Shot", shot.title);
+            row.Text("Count", shot.shots + " cú");
+            float clean = shot.CleanShare;
+            var good = (RectTransform)row.Find("Good");
+            var bad = (RectTransform)row.Find("Bad");
+            good.anchorMax = new Vector2(clean, good.anchorMax.y);
+            bad.anchorMin = new Vector2(clean, bad.anchorMin.y);
+            // A part narrower than its own 4-unit margin would turn inside out, so a sliver that small is left out.
+            good.gameObject.SetActive(clean > .007f);
+            bad.gameObject.SetActive(clean < .993f);
+            row.Text("Faults", MatchStatistics.Faults(shot), shot.errors > 0 ? ScreenUiTheme.SoftCoral : ScreenUiTheme.Muted);
+            row.Text("Rate", MatchStatistics.Percent(clean, shot.errors > 0, shot.Clean > 0));
+            row.Text("Errors", shot.errors + " LỖI", shot.errors > 0 ? ScreenUiTheme.SoftCoral : ScreenUiTheme.Muted);
         }
     }
 }
