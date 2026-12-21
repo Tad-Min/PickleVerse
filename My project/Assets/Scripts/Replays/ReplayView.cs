@@ -89,6 +89,20 @@ namespace PickleVerse.Replays
         readonly SortedSet<double> rallies = new SortedSet<double>();
         readonly HashSet<ReplayEvent> marked = new HashSet<ReplayEvent>();
         TaskCompletionSource<bool> presentationReady;
+        /// <summary>Name tags point this far above the top of the head (m), or above the feet when a character has no head bone.</summary>
+        public const float HeadClearance = .14f, TagHeight = 1.7f;
+        /// <summary>The bones that mark the top of the head, best first.</summary>
+        public static readonly string[] HeadBones = { "mixamorig:HeadTop_End", "mixamorig:Head" };
+        /// <summary>Longest name on a tag or on the score board; longer ones end in an ellipsis.</summary>
+        public const int MaxName = 18;
+        /// <summary>Team colours, the same on the score board marks and on the name tags.</summary>
+        public static readonly Color[] TeamColors = { new Color32(28, 93, 168, 255), ScreenUiTheme.Coral };
+        RectTransform tagLayer;
+        RectTransform[] tags;
+        Transform[] heads;
+        Vector2[] tagPositions;
+        Camera tagCamera, tagCanvasCamera;
+        float tagRise;
         public double Playhead => playhead;
         public float PlaybackSpeed => speed;
         public bool IsPlaying => playing;
@@ -141,6 +155,7 @@ namespace PickleVerse.Replays
                 seek.maxValue = (float)metadata.duration;
                 seek.interactable = true;
                 WriteNames();
+                WriteTags();
                 ShowBoard(true);
                 Seek(0);
                 SetPlaying(true);
@@ -308,8 +323,124 @@ namespace PickleVerse.Replays
         void WriteNames()
         {
             for (int team = 0; team < 2; team++)
-                panel.Text("Name " + (team + 1), string.Join(", ", metadata.actors.Where(a => a.team == team).Select(a => a.name)));
+                panel.Text("Name " + (team + 1), string.Join(", ", metadata.actors.Select((a, i) => (a, i)).Where(x => x.a.team == team).Select(x => DisplayName(x.a, x.i))));
         }
+        /// <summary>A name on one line for a seat; a seat recorded without a name is "Người chơi N".</summary>
+        public static string DisplayName(ReplayActorInfo actor, int seat)
+        {
+            string name = (actor?.name ?? "").Replace('\n', ' ').Replace('\r', ' ').Trim();
+            if (name.Length == 0)
+                return "Người chơi " + (seat + 1);
+            return name.Length <= MaxName ? name : name.Substring(0, MaxName - 1).TrimEnd() + "…";
+        }
+        /// <summary>True when the seat is the player watching: their own history or a post they open. Administrators have no seat.</summary>
+        public static bool IsViewer(ReplayActorInfo actor, string viewer)
+        {
+            if (actor == null || string.IsNullOrWhiteSpace(actor.id) || string.IsNullOrWhiteSpace(viewer))
+                return false;
+            return Guid.TryParse(actor.id, out var a) && Guid.TryParse(viewer, out var b) ? a == b : string.Equals(actor.id.Trim(), viewer.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+        /// <summary>The colour of a team; anything outside the two sides takes the first.</summary>
+        public static Color TeamColor(int team) => TeamColors[team == 1 ? 1 : 0];
+        /// <summary>One name tag per character: the name, the colour of the team and "BẠN" over the player watching.</summary>
+        void WriteTags()
+        {
+            tagLayer = (RectTransform)panel.Find("Name Tags");
+            var layerCanvas = tagLayer.GetComponentInParent<Canvas>();
+            tagCanvasCamera = layerCanvas && layerCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? layerCanvas.worldCamera : null;
+            tags = new RectTransform[actors.Length];
+            heads = actors.Select(FindHead).ToArray();
+            tagPositions = new Vector2[actors.Length];
+            for (int i = 0; i < 4; i++)
+            {
+                var tag = panel.Part("Tag " + (i + 1));
+                tag.gameObject.SetActive(false);
+                if (i >= actors.Length)
+                    continue;
+                var info = metadata.actors[i];
+                tag.Text("Name", DisplayName(info, i));
+                tag.Picture("Team").color = tag.Picture("Stem").color = TeamColor(info.team);
+                tag.Show("You", IsViewer(info, ReplayLaunch.PlayerId));
+                tags[i] = (RectTransform)tag.transform;
+                tagRise = ((RectTransform)tag.Find("Stem")).rect.height;
+            }
+        }
+        /// <summary>Keep each name over its character once the frame's pose is in place; allocates nothing.</summary>
+        void LateUpdate()
+        {
+            if (tags == null || !tagLayer)
+                return;
+            if (!tagCamera || !tagCamera.isActiveAndEnabled)
+            {
+                var environment = GetComponent<ReplayEnvironment>();
+                tagCamera = environment && environment.viewCamera ? environment.viewCamera : Camera.main;
+                if (!tagCamera)
+                    return;
+            }
+            var area = tagLayer.rect;
+            for (int i = 0; i < tags.Length; i++)
+            {
+                var tag = tags[i];
+                if (!tag)
+                    continue;
+                var screen = tagCamera.WorldToScreenPoint(TagPoint(actors[i], heads[i]));
+                Vector2 local = default;
+                bool visible = screen.z > .1f && actors[i].gameObject.activeInHierarchy
+                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(tagLayer, screen, tagCanvasCamera, out local);
+                if (tag.gameObject.activeSelf != visible)
+                    tag.gameObject.SetActive(visible);
+                if (visible)
+                    tagPositions[i] = local - area.center + Vector2.up * tagRise;
+            }
+            Separate(tags, tagPositions, area.size);
+            for (int i = 0; i < tags.Length; i++)
+                if (tags[i] && tags[i].gameObject.activeSelf)
+                    tags[i].anchoredPosition = tagPositions[i];
+        }
+        /// <summary>The top of the head of a character, or null when it has none.</summary>
+        public static Transform FindHead(Transform root)
+        {
+            if (!root)
+                return null;
+            foreach (var bone in HeadBones)
+                foreach (var part in root.GetComponentsInChildren<Transform>(true))
+                    if (part.name == bone)
+                        return part;
+            return null;
+        }
+        /// <summary>Where a name tag points: just over the head, wherever the character bends or jumps.</summary>
+        public static Vector3 TagPoint(Transform root, Transform head) =>
+            head ? head.position + Vector3.up * HeadClearance : root.position + Vector3.up * TagHeight;
+        /// <summary>
+        /// Keep the tags apart and on the screen: two tags that would cover each other (teammates side by side) stack, the higher one
+        /// moving up; every tag stays inside the area. Positions are the bottom centre of each tag, from the centre of the area.
+        /// </summary>
+        public static void Separate(RectTransform[] tags, Vector2[] positions, Vector2 area)
+        {
+            const float Gap = 2;
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < tags.Length; i++)
+                    for (int j = i + 1; j < tags.Length; j++)
+                    {
+                        if (!Shown(tags[i]) || !Shown(tags[j]))
+                            continue;
+                        var a = tags[i].rect.size; var b = tags[j].rect.size;
+                        int low = positions[i].y <= positions[j].y ? i : j, high = low == i ? j : i;
+                        float height = (low == i ? a : b).y;
+                        if (Mathf.Abs(positions[i].x - positions[j].x) >= (a.x + b.x) * .5f || positions[high].y - positions[low].y >= height + Gap)
+                            continue;
+                        positions[high].y = positions[low].y + height + Gap;
+                    }
+            for (int i = 0; i < tags.Length; i++)
+            {
+                if (!Shown(tags[i]))
+                    continue;
+                var size = tags[i].rect.size;
+                float x = area.x * .5f - size.x * .5f, top = area.y * .5f - size.y, bottom = -area.y * .5f;
+                positions[i] = new Vector2(x > 0 ? Mathf.Clamp(positions[i].x, -x, x) : 0, Mathf.Clamp(positions[i].y, bottom, Mathf.Max(bottom, top)));
+            }
+        }
+        static bool Shown(RectTransform tag) => tag && tag.gameObject.activeSelf;
         /// <summary>Mark the rallies and the ends of games on the net tape as their part of the recording is read.</summary>
         void MarkEvents(ReplayChunk chunk)
         {

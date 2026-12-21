@@ -1,20 +1,24 @@
 // Mục đích tệp: hiển thị lời mời xác nhận trận và xử lý chấp nhận hoặc từ chối tham gia.
-// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
+// Nhóm chức năng: kết nối phòng, đồng bộ trận đấu và xử lý luồng nhiều người chơi. Giao diện dựng sẵn trong Prefabs/UI/Ready Check.prefab;
+// mã ở đây đổ dữ liệu, phát phim và tiếng, và cho các mảnh vào chỗ theo nhịp của phim (ReadyCheckTimeline).
 using System;
 using System.Collections.Generic;
+using PickleVerse.Audio;
+using PickleVerse.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using PickleVerse.Settings;
-using C = PickleVerse.Multiplayer.MatchFoundChoreography;
+using UnityEngine.Video;
+using L = PickleVerse.Multiplayer.ReadyCheckTimeline;
 
 namespace PickleVerse.Multiplayer
 {
     public sealed class ReadyCheckSeat
     {
-        public string id = "", name = "";
-        public int team;
+        public string id = "", name = "", gender = "";
+        public int team, elo;
         public bool ready, bot;
     }
 
@@ -31,37 +35,54 @@ namespace PickleVerse.Multiplayer
     }
 
     /// <summary>
-    /// Match found: a cinematic intro (paddles rally, cross and hold the VS ball) under the ready check. Players are
-    /// shown as default avatars per team (1v1 or 2v2, the local team on the left) and light up the moment they accept;
-    /// Accept/Cancel and the confirmation countdown appear once the intro has played; the server adds the same grace
-    /// (Matchmaking:ReadyIntroSeconds) in front of the confirmation window, so the intro never costs decision time.
+    /// Match found on the night street court: the trailer cut plays (court lamps switch on, the ball clips the net tape
+    /// and rests on it), the players' cards and the flip clock land as the cinema bars open, and the ball waits on the
+    /// tape while everyone decides. A card turns over the moment its player accepts. When all have accepted the finale
+    /// plays (the ball drops over, the lights flare, VÀO SÂN!). The server adds Matchmaking:ReadyIntroSeconds in front of
+    /// the confirmation window, so the intro never costs decision time. Graphics settings are never changed here.
     /// </summary>
     public sealed class MatchReadyOverlay : MonoBehaviour
     {
         /// <summary>Play Mode previews and tests: when set it replaces MultiplayerApp as the data source.</summary>
         public static Func<ReadyCheckSnapshot, bool> PreviewSource;
         public static Action PreviewAccept, PreviewDecline;
-
-        static readonly Color Gold = new Color(.94f, .82f, .57f), Ink = new Color(.035f, .07f, .12f), Mint = new Color(.56f, .91f, .85f),
-            Muted = new Color(.64f, .71f, .81f), Urgent = new Color(1f, .47f, .38f), Lit = new Color(.55f, .78f, 1f);
+        const float Q = 1 / 1.5f;   // drawing pixels (1920 x 1080) to the window's units (1280 x 720)
 
         readonly ReadyCheckSnapshot snapshot = new ReadyCheckSnapshot();
-        readonly List<ReadyCheckSeat> pool = new List<ReadyCheckSeat>();
-        readonly List<ReadyCheckSeat> left = new List<ReadyCheckSeat>(), right = new List<ReadyCheckSeat>();
-        readonly List<AvatarView> avatars = new List<AvatarView>();
-        RectTransform root, safeArea, sides, buttonRow;
+        readonly List<ReadyCheckSeat> pool = new List<ReadyCheckSeat>(), left = new List<ReadyCheckSeat>(), right = new List<ReadyCheckSeat>();
+        readonly List<Card> cards = new List<Card>();
+        GameObject root;
+        ReadyCheckMedia media;
+        UiParts rootParts, window;
+        RectTransform windowRect, title, modeTape, clock, bottom, count, countLit, hintBand, go;
+        RawImage film, finaleFilm;
+        Image flash;
         CanvasGroup group;
-        RawImage stageImage;
-        Image fallback, timerFill, confirmedPill;
-        TMP_Text title, readyTitle, mode, timerText, hint, acceptLabel;
+        TMP_Text hint, tens, ones, countText, countLitText, mode;
+        RectTransform tensCard, onesCard;
         Button accept, cancel;
-        TMP_FontAsset font;
-        MatchFoundStage stage;
-        float shownAt, allReadyAt = -1, controlsAt = -1;
-        CanvasGroup rowGroup;
-        bool controlsShown;
-        bool visible;
-        int shownSecond = -1, shownMode = -1, shownState = -1, seatKey;
+        GameObject accepted;
+        VideoPlayer introPlayer, finalePlayer;
+        AudioSource voice;
+        Camera suspended, backdrop;
+        bool visible, filmStarted, finaleStarted, closing, controlsShown;
+        double shownAt, filmAt;
+        float allReadyAt = -1, closeAt = -1, offset, digitChangedAt = -9, finaleShownAt = -1;
+        int shownSecond = -1, shownHint = -1, seatKey, shownCount = -1;
+        Scene shownScene;
+        Graphic[] titleInk, goInk;
+        Color[] titleBase, goBase;
+
+        sealed class Card
+        {
+            public UiParts parts;
+            public RectTransform rect;
+            public Vector2 rest;
+            public int side;
+            public float arrive, readyAt = -1;
+            public bool shownReady;
+            public string id;
+        }
 
         // ------------------------------------------------------------------------------------------ data
         /// <summary>Read the app.</summary>
@@ -85,6 +106,8 @@ namespace PickleVerse.Multiplayer
                 var m = members[i];
                 seat.id = m.id ?? "";
                 seat.name = string.IsNullOrEmpty(m.name) ? "Người chơi" : m.name;
+                seat.gender = m.gender ?? "";
+                seat.elo = m.elo;
                 seat.team = m.team;
                 seat.bot = m.bot;
                 seat.ready = m.ready || m.bot || (seat.id == s.localId && s.accepted);
@@ -112,8 +135,8 @@ namespace PickleVerse.Multiplayer
                 }
         }
 
-        /// <summary>The cinematic (rally, cross, VS lock) plus the avatars settling in.</summary>
-        public static float IntroSeconds => C.LockSeconds + .6f;
+        /// <summary>The trailer cut up to the moment Accept/Cancel and the clock are in place.</summary>
+        public static float IntroSeconds => L.Buttons + L.Rise;
 
         /// <summary>
         /// When Accept/Cancel and the countdown appear: after the intro, but never later than the grace the server
@@ -125,165 +148,433 @@ namespace PickleVerse.Multiplayer
         /// <summary>Seconds shown to the player: the confirmation window only, never the intro grace.</summary>
         public static float VisibleSeconds(float remaining, float confirmation) => Mathf.Clamp(remaining, 0, Mathf.Max(0, confirmation));
 
-        /// <summary>Return the timer text for match ready overlay.</summary>
-        public static string TimerText(float seconds, bool accepted)
+        /// <summary>The line under the clock.</summary>
+        public static string HintText(float seconds, bool accepted, bool busy, bool canAccept, bool allReady)
         {
-            int s = Mathf.Max(0, Mathf.CeilToInt(seconds));
-            return accepted ? $"CHỜ MỌI NGƯỜI XÁC NHẬN · {s:00} GIÂY" : $"TỰ HỦY SAU {s:00} GIÂY";
+            if (allReady) return "MỌI NGƯỜI ĐÃ SẴN SÀNG";
+            if (accepted) return "CHỜ MỌI NGƯỜI XÁC NHẬN";
+            if (busy) return "ĐANG GỬI…";
+            if (!canAccept) return "ĐANG KẾT NỐI NGƯỜI CHƠI…";
+            return $"TỰ HỦY SAU {Mathf.Max(0, Mathf.CeilToInt(seconds)):00} GIÂY";
         }
 
         /// <summary>Return the initial for match ready overlay.</summary>
         public static string Initial(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return "?";
-            var t = name.Trim();
-            return char.ToUpperInvariant(t[0]).ToString();
+            return char.ToUpperInvariant(name.Trim()[0]).ToString();
         }
 
         // ------------------------------------------------------------------------------------------ lifecycle
-        /// <summary>Update the match ready overlay once per rendered frame and refresh the displayed state.</summary>
+        /// <summary>The screen is put together once at start, out of sight, so a match found never waits for it.</summary>
+        void Start() { if (!Application.isBatchMode && !root) Build(); }
+
         void Update()
         {
             bool show = PreviewSource != null ? PreviewSource(snapshot) : Read(MultiplayerApp.Instance, snapshot, pool);
             if (!show)
             {
-                if (visible) Hide();
+                // The last accept can end the ready check in the same frame: the finale still plays.
+                if (visible && allReadyAt < 0 && Approved()) { foreach (var seat in snapshot.seats) seat.ready = true; StartFinale(Now()); }
+                if (visible) Close();
                 return;
             }
-            if (!root) Build();
-            if (!visible) Show();
-            float t = Time.unscaledTime - shownAt;
-            Shader.SetGlobalFloat("_MFTime", t);
-            if (stage) stage.Tick(t);
-            MatchPresentationUi.SafeArea(safeArea);
-            Refresh(t);
+            if (!root && !Build()) return;
+            if (!visible || closing) Show();
+            Tick();
         }
 
-        /// <summary>Show the match ready overlay and update object visibility.</summary>
+        bool Build()
+        {
+            var theme = ScreenUiTheme.Current;
+            if (!theme || !theme.readyCheck)
+            {
+                Debug.LogError("[ReadyCheck] The Ready Check prefab is missing from the screen theme.");
+                enabled = false;
+                return false;
+            }
+            root = Instantiate(theme.readyCheck, transform);
+            root.name = theme.readyCheck.name;
+            media = root.GetComponent<ReadyCheckMedia>();
+            rootParts = root.GetComponent<UiParts>();
+            group = root.GetComponent<CanvasGroup>();
+            window = rootParts.Part("Window");
+            windowRect = (RectTransform)window.transform;
+            film = rootParts.Get<RawImage>("Film");
+            finaleFilm = rootParts.Get<RawImage>("Finale Film");
+            flash = rootParts.Picture("Flash");
+            title = (RectTransform)window.Find("Title");
+            modeTape = (RectTransform)window.Find("Mode Tape");
+            mode = window.Label("Mode");
+            clock = (RectTransform)window.Find("Clock");
+            tensCard = (RectTransform)window.Find("Tens Card");
+            onesCard = (RectTransform)window.Find("Ones Card");
+            tens = window.Label("Tens");
+            ones = window.Label("Ones");
+            count = (RectTransform)window.Find("Count Tape");
+            countLit = (RectTransform)window.Find("Count Tape Lit");
+            countText = window.Label("Count");
+            countLitText = window.Label("Count Lit");
+            hintBand = (RectTransform)window.Find("Hint Band");
+            hint = window.Label("Hint");
+            go = (RectTransform)window.Find("Go");
+            accepted = window.Find("Accepted").gameObject;
+            accept = window.Click("Accept", () =>
+            {
+                if (PreviewAccept != null) { PreviewAccept(); return; }
+                var app = MultiplayerApp.Instance;
+                if (app) _ = app.AcceptMatchAsync();
+            });
+            cancel = window.Click("Cancel", () =>
+            {
+                if (PreviewDecline != null) { PreviewDecline(); return; }
+                var app = MultiplayerApp.Instance;
+                if (app) _ = app.DeclineMatchAsync();
+            });
+            UiInteractionVfx.BindNavigation(this, accept);
+            UiInteractionVfx.BindNavigation(this, cancel);
+            Rest();
+            titleInk = Merge(title.GetComponentsInChildren<Graphic>(true), modeTape.GetComponentsInChildren<Graphic>(true)); titleBase = Colors(titleInk);
+            goInk = go.GetComponentsInChildren<Graphic>(true); goBase = Colors(goInk);
+            introPlayer = Player("Ready Check Intro", false);
+            finalePlayer = Player("Ready Check Finale", false);
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.spatialBlend = 0;
+            voice.ignoreListenerPause = true;
+            voice.priority = 40;
+            SettingsRuntime.AudioLevelsChanged += Levels;
+            root.SetActive(false);
+            return true;
+        }
+
+        VideoPlayer Player(string name, bool loop)
+        {
+            var host = new GameObject(name);
+            host.transform.SetParent(transform, false);
+            var p = host.AddComponent<VideoPlayer>();
+            p.playOnAwake = false;
+            p.isLooping = loop;
+            p.renderMode = VideoRenderMode.APIOnly;
+            p.audioOutputMode = VideoAudioOutputMode.None;
+            p.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+            p.waitForFirstFrame = true;
+            p.skipOnDrop = true;
+            p.errorReceived += (source, message) => Debug.LogWarning("[ReadyCheck] The film could not play; the interface runs on its own clock. " + message, this);
+            return p;
+        }
+
+        void Levels(float master, float music, float effects) { if (voice) voice.volume = effects; }
+
         void Show()
         {
             visible = true;
-            shownAt = Time.unscaledTime;
-            allReadyAt = -1;
-            controlsAt = -1;
-            controlsShown = false;
-            shownSecond = shownMode = shownState = -1;
-            root.gameObject.SetActive(true);
-            bool mobile = MobileRenderPolicy.Enabled;
-            float limit = mobile ? 1280f : 1920f;
-            float scale = Mathf.Min(1, limit / Mathf.Max(1, Mathf.Max(Screen.width, Screen.height)));
-            stage = MatchFoundStage.Create(Mathf.Max(64, Mathf.RoundToInt(Screen.width * scale)), Mathf.Max(64, Mathf.RoundToInt(Screen.height * scale)), mobile);
-            stageImage.texture = stage ? stage.Texture : null;
-            stageImage.enabled = stage;
+            closing = false;
+            filmStarted = finaleStarted = controlsShown = false;
+            shownAt = Time.unscaledTimeAsDouble;
+            shownScene = SceneManager.GetActiveScene();
+            filmAt = -1;
+            allReadyAt = closeAt = finaleShownAt = -1;
+            goSounded = false;
+            shownSecond = shownHint = shownCount = -1;
             seatKey = 0;
+            root.SetActive(true);
+            group.alpha = 1;
+            film.texture = null;
+            film.color = Color.black;
+            finaleFilm.texture = null;
+            finaleFilm.color = Color.clear;
+            flash.color = new Color(1, .985f, .925f, 0);
+            go.gameObject.SetActive(true);
+            Fade(goInk, goBase, 0);
+            // Accept/Cancel come in with the intro unless the server gave less grace than the intro lasts.
+            offset = Mathf.Min(0, ControlsDelay(snapshot.seconds, snapshot.totalSeconds, IntroSeconds, snapshot.accepted) - IntroSeconds);
+            if (media && media.intro)
+            {
+                introPlayer.clip = media.intro;
+                introPlayer.Prepare();
+            }
+            if (media && media.finale)
+            {
+                finalePlayer.clip = media.finale;
+                finalePlayer.Prepare();
+            }
+            voice.volume = SettingsRuntime.EffectsVolume;
+            MusicHold.Hold(this); musicHeld = true;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         }
 
-        /// <summary>Hide the match ready overlay and release its Unity objects.</summary>
-        void Hide()
+        static bool Approved()
         {
-            visible = false;
-            if (stage) Destroy(stage.gameObject);
-            stage = null;
-            if (stageImage) stageImage.texture = null;
-            if (root) root.gameObject.SetActive(false);
-            ClearAvatars();
+            if (PreviewSource != null) return PreviewApproved;
+            var app = MultiplayerApp.Instance;
+            return app && app.ReadyCheckApproved;
+        }
+        /// <summary>Preview only: the ready check ended because everyone accepted.</summary>
+        public static bool PreviewApproved;
+
+        /// <summary>
+        /// The ready check ended. After a finale the screen stays dark until the loading screen covers it or the scene
+        /// changes (or the connection gave up); otherwise it fades.
+        /// </summary>
+        void Close()
+        {
+            if (allReadyAt >= 0)
+            {
+                float since = Now() - allReadyAt;
+                bool covered = SceneLoading.IsBlocking || SceneManager.GetActiveScene() != shownScene;
+                if (since < L.Dark || !covered && Approved() && since < 50) { Tick(); return; }
+                Hide();
+                return;
+            }
+            if (allReadyAt < 0)
+            {
+                if (!closing) { closing = true; closeAt = Now(); }
+                float a = 1 - Mathf.Clamp01((Now() - closeAt) / .3f);
+                group.alpha = a;
+                if (a > 0) return;
+            }
+            Hide();
         }
 
-        /// <summary>Clean up the match ready overlay when Unity destroys the component.</summary>
+        void Hide()
+        {
+            visible = closing = false;
+            if (root) root.SetActive(false);
+            if (introPlayer) introPlayer.Stop();
+            if (finalePlayer) finalePlayer.Stop();
+            if (voice) voice.Stop();
+            MusicHold.Release(this);
+            Resume();
+        }
+
+        void OnDisable() { if (visible) Hide(); }
+
         void OnDestroy()
         {
-            if (stage) Destroy(stage.gameObject);
-            ClearAvatars();
+            SettingsRuntime.AudioLevelsChanged -= Levels;
+            MusicHold.Release(this);
+            Resume();
+        }
+
+        /// <summary>
+        /// While the film covers the screen the 3D scene behind is not drawn: the court and lobby wait. A camera that draws
+        /// nothing keeps the Editor from showing "No cameras rendering".
+        /// </summary>
+        void Suspend()
+        {
+            if (suspended) return;
+            var main = Camera.main;
+            if (main && main.enabled) { suspended = main; main.enabled = false; }
+            if (!backdrop)
+            {
+                var host = new GameObject("Ready Check Backdrop Camera", typeof(Camera));
+                host.transform.SetParent(transform, false);
+                backdrop = host.GetComponent<Camera>();
+                backdrop.cullingMask = 0;
+                backdrop.clearFlags = CameraClearFlags.SolidColor;
+                backdrop.backgroundColor = Color.black;
+                backdrop.depth = -100;
+                backdrop.allowHDR = backdrop.allowMSAA = false;
+            }
+            backdrop.enabled = true;
+        }
+
+        void Resume()
+        {
+            if (backdrop) backdrop.enabled = false;
+            if (suspended) suspended.enabled = true;
+            suspended = null;
+        }
+
+        /// <summary>Seconds of the intro film: its own clock once the first frame shows, the wall clock before or without it.</summary>
+        float Now()
+        {
+            if (filmAt >= 0) return (float)(Time.unscaledTimeAsDouble - filmAt);
+            return 0;
         }
 
         // ------------------------------------------------------------------------------------------ per frame
-        /// <summary>Refresh the match ready overlay state and update object visibility.</summary>
-        void Refresh(float t)
+        void Tick()
         {
-            var s = snapshot;
-            if ((int)s.mode != shownMode)
+            double now = Time.unscaledTimeAsDouble;
+            if (!filmStarted)
             {
-                shownMode = (int)s.mode;
-                mode.text = s.mode == PlayMode.Doubles ? "ĐẤU ĐÔI  ·  2v2" : "ĐẤU ĐƠN  ·  1v1";
+                bool ready = introPlayer.clip && introPlayer.isPrepared;
+                // A film that cannot start in time is left out; the interface keeps its rhythm on the wall clock.
+                if (ready || now - shownAt > .8 || !introPlayer.clip)
+                {
+                    filmStarted = true;
+                    filmAt = now;
+                    if (ready)
+                    {
+                        introPlayer.Play();
+                        film.texture = introPlayer.texture;
+                        film.color = Color.white;
+                    }
+                    if (media && media.introSound) voice.PlayOneShot(media.introSound);
+                }
+                // Until then every piece waits out of sight at its first pose; the screen is black.
             }
-            int key = SeatKey(s);
-            if (key != seatKey)
-            {
-                seatKey = key;
-                RebuildAvatars(s);
-            }
+            if (filmStarted) Suspend();
+            if (!film.texture && introPlayer.texture) { film.texture = introPlayer.texture; film.color = Color.white; }
+            float t = filmStarted ? Now() : 0;
+            // The film holds three rounds of the waiting loop; a longer confirmation goes round the loop again.
+            if (filmStarted && introPlayer.isPlaying && introPlayer.time > L.FilmSeconds - .1f) introPlayer.time = L.Intro;
+            Cover(film); Cover(finaleFilm);
 
-            // Intro: fade in from black, the UI settles while the rally plays.
-            float fade = Mathf.Clamp01(t / .2f);
-            if (group.alpha != fade) group.alpha = fade;
-            float rise = C.Smooth((t - .15f) / .35f);
-            stageImage.color = Color.Lerp(Color.black, Color.white, Mathf.Clamp01(t / .25f));
-            title.alpha = rise * (allReadyAt < 0 ? 1 : 1 - Mathf.Clamp01((t - allReadyAt) / .15f));
-            mode.alpha = rise;
-            // Accept/Cancel and the countdown wait for the intro to finish (see ControlsDelay).
-            if (controlsAt < 0) controlsAt = ControlsDelay(s.seconds, s.totalSeconds, IntroSeconds, s.accepted);
-            float reveal = t < controlsAt ? 0 : C.Smooth((t - controlsAt) / .35f);
-            if (rowGroup.alpha != reveal) rowGroup.alpha = reveal;
-            bool controls = t >= controlsAt;
-            if (rowGroup.interactable != controls) { rowGroup.interactable = controls; rowGroup.blocksRaycasts = controls; }
+            var s = snapshot;
+            int key = SeatKey(s);
+            if (key != seatKey) { seatKey = key; Seat(s); }
+            if (s.AllReady && allReadyAt < 0) StartFinale(t);
+
+            float lv = L.Leaving(t, allReadyAt);
+            var shake = L.Shake(t, offset) * Q;
+            windowRect.anchoredPosition = shake;
+
+            // title
+            float tt = t - offset;
+            float sc = L.TitleScale(tt);
+            title.localScale = modeTape.localScale = new Vector3(sc, sc, 1);
+            Fade(titleInk, titleBase, L.TitleAlpha(tt));
+            title.anchoredPosition = titleRest + new Vector2(0, L.TitleLeave * Q * lv);
+            modeTape.anchoredPosition = modeRest + new Vector2(0, L.TitleLeave * Q * lv);
+
+            // cards
+            foreach (var c in cards) Place(c, t, lv);
+
+            // clock, count, hint and buttons rise from below
+            float away = L.RiseAway(tt, L.Clock);
+            float drop = (L.BottomFrom * away + L.BottomLeave * lv) * Q;
+            // Pieces stay switched on and wait below the screen, so nothing is rebuilt while the film plays.
+            Move(clock, ClockRest, drop); Move(count, CountRest, drop); Move(countLit, CountRest, drop); Move(hintBand, BandRest, drop); Move((RectTransform)hint.transform, HintRest, drop);
+            float bottomAway = L.RiseAway(tt, L.Buttons);
+            float bdrop = (400 * bottomAway + L.BottomLeave * lv) * Q;
+            bool controls = tt >= L.Buttons;
+            Clock(s, t);
+            Buttons(s, controls, bdrop);
             if (controls && !controlsShown)
             {
                 controlsShown = true;
-                if (EventSystem.current && !s.accepted) EventSystem.current.SetSelectedGameObject(accept.gameObject);
+                UiCues.Appear(clock);
+                if (EventSystem.current && !s.accepted && accept.gameObject.activeInHierarchy) EventSystem.current.SetSelectedGameObject(accept.gameObject);
             }
-            var row = new Vector2(0, Mathf.Lerp(-40, 0, reveal));
-            if (buttonRow.anchoredPosition != row) buttonRow.anchoredPosition = row;
+            // pieces arriving sound like cards being dealt
+            Cue(tt, L.Title, title); Cue(tt, L.Clock, clock);
 
-            if (s.AllReady && allReadyAt < 0)
-            {
-                allReadyAt = t;
-                if (stage) stage.TriggerReadyWave(t);
-            }
-            readyTitle.alpha = allReadyAt < 0 ? 0 : Mathf.Clamp01((t - allReadyAt - .12f) / .2f);
+            // The lobby music steps aside for the trailer cut and comes back while everyone decides.
+            if (musicHeld && allReadyAt < 0 && t > IntroSeconds + .3f) { musicHeld = false; MusicHold.Release(this); }
+            Finale(t);
+        }
+        bool musicHeld, goSounded;
 
-            // Accept / cancel / confirmed.
-            int state = s.accepted ? 2 : s.busy ? 1 : 0;
-            if (state != shownState)
-            {
-                shownState = state;
-                accept.gameObject.SetActive(!s.accepted);
-                cancel.gameObject.SetActive(!s.accepted);
-                confirmedPill.gameObject.SetActive(s.accepted);
-                acceptLabel.text = s.busy ? "ĐANG GỬI…" : "CHẤP NHẬN";
-            }
-            if (accept.interactable != s.canAccept) accept.interactable = s.canAccept;
-            bool canCancel = !s.busy && !s.accepted;
-            if (cancel.interactable != canCancel) cancel.interactable = canCancel;
-
-            // Timeout.
-            float visibleSeconds = VisibleSeconds(s.seconds, s.totalSeconds);
-            float fraction = Mathf.Clamp01(visibleSeconds / Mathf.Max(1, s.totalSeconds));
-            var fill = new Vector2(fraction, 1);
-            if (timerFill.rectTransform.anchorMax != fill) timerFill.rectTransform.anchorMax = fill;
-            bool urgent = !s.accepted && !s.AllReady && visibleSeconds <= 3.0f;
-            float pulse = urgent ? .65f + .35f * Mathf.Abs(Mathf.Sin(t * 6)) : 1;
-            var bar = urgent ? Urgent : Gold;
-            timerFill.color = new Color(bar.r, bar.g, bar.b, pulse);
-            timerText.color = urgent ? Urgent : Muted;
-            bool allReady = s.AllReady;
-            int second = Mathf.Max(0, Mathf.CeilToInt(visibleSeconds)) * 4 + (s.accepted ? 1 : 0) + (allReady ? 2 : 0);
-            if (second != shownSecond)
-            {
-                shownSecond = second;
-                timerText.text = allReady ? "ĐANG VÀO TRẬN…" : TimerText(visibleSeconds, s.accepted);
-                hint.text = allReady ? "Mọi người đã xác nhận. Trận đấu sắp bắt đầu."
-                    : s.accepted ? "Nếu trận bị hủy, bạn sẽ tự động tìm trận tiếp."
-                    : s.canAccept || s.busy ? "Nhấn HỦY để dừng tìm trận. Hết giờ mà chưa xác nhận sẽ tự hủy."
-                    : "Đang kết nối những người chơi đã tìm thấy…";
-            }
-
-            float appear = C.LockSeconds + .15f;
-            foreach (var a in avatars)
-                a.Tick(t, appear, Find(s, a.id));
+        Vector2 ClockRest, CountRest, BandRest, HintRest, AcceptRest, CancelRest, AcceptedRest;
+        bool rested;
+        void Rest()
+        {
+            if (rested) return;
+            rested = true;
+            ClockRest = clock.anchoredPosition; CountRest = count.anchoredPosition; BandRest = hintBand.anchoredPosition; HintRest = ((RectTransform)hint.transform).anchoredPosition;
+            AcceptRest = ((RectTransform)accept.transform).anchoredPosition; CancelRest = ((RectTransform)cancel.transform).anchoredPosition; AcceptedRest = ((RectTransform)accepted.transform).anchoredPosition;
+            titleRest = title.anchoredPosition; modeRest = modeTape.anchoredPosition;
+        }
+        Vector2 titleRest, modeRest;
+        static Graphic[] Merge(Graphic[] a, Graphic[] b) { var r = new Graphic[a.Length + b.Length]; a.CopyTo(r, 0); b.CopyTo(r, a.Length); return r; }
+        static Color[] Colors(Graphic[] g) { var c = new Color[g.Length]; for (int i = 0; i < g.Length; i++) c[i] = g[i].color; return c; }
+        static void Fade(Graphic[] g, Color[] rest, float a)
+        {
+            for (int i = 0; i < g.Length; i++) { var c = rest[i]; c.a *= a; if (g[i].color != c) g[i].color = c; }
         }
 
-        /// <summary>Find the ready check seat.</summary>
+        float lastCueT = -1;
+        void Cue(float t, float at, Component piece)
+        {
+            if (lastCueT < at && t >= at) UiCues.Appear(piece);
+        }
+        void LateUpdate() { if (visible) lastCueT = Now() - offset; }
+
+        static void Move(RectTransform r, Vector2 rest, float down) => r.anchoredPosition = rest - new Vector2(0, down);
+        static void SetActive(Transform t, bool on) { if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }
+
+        /// <summary>Fill the film image like a cover: no bars, centre kept.</summary>
+        static void Cover(RawImage image)
+        {
+            if (!image.texture) return;
+            float source = image.texture.width / (float)Mathf.Max(1, image.texture.height), target = Screen.width / (float)Mathf.Max(1, Screen.height);
+            var r = target > source ? new Rect(0, (1 - source / target) * .5f, 1, source / target) : new Rect((1 - target / source) * .5f, 0, target / source, 1);
+            if (image.uvRect != r) image.uvRect = r;
+        }
+
+        // ------------------------------------------------------------------------------------------ seats
+        void Seat(ReadyCheckSnapshot s)
+        {
+            Rest();
+            cards.Clear();
+            Arrange(s.seats, s.localId, left, right);
+            bool doubles = s.mode == PlayMode.Doubles || left.Count > 1 || right.Count > 1;
+            var singles = window.Part("Singles"); var pairs = window.Part("Doubles");
+            singles.gameObject.SetActive(!doubles); pairs.gameObject.SetActive(doubles);
+            mode.text = doubles ? "GHÉP TRẬN ĐẤU ĐÔI 2V2" : "XẾP HẠNG ĐẤU ĐƠN 1V1";
+            var holder = doubles ? pairs : singles;
+            int n = 1;
+            for (int side = 0; side < 2; side++)
+            {
+                var list = side == 0 ? left : right;
+                for (int i = 0; i < (doubles ? 2 : 1); i++, n++)
+                {
+                    var parts = holder.Part("Seat " + n);
+                    var seat = i < list.Count ? list[i] : null;
+                    parts.gameObject.SetActive(seat != null);
+                    if (seat == null) continue;
+                    var c = new Card { parts = parts, rect = (RectTransform)parts.transform, side = side == 0 ? -1 : 1, id = seat.id };
+                    c.rest = c.rect.anchoredPosition;
+                    c.arrive = (side == 0 ? L.Mine : L.Theirs) + i * L.Pair;
+                    bool own = seat.id == s.localId;
+                    parts.Text("Name", seat.name + (own ? " (BẠN)" : ""));
+                    parts.Text("Elo", $"{seat.elo:N0} Elo");
+                    parts.Show("Portrait", own);
+                    parts.Show("Avatar", !own);
+                    if (own && media) parts.Picture("Portrait").sprite = seat.gender == "Female" ? media.femalePortrait : media.malePortrait;
+                    if (!own) ScreenUiTheme.Avatar(parts.Find("Avatar"), seat.name);
+                    var mate = parts.Find("Mate Tape");
+                    if (mate) mate.gameObject.SetActive(!own);
+                    // Bots and those who accepted before the screen opened arrive already turned over.
+                    c.shownReady = seat.ready;
+                    c.readyAt = seat.ready ? -99 : -1;
+                    Face(c, seat.ready);
+                    cards.Add(c);
+                }
+            }
+        }
+
+        static void Face(Card c, bool ready)
+        {
+            c.parts.Show("Frame Lit", ready);
+            c.parts.Show("Ready Tape", ready);
+            c.parts.Show("Wait Tape", !ready);
+        }
+
+        void Place(Card c, float t, float lv)
+        {
+            var seat = Find(snapshot, c.id);
+            if (seat != null && seat.ready && c.readyAt == -1) c.readyAt = t;
+            float tt = t - offset;
+            float away = L.CardAway(tt, c.arrive);
+            if (!c.parts.gameObject.activeSelf) return;
+            float width = c.readyAt >= 0 ? L.FlipWidth(t, c.readyAt) : 1;
+            bool face = c.readyAt == -99 || c.readyAt >= 0 && L.Flipped(t, c.readyAt);
+            if (face != c.shownReady)
+            {
+                c.shownReady = face;
+                Face(c, face);
+                if (face) UiCues.Appear(c.parts);
+            }
+            float pop = c.readyAt >= 0 ? L.FlipPop(t, c.readyAt) : 1;
+            c.rect.localScale = new Vector3(width * pop, (1 + .03f * (1 - width)) * pop, 1);
+            c.rect.anchoredPosition = c.rest + new Vector2(c.side * (L.CardFrom * away + L.CardLeave * lv) * Q, 0);
+            if (lastCueT < c.arrive && tt >= c.arrive) UiCues.Appear(c.parts);
+        }
+
         static ReadyCheckSeat Find(ReadyCheckSnapshot s, string id)
         {
             foreach (var seat in s.seats) if (seat.id == id) return seat;
@@ -303,274 +594,85 @@ namespace PickleVerse.Multiplayer
             }
         }
 
-        // ------------------------------------------------------------------------------------------ avatars
-        /// <summary>Rebuild the avatars.</summary>
-        void RebuildAvatars(ReadyCheckSnapshot s)
+        // ------------------------------------------------------------------------------------------ clock and buttons
+        void Clock(ReadyCheckSnapshot s, float t)
         {
-            ClearAvatars();
-            Arrange(s.seats, s.localId, left, right);
-            bool doubles = s.mode == PlayMode.Doubles || left.Count > 1 || right.Count > 1;
-            Place(left, -1, doubles, s.localId);
-            Place(right, 1, doubles, s.localId);
-        }
-
-        /// <summary>Place the seats.</summary>
-        void Place(List<ReadyCheckSeat> seats, int side, bool doubles, string localId)
-        {
-            float d = doubles ? 176 : 250;
-            for (int i = 0; i < seats.Count; i++)
+            float visibleSeconds = VisibleSeconds(s.seconds, s.totalSeconds);
+            int second = Mathf.Max(0, Mathf.CeilToInt(visibleSeconds));
+            bool urgent = !s.accepted && !s.AllReady && second <= 3;
+            if (second != shownSecond)
             {
-                float y = doubles ? (seats.Count == 1 ? 10 : (i == 0 ? 165 : -150)) : 10;
-                var view = new AvatarView(sides, font, seats[i], seats[i].id == localId, d, new Vector2(side * 640, y), side);
-                avatars.Add(view);
+                if (shownSecond >= 0) digitChangedAt = t;
+                bool tensChange = shownSecond < 0 || second / 10 != shownSecond / 10;
+                shownSecond = second;
+                tens.text = (second / 10 % 10).ToString();
+                ones.text = (second % 10).ToString();
+                tens.color = ones.color = urgent ? ScreenUiTheme.Coral : ScreenUiTheme.Ink;
+                tensTurns = tensChange;
+            }
+            float h = L.DigitHeight(t - digitChangedAt);
+            onesCard.localScale = new Vector3(1, h, 1);
+            tensCard.localScale = new Vector3(1, tensTurns ? h : 1, 1);
+            int ready = s.ReadyCount, total = s.seats.Count, key = ready * 64 + total;
+            if (key != shownCount)
+            {
+                shownCount = key;
+                bool all = total > 0 && ready == total;
+                countText.text = countLitText.text = $"{ready}/{total} SẴN SÀNG";
+                SetActive(count, !all); SetActive(countLit, all);
+            }
+            int hk = second * 16 + (s.accepted ? 1 : 0) + (s.busy ? 2 : 0) + (s.canAccept ? 4 : 0) + (s.AllReady ? 8 : 0);
+            if (hk != shownHint)
+            {
+                shownHint = hk;
+                hint.text = HintText(visibleSeconds, s.accepted, s.busy, s.canAccept, s.AllReady);
+                hint.color = s.AllReady ? ScreenUiTheme.Gold : urgent ? ScreenUiTheme.SoftCoral : ScreenUiTheme.Text;
             }
         }
+        bool tensTurns;
 
-        /// <summary>Clear the avatars.</summary>
-        void ClearAvatars()
+        void Buttons(ReadyCheckSnapshot s, bool controls, float drop)
         {
-            foreach (var a in avatars) a.Dispose();
-            avatars.Clear();
+            var a = (RectTransform)accept.transform; var c = (RectTransform)cancel.transform; var d = (RectTransform)accepted.transform;
+            Move(a, AcceptRest, drop); Move(c, CancelRest, drop); Move(d, AcceptedRest, drop);
+            SetActive(a, !s.accepted); SetActive(c, !s.accepted); SetActive(d, s.accepted);
+            bool canAccept = controls && s.canAccept;
+            if (accept.interactable != canAccept) accept.interactable = canAccept;
+            bool canCancel = controls && !s.busy && !s.accepted;
+            if (cancel.interactable != canCancel) cancel.interactable = canCancel;
         }
 
-        sealed class AvatarView
+        // ------------------------------------------------------------------------------------------ finale
+        void StartFinale(float t)
         {
-            public readonly string id;
-            readonly RectTransform root;
-            readonly CanvasGroup fader;
-            readonly Image halo, waves, pulse, disc, ring, badge;
-            readonly TMP_Text initial, name, status;
-            readonly RectTransform check;
-            readonly Material wavesMaterial;
-            readonly Vector2 home;
-            readonly int side;
-            readonly bool local;
-            float readyAt = -1;
-            bool shownReady;
+            allReadyAt = t;
+            if (finalePlayer.clip && finalePlayer.isPrepared) { finalePlayer.Play(); finaleStarted = true; }
+            if (media && media.finaleSound) voice.PlayOneShot(media.finaleSound);
+            MusicHold.Hold(this); musicHeld = true;
+            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+        }
 
-            /// <summary>Create the avatar view from the supplied parent, font, seat.</summary>
-            public AvatarView(RectTransform parent, TMP_FontAsset font, ReadyCheckSeat seat, bool local, float d, Vector2 position, int side)
+        void Finale(float t)
+        {
+            if (allReadyAt < 0) return;
+            if (!finaleStarted && finalePlayer.clip && finalePlayer.isPrepared) { finalePlayer.Play(); finaleStarted = true; }
+            if (finaleStarted && finalePlayer.texture)
             {
-                id = seat.id;
-                this.local = local;
-                this.side = side;
-                home = position;
-                root = Box("Avatar " + seat.name, parent, position, new Vector2(d, d));
-                // Stacked 2v2 avatars keep their aura tighter so neighbours and names stay readable.
-                float aura = d >= 200 ? 2.15f : 1.85f;
-                var haloSprite = Resources.Load<Sprite>("UiSprites/MatchHalo");
-                var ringSprite = Resources.Load<Sprite>("UiSprites/MatchRing");
-                var circleSprite = Resources.Load<Sprite>("UiSprites/MatchCircle");
-                halo = Img("Halo", root, haloSprite, new Vector2(d * aura, d * aura), new Color(.28f, .58f, 1f, 0));
-                waves = Img("Waves", root, null, new Vector2(d * aura, d * aura), new Color(1, 1, 1, 0));
-                var wavesTemplate = Resources.Load<Material>("MatchFound/Materials/UI Waves");
-                if (wavesTemplate)
-                {
-                    wavesMaterial = new Material(wavesTemplate);
-                    waves.material = wavesMaterial;
-                }
-                else waves.enabled = false;
-                pulse = Img("Pulse", root, ringSprite, new Vector2(d, d), new Color(.75f, .9f, 1f, 0));
-                disc = Img("Disc", root, circleSprite, new Vector2(d * .92f, d * .92f), new Color(.025f, .04f, .07f, 1));
-                ring = Img("Ring", root, ringSprite, new Vector2(d, d), new Color(Gold.r, Gold.g, Gold.b, .85f));
-                initial = Text("Initial", root, font, Initial(seat.name), d * .42f, Muted, new Vector2(0, -d * .02f), new Vector2(d, d * .6f));
-                check = Box("Check", root, new Vector2(d * .36f, -d * .36f), new Vector2(d * .27f, d * .27f));
-                badge = Img("Badge", check, circleSprite, check.sizeDelta, Mint);
-                Img("Tick", check, Resources.Load<Sprite>("UiSprites/MatchCheck"), check.sizeDelta * .62f, Ink);
-                check.localScale = Vector3.zero;
-                float labelSize = d >= 200 ? 32 : 26;
-                // Soft dark plate so the name stays legible over the energy waves.
-                Img("Name Plate", root, haloSprite, new Vector2(d * 1.9f, labelSize * 3.4f), new Color(0, .01f, .03f, .78f)).rectTransform.anchoredPosition = new Vector2(0, -d * .5f - labelSize * 1.5f);
-                string label = local ? seat.name + "  (Bạn)" : seat.bot ? seat.name + "  · MÁY" : seat.name;
-                name = Text("Name", root, font, label, labelSize, local ? Gold : Color.white, new Vector2(0, -d * .5f - labelSize * .95f), new Vector2(460, labelSize * 1.4f));
-                status = Text("Status", root, font, "ĐANG CHỜ…", labelSize * .7f, Muted, new Vector2(0, -d * .5f - labelSize * 2.05f), new Vector2(420, labelSize));
-                fader = root.gameObject.AddComponent<CanvasGroup>();
-                fader.alpha = 0;
+                if (finaleShownAt < 0 && finalePlayer.frame > 0) finaleShownAt = t;
+                finaleFilm.texture = finalePlayer.texture;
+                float k = finaleShownAt < 0 ? 0 : Mathf.Clamp01((t - finaleShownAt) / .2f);
+                finaleFilm.color = new Color(1, 1, 1, L.Smooth(k));
             }
-
-            /// <summary>Advance the avatar view state.</summary>
-            public void Tick(float t, float appearAt, ReadyCheckSeat seat)
+            bool goIn = t >= allReadyAt + L.GoAt;
+            if (goIn && !goSounded) { goSounded = true; UiCues.Appear(go); }
+            if (goIn)
             {
-                bool ready = seat != null && seat.ready;
-                if (ready && readyAt < 0) readyAt = Mathf.Max(t, appearAt);
-                if (!ready) readyAt = -1;
-                // slide in from the screen edge as the ball locks
-                float k = C.Smooth((t - appearAt) / .45f);
-                var at = home + new Vector2(side * 220 * (1 - k), 0);
-                if (root.anchoredPosition != at) root.anchoredPosition = at;
-                if (fader.alpha != k) fader.alpha = k;
-                float since = readyAt < 0 ? -1 : t - readyAt;
-                bool lit = since >= 0;
-                float flash = lit ? Mathf.Clamp01(since / .16f) : 0;
-                float settle = lit ? Mathf.Clamp01((since - .16f) / .5f) : 0;
-                // waiting: the gold ring breathes; ready: blue light, waves, pulse and a tick
-                if (!lit)
-                {
-                    float breathe = .7f + .3f * (.5f + .5f * Mathf.Sin(t * 2.4f + side));
-                    ring.color = new Color(Gold.r, Gold.g, Gold.b, .85f * breathe);
-                    disc.color = new Color(.025f, .04f, .07f, 1);
-                    initial.color = Muted;
-                    halo.color = new Color(.28f, .58f, 1f, 0);
-                    waves.color = new Color(1, 1, 1, 0);
-                    pulse.color = new Color(.75f, .9f, 1f, 0);
-                    check.localScale = Vector3.zero;
-                }
-                else
-                {
-                    var peak = Color.Lerp(Gold, new Color(.9f, .97f, 1f), flash);
-                    ring.color = Color.Lerp(peak, Lit, settle);
-                    disc.color = Color.Lerp(new Color(.025f, .04f, .07f, 1), new Color(.02f, .07f, .2f, 1), flash);
-                    initial.color = Color.Lerp(Muted, Color.white, flash);
-                    halo.color = new Color(.28f, .58f, 1f, .5f * flash + .08f * Mathf.Sin(t * 2.2f) * settle);
-                    float w = since < .13f ? since / .13f : Mathf.Lerp(1, .78f, Mathf.Clamp01((since - .13f) / .6f));
-                    waves.color = new Color(1, 1, 1, w);
-                    float p = Mathf.Clamp01(since / .55f);
-                    pulse.rectTransform.localScale = Vector3.one * Mathf.Lerp(1, 1.9f, p);
-                    pulse.color = new Color(.75f, .9f, 1f, 1 - p);
-                    float pop = since < .13f ? 0 : since < .27f ? Mathf.Lerp(0, 1.25f, (since - .13f) / .14f) : Mathf.Lerp(1.25f, 1, Mathf.Clamp01((since - .27f) / .13f));
-                    check.localScale = Vector3.one * pop;
-                }
-                if (lit != shownReady)
-                {
-                    shownReady = lit;
-                    status.text = lit ? "ĐÃ SẴN SÀNG" : "ĐANG CHỜ…";
-                    status.color = lit ? Mint : Muted;
-                    if (lit && wavesMaterial) wavesMaterial.SetFloat("_Start", t);
-                }
-                if (lit && since < .4f)
-                    root.localScale = Vector3.one * (1 + .08f * Mathf.Sin(Mathf.Clamp01(since / .4f) * Mathf.PI));
-                else if (root.localScale != Vector3.one)
-                    root.localScale = Vector3.one;
+                float sc = L.GoScale(t, allReadyAt); go.localScale = new Vector3(sc, sc, 1);
+                Fade(goInk, goBase, L.GoAlpha(t, allReadyAt));
             }
-
-            /// <summary>Release the resources owned by the avatar view.</summary>
-            public void Dispose()
-            {
-                if (wavesMaterial) Destroy(wavesMaterial);
-                if (root) Destroy(root.gameObject);
-            }
-        }
-
-        // ------------------------------------------------------------------------------------------ build
-        /// <summary>Build the match ready overlay and attach the required component.</summary>
-        void Build()
-        {
-            var theme = ScreenUiTheme.Current;
-            font = theme ? theme.font : TMP_Settings.defaultFontAsset;
-            root = MatchPresentationUi.Rect("MatchFound", transform, Vector2.zero, Vector2.one);
-            var canvas = root.gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 1900;   // above room invites, training and moderation banners; below the exit prompt
-            var scaler = root.gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = .5f;
-            root.gameObject.AddComponent<GraphicRaycaster>();
-            group = root.gameObject.AddComponent<CanvasGroup>();
-
-            fallback = MatchPresentationUi.Image("Backdrop", root, Vector2.zero, Vector2.one, new Color(.004f, .008f, .02f, 1), true);
-            stageImage = MatchPresentationUi.Rect("Stage", root, Vector2.zero, Vector2.one).gameObject.AddComponent<RawImage>();
-            stageImage.raycastTarget = true;
-            safeArea = MatchPresentationUi.Rect("SafeArea", root, Vector2.zero, Vector2.one);
-
-            title = Text("Title", safeArea, font, "ĐÃ TÌM THẤY TRẬN", 60, Gold, new Vector2(0, -78), new Vector2(1400, 80), new Vector2(.5f, 1));
-            readyTitle = Text("All Ready", safeArea, font, "TẤT CẢ ĐÃ SẴN SÀNG", 60, Mint, new Vector2(0, -78), new Vector2(1400, 80), new Vector2(.5f, 1));
-            readyTitle.alpha = 0;
-            mode = Text("Mode", safeArea, font, "", 26, Color.white, new Vector2(0, -134), new Vector2(800, 40), new Vector2(.5f, 1));
-            sides = MatchPresentationUi.Rect("Players", safeArea, new Vector2(.5f, .5f), new Vector2(.5f, .5f));
-
-            // Bottom: [HỦY] [CHẤP NHẬN], the confirmation timeout under them and a one-line hint.
-            var bottom = MatchPresentationUi.Rect("Bottom", safeArea, new Vector2(.5f, 0), new Vector2(.5f, 0));
-            buttonRow = Box("Buttons", bottom, Vector2.zero, new Vector2(784, 84));
-            buttonRow.anchorMin = buttonRow.anchorMax = new Vector2(.5f, 0);
-            buttonRow.pivot = new Vector2(.5f, 0);
-            rowGroup = buttonRow.gameObject.AddComponent<CanvasGroup>();
-            rowGroup.alpha = 0;
-            rowGroup.interactable = rowGroup.blocksRaycasts = false;
-            var rowHome = Box("Row", buttonRow, new Vector2(0, 116), new Vector2(784, 84));
-            cancel = MakeButton("Cancel", rowHome, "HỦY", false, new Vector2(-242, 0), new Vector2(300, 84), () =>
-            {
-                if (PreviewDecline != null) { PreviewDecline(); return; }
-                var app = MultiplayerApp.Instance;
-                if (app) _ = app.DeclineMatchAsync();
-            });
-            accept = MakeButton("Accept", rowHome, "CHẤP NHẬN", true, new Vector2(162, 0), new Vector2(460, 84), () =>
-            {
-                if (PreviewAccept != null) { PreviewAccept(); return; }
-                var app = MultiplayerApp.Instance;
-                if (app) _ = app.AcceptMatchAsync();
-            });
-            acceptLabel = accept.GetComponentInChildren<TMP_Text>(true);
-            var nav = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = cancel };
-            accept.navigation = nav;
-            cancel.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = accept };
-            confirmedPill = MatchPresentationUi.Image("Confirmed", rowHome, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Color.white);
-            confirmedPill.rectTransform.sizeDelta = new Vector2(560, 84);
-            if (theme) confirmedPill.material = theme.panel;
-            else confirmedPill.color = Ink;
-            Text("Label", confirmedPill.rectTransform, font, "ĐÃ XÁC NHẬN", 30, Gold, Vector2.zero, new Vector2(560, 84));
-            confirmedPill.gameObject.SetActive(false);
-            var track = MatchPresentationUi.Image("Timeout", rowHome, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Color(.12f, .19f, .27f, .9f));
-            track.rectTransform.sizeDelta = new Vector2(784, 8);
-            track.rectTransform.anchoredPosition = new Vector2(0, -64);
-            timerFill = MatchPresentationUi.Image("Remaining", track.transform, Vector2.zero, Vector2.one, Gold);
-            timerText = Text("Timeout Label", rowHome, font, "", 24, Muted, new Vector2(0, -92), new Vector2(900, 34));
-            hint = Text("Hint", rowHome, font, "", 20, new Color(.58f, .65f, .75f), new Vector2(0, -124), new Vector2(1200, 30));
-            root.gameObject.SetActive(false);
-        }
-
-        /// <summary>Create the button.</summary>
-        Button MakeButton(string name, RectTransform parent, string label, bool primary, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction onClick)
-        {
-            var image = MatchPresentationUi.Image(name, parent, new Vector2(.5f, .5f), new Vector2(.5f, .5f), primary ? Gold : new Color(.09f, .16f, .23f), true);
-            image.rectTransform.anchoredPosition = position;
-            image.rectTransform.sizeDelta = size;
-            var b = image.gameObject.AddComponent<Button>();
-            b.targetGraphic = image;
-            Text("Label", image.rectTransform, font, label, 30, primary ? Ink : Color.white, Vector2.zero, size);
-            ScreenUiTheme.ButtonStyle(b, primary);
-            b.onClick.AddListener(onClick);
-            return b;
-        }
-
-        /// <summary>Create the box for match ready overlay.</summary>
-        static RectTransform Box(string name, Transform parent, Vector2 position, Vector2 size)
-        {
-            var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            r.SetParent(parent, false);
-            r.anchorMin = r.anchorMax = new Vector2(.5f, .5f);
-            r.anchoredPosition = position;
-            r.sizeDelta = size;
-            return r;
-        }
-
-        /// <summary>Create the img for match ready overlay.</summary>
-        static Image Img(string name, RectTransform parent, Sprite sprite, Vector2 size, Color color)
-        {
-            var i = Box(name, parent, Vector2.zero, size).gameObject.AddComponent<Image>();
-            i.sprite = sprite;
-            i.color = color;
-            i.raycastTarget = false;
-            return i;
-        }
-
-        /// <summary>Create the text label for match ready overlay.</summary>
-        static TMP_Text Text(string name, RectTransform parent, TMP_FontAsset font, string value, float size, Color color, Vector2 position, Vector2 box, Vector2? anchor = null)
-        {
-            var r = Box(name, parent, position, box);
-            if (anchor.HasValue) r.anchorMin = r.anchorMax = anchor.Value;
-            var t = r.gameObject.AddComponent<TextMeshProUGUI>();
-            t.font = font;
-            t.text = value;
-            t.fontSize = size;
-            t.color = color;
-            t.fontStyle = FontStyles.Bold;
-            t.alignment = TextAlignmentOptions.Center;
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.overflowMode = TextOverflowModes.Ellipsis;
-            t.raycastTarget = false;
-            return t;
+            float white = L.FlashWhite(t, allReadyAt), dark = L.FlashDark(t, allReadyAt);
+            var ink = new Color(.055f, .11f, .125f);
+            flash.color = dark > 0 ? Color.Lerp(new Color(1, .985f, .925f, white), new Color(ink.r, ink.g, ink.b, 1), dark) : new Color(1, .985f, .925f, white);
         }
     }
-
 }

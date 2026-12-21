@@ -23,7 +23,7 @@ namespace PickleVerse.LocalMatch
         [Range(0, 3)]
         public int botDifficulty = 1;
         BhTreeBot behaviorBot;
-        public string BotLabel => botDifficulty == 3 ? "Tự động · " + (behaviorBot ? $"{behaviorBot.Elo} Elo" : "đang chuẩn bị") : new[] { "Dễ", "Vừa", "Khó" }[botDifficulty];
+        public string BotLabel => botDifficulty == 3 ? "Thích ứng · " + (behaviorBot ? $"{behaviorBot.Elo} Elo" : "đang chuẩn bị") : new[] { "Dễ", "Vừa", "Khó" }[botDifficulty];
         [Range(.12f, .6f)]
         public float contactAssistRadius = .45f;
         public bool autoPlayer;

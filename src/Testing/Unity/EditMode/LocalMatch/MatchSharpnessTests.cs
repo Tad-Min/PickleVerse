@@ -218,6 +218,7 @@ namespace PickleVerse.Tests
             Assert.IsFalse(notice.Visible, "the first seconds and a short slowdown are ignored");
             Play(notice, 40, 2);
             Assert.IsTrue(notice.Visible);
+            StringAssert.StartsWith("Hiện tại có tình trạng giật lag, hãy vào cài đặt giảm mức đồ họa xuống để có trải nghiệm mượt hơn.", notice.detail.text);
             StringAssert.Contains("40 khung hình", notice.detail.text);
             StringAssert.Contains("Cân bằng", notice.detail.text);
             Play(notice, 40, 1);

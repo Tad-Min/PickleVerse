@@ -264,7 +264,8 @@ namespace PickleVerse.Tests.VFX
                 Assert.That(pivot.localPosition, Is.EqualTo(Vector3.zero));
                 Assert.That(studio.GetComponentInChildren<UnityEngine.Rendering.Volume>(true).weight, Is.EqualTo(0), "bloom and depth of field only during the reveal");
                 Assert.IsFalse(Shader.IsKeywordEnabled(K18Reveal.LiteKeyword), "the phones' lighter tomb shading is switched off with the reveal");
-                Assert.AreEqual(PickleVerse.Settings.GameSettings.Current.renderScale, reveal.BudgetScale, 1e-4f, "a PC draws the tomb at the sharpness the player chose");
+                Assert.AreEqual(PickleVerse.Settings.MobileRenderPolicy.Enabled ? Mathf.Min(1, PickleVerse.Settings.GameSettings.Current.renderScale) : PickleVerse.Settings.GameSettings.Current.renderScale, reveal.BudgetScale, 1e-4f,
+                    "a PC draws the tomb at the sharpness the player chose; a phone at most at the screen's own resolution");
                 report = string.Format("{0:0.00} ms CPU per frame, at most {1} light quads, {2} bytes allocated", ms, most, allocated);
             }
             finally

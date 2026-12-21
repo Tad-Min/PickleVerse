@@ -15,6 +15,8 @@ namespace PickleVerse.Multiplayer
     {
         public bool ReadyCheckActive => stagingRequest != null && State == FlowState.Connecting && readyTicket?.phase == "PREPARING";
         public bool ReadyCheckAccepted => readyTicket?.accepted == true;
+        /// <summary>Everyone accepted and the court is being prepared: the ready check plays its finale and stays until the loading screen.</summary>
+        public bool ReadyCheckApproved => stagingRequest != null && State == FlowState.Connecting && readyTicket?.allAccepted == true;
 
         public bool ReadyCheckBusy => savingReady;
         public int ReadyConfirmationSeconds => ProgressionRuntime.Instance.Snapshot.catalog.matchmaking.readyConfirmationSeconds;

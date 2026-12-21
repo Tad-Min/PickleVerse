@@ -284,6 +284,8 @@ jobs:
             !/My project/Assets/FrontEndContent/Login/Playback/Login.mp4.meta
             !/My project/Assets/FrontEndContent/Loading/Artwork/Playback/PKV_*.mp4
             !/My project/Assets/FrontEndContent/Loading/Artwork/Playback/PKV_*.mp4.meta
+            !/My project/Assets/FrontEndContent/ReadyCheck/PKV_*.mp4
+            !/My project/Assets/FrontEndContent/ReadyCheck/PKV_*.mp4.meta
           sparse-checkout-cone-mode: false
       - &resolve_unity_editor
         name: Verify license configuration and resolve exact Unity image

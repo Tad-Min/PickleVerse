@@ -127,11 +127,18 @@ namespace PickleVerse.Settings
                 return;
             told = true;
             age = 0;
-            title.text = "GAME ĐANG BỊ GIẬT";
-            detail.text = $"Khoảng {watch.FrameRate:0} khung hình/giây. Để chơi mượt hơn:\n{way} và {advice}.";
+            title.text = "GAME ĐANG GIẬT LAG";
+            detail.text = Message(way, advice, watch.FrameRate);
             opacity.alpha = 0;
             panel.gameObject.SetActive(true);
         }
+        /// <summary>
+        /// What the notice says: the player's own wording first, then how to get there from this scene and the next lighter
+        /// choice, with the frame rate measured.
+        /// </summary>
+        public static string Message(string way, string advice, float frameRate) =>
+            "Hiện tại có tình trạng giật lag, hãy vào cài đặt giảm mức đồ họa xuống để có trải nghiệm mượt hơn.\n" +
+            $"Khoảng {frameRate:0} khung hình/giây. Gợi ý: {way}, rồi {advice}.";
         /// <summary>The next change that makes the game lighter, or null when the settings are already the lightest.</summary>
         public static string Advice(SettingsData settings) =>
             settings.graphics == 2 ? "chọn mức Cân bằng" :

@@ -52,6 +52,7 @@ namespace PickleVerse.Tests
         [TestCase("LocalMatch/TutorialHud.cs|LocalMatch/ShotCueCard.cs", "Tutorial Panel")]
         [TestCase("FrontEnd/AccountPanelView.cs", "Login Panel")]
         [TestCase("FrontEnd/WebReplayLauncher.cs", "Notice Sheet")]
+        [TestCase("Multiplayer/MatchReadyOverlay.cs", "Ready Check")]
         public void EveryPieceTheCodeNamesIsAuthored(string scripts, string prefabs)
         {
             var authored = new HashSet<string>(prefabs.Split('|').SelectMany(name => Names(Ui + name + ".prefab")));

@@ -12,7 +12,7 @@ namespace PickleVerse.Settings
         // PKV Court, the lettering cut from court tape: names, numbers, titles and buttons. It holds capitals only.
         public TMP_FontAsset display;
         [Tooltip("Windows that can open in every scene, kept as prefabs in Prefabs/UI.")]
-        public GameObject exitPrompt, roomInvitation, matchSummary, coachingPanel, hitGrade, matchCall, notice;
+        public GameObject exitPrompt, roomInvitation, matchSummary, coachingPanel, hitGrade, matchCall, notice, readyCheck;
         public Material panel, quiet, action, background;
 
         // Colours of the things on a court: carbon paddle face, chalk line, optic ball, flame-tree red.
