@@ -1,6 +1,6 @@
 {
   "name": "PickleVerse.Replays.Tests",
-  "references": ["PickleVerse.Replays", "PickleVerse.Entites", "PickleVerse.Progression", "PickleVerse.Services"],
+  "references": ["PickleVerse.Replays", "PickleVerse.Entites", "PickleVerse.Progression", "PickleVerse.Services", "PickleVerse.Settings", "Unity.TextMeshPro", "Unity.ugui"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"]
 }
