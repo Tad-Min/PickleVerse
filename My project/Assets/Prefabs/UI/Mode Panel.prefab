@@ -11564,7 +11564,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EF0 \u0110\u1ED8NG"
+  m_text: "TH\xCDCH \u1EE8NG"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}
   m_sharedMaterial: {fileID: -1325940247101019260, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}

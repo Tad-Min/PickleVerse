@@ -11,7 +11,7 @@ namespace PickleVerse.LocalMatch
 {
     public sealed class MatchHud : MonoBehaviour
     {
-        static readonly string[] Levels = { "DỄ", "VỪA", "KHÓ", "TỰ ĐỘNG" };
+        static readonly string[] Levels = { "DỄ", "VỪA", "KHÓ", "THÍCH ỨNG" };
         public MatchHudView view;
         public GameObject touchControls;
         BotMatch match;
