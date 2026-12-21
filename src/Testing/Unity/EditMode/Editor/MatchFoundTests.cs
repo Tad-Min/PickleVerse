@@ -1,118 +1,108 @@
+// Mục đích tệp: kiểm thử màn xác nhận trận: nhịp khớp với phim, luật xếp chỗ, đồng hồ, phim và tiếng gắn trong prefab.
+// Nhóm chức năng: kiểm thử tự động EditMode.
 using System.Collections.Generic;
 using NUnit.Framework;
 using PickleVerse.Multiplayer;
+using PickleVerse.Settings;
+using UnityEditor;
 using UnityEngine;
-using C = PickleVerse.Multiplayer.MatchFoundChoreography;
+using UnityEngine.UI;
+using L = PickleVerse.Multiplayer.ReadyCheckTimeline;
 
 namespace PickleVerse.Tests.Multiplayer
 {
-    public sealed class MatchFoundChoreographyTests
+    /// <summary>The interface lands on the beats of the film, inside the grace the server gives before the confirmation.</summary>
+    public sealed class ReadyCheckTimelineTests
     {
-        /// <summary>
-        /// Verify behavior for hits bullet time and lock happen in order within three seconds in the match found
-        /// choreography.
-        /// </summary>
         [Test]
-        public void HitsBulletTimeAndLockHappenInOrderWithinThreeSeconds()
+        public void TheIntroFitsInTheServersGrace()
         {
-            Assert.That(C.HitFrame1, Is.LessThan(C.HitFrame2));
-            Assert.That(C.HitFrame2, Is.LessThan(C.HitFrame3));
-            Assert.That(C.HitFrame3, Is.LessThan(C.LockFrame));
-            // the second hit is in bullet time: the gap after it is longer in real frames than the first exchange
-            Assert.That(C.HitFrame3 - C.HitFrame2, Is.GreaterThan(C.HitFrame2 - C.HitFrame1));
-            Assert.That(C.LockSeconds, Is.InRange(2.5f, 3.2f), "the intro must not delay the decision for long");
+            Assert.That(MatchReadyOverlay.IntroSeconds, Is.InRange(3f, 4f), "Matchmaking:ReadyIntroSeconds is 4");
+            Assert.That(L.Intro, Is.EqualTo(104 / 30f).Within(1e-5f), "104 frames of the trailer cut");
+            Assert.That(L.FilmSeconds, Is.GreaterThanOrEqualTo(L.Intro + 10), "the film never loops inside the 10 s confirmation");
         }
 
-        /// <summary>Verify that action time always moves forward.</summary>
         [Test]
-        public void ActionTimeAlwaysMovesForward()
+        public void PiecesLandInOrderAndSettle()
         {
-            float last = float.NegativeInfinity;
-            for (float f = 0; f <= C.EndFrame + 10; f += .25f)
+            Assert.That(new[] { L.Title, L.Mine, L.Theirs, L.Clock, L.Buttons }, Is.Ordered.Ascending);
+            float done = MatchReadyOverlay.IntroSeconds + .05f;
+            Assert.That(L.TitleScale(done), Is.EqualTo(1).Within(1e-4f));
+            Assert.That(L.TitleAlpha(done), Is.EqualTo(1));
+            Assert.That(L.CardAway(done, L.Theirs + L.Pair), Is.EqualTo(0).Within(1e-4f));
+            Assert.That(L.RiseAway(done, L.Buttons), Is.EqualTo(0).Within(1e-4f));
+            Assert.That(L.TitleScale(L.Title + L.TitleSlam * .2f), Is.GreaterThan(1.1f), "the title slams down from large");
+            Assert.That(L.CardAway(L.Mine, L.Mine), Is.EqualTo(1));
+            Assert.That(L.Shake(L.Title + .17f + 2, 0).magnitude, Is.LessThan(.01f), "every shake dies away");
+        }
+
+        [Test]
+        public void ACardTurnsOverOnceAndSwells()
+        {
+            const float at = 5;
+            Assert.That(L.FlipWidth(at - .01f, at), Is.EqualTo(1));
+            Assert.That(L.FlipWidth(at + L.Flip / 2, at), Is.LessThan(.05f), "edge-on halfway");
+            Assert.IsFalse(L.Flipped(at + L.Flip * .4f, at));
+            Assert.IsTrue(L.Flipped(at + L.Flip * .6f, at), "the face changes while the card is edge-on");
+            Assert.That(L.FlipWidth(at + L.Flip, at), Is.EqualTo(1));
+            Assert.That(L.FlipPop(at + L.Flip + L.Pop * .4f, at), Is.GreaterThan(1.01f));
+            Assert.That(L.FlipPop(at + L.Flip + L.Pop, at), Is.EqualTo(1));
+            Assert.That(L.DigitHeight(0), Is.EqualTo(1)); Assert.That(L.DigitHeight(.07f), Is.LessThan(.05f)); Assert.That(L.DigitHeight(.2f), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheFinaleLeavesLandsFlashesAndGoesDark()
+        {
+            const float a = 9;
+            Assert.That(L.Leaving(a - .1f, a), Is.EqualTo(0)); Assert.That(L.Leaving(a + L.Leave + 1e-3f, a), Is.EqualTo(1).Within(1e-4f));
+            Assert.That(L.Leaving(20, -1), Is.EqualTo(0), "no finale without everyone ready");
+            Assert.That(L.GoAlpha(a + L.GoAt - .01f, a), Is.EqualTo(0)); Assert.That(L.GoScale(a + L.GoAt + L.GoSlam, a), Is.EqualTo(1).Within(1e-4f));
+            Assert.That(L.FlashWhite(a + L.FlashAt + .15f, a), Is.EqualTo(1).Within(1e-4f)); Assert.That(L.FlashDark(a + L.Dark, a), Is.EqualTo(1).Within(1e-4f));
+            Assert.That(L.FlashWhite(a + L.Dark, a), Is.EqualTo(0));
+        }
+    }
+
+    /// <summary>The prefab holds the approved films, sounds and portraits; the films are sharp 1080p at 30 frames a second.</summary>
+    public sealed class ReadyCheckMediaTests
+    {
+        const string Prefab = "Assets/Prefabs/UI/Ready Check.prefab";
+
+        [Test]
+        public void ThePrefabIsInTheThemeAndAboveTheLobby()
+        {
+            var theme = Resources.Load<ScreenUiTheme>("ScreenUiTheme");
+            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab), theme.readyCheck);
+            var canvas = theme.readyCheck.GetComponent<Canvas>();
+            Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode);
+            Assert.That(canvas.sortingOrder, Is.GreaterThan(1000).And.LessThan(32000), "above the room and invitations, under the loading screen");
+            foreach (var raw in theme.readyCheck.GetComponentsInChildren<RawImage>(true)) Assert.IsFalse(raw.raycastTarget, raw.name);
+        }
+
+        [Test]
+        public void TheFilmsAndSoundsAreThere()
+        {
+            var media = AssetDatabase.LoadAssetAtPath<GameObject>(Prefab).GetComponent<ReadyCheckMedia>();
+            Assert.IsTrue(media.introSound && media.finaleSound && media.malePortrait && media.femalePortrait);
+            Assert.That(media.introSound.length, Is.GreaterThanOrEqualTo(L.Intro), "the intro's sounds last as long as its cut");
+            Assert.That(media.finaleSound.length, Is.GreaterThanOrEqualTo(L.Finale));
+            Assert.That(media.introSound.channels, Is.EqualTo(2), "the lamps are heard left and right");
+            // The Linux Editor of the CI cannot import H.264, so the films are left out of its checkout (as the other films).
+            if (Application.platform == RuntimePlatform.LinuxEditor)
             {
-                float a = C.ActionAt(f);
-                Assert.That(a, Is.GreaterThan(last), "frame " + f);
-                last = a;
+                var links = new SerializedObject(media);
+                Assert.AreNotEqual(EntityId.None, links.FindProperty("intro").objectReferenceEntityIdValue);
+                Assert.AreNotEqual(EntityId.None, links.FindProperty("finale").objectReferenceEntityIdValue);
+                return;
             }
-        }
-
-        /// <summary>
-        /// Verify behavior for ball locks at the crossing with versus facing the camera in the match found
-        /// choreography.
-        /// </summary>
-        [Test]
-        public void BallLocksAtTheCrossingWithVsFacingTheCamera()
-        {
-            var p = C.BallPosition(C.Lock, out float radius);
-            Assert.That(Vector3.Distance(p, C.BallRest), Is.LessThan(1e-3f));
-            Assert.That(radius, Is.EqualTo(C.HeroRadius).Within(1e-4f));
-            Assert.That(Quaternion.Angle(C.BallRotation(C.Lock), Quaternion.identity), Is.LessThan(.5f));
-        }
-
-        /// <summary>Verify behavior for paddle face meets the ball on every hit in the match found choreography.</summary>
-        [TestCase(-1, C.H1)]
-        [TestCase(1, C.H2)]
-        [TestCase(-1, C.H3)]
-        public void PaddleFaceMeetsTheBallOnEveryHit(int side, float hit)
-        {
-            // In the paddle's own frame: Y is the face normal, Z runs from the grip to the top of the head.
-            C.PaddlePose(side, hit, out var grip, out var rotation);
-            var ball = C.BallPosition(hit, out float radius);
-            var local = Quaternion.Inverse(rotation) * (ball - grip);
-            Assert.That(Mathf.Abs(local.y), Is.LessThan(radius + .35f), "ball sits against the face");
-            Assert.That(local.z, Is.InRange(.9f, 2.2f), "ball is on the head, not the handle");
-            Assert.That(Mathf.Abs(local.x), Is.LessThan(.6f), "ball is within the face width");
-        }
-
-        /// <summary>Verify behavior for paddles end crossed as a mirrored x in the match found choreography.</summary>
-        [Test]
-        public void PaddlesEndCrossedAsAMirroredX()
-        {
-            C.PaddlePose(-1, C.Lock, out var left, out var leftRot);
-            C.PaddlePose(1, C.Lock, out var right, out var rightRot);
-            Assert.That(left.x + right.x, Is.EqualTo(0).Within(.08f));
-            var leftAxis = leftRot * Vector3.forward;
-            var rightAxis = rightRot * Vector3.forward;
-            Assert.That(Vector3.Angle(leftAxis, Vector3.forward), Is.EqualTo(42).Within(3));
-            Assert.That(Vector3.Angle(rightAxis, Vector3.forward), Is.EqualTo(42).Within(3));
-            Assert.That(leftAxis.x, Is.GreaterThan(0), "left grip below-left, head up-right");
-            Assert.That(rightAxis.x, Is.LessThan(0));
-        }
-
-        /// <summary>Verify behavior for camera settles on the hero shot in the match found choreography.</summary>
-        [Test]
-        public void CameraSettlesOnTheHeroShot()
-        {
-            var shots = C.Shots();
-            C.CameraAt(shots, C.EndFrame, out var cam, out var target, out var lens);
-            Assert.That(Vector3.Distance(cam, shots[shots.Length - 1].cam), Is.LessThan(1e-4f));
-            Assert.That(lens, Is.EqualTo(40).Within(1e-3f));
-            Assert.That(target.y - cam.y, Is.GreaterThan(5), "looking into the stage");
-        }
-
-        /// <summary>Verify that blender to Unity conversion keeps rotations consistent.</summary>
-        [Test]
-        public void BlenderToUnityConversionKeepsRotationsConsistent()
-        {
-            Assert.That(C.ToUnity(new Vector3(0, 0, 1)), Is.EqualTo(Vector3.up));
-            var random = new System.Random(5);
-            for (int i = 0; i < 20; i++)
+            foreach (var clip in new[] { media.intro, media.finale })
             {
-                var axis = new Vector3((float)random.NextDouble() - .5f, (float)random.NextDouble() - .5f, (float)random.NextDouble() - .5f);
-                var q = C.AxisAngle(axis, (float)random.NextDouble() * 6);
-                var v = new Vector3((float)random.NextDouble(), (float)random.NextDouble(), (float)random.NextDouble());
-                var expected = C.ToUnity(q * v);
-                var actual = C.ToUnity(q) * C.ToUnity(v);
-                Assert.That(Vector3.Distance(expected, actual), Is.LessThan(1e-4f));
+                Assert.IsTrue(clip, "film");
+                Assert.AreEqual(1920u, clip.width, clip.name); Assert.AreEqual(1080u, clip.height, clip.name);
+                Assert.That(clip.frameRate, Is.EqualTo(30).Within(.01), clip.name);
+                Assert.That(clip.audioTrackCount, Is.EqualTo(0), "sounds are clips of their own, at the effects volume");
             }
-        }
-
-        /// <summary>Verify that vertical field of view matches the blender lens.</summary>
-        [Test]
-        public void VerticalFieldOfViewMatchesTheBlenderLens()
-        {
-            // 40 mm on a 36 mm sensor is ~48.5 deg horizontally; at 16:9 that is ~28.4 deg vertically.
-            Assert.That(C.VerticalFov(40, 16f / 9f), Is.EqualTo(28.4f).Within(.3f));
+            Assert.That(media.intro.length, Is.GreaterThanOrEqualTo(L.FilmSeconds - .05f));
+            Assert.That(media.finale.length, Is.GreaterThanOrEqualTo(L.Finale - .05f));
         }
     }
 
@@ -149,13 +139,15 @@ namespace PickleVerse.Tests.Multiplayer
             Assert.That(right[0].id, Is.EqualTo("rival"));
         }
 
-        /// <summary>Verify that timeout text counts whole seconds up.</summary>
+        /// <summary>The line under the clock counts whole seconds up and follows the decision.</summary>
         [Test]
-        public void TimeoutTextCountsWholeSecondsUp()
+        public void TheHintCountsWholeSecondsUpAndFollowsTheDecision()
         {
-            Assert.That(MatchReadyOverlay.TimerText(7.2f, false), Is.EqualTo("TỰ HỦY SAU 08 GIÂY"));
-            Assert.That(MatchReadyOverlay.TimerText(0, false), Is.EqualTo("TỰ HỦY SAU 00 GIÂY"));
-            Assert.That(MatchReadyOverlay.TimerText(3.0f, true), Is.EqualTo("CHỜ MỌI NGƯỜI XÁC NHẬN · 03 GIÂY"));
+            Assert.That(MatchReadyOverlay.HintText(7.2f, false, false, true, false), Is.EqualTo("TỰ HỦY SAU 08 GIÂY"));
+            Assert.That(MatchReadyOverlay.HintText(0, false, false, true, false), Is.EqualTo("TỰ HỦY SAU 00 GIÂY"));
+            Assert.That(MatchReadyOverlay.HintText(3, true, false, false, false), Is.EqualTo("CHỜ MỌI NGƯỜI XÁC NHẬN"));
+            Assert.That(MatchReadyOverlay.HintText(3, false, true, false, false), Is.EqualTo("ĐANG GỬI…"));
+            Assert.That(MatchReadyOverlay.HintText(3, true, false, false, true), Is.EqualTo("MỌI NGƯỜI ĐÃ SẴN SÀNG"));
         }
 
         /// <summary>Verify that controls wait for the intro when the server grants grace.</summary>
@@ -163,7 +155,7 @@ namespace PickleVerse.Tests.Multiplayer
         public void ControlsWaitForTheIntroWhenTheServerGrantsGrace()
         {
             float intro = MatchReadyOverlay.IntroSeconds;
-            Assert.That(intro, Is.GreaterThan(C.LockSeconds), "buttons come after the VS lock");
+            Assert.That(intro, Is.GreaterThan(L.Title), "buttons come after the title");
             // server window = 4 s grace + 10 s confirmation, read ~0.2 s after it opened
             Assert.That(MatchReadyOverlay.ControlsDelay(13.8f, 10, intro, false), Is.EqualTo(intro).Within(1e-4f));
             // the countdown then starts full
