@@ -145,7 +145,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: -18, y: 18}
-  m_SizeDelta: {x: 430, y: 86}
+  m_SizeDelta: {x: 480, y: 122}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &4815162342000079291
 CanvasRenderer:
@@ -304,8 +304,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 4815162342000039696}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.62}
-  m_AnchorMax: {x: 1, y: 0.93}
+  m_AnchorMin: {x: 0, y: 0.72}
+  m_AnchorMax: {x: 1, y: 0.95}
   m_AnchoredPosition: {x: 5, y: 0}
   m_SizeDelta: {x: -30, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -337,7 +337,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "GAME \u0110ANG B\u1ECA GI\u1EACT"
+  m_text: "GAME \u0110ANG GI\u1EACT LAG"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}
   m_sharedMaterial: {fileID: -1325940247101019260, guid: 32c06aa0f94ce29f10af89829c09e2f3, type: 2}
@@ -441,8 +441,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 4815162342000039696}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0.09}
-  m_AnchorMax: {x: 1, y: 0.6}
+  m_AnchorMin: {x: 0, y: 0.05}
+  m_AnchorMax: {x: 1, y: 0.7}
   m_AnchoredPosition: {x: 5, y: 0}
   m_SizeDelta: {x: -30, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
