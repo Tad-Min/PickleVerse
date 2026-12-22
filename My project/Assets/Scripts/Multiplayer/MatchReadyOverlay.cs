@@ -277,6 +277,9 @@ namespace PickleVerse.Multiplayer
             allReadyAt = closeAt = finaleShownAt = -1;
             goSounded = false;
             shownSecond = shownHint = shownCount = -1;
+            // Times of the match before would turn the clock's digits and hold back this one's sounds.
+            digitChangedAt = -9;
+            lastCueT = -1;
             seatKey = 0;
             root.SetActive(true);
             group.alpha = 1;
@@ -289,6 +292,9 @@ namespace PickleVerse.Multiplayer
             Fade(goInk, goBase, 0);
             // Accept/Cancel come in with the intro unless the server gave less grace than the intro lasts.
             offset = Mathf.Min(0, ControlsDelay(snapshot.seconds, snapshot.totalSeconds, IntroSeconds, snapshot.accepted) - IntroSeconds);
+            // A match found while the one before is still fading out starts its film from the first frame.
+            introPlayer.Stop();
+            finalePlayer.Stop();
             if (media && media.intro)
             {
                 introPlayer.clip = media.intro;
@@ -469,7 +475,12 @@ namespace PickleVerse.Multiplayer
         bool musicHeld, goSounded;
 
         Vector2 ClockRest, CountRest, BandRest, HintRest, AcceptRest, CancelRest, AcceptedRest;
+        readonly Dictionary<RectTransform, Vector2> seatRest = new Dictionary<RectTransform, Vector2>();
         bool rested;
+        /// <summary>
+        /// Remember where the prefab draws every moving piece: once, before anything has moved. The overlay lives as long as
+        /// the app and leaves its pieces outside the screen, so a place read later could be one nobody can see.
+        /// </summary>
         void Rest()
         {
             if (rested) return;
@@ -477,6 +488,12 @@ namespace PickleVerse.Multiplayer
             ClockRest = clock.anchoredPosition; CountRest = count.anchoredPosition; BandRest = hintBand.anchoredPosition; HintRest = ((RectTransform)hint.transform).anchoredPosition;
             AcceptRest = ((RectTransform)accept.transform).anchoredPosition; CancelRest = ((RectTransform)cancel.transform).anchoredPosition; AcceptedRest = ((RectTransform)accepted.transform).anchoredPosition;
             titleRest = title.anchoredPosition; modeRest = modeTape.anchoredPosition;
+            foreach (var (holder, seats) in new[] { ("Singles", 2), ("Doubles", 4) })
+                for (int n = 1; n <= seats; n++)
+                {
+                    var seat = (RectTransform)window.Part(holder).Part("Seat " + n).transform;
+                    seatRest[seat] = seat.anchoredPosition;
+                }
         }
         Vector2 titleRest, modeRest;
         static Graphic[] Merge(Graphic[] a, Graphic[] b) { var r = new Graphic[a.Length + b.Length]; a.CopyTo(r, 0); b.CopyTo(r, a.Length); return r; }
@@ -527,7 +544,7 @@ namespace PickleVerse.Multiplayer
                     parts.gameObject.SetActive(seat != null);
                     if (seat == null) continue;
                     var c = new Card { parts = parts, rect = (RectTransform)parts.transform, side = side == 0 ? -1 : 1, id = seat.id };
-                    c.rest = c.rect.anchoredPosition;
+                    c.rest = seatRest[c.rect];
                     c.arrive = (side == 0 ? L.Mine : L.Theirs) + i * L.Pair;
                     bool own = seat.id == s.localId;
                     parts.Text("Name", seat.name + (own ? " (BẠN)" : ""));
