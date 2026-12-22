@@ -17,7 +17,6 @@ namespace PickleVerse.VFX.Editor
         const string Reveals = "Assets/Resources/VFX/Reveals/", Skins = "Assets/VFX/PaddleSkins/";
         const string Shared = Skins + "Shared", Dragon = Skins + "DragonRuby/Reveal", Phoenix = Skins + "BluePhoenix/Reveal";
         const string Fire = Shared + "/Audio/SFX_Reveal_Fire.ogg";
-        const string DragonMesh = Dragon + "/Models/DragonRubyRevealSpirit.fbx", Roar = Dragon + "/Audio/SFX_DragonRuby_Roar.ogg";
         const string PhoenixMesh = Skins + "BluePhoenix/Models/BluePhoenixSpirit.fbx", Feathers = Skins + "BluePhoenix/Textures/T_BluePhoenix_Feathers.png";
         const string Crack = Phoenix + "/Audio/SFX_BluePhoenix_EggCrack.ogg", Cry = Phoenix + "/Audio/SFX_BluePhoenix_Cry.ogg";
         const string Sakura = Skins + "Sakura/Reveal", SakuraTex = Sakura + "/Textures/", SakuraModels = Sakura + "/Models/";
@@ -44,10 +43,14 @@ namespace PickleVerse.VFX.Editor
         public static string Source(RevealKind kind) => Path.GetFullPath(Path.Combine(Application.dataPath, kind == RevealKind.BluePhoenix
             ? "../../ArtSource/VFX/BluePhoenix/Reveal/bluephoenix_reveal.json" : kind == RevealKind.Sakura ? "../../ArtSource/VFX/Sakura/Reveal/sakura_reveal.json"
             : kind == RevealKind.K18 ? "../../ArtSource/VFX/K18/Reveal/k18_reveal.json"
-            : "../../ArtSource/VFX/DragonRuby/Reveal/dragonruby_reveal.json"));
+            : "../../ArtSource/VFX/DragonRuby/EpicReveal/dragonruby_epic.json"));
 
         [MenuItem("PickleVerse/VFX/Build skin reveals")]
         public static string BuildAll() => Build(RevealKind.DragonRuby) + "\n" + Build(RevealKind.BluePhoenix) + "\n" + Build(RevealKind.Sakura) + "\n" + Build(RevealKind.K18);
+
+        /// <summary>Builds only the Dragon Ruby reveal (batch: -executeMethod PickleVerse.VFX.Editor.SkinRevealBuilder.BuildDragonRubyReveal).</summary>
+        [MenuItem("PickleVerse/VFX/Build Dragon Ruby reveal")]
+        public static void BuildDragonRubyReveal() => Debug.Log("[DragonRubyReveal] " + Build(RevealKind.DragonRuby));
 
         /// <summary>Builds only the K18 reveal (batch: -executeMethod PickleVerse.VFX.Editor.SkinRevealBuilder.BuildK18Reveal).</summary>
         [MenuItem("PickleVerse/VFX/Build K18 reveal")]
@@ -62,6 +65,8 @@ namespace PickleVerse.VFX.Editor
             var source = Source(kind);
             if (!File.Exists(source))
                 throw new FileNotFoundException("Blender export missing", source);
+            if (kind == RevealKind.DragonRuby)
+                return DragonRubyFilmBuilder.Build(source, Reveals + "paddle.dragonruby.asset", Shared, Dragon);
             if (kind == RevealKind.Sakura)
                 return SakuraRevealBuilder.Build(source, Reveals + "paddle.sakura.asset", Shared, Sakura, Intro, Petals);
             if (kind == RevealKind.K18)
@@ -75,14 +80,13 @@ namespace PickleVerse.VFX.Editor
                 data = ScriptableObject.CreateInstance<SkinRevealData>();
                 AssetDatabase.CreateAsset(data, path);
             }
-            bool phoenix = kind == RevealKind.BluePhoenix;
             data.skinId = bake.skinId;
             data.kind = kind;
             data.length = bake.length;
             data.roarTime = bake.tr;
             data.entryTime = bake.te;
-            data.manifestTime = phoenix ? bake.tf : bake.tm;
-            data.burstTime = phoenix ? bake.tb : 0;
+            data.manifestTime = bake.tf;
+            data.burstTime = bake.tb;
             data.spinFrom = bake.spinFrom;
             data.shockTimes = bake.shocks;
             data.handBack = 1.2f;
@@ -91,9 +95,9 @@ namespace PickleVerse.VFX.Editor
             data.restYaw = bake.yaw;
             data.floorPoint = V(bake.floor, 0);
             data.entryPoint = V(bake.entry, 0);
-            data.eggHeight = phoenix ? bake.eggH : 0;
-            data.eggRadius = phoenix ? bake.eggR : 0;
-            data.beats = new Vector2[phoenix && bake.beats != null ? bake.beats.Length / 2 : 0];
+            data.eggHeight = bake.eggH;
+            data.eggRadius = bake.eggR;
+            data.beats = new Vector2[bake.beats != null ? bake.beats.Length / 2 : 0];
             for (int i = 0; i < data.beats.Length; i++)
                 data.beats[i] = new Vector2(bake.beats[2 * i], bake.beats[2 * i + 1]);
             data.spiritScale = bake.k;
@@ -118,7 +122,41 @@ namespace PickleVerse.VFX.Editor
                 data.channels[i] = new SkinRevealData.Channel { name = c.name, curve = new AnimationCurve(keys) };
             }
 
-            // shared by both: embers and sparks (added), fire and smoke puffs (blended), glows and rings; colours come from the actor
+            SharedMaterials(data);
+            var fire = AssetDatabase.LoadAssetAtPath<AudioClip>(Fire);
+            data.spiritMesh = FirstMesh(PhoenixMesh);
+            var feathers = AssetDatabase.LoadAssetAtPath<Texture2D>(Feathers);
+            data.spirit = Material(Phoenix, "M_Reveal_Phoenix", "PickleVerse/VFX/Reveal Phoenix", m => m.SetTexture("_MainTex", feathers));
+            data.egg = Material(Phoenix, "M_Reveal_Egg", "PickleVerse/VFX/Reveal Egg", null);
+            data.flame = Material(Phoenix, "M_Reveal_FlameBlue", "PickleVerse/VFX/Reveal Flame", m =>
+            {
+                m.SetFloat("_Blue", 1);
+                m.SetFloat("_Black", 0);
+            });
+            data.blackFlame = Material(Phoenix, "M_Reveal_FlameBlack", "PickleVerse/VFX/Reveal Flame", m =>
+            {
+                m.SetFloat("_Blue", 1);
+                m.SetFloat("_Black", 1);
+            });
+            data.smoke = data.puff;                  // black smoke off the feathers: the puff material with the smoke colours
+            float tb = bake.tb, tf = bake.tf;
+            data.sounds = new[]
+            {
+                Cue(Crack, tb - .9f, 1),                                           // the shell gives, then bursts
+                Cue(fire, tb - .3f, .9f, tf - .8f, tf - .3f),                       // the column of fire, down before the ring
+                Cue(Cry, bake.tr, 1),                                              // the scream
+                Cue(fire, tf - .3f, 1, tf + 1.3f, tf + 2.0f),                       // the ring of fire around the paddle
+            };
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssets();
+            int cameraKeys = data.camera[0].length;
+            return string.Format("Reveal {0}: path {1} samples, {2} channels, camera {3} keys, mesh {4}, {5} sound cues", data.skinId, data.pathPosition.Length,
+                data.channels.Length, cameraKeys, data.spiritMesh ? data.spiritMesh.GetIndexCount(0) / 3 + " tris" : "missing", data.sounds.Length);
+        }
+
+        /// <summary>Embers and sparks (added), fire and smoke puffs (blended), glows and rings used by every reveal; colours come from the actor.</summary>
+        internal static void SharedMaterials(SkinRevealData data)
+        {
             data.ember = data.spark = Material(Shared, "M_Reveal_Ember", "PickleVerse/VFX/Reveal Particle", m =>
             {
                 m.SetFloat("_Intensity", 3.5f * 1.4f);
@@ -134,58 +172,6 @@ namespace PickleVerse.VFX.Editor
                 m.SetFloat("_Dst", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             });
             data.glow = data.ring = Material(Shared, "M_Reveal_Glow", "PickleVerse/VFX/Reveal Glow", null);
-            var fire = AssetDatabase.LoadAssetAtPath<AudioClip>(Fire);
-            if (phoenix)
-            {
-                data.spiritMesh = FirstMesh(PhoenixMesh);
-                var feathers = AssetDatabase.LoadAssetAtPath<Texture2D>(Feathers);
-                data.spirit = Material(Phoenix, "M_Reveal_Phoenix", "PickleVerse/VFX/Reveal Phoenix", m => m.SetTexture("_MainTex", feathers));
-                data.egg = Material(Phoenix, "M_Reveal_Egg", "PickleVerse/VFX/Reveal Egg", null);
-                data.flame = Material(Phoenix, "M_Reveal_FlameBlue", "PickleVerse/VFX/Reveal Flame", m =>
-                {
-                    m.SetFloat("_Blue", 1);
-                    m.SetFloat("_Black", 0);
-                });
-                data.blackFlame = Material(Phoenix, "M_Reveal_FlameBlack", "PickleVerse/VFX/Reveal Flame", m =>
-                {
-                    m.SetFloat("_Blue", 1);
-                    m.SetFloat("_Black", 1);
-                });
-                data.smoke = data.puff;                  // black smoke off the feathers: the puff material with the smoke colours
-                float tb = bake.tb, tf = bake.tf;
-                data.sounds = new[]
-                {
-                    Cue(Crack, tb - .9f, 1),                                           // the shell gives, then bursts
-                    Cue(fire, tb - .3f, .9f, tf - .8f, tf - .3f),                       // the column of fire, down before the ring
-                    Cue(Cry, bake.tr, 1),                                              // the scream
-                    Cue(fire, tf - .3f, 1, tf + 1.3f, tf + 2.0f),                       // the ring of fire around the paddle
-                };
-            }
-            else
-            {
-                data.spiritMesh = FirstMesh(DragonMesh);
-                data.spirit = Material(Dragon, "M_Reveal_Dragon", "PickleVerse/VFX/Reveal Dragon", null);
-                data.flame = Material(Dragon, "M_Reveal_Flame", "PickleVerse/VFX/Reveal Flame", m =>
-                {
-                    m.SetFloat("_Blue", 0);
-                    m.SetFloat("_Black", 0);
-                });
-                data.blackFlame = null;
-                data.egg = null;
-                data.smoke = null;
-                float tm = bake.tm;
-                data.sounds = new[]
-                {
-                    Cue(fire, .25f, .85f, tm - .6f, tm),                               // the dragon breaks out of the floor
-                    Cue(fire, tm - .25f, 1, tm + 1.4f, tm + 2.2f),                      // the ring spreads over the room
-                    Cue(Roar, bake.tr + .08f, 1),                                      // the roar
-                };
-            }
-            EditorUtility.SetDirty(data);
-            AssetDatabase.SaveAssets();
-            int cameraKeys = data.camera[0].length;
-            return string.Format("Reveal {0}: path {1} samples, {2} channels, camera {3} keys, mesh {4}, {5} sound cues", data.skinId, data.pathPosition.Length,
-                data.channels.Length, cameraKeys, data.spiritMesh ? data.spiritMesh.GetIndexCount(0) / 3 + " tris" : "missing", data.sounds.Length);
         }
 
         internal static SkinRevealData.SoundCue Cue(string clip, float time, float volume) => Cue(AssetDatabase.LoadAssetAtPath<AudioClip>(clip), time, volume, 0, 0);
@@ -195,29 +181,8 @@ namespace PickleVerse.VFX.Editor
 
         static void ImportSettings()
         {
-            // reimport only what changed: a model import is heavy on a small machine
-            if (AssetImporter.GetAtPath(DragonMesh) is ModelImporter model && (model.materialImportMode != ModelImporterMaterialImportMode.None ||
-                model.importAnimation || model.importBlendShapes || model.isReadable || model.meshCompression != ModelImporterMeshCompression.Medium ||
-                model.importTangents != ModelImporterTangents.None))
-            {
-                model.materialImportMode = ModelImporterMaterialImportMode.None;
-                model.animationType = ModelImporterAnimationType.None;
-                model.importAnimation = false;
-                model.importBlendShapes = false;
-                model.importCameras = false;
-                model.importLights = false;
-                model.importVisibility = false;
-                model.isReadable = false;
-                model.meshCompression = ModelImporterMeshCompression.Medium;
-                model.importNormals = ModelImporterNormals.Import;
-                model.importTangents = ModelImporterTangents.None;
-                model.optimizeMeshPolygons = true;
-                model.optimizeMeshVertices = true;
-                model.SaveAndReimport();
-            }
             // the phoenix mesh and its feathers belong to the in-game skin: used as they are
             Sound(Fire, AudioClipLoadType.CompressedInMemory, .45f);
-            Sound(Roar, AudioClipLoadType.DecompressOnLoad, .6f);
             Sound(Crack, AudioClipLoadType.DecompressOnLoad, .6f);
             Sound(Cry, AudioClipLoadType.DecompressOnLoad, .6f);
         }
@@ -273,11 +238,10 @@ namespace PickleVerse.VFX.Editor
         /// The camera (eye and target, six curves). Keyed bakes carry their slopes; sampled bakes get slopes from their neighbours and keep
         /// only the samples needed to stay within <see cref="CameraTolerance"/> of every sample (fast moves keep more).
         /// </summary>
-        static AnimationCurve[] Camera(Bake bake)
+        static AnimationCurve[] Camera(Bake bake) => Camera(bake.cameraT, bake.cameraV, bake.cameraM);
+
+        internal static AnimationCurve[] Camera(float[] t, float[] v, float[] m)
         {
-            var t = bake.cameraT;
-            var v = bake.cameraV;
-            var m = bake.cameraM;
             if (m == null || m.Length != v.Length)
             {
                 m = new float[v.Length];

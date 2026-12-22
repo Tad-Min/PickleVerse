@@ -13,7 +13,7 @@ VFX/
     DragonFire.shader      premultiplied fire sprites (particles, trail): red fire stays red over the blue court; _HotColor sets the core
     PhoenixSpirit.shader   the blue phoenix: rigid body and flapping wings on the flight, tail bent along the path, tips burning to ash
     BlackAsh.shader        premultiplied black ash and black flames whose embers glow in the particle colour
-    RevealDragon.shader    shop reveal: the long dragon follows a baked flight path (path texture) - coil, roar, plunge into the face
+    RevealFilm.shader      Dragon Ruby reveal: the film over the finished frame, and its dissolve into the real room (RevealFilmPass)
     RevealFlame.shader     shop reveal: wall of flame on a unit cylinder (fire ring, fire column) from a runtime noise
     RevealGlow.shader      shop reveal: procedural shock rings, impact flash and streak
     RevealParticle.shader  shop reveal: texture-free embers / sparks (additive) and fire puffs (alpha)
@@ -105,12 +105,20 @@ ends, is skipped or the detail is closed. Skins without a reveal leave the music
 
 | Skin | Reveal | Blender source | Sounds (Vorbis) |
 | --- | --- | --- | --- |
-| Dragon Ruby | the dragon coils, roars and plunges into the face; fire spreads over the room | `ArtSource/VFX/DragonRuby/Reveal` | fire (shared), roar 1 s |
+| Dragon Ruby (29.5 s) | a film: lightning breaks the floor, the dragon climbs out of the ring of fire in a whirlwind, roars and flies into a jet-black paddle; its artwork burns in close up; a blast of fire burns away on the paddle in the grid room | `ArtSource/VFX/DragonRuby/EpicReveal` | the user's sound, 29.5 s stereo |
 | Blue Phoenix | in the dark room an egg beats, cracks and bursts in blue-black fire; the phoenix screams and dives in; a ring of fire flares | `ArtSource/VFX/BluePhoenix/Reveal` | egg crack, cry, fire (shared) |
 | K18 (25 s) | in the dark, nine pairs of torches light up down a mossy stone tomb towards the FPT toad, a statue on its throne; the camera flies to its eyes, they glow; circuits run over the stone, three energies form a core that sinks into it; the statue shatters, the toad gathers its power and forges a jet-black paddle; a slow close-up from the crown to the pommel lights the circuits, takes in the toad, writes K18, winds the grip and stamps F, P, T; the energies cover the lens and part on the grid room | `ArtSource/VFX/K18/Reveal` | the user's 24.5 s sound, stereo |
 | Sakura (12 s) | a cherry tree on a rock outcrop sheds its petals; they gather into a whirlwind that fills the screen; the paddle appears in its eye; the petals drift down and a gust sweeps the land away into the grid room; nine shots, wide and close | `ArtSource/VFX/Sakura/Reveal` | the user's 12 s intro, stereo |
 
-Rebuild both with PickleVerse > VFX > Build skin reveals (reads `<skin>_reveal.json`, written by the demo script's bake mode). The
+The Dragon Ruby reveal is a film (1920 x 1080, 60 pictures a second, H.264) rendered in Blender: 3 million triangles, 30,000 hairs and
+simulated smoke and fire that no frame of the game could hold. `DragonRubyReveal` plays it with a `VideoPlayer` and `RevealFilmPass` draws
+it on the finished frame, under the HUD and at the screen's own resolution, so the player's render scale does not soften it; the room, its
+grading and the paddle are switched off meanwhile, so a frame costs one texture read. The clock waits for the film's first picture and
+follows it, which keeps the sound and the picture together. The film's last shot stands where the shop's own camera stands, in the shop's
+own light: from 28.2 to 28.6 s it dissolves into the real room and paddle and the player can turn the paddle. If the film cannot be decoded the paddle is shown straight away. **PickleVerse > VFX > Build
+Dragon Ruby reveal** builds the data from `dragonruby_epic.json` (`export_unity.py`).
+
+Rebuild the others with PickleVerse > VFX > Build skin reveals (reads `<skin>_reveal.json`, written by the demo script's bake mode). The
 egg is made in code and the phoenix reuses the in-game spirit mesh and feather atlas, so the Blue Phoenix reveal adds only its two
 sounds and small materials to the build.
 

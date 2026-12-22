@@ -6,7 +6,8 @@
     "PickleVerse.Shop",
     "PickleVerse.Settings",
     "PickleVerse.Audio",
-    "Unity.RenderPipelines.Core.Runtime"
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [
     "Editor"

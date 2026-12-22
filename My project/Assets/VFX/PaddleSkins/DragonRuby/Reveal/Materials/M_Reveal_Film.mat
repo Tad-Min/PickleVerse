@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: M_Reveal_Dragon
-  m_Shader: {fileID: 4800000, guid: 0802e0da4cd075e4f822d53b94c46b92, type: 3}
+  m_Name: M_Reveal_Film
+  m_Shader: {fileID: 4800000, guid: 47780ec459ef9ba4d9df568c93747ce2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -23,20 +23,14 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _PathTex:
+    - _FilmTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Heat: 1
-    - _Light: 1
-    - _ScaleSize: 0.019
+    - _Alpha: 1
     m_Colors:
-    - _Fill: {r: 0, g: 0, b: 0, a: 0}
-    - _Head: {r: 0, g: 7.75, b: 1.98, a: 0.55}
-    - _PathInfo: {r: 0.01, g: 802, b: 0, a: 0}
-    - _Pose: {r: 0, g: 0, b: 0.016, a: 0}
-    - _Rim: {r: 1, g: 0.25, b: 0.03, a: 1}
+    - _Fit: {r: 1, g: 1, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

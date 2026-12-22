@@ -52,7 +52,7 @@ namespace PickleVerse.VFX
         AudioSource[] cueSources = System.Array.Empty<AudioSource>();
         bool[] cuePlayed = System.Array.Empty<bool>();
         float revealFovValue, defaultFov, uiAlpha = 1;
-        bool running, firstFrame;
+        bool running, firstFrame, holding;
         Vector3 defaultPosition;
         Quaternion defaultRotation;
         Renderer[] paddleRenderers = System.Array.Empty<Renderer>();
@@ -80,6 +80,16 @@ namespace PickleVerse.VFX
         /// <summary>Add the skin's own values to the paddle's property block (set every step, cleared at the end).</summary>
         protected virtual void PaddleBlock(MaterialPropertyBlock block) { }
         protected virtual void EndActor() { }
+        /// <summary>Asked every frame: true holds the clock and the sounds at the start (something the show needs is still loading).</summary>
+        protected virtual bool Hold() => false;
+        /// <summary>The show cannot be played: end it and show the paddle.</summary>
+        protected virtual bool Failed => false;
+        /// <summary>The time of the show after this frame's step; an actor with its own clock (a film) keeps both together here.</summary>
+        protected virtual float Clock(float time) => time;
+        /// <summary>Vertical field of view for a lens of the demo on this screen.</summary>
+        protected virtual float Fov(float aspect, float lens) => RevealFov(aspect, lens);
+        /// <summary>How visible the "tap to skip" line may be (0..1).</summary>
+        protected virtual float HintShare => 1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -176,6 +186,7 @@ namespace PickleVerse.VFX
             // the reveal's own sound is heard alone: the background music pauses until the reveal ends
             MusicHold.Hold(this);
             BeginActor();
+            holding = Hold();
             Step(0);
         }
 
@@ -221,10 +232,16 @@ namespace PickleVerse.VFX
                 End(true);
                 return;
             }
+            holding = Hold();
+            if (Failed)
+            {
+                End(true);
+                return;
+            }
             // the first frame may carry the load of opening the view: start the clock after it
-            float dt = firstFrame ? 0 : Mathf.Min(frameDelta, .1f);
+            float dt = firstFrame || holding ? 0 : Mathf.Min(frameDelta, .1f);
             firstFrame = false;
-            t += dt;
+            t = Clock(t + dt);
             if (t >= data.length)
             {
                 End(false);
@@ -289,7 +306,7 @@ namespace PickleVerse.VFX
             var rotation = Quaternion.LookRotation((look - eye).normalized, Vector3.up);
             cam.localPosition = Vector3.Lerp(root.localPosition + eye * scale, defaultPosition, hand);
             cam.localRotation = Quaternion.Slerp(rotation, defaultRotation, hand);
-            revealFovValue = RevealFov(preview.previewCamera.aspect, lens);
+            revealFovValue = Fov(preview.previewCamera.aspect, lens);
             preview.previewCamera.fieldOfView = Mathf.Lerp(revealFovValue, defaultFov, hand);
 
             // sound cues, at the effects volume
@@ -297,7 +314,7 @@ namespace PickleVerse.VFX
             for (int i = 0; i < cueSources.Length; i++)
             {
                 var cue = data.sounds[i];
-                if (!cuePlayed[i] && t >= cue.time && cue.clip)
+                if (!cuePlayed[i] && !holding && t >= cue.time && cue.clip)
                 {
                     cuePlayed[i] = true;
                     cueSources[i].Play();
@@ -309,7 +326,7 @@ namespace PickleVerse.VFX
             // the HUD steps aside for the show and returns for the hand back
             SetHud(Mathf.Clamp01(1 - t / .35f) * (1 - hand) + hand);
             if (hint)
-                hint.alpha = Mathf.Clamp01((t - .8f) / .4f) * (1 - hand) * (.55f + .2f * Mathf.Sin(t * 3));
+                hint.alpha = Mathf.Clamp01((t - .8f) / .4f) * (1 - hand) * HintShare * (.55f + .2f * Mathf.Sin(t * 3));
         }
 
         void End(bool skipped)
@@ -375,7 +392,8 @@ namespace PickleVerse.VFX
 
         protected Vector3 FaceCentre => new Vector3(0, data.paddleCentre - .206f + data.faceCentre, 0);
 
-        float HandBack(float time) => Ease(data.length - data.handBack, data.length, time);
+        /// <summary>0 while the show has the camera, 1 when the default detail view has it.</summary>
+        protected virtual float HandBack(float time) => Ease(data.length - data.handBack, data.length, time);
 
         /// <summary>Camera eye and target (stage m) and the focal length (mm) at a time: the baked camera curves and the 40 mm lens.</summary>
         protected virtual void CameraAt(float time, out Vector3 eye, out Vector3 look, out float lens)
