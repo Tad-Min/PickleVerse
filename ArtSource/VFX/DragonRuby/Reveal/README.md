@@ -1,5 +1,8 @@
 # Dragon Ruby - shop reveal ("Hỏa Long Nhập Vợt")
 
+> Replaced in the game by the film in `../EpicReveal` (22/12/2026). Kept as the source of the first version; its mesh, shader and sound
+> are no longer in the project.
+
 Approved Blender demo (v2, 08/12/2026) and the data the game uses. Storyboard: `KICH_BAN.md`.
 
 ```
