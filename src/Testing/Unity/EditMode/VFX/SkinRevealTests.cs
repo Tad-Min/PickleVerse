@@ -1,4 +1,4 @@
-// Mục đích tệp: kiểm thử dữ liệu màn trình diễn Dragon Ruby và Blue Phoenix khi mở xem vợt trong Cửa hàng.
+// Mục đích tệp: kiểm thử dữ liệu màn trình diễn Blue Phoenix khi mở xem vợt trong Cửa hàng.
 // Nhóm chức năng: kiểm thử tự động EditMode. Các chú thích tại từng khai báo bên dưới mô tả thêm điều kiện và cách xử lý cụ thể.
 using System.Linq;
 using NUnit.Framework;
@@ -8,22 +8,12 @@ using UnityEngine;
 
 namespace PickleVerse.Tests.VFX
 {
-    /// <summary>The baked skin reveals: complete, in order, inside the room, light enough to ship.</summary>
-    [TestFixture("paddle.dragonruby", RevealKind.DragonRuby)]
-    [TestFixture("paddle.bluephoenix", RevealKind.BluePhoenix)]
+    /// <summary>The baked Blue Phoenix reveal: complete, in order, inside the room, light enough to ship.</summary>
     public sealed class SkinRevealTests
     {
-        readonly string skinId;
-        readonly RevealKind kind;
+        const string skinId = "paddle.bluephoenix";
+        const RevealKind kind = RevealKind.BluePhoenix;
         SkinRevealData data;
-
-        public SkinRevealTests(string skinId, RevealKind kind)
-        {
-            this.skinId = skinId;
-            this.kind = kind;
-        }
-
-        bool Phoenix => kind == RevealKind.BluePhoenix;
 
         [SetUp]
         public void Load()
@@ -39,7 +29,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That(SkinReveal.Load(""), Is.Null);
             Assert.That(data.skinId, Is.EqualTo(skinId));
             Assert.That(data.kind, Is.EqualTo(kind));
-            Assert.That(SkinReveal.PlayerFor(kind), Is.EqualTo(Phoenix ? typeof(BluePhoenixReveal) : typeof(DragonRubyReveal)));
+            Assert.That(SkinReveal.PlayerFor(kind), Is.EqualTo(typeof(BluePhoenixReveal)));
         }
 
         [Test]
@@ -51,22 +41,14 @@ namespace PickleVerse.Tests.VFX
             Assert.That(data.spiritMesh, Is.Not.Null);
             Assert.That(new Object[] { data.spirit, data.flame, data.ember, data.spark, data.puff, data.glow, data.ring }, Has.All.Not.Null);
             Assert.That(data.flame.shader.name, Is.EqualTo("PickleVerse/VFX/Reveal Flame"));
-            if (Phoenix)
-            {
-                Assert.That(data.spirit.shader.name, Is.EqualTo("PickleVerse/VFX/Reveal Phoenix"));
-                Assert.That(data.spirit.GetTexture("_MainTex"), Is.Not.Null, "the feather atlas");
-                Assert.That(data.egg, Is.Not.Null);
-                Assert.That(data.egg.shader.name, Is.EqualTo("PickleVerse/VFX/Reveal Egg"));
-                Assert.That(data.blackFlame, Is.Not.Null);
-                Assert.That(data.flame.GetFloat("_Blue"), Is.EqualTo(1), "blue fire");
-                Assert.That(data.blackFlame.GetFloat("_Black"), Is.EqualTo(1), "black edges");
-                Assert.That(data.smoke, Is.Not.Null);
-            }
-            else
-            {
-                Assert.That(data.spirit.shader.name, Is.EqualTo("PickleVerse/VFX/Reveal Dragon"));
-                Assert.That(data.flame.GetFloat("_Blue"), Is.EqualTo(0), "red fire");
-            }
+            Assert.That(data.spirit.shader.name, Is.EqualTo("PickleVerse/VFX/Reveal Phoenix"));
+            Assert.That(data.spirit.GetTexture("_MainTex"), Is.Not.Null, "the feather atlas");
+            Assert.That(data.egg, Is.Not.Null);
+            Assert.That(data.egg.shader.name, Is.EqualTo("PickleVerse/VFX/Reveal Egg"));
+            Assert.That(data.blackFlame, Is.Not.Null);
+            Assert.That(data.flame.GetFloat("_Blue"), Is.EqualTo(1), "blue fire");
+            Assert.That(data.blackFlame.GetFloat("_Black"), Is.EqualTo(1), "black edges");
+            Assert.That(data.smoke, Is.Not.Null);
         }
 
         [Test]
@@ -80,20 +62,15 @@ namespace PickleVerse.Tests.VFX
                 Assert.That(t, Is.InRange(data.roarTime, data.roarTime + 1));
             // the room is dark for the show and white again at the end
             var room = data.Curve("room");
-            Assert.That(room.Evaluate(Phoenix ? 0 : 3), Is.LessThan(.05f), Phoenix ? "dark from the first frame" : "dark for the dragon");
-            if (!Phoenix)
-                Assert.That(room.Evaluate(0), Is.EqualTo(1).Within(1e-3f));
+            Assert.That(room.Evaluate(0), Is.LessThan(.05f), "dark from the first frame");
             Assert.That(room.Evaluate(data.length), Is.EqualTo(1).Within(1e-3f));
-            if (Phoenix)
-            {
-                Assert.That(data.burstTime, Is.InRange(2, data.roarTime), "the egg bursts before the scream");
-                Assert.That(data.beats, Has.Length.GreaterThan(4));
-                Assert.That(data.beats.All(b => b.x < data.burstTime && b.y > 0 && b.y <= 1), "the heart beats inside the egg");
-                // the paddle is not there while the phoenix flies, and forms as it dives in
-                var form = data.Curve("form_r");
-                Assert.That(form.Evaluate(data.roarTime), Is.LessThanOrEqualTo(0));
-                Assert.That(form.Evaluate(data.entryTime), Is.GreaterThan(.4f));
-            }
+            Assert.That(data.burstTime, Is.InRange(2, data.roarTime), "the egg bursts before the scream");
+            Assert.That(data.beats, Has.Length.GreaterThan(4));
+            Assert.That(data.beats.All(b => b.x < data.burstTime && b.y > 0 && b.y <= 1), "the heart beats inside the egg");
+            // the paddle is not there while the phoenix flies, and forms as it dives in
+            var form = data.Curve("form_r");
+            Assert.That(form.Evaluate(data.roarTime), Is.LessThanOrEqualTo(0));
+            Assert.That(form.Evaluate(data.entryTime), Is.GreaterThan(.4f));
         }
 
         [Test]
@@ -107,16 +84,8 @@ namespace PickleVerse.Tests.VFX
                 previous = arc;
             }
             Assert.That(data.head.Evaluate(data.entryTime), Is.EqualTo(data.entryArc).Within(.02f));
-            if (Phoenix)
-            {
-                Assert.That(data.head.Evaluate(data.burstTime), Is.EqualTo(data.floorArc).Within(.02f), "the head is at the egg when it bursts");
-                Assert.That(data.head.Evaluate(data.entryTime + .35f), Is.GreaterThan(data.entryArc + data.bodyLength), "the tail is in the paddle");
-            }
-            else
-            {
-                Assert.That(data.head.Evaluate(data.manifestTime), Is.GreaterThan(data.entryArc + data.bodyLength), "the tail is in the paddle when it lights up");
-                Assert.That(data.head.Evaluate(.62f), Is.EqualTo(data.floorArc).Within(.02f), "the head breaks through the floor");
-            }
+            Assert.That(data.head.Evaluate(data.burstTime), Is.EqualTo(data.floorArc).Within(.02f), "the head is at the egg when it bursts");
+            Assert.That(data.head.Evaluate(data.entryTime + .35f), Is.GreaterThan(data.entryArc + data.bodyLength), "the tail is in the paddle");
         }
 
         [Test]
@@ -163,7 +132,7 @@ namespace PickleVerse.Tests.VFX
         public void SoundsAreShortMonoAndInOrder()
         {
             var cues = data.sounds;
-            Assert.That(cues, Has.Length.EqualTo(Phoenix ? 4 : 3));
+            Assert.That(cues, Has.Length.EqualTo(4));
             foreach (var cue in cues)
             {
                 Assert.That(cue.clip, Is.Not.Null);
@@ -173,24 +142,15 @@ namespace PickleVerse.Tests.VFX
                 Assert.That(cue.fadeTo, Is.GreaterThanOrEqualTo(cue.fadeFrom), cue.clip.name);
             }
             var fire = cues.Where(c => c.clip.name == "SFX_Reveal_Fire").ToArray();
-            Assert.That(fire, Has.Length.EqualTo(2), "the fire sound is shared by both reveals");
+            Assert.That(fire, Has.Length.EqualTo(2), "the column of fire, then the ring");
             Assert.That(fire[0].clip.length, Is.InRange(6.5f, 7.6f));
-            if (Phoenix)
-            {
-                var crack = cues.Single(c => c.clip.name == "SFX_BluePhoenix_EggCrack");
-                var cry = cues.Single(c => c.clip.name == "SFX_BluePhoenix_Cry");
-                Assert.That(crack.time, Is.LessThan(data.burstTime));
-                Assert.That(crack.time + crack.clip.length, Is.GreaterThan(data.burstTime), "the crack lasts until the egg bursts");
-                Assert.That(cry.time, Is.EqualTo(data.roarTime).Within(.05f), "the cry is the scream");
-                Assert.That(crack.clip.length, Is.LessThan(2));
-                Assert.That(cry.clip.length, Is.LessThan(2));
-            }
-            else
-            {
-                var roar = cues.Single(c => c.clip.name == "SFX_DragonRuby_Roar");
-                Assert.That(roar.clip.length, Is.EqualTo(1).Within(.03f), "the roar lasts one second");
-                Assert.That(roar.time, Is.InRange(data.roarTime, data.roarTime + .2f));
-            }
+            var crack = cues.Single(c => c.clip.name == "SFX_BluePhoenix_EggCrack");
+            var cry = cues.Single(c => c.clip.name == "SFX_BluePhoenix_Cry");
+            Assert.That(crack.time, Is.LessThan(data.burstTime));
+            Assert.That(crack.time + crack.clip.length, Is.GreaterThan(data.burstTime), "the crack lasts until the egg bursts");
+            Assert.That(cry.time, Is.EqualTo(data.roarTime).Within(.05f), "the cry is the scream");
+            Assert.That(crack.clip.length, Is.LessThan(2));
+            Assert.That(cry.clip.length, Is.LessThan(2));
         }
 
         [Test]
@@ -201,10 +161,7 @@ namespace PickleVerse.Tests.VFX
             Assert.That((long)mesh.GetIndexCount(0) / 3, Is.LessThan(24000));
             // straight, in spine metres: beak or nose at 0, tail tip behind
             Assert.That(mesh.bounds.min.x, Is.LessThan(.05f));
-            if (Phoenix)
-                Assert.That(mesh.bounds.max.x, Is.InRange(1.5f, 2.3f));
-            else
-                Assert.That(mesh.bounds.max.x, Is.InRange(3.4f, 3.8f));
+            Assert.That(mesh.bounds.max.x, Is.InRange(1.5f, 2.3f));
         }
     }
 }

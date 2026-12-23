@@ -3,6 +3,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Serialization;
+using UnityEngine.Video;
 
 namespace PickleVerse.VFX
 {
@@ -101,6 +102,26 @@ namespace PickleVerse.VFX
     }
 
     /// <summary>
+    /// What only the Dragon Ruby reveal needs ("Hỏa Long Xuất Thế", ArtSource/VFX/DragonRuby/EpicReveal): the film rendered in Blender and
+    /// the moments at which the real room and paddle take over from its last shot. The camera of that shot is <see cref="SkinRevealData.camera"/>.
+    /// </summary>
+    [Serializable]
+    public sealed class FilmStage
+    {
+        [Tooltip("1920 x 1080, 60 pictures a second, H.264, no sound; graded, so it is shown without the room's own grading.")]
+        public VideoClip clip;
+        [Tooltip("Shows the film: PickleVerse/VFX/Reveal Film.")]
+        public Material material;
+        [Tooltip("The film dissolves into the real room between these times (s).")]
+        public float fadeFrom = 28.2f, fadeTo = 28.6f;
+        [Tooltip("Focal length of the last shot (mm, 36 mm sensor width).")]
+        public float lens = 43;
+        [Header("Story (s)")]
+        public float floorBreaks = 3.6f;
+        public float paddleRises = 15.9f, blast = 25.95f, room = 27;
+    }
+
+    /// <summary>
     /// A skin reveal, baked from the approved Blender demo (ArtSource/VFX/&lt;Skin&gt;/Reveal): the flight path of its spirit, every eased
     /// channel of the timeline, the camera and the assets it uses. Loaded on demand from Resources/VFX/Reveals/&lt;skin id&gt; when that skin
     /// is inspected. Stage space: metres of the real paddle, x right, y up, z away from the camera, origin on the floor below the paddle.
@@ -177,6 +198,9 @@ namespace PickleVerse.VFX
         [FormerlySerializedAs("dragon")] public Material spirit;
         public Material flame, blackFlame, ember, spark, puff, smoke, glow, ring, egg;
         public SoundCue[] sounds = Array.Empty<SoundCue>();
+
+        [Header("Dragon Ruby")]
+        public FilmStage film = new FilmStage();
 
         [Header("Sakura")]
         public SakuraStage sakura = new SakuraStage();
