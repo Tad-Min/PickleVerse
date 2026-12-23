@@ -28,8 +28,21 @@ public sealed partial class GameRepository
     /// <summary>Track a newly issued account sanction.</summary>
     public void AddSanction(UserSanction value) => db.UserSanctions.Add(value);
     /// <summary>Read sanction appeals newest first, optionally filtered by player.</summary>
-    public Task<List<SanctionAppeal>> Appeals(Guid? user = null) => db.SanctionAppeals.AsNoTracking()
-        .Where(x => user == null || x.UserId == user).OrderByDescending(x => x.CreatedAt).ToListAsync();
+    public Task<List<SanctionAppeal>> Appeals(Guid? user = null) => AppealHistory(user).ToListAsync();
+
+    /// <summary>Read appeals with player names and the reviewing administrator's name or email.</summary>
+    public Task<List<AdminAppealDto>> AdminAppeals(Guid? user) => AppealHistory(user)
+        .Select(x => new AdminAppealDto(x.AppealId, x.SanctionId, x.UserId,
+            db.Playerprofiles.Where(p => p.Userid == x.UserId).Select(p => p.Playername).FirstOrDefault(),
+            x.Statement, x.Status, x.CreatedAt, x.UpdatedAt, x.ReviewerId,
+            db.Set<AdminProfile>().Where(p => p.UserId == x.ReviewerId && !string.IsNullOrWhiteSpace(p.FullName))
+                .Select(p => p.FullName).FirstOrDefault()
+                ?? db.Users.Where(u => u.Userid == x.ReviewerId).Select(u => u.Email).FirstOrDefault(),
+            x.DecisionReason)).ToListAsync();
+
+    IQueryable<SanctionAppeal> AppealHistory(Guid? user) => db.SanctionAppeals.AsNoTracking()
+        .Where(x => user == null || x.UserId == user).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.AppealId);
+
     /// <summary>Find the tracked appeal record by its ID.</summary>
     public Task<SanctionAppeal?> Appeal(Guid id) => db.SanctionAppeals.SingleOrDefaultAsync(x => x.AppealId == id);
     /// <summary>Find the appeal already filed against the supplied sanction.</summary>

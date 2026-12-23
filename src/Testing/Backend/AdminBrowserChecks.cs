@@ -10,7 +10,9 @@ static class AdminBrowserChecks
     public static async Task Run(string root, string apiUrl, DbContextOptions<PickleVerseContext> options,
         Guid admin, Guid player, Guid secondAdmin, Action<bool, string> check)
     {
-        var historyPlayer = await new FunctionalFixture(options).Player();
+        var fixture = new FunctionalFixture(options);
+        var historyPlayer = await fixture.Player();
+        var pagingPlayer = await fixture.Player();
         var historyReplayMatch = Guid.NewGuid();
         using (var db = new PickleVerseContext(options))
         {
@@ -34,15 +36,40 @@ static class AdminBrowserChecks
                 new Gamematchplayer { Matchid = historyReplayMatch, Playerid = historyPlayer, Team = 0, Lastseenat = now, Finalizedat = now, Outcome = "LOSE" },
                 new Gamematchplayer { Matchid = historyReplayMatch, Playerid = player, Team = 1, Lastseenat = now, Finalizedat = now, Outcome = "WIN" });
             await db.SaveChangesAsync();
-            db.UserSanctions.AddRange(
-                new UserSanction { SanctionId = Guid.NewGuid(), UserId = historyPlayer, ActorId = admin,
-                    Restriction = UserStatus.Banned, Reason = "Vi phạm fixture", CreatedAt = now,
-                    ReportMatchId = historyReplayMatch, ReporterId = player },
-                new UserSanction { SanctionId = Guid.NewGuid(), UserId = historyPlayer, ActorId = secondAdmin,
-                    Restriction = UserStatus.Suspended, Reason = "Hết hạn fixture", CreatedAt = now.AddDays(-2), ExpiresAt = now.AddDays(-1) },
-                new UserSanction { SanctionId = Guid.NewGuid(), UserId = secondAdmin, ActorId = admin,
-                    Restriction = UserStatus.Banned, Reason = "Thu hồi fixture", CreatedAt = now.AddDays(-3), RevokedAt = now.AddDays(-2),
-                    RevokedBy = admin, RevocationReason = "Xác minh lại fixture" });
+            var active = new UserSanction { SanctionId = Guid.NewGuid(), UserId = historyPlayer, ActorId = admin,
+                Restriction = UserStatus.Banned, Reason = "Vi phạm fixture", CreatedAt = now,
+                ReportMatchId = historyReplayMatch, ReporterId = player };
+            var expired = new UserSanction { SanctionId = Guid.NewGuid(), UserId = historyPlayer, ActorId = secondAdmin,
+                Restriction = UserStatus.Suspended, Reason = "Hết hạn fixture", CreatedAt = now.AddDays(-2), ExpiresAt = now.AddDays(-1) };
+            var revoked = new UserSanction { SanctionId = Guid.NewGuid(), UserId = secondAdmin, ActorId = admin,
+                Restriction = UserStatus.Banned, Reason = "Thu hồi fixture", CreatedAt = now.AddDays(-3), RevokedAt = now.AddDays(-2),
+                RevokedBy = admin, RevocationReason = "Xác minh lại fixture" };
+            var pagingSanctions = Enumerable.Range(1, 10).Select(index => new UserSanction
+            {
+                SanctionId = Guid.NewGuid(), UserId = pagingPlayer, ActorId = admin, Restriction = UserStatus.Banned,
+                Reason = $"Quyết định phân trang {index:D2}", CreatedAt = now.AddDays(-10).AddMinutes(-index),
+                RevokedAt = now.AddDays(-9), RevokedBy = admin, RevocationReason = "Đã thu hồi phân trang",
+            }).ToArray();
+            db.UserSanctions.AddRange(active, expired, revoked);
+            db.UserSanctions.AddRange(pagingSanctions);
+            db.SanctionAppeals.AddRange(
+                new SanctionAppeal { AppealId = Guid.NewGuid(), UserId = active.UserId, SanctionId = active.SanctionId,
+                    Statement = "Yêu cầu kiểm tra replay fixture", CreatedAt = now, UpdatedAt = now },
+                new SanctionAppeal { AppealId = Guid.NewGuid(), UserId = expired.UserId, SanctionId = expired.SanctionId,
+                    Statement = "Đề nghị xem lại đình chỉ fixture", Status = AppealStatus.Declined,
+                    CreatedAt = now.AddDays(-2).AddHours(1), UpdatedAt = now.AddDays(-1), ReviewerId = secondAdmin,
+                    DecisionReason = "Đã xác minh vi phạm" },
+                new SanctionAppeal { AppealId = Guid.NewGuid(), UserId = revoked.UserId, SanctionId = revoked.SanctionId,
+                    Statement = "Đề nghị thu hồi fixture", Status = AppealStatus.Accepted,
+                    CreatedAt = now.AddDays(-3).AddHours(1), UpdatedAt = now.AddDays(-2), ReviewerId = admin,
+                    DecisionReason = "Xác minh lại fixture" });
+            db.SanctionAppeals.AddRange(pagingSanctions.Select((sanction, index) => new SanctionAppeal
+            {
+                AppealId = Guid.NewGuid(), UserId = sanction.UserId, SanctionId = sanction.SanctionId,
+                Statement = $"Khiếu nại phân trang {index + 1:D2}", Status = AppealStatus.Accepted,
+                CreatedAt = sanction.CreatedAt.AddMinutes(1), UpdatedAt = now.AddDays(-9), ReviewerId = admin,
+                DecisionReason = "Đã xem xét phân trang",
+            }));
             db.MembershipOrders.Add(new MembershipOrder
             {
                 OrderCode = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),

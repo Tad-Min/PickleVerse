@@ -11,6 +11,8 @@ public interface IModerationService
     Task<List<AdminSanctionDto>> AdminSanctions(Guid? user);
     /// <summary>List moderation appeals with an optional account filter.</summary>
     Task<List<SanctionAppeal>> Appeals(Guid? user);
+    /// <summary>List appeals with player and reviewer display names for administration.</summary>
+    Task<List<AdminAppealDto>> AdminAppeals(Guid? user);
     /// <summary>Apply an administrator's sanction request and return the resulting record.</summary>
     Task<UserSanction> Apply(Guid actor, SanctionRequest request);
     /// <summary>Lift the active sanction and refresh the account's access state.</summary>

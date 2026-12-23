@@ -17,6 +17,10 @@ public sealed record AdminSanctionDto(Guid SanctionId, Guid UserId, string? Play
     UserStatus Restriction, string Reason, DateTime CreatedAt, DateTime? ExpiresAt, DateTime? RevokedAt,
     Guid? RevokedBy, string? RevocationReason, Guid? ReportMatchId, Guid? ReporterId);
 
+public sealed record AdminAppealDto(Guid AppealId, Guid SanctionId, Guid UserId, string? PlayerName,
+    string Statement, AppealStatus Status, DateTime CreatedAt, DateTime UpdatedAt,
+    Guid? ReviewerId, string? ReviewerDisplayName, string? DecisionReason);
+
 public class BanUserRequest
 {
     public Guid UserId { get; set; }
