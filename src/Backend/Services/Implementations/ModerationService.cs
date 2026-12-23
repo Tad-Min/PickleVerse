@@ -32,6 +32,8 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
     public Task<List<AdminSanctionDto>> AdminSanctions(Guid? user) => unit.Game.AdminSanctions(user);
     /// <summary>List moderation appeals with an optional account filter.</summary>
     public Task<List<SanctionAppeal>> Appeals(Guid? user) => unit.Game.Appeals(user);
+    /// <summary>List appeals with player and reviewer display names for administration.</summary>
+    public Task<List<AdminAppealDto>> AdminAppeals(Guid? user) => unit.Game.AdminAppeals(user);
     /// <summary>Read the available Dedicated stop operation for the match.</summary>
     public Task<DedicatedOperationRecord?> StopOperation(Guid match) => unit.Game.DedicatedOperation(match);
     /// <summary>Expire ended sanctions and update affected account access.</summary>

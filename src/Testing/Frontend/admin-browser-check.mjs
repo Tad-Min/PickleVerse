@@ -147,9 +147,15 @@ try {
         { id: 3, code: 'cheating', name: 'Gian lận', description: 'Sử dụng phần mềm không được phép.' },
       ],
     };
-    await admin.route(/\/api\/Admin\/reports(?:\?|$)/, route => route.fulfill({ json: [
+    const reportItems = [
       report, { ...report, reporterId: randomUUID(), reason: 'Đơn cũ fixture', replayUrl: null, categories: [] },
-    ] }));
+      ...Array.from({ length: 11 }, (_, i) => ({ ...report, reporterId: randomUUID(), reason: `Tố cáo phân trang ${i + 1}`, replayUrl: null, categories: [] })),
+      { ...report, reporterId: randomUUID(), reason: 'Tố cáo đã xử lý fixture', status: 'ACCEPTED', replayUrl: null, categories: [] },
+    ];
+    await admin.route(/\/api\/Admin\/reports(?:\?|$)/, route => {
+      const filter = new URL(route.request().url()).searchParams.get('status');
+      return route.fulfill({ json: reportItems.filter(item => !filter || item.status === filter) });
+    });
     let issueCount = 0;
     await admin.route('**/api/replay-launch/' + matchId, route => {
       issueCount++;
@@ -168,8 +174,45 @@ try {
       } });
     });
     await admin.goto('/moderation');
-    await admin.getByText('Lịch sử quyết định xử lý (3)', { exact: true }).click();
+    await admin.getByText('Lịch sử quyết định xử lý (13)', { exact: true }).click();
     const history = admin.getByRole('table', { name: 'Lịch sử quyết định xử lý' });
+    const historyPager = admin.getByRole('navigation', { name: 'Phân trang lịch sử quyết định' });
+    const reportTable = admin.getByRole('table', { name: 'Tố cáo' });
+    const reportPager = admin.getByRole('navigation', { name: 'Phân trang tố cáo' });
+    const appealTable = admin.getByRole('table', { name: 'Khiếu nại' });
+    const appealPager = admin.getByRole('navigation', { name: 'Phân trang khiếu nại' });
+    for (const table of [history, reportTable, appealTable]) await expect(table.locator('tbody tr')).toHaveCount(10);
+    for (const pager of [reportPager, appealPager, historyPager]) {
+      await expect(pager.getByRole('button', { name: 'Trang trước' })).toBeDisabled();
+      await expect(pager.getByRole('button', { name: 'Trang sau' })).toBeEnabled();
+      await expect(pager).toContainText('Trang 1/2');
+    }
+    await reportPager.getByRole('button', { name: 'Trang sau' }).click();
+    await expect(reportTable.locator('tbody tr')).toHaveCount(3);
+    await expect(reportPager).toContainText('Trang 2/2');
+    await expect(reportPager.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+    await expect(appealPager).toContainText('Trang 1/2');
+    await expect(historyPager).toContainText('Trang 1/2');
+    await admin.getByLabel('Lọc trạng thái tố cáo').selectOption('ACCEPTED');
+    await expect(reportTable.getByText('Tố cáo đã xử lý fixture')).toBeVisible();
+    await expect(reportPager).toContainText('Trang 1/1');
+    await admin.getByLabel('Lọc trạng thái tố cáo').selectOption('PENDING');
+    await expect(reportPager).toContainText('Trang 1/2');
+    await expect(reportTable.getByText(report.reason)).toBeVisible();
+    await appealPager.getByRole('button', { name: 'Trang sau' }).click();
+    await expect(appealTable.locator('tbody tr')).toHaveCount(3);
+    await expect(appealPager).toContainText('Trang 2/2');
+    await historyPager.getByRole('button', { name: 'Trang sau' }).click();
+    await expect(history.locator('tbody tr')).toHaveCount(3);
+    await expect(historyPager).toContainText('Trang 2/2');
+    await historyPager.getByLabel('Số dòng/trang').selectOption('20');
+    await expect(history.locator('tbody tr')).toHaveCount(13);
+    await expect(historyPager).toContainText('Trang 1/1');
+    await expect(appealPager).toContainText('Trang 2/2');
+    await historyPager.getByLabel('Số dòng/trang').selectOption('10');
+    await expect(historyPager).toContainText('Trang 1/2');
+    await expect(history.locator('tbody tr')).toHaveCount(10);
+    console.log('PASS: all three moderation tables have independent pagination, report filtering and page-size changes reset the selected page');
     await expect(history.getByRole('columnheader')).toHaveText(['Tên người chơi', 'ID người chơi', 'Hình thức xử lý', 'Lý do xử lý', 'Người quyết định', 'Thời điểm xử lý', 'Thời hạn', 'Trạng thái', 'Thông tin thu hồi', 'Replay']);
     const activeDecision = history.getByRole('row').filter({ hasText: 'Vi phạm fixture' });
     await expect(activeDecision.getByRole('cell').first()).toHaveText('Người chơi lịch sử');
@@ -185,8 +228,10 @@ try {
     console.log('PASS: moderation history displays player names, administrator names or email addresses, and decisions with no player profile');
     await expect(history.getByRole('button', { name: 'Xem replay' })).toHaveCount(1);
     const historySearch = admin.getByRole('searchbox', { name: 'Tìm kiếm lịch sử quyết định' });
+    await historyPager.getByRole('button', { name: 'Trang sau' }).click();
     await historySearch.fill('nguoi choi lich su');
     await expect(history.locator('tbody tr')).toHaveCount(2);
+    await expect(historyPager).toContainText('Trang 1/1');
     await expect(activeDecision).toBeVisible();
     await expect(expired).toBeVisible();
     await expect(revoked).toHaveCount(0);
@@ -207,8 +252,40 @@ try {
     assert.equal(historyIssueCount, 1);
     await historyReplayDialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
     await historySearch.fill('');
-    await expect(history.locator('tbody tr')).toHaveCount(3);
+    await expect(history.locator('tbody tr')).toHaveCount(10);
     console.log('PASS: moderation history search matches names without accents, email, revocation reason, and match ID; linked replay requests exactly one ticket');
+    await expect(appealTable.getByRole('columnheader')).toHaveText(['Tên người chơi', 'ID người chơi', 'Quyết định gốc', 'Người quyết định', 'Nội dung khiếu nại', 'Thời điểm gửi', 'Người duyệt', 'Trạng thái', 'Kết luận khiếu nại', 'Replay', 'Thao tác']);
+    const appealSearch = admin.getByRole('searchbox', { name: 'Tìm kiếm khiếu nại' });
+    await appealSearch.fill('nguoi choi lich su');
+    await expect(appealTable.locator('tbody tr')).toHaveCount(2);
+    await expect(appealPager).toContainText('Trang 1/1');
+    const pendingAppeal = appealTable.getByRole('row').filter({ hasText: 'Yêu cầu kiểm tra replay fixture' });
+    await expect(pendingAppeal.getByRole('cell').nth(0)).toHaveText('Người chơi lịch sử');
+    await expect(pendingAppeal.getByRole('cell').nth(3)).toHaveText('Nguyễn Văn An');
+    await expect(pendingAppeal.getByRole('cell').nth(6)).toHaveText('—');
+    const declinedAppeal = appealTable.getByRole('row').filter({ hasText: 'Đề nghị xem lại đình chỉ fixture' });
+    await expect(declinedAppeal.getByRole('cell').nth(6)).toHaveText(secondAdminEmail);
+    await expect(declinedAppeal.getByRole('cell').nth(8)).toContainText('Đã xác minh vi phạm');
+    await expect(declinedAppeal.getByRole('button', { name: 'Xem xét khiếu nại' })).toHaveCount(0);
+    await pendingAppeal.getByRole('button', { name: 'Xem replay' }).click();
+    await expect(historyReplayDialog.getByRole('link', { name: 'Mở PickleVerse' })).toBeVisible();
+    assert.equal(historyIssueCount, 2);
+    await historyReplayDialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
+    await pendingAppeal.getByRole('button', { name: 'Xem xét khiếu nại' }).click();
+    await expect(admin.getByRole('heading', { name: 'Xem xét khiếu nại' })).toBeVisible();
+    await admin.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await appealSearch.fill(secondAdminEmail);
+    await expect(appealTable.locator('tbody tr')).toHaveCount(1);
+    await expect(declinedAppeal).toBeVisible();
+    await appealSearch.fill('xac minh lai fixture');
+    const acceptedAppeal = appealTable.getByRole('row').filter({ hasText: 'Đề nghị thu hồi fixture' });
+    await expect(acceptedAppeal.getByRole('cell').nth(0)).toHaveText('Chưa có tên');
+    await expect(acceptedAppeal.getByRole('cell').nth(6)).toHaveText('Nguyễn Văn An');
+    await appealSearch.fill('khong ton tai fixture');
+    await expect(appealTable.getByText('Không tìm thấy khiếu nại phù hợp.')).toBeVisible();
+    await appealSearch.fill('');
+    await expect(appealTable.locator('tbody tr')).toHaveCount(10);
+    console.log('PASS: appeals table displays the original decision, claimant name, reviewer name or email, decision reason, supports search and linked replay');
     const reportRow = admin.getByRole('row').filter({ hasText: report.reason });
     await expect(reportRow.getByRole('list', { name: 'Loại tố cáo' }).getByRole('listitem')).toHaveText(['Rời trận/AFK', 'Gian lận']);
     await expect(admin.getByRole('row').filter({ hasText: 'Đơn cũ fixture' })).toContainText('Chưa phân loại');

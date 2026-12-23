@@ -187,8 +187,8 @@ export interface SanctionDecision {
   reportMatchId?: string | null; reporterId?: string | null;
 }
 export interface SanctionAppeal {
-  appealId: string; sanctionId: string; userId: string; statement: string; status: AppealStatus;
-  createdAt: string; updatedAt: string; reviewerId?: string | null; decisionReason?: string | null;
+  appealId: string; sanctionId: string; userId: string; playerName?: string | null; statement: string; status: AppealStatus;
+  createdAt: string; updatedAt: string; reviewerId?: string | null; reviewerDisplayName?: string | null; decisionReason?: string | null;
 }
 
 export interface StopOperation {
