@@ -157,6 +157,12 @@ static class FeatureHttpChecks
             await Expect(HttpStatusCode.OK, "admin can save their profile", put, adminProfileUrl, details, adminToken);
             check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("Nguyễn Văn An", new DateOnly(1995, 9, 18), "OTHER", "Hà Nội", "0912345678"),
                 "admin profile round-trips the five fields, including a phone number starting with zero");
+            await Expect(HttpStatusCode.BadRequest, "a phone number containing letters is rejected", put, adminProfileUrl,
+                new { FullName = "Nguyễn Văn An", PhoneNumber = "0912345678sss" }, adminToken);
+            await Expect(HttpStatusCode.BadRequest, "a phone number containing punctuation is rejected", put, adminProfileUrl,
+                new { FullName = "Nguyễn Văn An", PhoneNumber = "091-234-5678" }, adminToken);
+            check(await ReadAdminProfile(adminToken) == new AdminProfileResponse("Nguyễn Văn An", new DateOnly(1995, 9, 18), "OTHER", "Hà Nội", "0912345678"),
+                "rejecting invalid phone numbers preserves the saved profile");
             check(await ReadAdminProfile(secondAdminToken) == new AdminProfileResponse("", null, null, null, null),
                 "admin access works without a player profile and is unaffected by another admin editing their own profile");
             await Expect(HttpStatusCode.NotFound, "Admin Web login does not create a gameplay profile",
