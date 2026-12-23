@@ -1,3 +1,4 @@
+using Entities.DTOs;
 using Entities.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,8 +7,22 @@ namespace Repositories.Game;
 public sealed partial class GameRepository
 {
     /// <summary>Read account sanctions newest first, optionally filtered by player.</summary>
-    public Task<List<UserSanction>> Sanctions(Guid? user = null) => db.UserSanctions.AsNoTracking()
-        .Where(x => user == null || x.UserId == user).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.SanctionId).ToListAsync();
+    public Task<List<UserSanction>> Sanctions(Guid? user = null) => SanctionHistory(user).ToListAsync();
+
+    /// <summary>Read the administration history with player names and the deciding administrator's name or email.</summary>
+    public Task<List<AdminSanctionDto>> AdminSanctions(Guid? user) => SanctionHistory(user)
+        .Select(x => new AdminSanctionDto(x.SanctionId, x.UserId,
+            db.Playerprofiles.Where(p => p.Userid == x.UserId).Select(p => p.Playername).FirstOrDefault(),
+            x.ActorId,
+            db.Set<AdminProfile>().Where(p => p.UserId == x.ActorId && !string.IsNullOrWhiteSpace(p.FullName))
+                .Select(p => p.FullName).FirstOrDefault()
+                ?? db.Users.Where(u => u.Userid == x.ActorId).Select(u => u.Email).FirstOrDefault(),
+            x.Restriction, x.Reason, x.CreatedAt, x.ExpiresAt, x.RevokedAt,
+            x.RevokedBy, x.RevocationReason, x.ReportMatchId, x.ReporterId)).ToListAsync();
+
+    IQueryable<UserSanction> SanctionHistory(Guid? user) => db.UserSanctions.AsNoTracking()
+        .Where(x => user == null || x.UserId == user).OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.SanctionId);
+
     /// <summary>Find an individual account sanction by its identifier.</summary>
     public Task<UserSanction?> Sanction(Guid id) => db.UserSanctions.SingleOrDefaultAsync(x => x.SanctionId == id);
     /// <summary>Track a newly issued account sanction.</summary>

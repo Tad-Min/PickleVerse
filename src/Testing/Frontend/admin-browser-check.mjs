@@ -4,11 +4,12 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const [apiAddress, adminEmail, playerEmail, secondAdminEmail] = process.argv.slice(2);
+const [apiAddress, adminEmail, playerEmail, secondAdminEmail, historyReplayMatch] = process.argv.slice(2);
 const api = new URL(apiAddress);
 assert.equal(api.protocol, 'http:');
 assert.equal(api.hostname, '127.0.0.1');
 assert.ok([adminEmail, playerEmail, secondAdminEmail].every(email => /^[a-f0-9]{32}@example\.invalid$/.test(email)));
+assert.match(historyReplayMatch, /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/);
 
 const root = fileURLToPath(new URL('../../Frontend/', import.meta.url));
 const requireFrontend = createRequire(path.join(root, 'package.json'));
@@ -109,21 +110,31 @@ try {
     console.log('PASS: TC-F18-03 the dashboard displays all five live summary metrics');
 
     await admin.getByRole('link', { name: 'Hồ sơ quản trị', exact: true }).click();
+    const profileView = admin.getByRole('region', { name: 'Hồ sơ quản trị' });
     const adminProfile = admin.getByRole('form', { name: 'Hồ sơ quản trị' });
+    await expect(profileView.getByText('Quản trị viên thử nghiệm', { exact: true })).toBeVisible();
+    await expect(adminProfile).toHaveCount(0);
+    await profileView.getByRole('button', { name: 'Chỉnh sửa' }).click();
+    await adminProfile.getByLabel(/Họ tên/).fill('Thay đổi chưa lưu');
+    await adminProfile.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await expect(profileView.getByText('Quản trị viên thử nghiệm', { exact: true })).toBeVisible();
+    await expect(adminProfile).toHaveCount(0);
+    await profileView.getByRole('button', { name: 'Chỉnh sửa' }).click();
     await adminProfile.getByLabel(/Họ tên/).fill('Nguyễn Văn An');
     await adminProfile.getByLabel('Ngày sinh').fill('1995-09-18');
     await adminProfile.getByLabel('Giới tính').selectOption('OTHER');
     await adminProfile.getByLabel('Địa chỉ').fill('Hà Nội');
-    await adminProfile.getByLabel('Số điện thoại').fill('0912345678');
-    await adminProfile.getByRole('button', { name: 'Lưu thay đổi' }).click();
-    await expect(adminProfile.getByRole('status')).toHaveText('Đã lưu hồ sơ quản trị.');
-    await admin.reload();
-    await expect(adminProfile.getByLabel(/Họ tên/)).toHaveValue('Nguyễn Văn An');
-    await expect(adminProfile.getByLabel('Ngày sinh')).toHaveValue('1995-09-18');
-    await expect(adminProfile.getByLabel('Giới tính')).toHaveValue('OTHER');
-    await expect(adminProfile.getByLabel('Địa chỉ')).toHaveValue('Hà Nội');
+    await adminProfile.getByLabel('Số điện thoại').fill('091a2-345 678');
     await expect(adminProfile.getByLabel('Số điện thoại')).toHaveValue('0912345678');
-    console.log('PASS: admin edits and reloads the five profile fields through the real API');
+    await adminProfile.getByRole('button', { name: 'Lưu thay đổi' }).click();
+    await expect(profileView.getByRole('status')).toHaveText('Đã lưu hồ sơ quản trị.');
+    await expect(adminProfile).toHaveCount(0);
+    await admin.reload();
+    for (const value of ['Nguyễn Văn An', '18/09/1995', 'Khác', 'Hà Nội', '0912345678']) {
+      await expect(profileView.getByText(value, { exact: true })).toBeVisible();
+    }
+    await expect(adminProfile).toHaveCount(0);
+    console.log('PASS: admin profile opens in view mode, can cancel edits, accepts only digits, saves and reloads the five fields through the real API');
 
     const matchId = randomUUID();
     const report = {
@@ -148,7 +159,56 @@ try {
         url: 'pickleverse://replay/' + matchId.replaceAll('-', '') + '?code=' + 'a'.repeat(64),
       } });
     });
+    let historyIssueCount = 0;
+    await admin.route('**/api/replay-launch/' + historyReplayMatch, route => {
+      historyIssueCount++;
+      return route.fulfill({ json: {
+        matchId: historyReplayMatch, expiresAt: new Date(Date.now() + 120000).toISOString(),
+        url: 'pickleverse://replay/' + historyReplayMatch.replaceAll('-', '') + '?code=' + 'b'.repeat(64),
+      } });
+    });
     await admin.goto('/moderation');
+    await admin.getByText('Lịch sử quyết định xử lý (3)', { exact: true }).click();
+    const history = admin.getByRole('table', { name: 'Lịch sử quyết định xử lý' });
+    await expect(history.getByRole('columnheader')).toHaveText(['Tên người chơi', 'ID người chơi', 'Hình thức xử lý', 'Lý do xử lý', 'Người quyết định', 'Thời điểm xử lý', 'Thời hạn', 'Trạng thái', 'Thông tin thu hồi', 'Replay']);
+    const activeDecision = history.getByRole('row').filter({ hasText: 'Vi phạm fixture' });
+    await expect(activeDecision.getByRole('cell').first()).toHaveText('Người chơi lịch sử');
+    await expect(activeDecision.getByRole('cell').nth(4)).toHaveText('Nguyễn Văn An');
+    await expect(activeDecision).toContainText('Còn hiệu lực');
+    const expired = history.getByRole('row').filter({ hasText: 'Hết hạn fixture' });
+    await expect(expired.getByRole('cell').nth(4)).toHaveText(secondAdminEmail);
+    await expect(expired).toContainText('Đã hết hạn');
+    const revoked = history.getByRole('row').filter({ hasText: 'Thu hồi fixture' });
+    await expect(revoked.getByRole('cell').first()).toHaveText('Chưa có tên');
+    await expect(revoked).toContainText('Đã thu hồi');
+    await expect(revoked).toContainText('Xác minh lại fixture');
+    console.log('PASS: moderation history displays player names, administrator names or email addresses, and decisions with no player profile');
+    await expect(history.getByRole('button', { name: 'Xem replay' })).toHaveCount(1);
+    const historySearch = admin.getByRole('searchbox', { name: 'Tìm kiếm lịch sử quyết định' });
+    await historySearch.fill('nguoi choi lich su');
+    await expect(history.locator('tbody tr')).toHaveCount(2);
+    await expect(activeDecision).toBeVisible();
+    await expect(expired).toBeVisible();
+    await expect(revoked).toHaveCount(0);
+    await historySearch.fill(secondAdminEmail);
+    await expect(history.locator('tbody tr')).toHaveCount(1);
+    await expect(expired).toBeVisible();
+    await historySearch.fill('xac minh lai');
+    await expect(revoked).toBeVisible();
+    await expect(activeDecision).toHaveCount(0);
+    await historySearch.fill('khong ton tai fixture');
+    await expect(history.getByText('Không tìm thấy quyết định phù hợp.')).toBeVisible();
+    await historySearch.fill(historyReplayMatch);
+    await expect(history.locator('tbody tr')).toHaveCount(1);
+    await activeDecision.getByRole('button', { name: 'Xem replay' }).click();
+    const historyReplayDialog = admin.getByRole('dialog', { name: 'Xem replay trong PickleVerse' });
+    await expect(historyReplayDialog.getByText(`Trận: ${historyReplayMatch}`)).toBeVisible();
+    await expect(historyReplayDialog.getByRole('link', { name: 'Mở PickleVerse' })).toBeVisible();
+    assert.equal(historyIssueCount, 1);
+    await historyReplayDialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
+    await historySearch.fill('');
+    await expect(history.locator('tbody tr')).toHaveCount(3);
+    console.log('PASS: moderation history search matches names without accents, email, revocation reason, and match ID; linked replay requests exactly one ticket');
     const reportRow = admin.getByRole('row').filter({ hasText: report.reason });
     await expect(reportRow.getByRole('list', { name: 'Loại tố cáo' }).getByRole('listitem')).toHaveText(['Rời trận/AFK', 'Gian lận']);
     await expect(admin.getByRole('row').filter({ hasText: 'Đơn cũ fixture' })).toContainText('Chưa phân loại');

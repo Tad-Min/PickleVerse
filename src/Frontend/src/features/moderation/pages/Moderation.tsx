@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, ShieldAlert, X } from 'lucide-react';
+import { RefreshCw, Search, ShieldAlert, X } from 'lucide-react';
 import { PageHeader } from '../../../shared/ui/PageHeader';
 import { DateField } from '../../../shared/ui/DateField';
 import { apiClient } from '../../../api/client';
@@ -24,6 +24,16 @@ const restrictionLabel: Record<string, string> = { BANNED: 'Khóa tài khoản',
 const tableHead = 'py-3.5 px-4 text-left';
 // Định dạng thời điểm theo tiếng Việt.
 const formatTime = (value?: string | null) => (value ? new Date(value).toLocaleString('vi-VN') : '');
+
+function decisionStatus(decision: SanctionDecision) {
+  if (decision.revokedAt) return { label: 'Đã thu hồi', tone: 'bg-muted text-muted-foreground border-border' };
+  if (decision.expiresAt && Date.parse(decision.expiresAt) <= Date.now())
+    return { label: 'Đã hết hạn', tone: statusTone.PENDING };
+  return { label: 'Còn hiệu lực', tone: statusTone.ACCEPTED };
+}
+
+const normalizeHistorySearch = (value: string) => value.trim().toLocaleLowerCase('vi-VN')
+  .normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd');
 
 // Lấy thông điệp lỗi hiển thị.
 const errorText = (e: unknown) =>
@@ -77,6 +87,7 @@ export function Moderation() {
   const [appealStatus, setAppealStatus] = useState<AppealStatus>(AppealStatus.Accepted);
   const [appealReason, setAppealReason] = useState('');
   const [replayMatch, setReplayMatch] = useState<string | null>(null);
+  const [historySearch, setHistorySearch] = useState('');
 
   // Tự làm mới để tố cáo mới hiện ra ngay mà không cần tải lại trang.
   const reports = useQuery({
@@ -93,6 +104,13 @@ export function Moderation() {
     queryKey: ['admin-sanctions'],
     queryFn: async () => (await apiClient.get<SanctionDecision[]>('/api/Admin/sanctions')).data,
   });
+  const historyTerm = normalizeHistorySearch(historySearch);
+  const allDecisions = decisions.data ?? [];
+  const visibleDecisions = historyTerm ? allDecisions.filter(d => [
+    d.playerName, d.userId, d.actorDisplayName, restrictionLabel[d.restriction] ?? d.restriction,
+    d.reason, decisionStatus(d).label, d.revocationReason, d.reportMatchId,
+    formatTime(d.createdAt), d.expiresAt ? formatTime(d.expiresAt) : 'Không thời hạn', formatTime(d.revokedAt),
+  ].some(value => value && normalizeHistorySearch(value).includes(historyTerm))) : allDecisions;
 
   // Làm mới các danh sách liên quan sau khi dữ liệu thay đổi.
   const invalidate = () => {
@@ -326,27 +344,82 @@ export function Moderation() {
       </div>
 
       {/* Decision History */}
-      <details className="bg-card border border-border rounded-xl p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">
-          Lịch sử quyết định xử lý ({decisions.data?.length || 0})
+      <details className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+        <summary className="cursor-pointer p-4 text-sm font-semibold text-foreground">
+          Lịch sử quyết định xử lý ({allDecisions.length})
         </summary>
-        {decisions.error && <p className="mt-3 text-xs text-rose-600">{errorText(decisions.error)}</p>}
-        <div className="mt-3 divide-y divide-border">
-          {(decisions.data || []).map((d) => (
-            <div key={d.sanctionId} className="py-3 text-xs space-y-1">
-              <div className="font-semibold text-foreground">
-                {d.userId} · {restrictionLabel[d.restriction] ?? d.restriction} · {formatTime(d.createdAt)}
-              </div>
-              <div className="text-foreground whitespace-pre-wrap">{d.reason}</div>
-              <div className="text-muted-foreground">
-                {d.revokedAt
-                  ? `Đã thu hồi: ${d.revocationReason}`
-                  : d.expiresAt
-                  ? `Hết hạn: ${formatTime(d.expiresAt)}`
-                  : 'Không thời hạn'}
-              </div>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input type="search" aria-label="Tìm kiếm lịch sử quyết định" value={historySearch}
+              onChange={(event) => setHistorySearch(event.target.value)}
+              placeholder="Tìm theo tên, ID, người quyết định, lý do..."
+              className={`${field} pl-9`} />
+          </div>
+          {historyTerm && decisions.data && <span role="status" className="text-xs text-muted-foreground">
+            {visibleDecisions.length}/{allDecisions.length} quyết định
+          </span>}
+        </div>
+        {decisions.error && <p role="alert" className="px-4 pb-3 text-xs text-rose-600">{errorText(decisions.error)}</p>}
+        <div className="overflow-x-auto border-t border-border">
+          <table aria-label="Lịch sử quyết định xử lý" className="w-full min-w-[1400px] table-fixed text-left text-xs">
+            <thead className="bg-background/60 border-b border-border text-muted-foreground uppercase tracking-wider text-[11px] font-semibold">
+              <tr>
+                <th scope="col" className={`${tableHead} w-[11%]`}>Tên người chơi</th>
+                <th scope="col" className={`${tableHead} w-[12%]`}>ID người chơi</th>
+                <th scope="col" className={`${tableHead} w-[9%]`}>Hình thức xử lý</th>
+                <th scope="col" className={`${tableHead} w-[11%]`}>Lý do xử lý</th>
+                <th scope="col" className={`${tableHead} w-[12%]`}>Người quyết định</th>
+                <th scope="col" className={`${tableHead} w-[9%]`}>Thời điểm xử lý</th>
+                <th scope="col" className={`${tableHead} w-[9%]`}>Thời hạn</th>
+                <th scope="col" className={`${tableHead} w-[9%]`}>Trạng thái</th>
+                <th scope="col" className={`${tableHead} w-[10%]`}>Thông tin thu hồi</th>
+                <th scope="col" className={tableHead}>Replay</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visibleDecisions.map((d) => {
+                const state = decisionStatus(d);
+                return (
+                  <tr key={d.sanctionId} className="align-top hover:bg-muted/50 transition-colors">
+                    <td className={`py-3 px-4 [overflow-wrap:anywhere] font-semibold ${d.playerName ? 'text-foreground' : 'text-muted-foreground'}`}>
+                      {d.playerName || 'Chưa có tên'}
+                    </td>
+                    <td className="py-3 px-4 break-all font-mono text-[11px] text-foreground">{d.userId}</td>
+                    <td className="py-3 px-4 font-semibold text-foreground">{restrictionLabel[d.restriction] ?? d.restriction}</td>
+                    <td className="py-3 px-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground">{d.reason}</td>
+                    <td className="py-3 px-4 [overflow-wrap:anywhere] text-foreground">{d.actorDisplayName || '—'}</td>
+                    <td className="py-3 px-4 text-foreground">{formatTime(d.createdAt)}</td>
+                    <td className="py-3 px-4 text-muted-foreground">{d.expiresAt ? formatTime(d.expiresAt) : 'Không thời hạn'}</td>
+                    <td className="py-3 px-4">
+                      <span className={`${badge} ${state.tone}`}>{state.label}</span>
+                    </td>
+                    <td className="py-3 px-4 text-muted-foreground">
+                      {d.revokedAt ? (
+                        <>
+                          <div>{formatTime(d.revokedAt)}</div>
+                          {d.revocationReason && <div className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] text-foreground">{d.revocationReason}</div>}
+                        </>
+                      ) : '—'}
+                    </td>
+                    <td className="py-3 px-4 text-muted-foreground">
+                      {d.reportMatchId ? (
+                        <button type="button" className={`${smallBtn} whitespace-nowrap`} title={`Trận ${d.reportMatchId}`}
+                          onClick={() => runReplay(d.reportMatchId!)}>Xem replay</button>
+                      ) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!decisions.isError && !visibleDecisions.length && (
+                <tr>
+                  <td colSpan={10} className="py-8 px-4 text-center text-muted-foreground">
+                    {decisions.isLoading ? 'Đang tải lịch sử xử lý…' : allDecisions.length ? 'Không tìm thấy quyết định phù hợp.' : 'Chưa có quyết định xử lý.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </details>
 

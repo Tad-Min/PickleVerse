@@ -13,6 +13,10 @@ public class ReportPlayerRequest
 
 public sealed record ReportCategoryDto(int Id, string Code, string Name, string Description);
 
+public sealed record AdminSanctionDto(Guid SanctionId, Guid UserId, string? PlayerName, Guid ActorId, string? ActorDisplayName,
+    UserStatus Restriction, string Reason, DateTime CreatedAt, DateTime? ExpiresAt, DateTime? RevokedAt,
+    Guid? RevokedBy, string? RevocationReason, Guid? ReportMatchId, Guid? ReporterId);
+
 public class BanUserRequest
 {
     public Guid UserId { get; set; }

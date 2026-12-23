@@ -181,7 +181,8 @@ export interface AiTechniqueErrorHeatmapDto {
 }
 
 export interface SanctionDecision {
-  sanctionId: string; userId: string; actorId: string; restriction: UserStatus; reason: string;
+  sanctionId: string; userId: string; playerName?: string | null; actorId: string; actorDisplayName?: string | null;
+  restriction: UserStatus; reason: string;
   createdAt: string; expiresAt?: string | null; revokedAt?: string | null; revocationReason?: string | null;
   reportMatchId?: string | null; reporterId?: string | null;
 }

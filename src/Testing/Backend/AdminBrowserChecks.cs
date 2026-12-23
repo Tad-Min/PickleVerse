@@ -10,6 +10,8 @@ static class AdminBrowserChecks
     public static async Task Run(string root, string apiUrl, DbContextOptions<PickleVerseContext> options,
         Guid admin, Guid player, Guid secondAdmin, Action<bool, string> check)
     {
+        var historyPlayer = await new FunctionalFixture(options).Player();
+        var historyReplayMatch = Guid.NewGuid();
         using (var db = new PickleVerseContext(options))
         {
             db.Set<AdminProfile>().Add(new AdminProfile { UserId = admin, FullName = "Quản trị viên thử nghiệm" });
@@ -23,6 +25,24 @@ static class AdminBrowserChecks
             profile.Exp = 412;
             profile.RankWinStreak = 3;
             var now = DateTime.UtcNow;
+            var historyProfile = await db.Playerprofiles.SingleAsync(p => p.Userid == historyPlayer);
+            historyProfile.Playername = "Người chơi lịch sử";
+            (await db.Users.SingleAsync(u => u.Userid == historyPlayer)).Status = UserStatus.Banned;
+            db.Gamematches.Add(new Gamematch { Matchid = historyReplayMatch, Kind = "Custom", Status = MatchStatus.Finished,
+                Createdat = now.AddMinutes(-10), Updatedat = now, Endedat = now, Sequence = now.Ticks });
+            db.Gamematchplayers.AddRange(
+                new Gamematchplayer { Matchid = historyReplayMatch, Playerid = historyPlayer, Team = 0, Lastseenat = now, Finalizedat = now, Outcome = "LOSE" },
+                new Gamematchplayer { Matchid = historyReplayMatch, Playerid = player, Team = 1, Lastseenat = now, Finalizedat = now, Outcome = "WIN" });
+            await db.SaveChangesAsync();
+            db.UserSanctions.AddRange(
+                new UserSanction { SanctionId = Guid.NewGuid(), UserId = historyPlayer, ActorId = admin,
+                    Restriction = UserStatus.Banned, Reason = "Vi phạm fixture", CreatedAt = now,
+                    ReportMatchId = historyReplayMatch, ReporterId = player },
+                new UserSanction { SanctionId = Guid.NewGuid(), UserId = historyPlayer, ActorId = secondAdmin,
+                    Restriction = UserStatus.Suspended, Reason = "Hết hạn fixture", CreatedAt = now.AddDays(-2), ExpiresAt = now.AddDays(-1) },
+                new UserSanction { SanctionId = Guid.NewGuid(), UserId = secondAdmin, ActorId = admin,
+                    Restriction = UserStatus.Banned, Reason = "Thu hồi fixture", CreatedAt = now.AddDays(-3), RevokedAt = now.AddDays(-2),
+                    RevokedBy = admin, RevocationReason = "Xác minh lại fixture" });
             db.MembershipOrders.Add(new MembershipOrder
             {
                 OrderCode = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -42,6 +62,7 @@ static class AdminBrowserChecks
         start.ArgumentList.Add(admin.ToString("N") + "@example.invalid");
         start.ArgumentList.Add(player.ToString("N") + "@example.invalid");
         start.ArgumentList.Add(secondAdmin.ToString("N") + "@example.invalid");
+        start.ArgumentList.Add(historyReplayMatch.ToString());
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the admin browser checks.");
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         try

@@ -26,7 +26,7 @@ public sealed class AdminModerationController(IModerationService moderation) : C
 {
     Guid Actor => User.GetPlayerId();
     /// <summary>List player sanctions for administration with an optional account filter.</summary>
-    [HttpGet("sanctions")] public Task<List<UserSanction>> Sanctions([FromQuery] Guid? userId) => moderation.Sanctions(userId);
+    [HttpGet("sanctions")] public Task<List<AdminSanctionDto>> Sanctions([FromQuery] Guid? userId) => moderation.AdminSanctions(userId);
     /// <summary>List sanction appeals for administration with an optional account filter.</summary>
     [HttpGet("appeals")] public Task<List<SanctionAppeal>> Appeals([FromQuery] Guid? userId) => moderation.Appeals(userId);
     /// <summary>Record the administrator's decision on the specified appeal.</summary>

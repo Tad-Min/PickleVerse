@@ -28,6 +28,8 @@ public sealed class ModerationService(IUnitOfWork unit, TimeProvider clock) : IM
     }
     /// <summary>List moderation sanctions with an optional account filter.</summary>
     public Task<List<UserSanction>> Sanctions(Guid? user) => unit.Game.Sanctions(user);
+    /// <summary>List sanctions with player display names for administration.</summary>
+    public Task<List<AdminSanctionDto>> AdminSanctions(Guid? user) => unit.Game.AdminSanctions(user);
     /// <summary>List moderation appeals with an optional account filter.</summary>
     public Task<List<SanctionAppeal>> Appeals(Guid? user) => unit.Game.Appeals(user);
     /// <summary>Read the available Dedicated stop operation for the match.</summary>

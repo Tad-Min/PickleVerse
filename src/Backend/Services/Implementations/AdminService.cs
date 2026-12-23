@@ -44,6 +44,9 @@ namespace Services.Implementations
             var gender = OptionalText(request.Gender)?.ToUpperInvariant();
             if (gender is not (null or "MALE" or "FEMALE" or "OTHER"))
                 throw new BadRequestException("Giới tính không hợp lệ.");
+            var phoneNumber = OptionalText(request.PhoneNumber);
+            if (phoneNumber?.Any(c => c is < '0' or > '9') == true)
+                throw new BadRequestException("Số điện thoại chỉ được chứa chữ số.");
 
             await using var tx = await _unitOfWork.Game.BeginTransactionAsync();
             await _unitOfWork.Users.LockUserAsync(actor);
@@ -61,7 +64,7 @@ namespace Services.Implementations
             profile.DateOfBirth = request.DateOfBirth;
             profile.Gender = gender;
             profile.Address = OptionalText(request.Address);
-            profile.PhoneNumber = OptionalText(request.PhoneNumber);
+            profile.PhoneNumber = phoneNumber;
             await _unitOfWork.SaveChangesAsync();
             await tx.CommitAsync();
             return AdminProfileResponse.FromProfile(profile);
